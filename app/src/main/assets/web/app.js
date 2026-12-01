@@ -1,34 +1,72 @@
-/* Zuhause launcher – interface logic.
- * Runs inside the Android WebView (window.Android = native bridge) and,
- * for development, in a normal browser with sample data. */
-(function () {
+/* Zuhause launcher – core: native bridge, storage, apps, navigation, settings, screensaver.
+ * Runs inside the Android WebView (window.Android = native bridge) and, for development,
+ * in a normal browser with sample data. Device modules (govee.js …) plug in through Z.hooks. */
+var Z = (function () {
   'use strict';
 
   var native = window.Android || null;
   var $ = function (id) { return document.getElementById(id); };
 
-  // Apps pinned by default if they are installed (package names on Fire TV).
+  // Apps pinned by default if installed (package names on Fire TV).
   var DEFAULT_FAVORITES = [
-    'com.netflix.ninja',             // Netflix
-    'com.amazon.avod',               // Prime Video
-    'com.amazon.firetv.youtube',     // YouTube
-    'com.disney.disneyplus',         // Disney+
-    'com.spotify.tv.android',        // Spotify
-    'com.amazon.firetv.youtube.tv'   // YouTube (alternative build)
+    'com.netflix.ninja',            // Netflix
+    'com.amazon.avod',              // Prime Video
+    'com.amazon.firetv.youtube',    // YouTube
+    'com.disney.disneyplus',        // Disney+
+    'com.spotify.tv.android'        // Spotify
   ];
   var SAVER_OPTIONS = [[0, 'Aus'], [2, '2 Min'], [5, '5 Min'], [10, '10 Min']];
 
+  var hooks = { resume: [], pause: [], status: [], settings: [] };
   var state = {
     apps: [],
+    appsSignature: '',
     favorites: load('favorites', null),
     lastApp: load('lastApp', null),
     saverMinutes: load('saverMinutes', 5),
     lastKey: Date.now(),
     saverOn: false,
-    settingsOpen: false
+    settingsOpen: false,
+    sheetOpen: false,
+    lastMinute: ''
   };
 
-  // ---------- storage ----------
+  // ------------------------------------------------------------ native calls
+  var pending = {};
+  var nextId = 1;
+  window.__nativeDone = function (id, ok, payload) {
+    var p = pending[id];
+    if (!p) return;
+    delete pending[id];
+    ok ? p.resolve(payload) : p.reject(new Error(payload));
+  };
+  function nativeAsync(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (resolve, reject) {
+      var id = nextId++;
+      pending[id] = { resolve: resolve, reject: reject };
+      try { native[fn].apply(native, [id].concat(args)); }
+      catch (e) { delete pending[id]; reject(e); }
+    });
+  }
+
+  /** HTTP through the native side (no CORS, host allow-list). Resolves {status, json, text}. */
+  function http(method, url, headers, body) {
+    var bodyText = body == null ? '' : (typeof body === 'string' ? body : JSON.stringify(body));
+    var done = function (status, text) {
+      var json = null;
+      try { json = text ? JSON.parse(text) : null; } catch (e) { /* not JSON */ }
+      return { status: status, json: json, text: text };
+    };
+    if (native) {
+      return nativeAsync('http', method, url, JSON.stringify(headers || {}), bodyText)
+        .then(function (raw) { var r = JSON.parse(raw); return done(r.status, r.body); });
+    }
+    return fetch(url, { method: method, headers: headers, body: bodyText || undefined })
+      .then(function (r) { return r.text().then(function (t) { return done(r.status, t); }); });
+  }
+
+  // ------------------------------------------------------------ storage
   function load(key, fallback) {
     try {
       var v = native ? native.getPref(key) : localStorage.getItem('zuhause_' + key);
@@ -36,22 +74,31 @@
     } catch (e) { return fallback; }
   }
   function save(key, value) {
-    var v = JSON.stringify(value);
-    try { native ? native.setPref(key, v) : localStorage.setItem('zuhause_' + key, v); } catch (e) {}
+    var v = value == null ? null : JSON.stringify(value);
+    try {
+      if (native) native.setPref(key, v);
+      else if (v == null) localStorage.removeItem('zuhause_' + key);
+      else localStorage.setItem('zuhause_' + key, v);
+    } catch (e) { /* ignore */ }
   }
 
-  // ---------- apps ----------
-  function readApps() {
-    var list = [];
-    try {
-      list = native ? JSON.parse(native.getApps()) : sampleApps();
-    } catch (e) { list = []; }
-    list.sort(function (a, b) { return a.label.localeCompare(b.label, 'de'); });
-    state.apps = list;
-    if (!state.favorites) {
-      state.favorites = DEFAULT_FAVORITES.filter(function (p) { return byPkg(p); });
-      save('favorites', state.favorites);
-    }
+  // ------------------------------------------------------------ apps
+  function refreshApps() {
+    var p = native ? nativeAsync('requestApps').then(JSON.parse) : Promise.resolve(sampleApps());
+    return p.then(function (list) {
+      list.sort(function (a, b) { return a.label.localeCompare(b.label, 'de'); });
+      var sig = list.map(function (a) { return a.pkg + (a.banner ? a.banner.length : 0); }).join('|');
+      state.apps = list;
+      if (!state.favorites) {
+        state.favorites = DEFAULT_FAVORITES.filter(function (p) { return byPkg(p); });
+        save('favorites', state.favorites);
+      }
+      if (sig !== state.appsSignature) {       // only touch the DOM when something changed
+        state.appsSignature = sig;
+        keepFocus(renderApps);
+        renderContinue();
+      }
+    }).catch(function () { toast('Apps konnten nicht geladen werden'); });
   }
   function byPkg(pkg) {
     for (var i = 0; i < state.apps.length; i++) if (state.apps[i].pkg === pkg) return state.apps[i];
@@ -61,166 +108,183 @@
     var app = byPkg(pkg);
     state.lastApp = pkg;
     save('lastApp', pkg);
-    if (native) {
-      if (!native.launch(pkg)) toast('App konnte nicht gestartet werden');
-    } else {
-      toast('Starte ' + (app ? app.label : pkg));
-    }
+    if (native) { if (!native.launch(pkg)) toast('App konnte nicht gestartet werden'); }
+    else toast('Starte ' + (app ? app.label : pkg));
     renderContinue();
   }
   function toggleFavorite(pkg) {
-    var i = state.favorites.indexOf(pkg);
     var app = byPkg(pkg);
-    if (i >= 0) { state.favorites.splice(i, 1); toast((app ? app.label : 'App') + ' aus Favoriten entfernt'); }
-    else { state.favorites.push(pkg); toast((app ? app.label : 'App') + ' zu Favoriten hinzugefügt'); }
+    var label = app ? app.label : 'App';
+    var i = state.favorites.indexOf(pkg);
+    if (i >= 0) { state.favorites.splice(i, 1); toast(label + ' aus Favoriten entfernt'); }
+    else { state.favorites.push(pkg); toast(label + ' zu Favoriten hinzugefügt'); }
     save('favorites', state.favorites);
-    var focusedPkg = document.activeElement && document.activeElement.dataset.pkg;
-    renderApps();
-    if (focusedPkg) {
-      var again = document.querySelector('#allApps [data-pkg="' + focusedPkg + '"]');
-      if (again) again.focus();
-    }
+    keepFocus(renderApps, 'app:' + pkg);
   }
 
-  // ---------- rendering ----------
-  function appTile(app, opts) {
-    var b = document.createElement('button');
-    b.className = 'app focusable';
-    b.dataset.pkg = app.pkg;
-    b.setAttribute('aria-label', app.label);
-    var tile = document.createElement('span');
-    tile.className = 'tile';
+  function appImage(app) {
     var img = document.createElement('img');
     img.alt = '';
-    if (app.banner) { img.src = app.banner; img.className = 'banner'; }
-    else if (app.icon) { img.src = app.icon; img.className = 'icon'; }
-    if (img.src) tile.appendChild(img);
+    img.decoding = 'async';
+    if (app.banner) { img.src = app.banner; img.className = 'banner'; return img; }
+    if (app.icon) { img.src = app.icon; img.className = 'icon'; return img; }
+    var letter = document.createElement('span');
+    letter.className = 'letter';
+    letter.textContent = (app.label || '?').charAt(0);
+    return letter;
+  }
+  function appTile(app, key, opts) {
+    var b = el('button', 'app focusable');
+    b.dataset.key = key;
+    b.dataset.pkg = app.pkg;
+    b.setAttribute('aria-label', app.label);
+    var tile = el('span', 'tile');
+    tile.appendChild(appImage(app));
     b.appendChild(tile);
-    var name = document.createElement('span');
-    name.className = 'name';
-    name.textContent = app.label;
-    b.appendChild(name);
-    if (opts && opts.star) {
-      var s = document.createElement('span');
-      s.className = 'star'; s.textContent = '★';
-      b.appendChild(s);
-    }
-    b.addEventListener('click', function () {
-      if (opts && opts.onClick) opts.onClick(); else launch(app.pkg);
-    });
+    b.appendChild(el('span', 'name', app.label));
+    if (opts && opts.star) b.appendChild(el('span', 'star', '★'));
+    b.addEventListener('click', function () { (opts && opts.onClick) ? opts.onClick() : launch(app.pkg); });
     return b;
   }
-
   function renderApps() {
-    var fav = $('favorites');
-    fav.innerHTML = '';
-    state.favorites.forEach(function (pkg) {
+    var favFrag = document.createDocumentFragment();
+    (state.favorites || []).forEach(function (pkg) {
       var app = byPkg(pkg);
-      if (app) fav.appendChild(appTile(app));
+      if (app) favFrag.appendChild(appTile(app, 'fav:' + pkg));
     });
-    fav.appendChild(appTile({ pkg: '__settings', label: 'Einstellungen', icon: gearIcon() }, { onClick: openSettings }));
+    favFrag.appendChild(appTile({ pkg: '', label: 'Einstellungen', icon: GEAR }, 'settings', { onClick: openSettings }));
+    replace($('favorites'), favFrag);
 
-    var all = $('allApps');
-    all.innerHTML = '';
+    var allFrag = document.createDocumentFragment();
     state.apps.forEach(function (app) {
-      all.appendChild(appTile(app, { star: state.favorites.indexOf(app.pkg) >= 0 }));
+      allFrag.appendChild(appTile(app, "app:" + app.pkg, { star: (state.favorites || []).indexOf(app.pkg) >= 0 }));
     });
+    replace($('allApps'), allFrag);
   }
-
   function renderContinue() {
     var app = state.lastApp && byPkg(state.lastApp);
-    var btn = $('continue');
+    var art = $('continueArt');
+    art.innerHTML = '';
+    $('continue').dataset.pkg = app ? app.pkg : '';
     if (app) {
-      btn.dataset.pkg = app.pkg;
       $('continueEyebrow').textContent = 'Weiter mit';
       $('continueTitle').textContent = app.label;
       $('continueSub').textContent = 'Zuletzt geöffnet · OK drücken';
-      $('continueArt').src = app.banner || app.icon || '';
+      art.appendChild(appImage(app));
     } else {
-      btn.dataset.pkg = '';
       $('continueEyebrow').textContent = 'Willkommen';
       $('continueTitle').textContent = 'Zuhause';
       $('continueSub').textContent = 'Wähle unten eine App';
-      $('continueArt').removeAttribute('src');
     }
   }
 
-  function renderChips() {
-    var chips = $('chips');
-    chips.innerHTML = '';
-    var c = document.createElement('span');
-    c.className = 'chip glass';
-    c.innerHTML = '<span class="dot"></span>';
-    c.appendChild(document.createTextNode(navigator.onLine === false ? 'Offline' : 'Online'));
-    if (navigator.onLine === false) c.firstChild.style.background = '#ff453a';
-    chips.appendChild(c);
+  // ------------------------------------------------------------ status (filled by device modules)
+  function renderStatus() {
+    var parts = [];
+    hooks.status.forEach(function (fn) { var s = fn(); if (s) parts.push(s); });
+    var chips = document.createDocumentFragment();
+    var online = navigator.onLine !== false;
+    chips.appendChild(chip(online ? '' : 'off', online ? 'Online' : 'Offline'));
+    parts.forEach(function (s) { if (s.chip) chips.appendChild(chip(s.chipDot || 'warm', s.chip)); });
+    replace($('chips'), chips);
+
+    var main = parts[0];
+    $('statusBig').textContent = main ? main.big : 'Bereit';
+    $('statusSub').textContent = main ? main.sub : 'Noch keine Geräte verbunden';
+    var actions = document.createDocumentFragment();
+    (main && main.actions ? main.actions : [{ key: 'status:setup', label: 'Geräte verbinden', run: function () { openSettings('goveeKey'); } }])
+      .forEach(function (a) {
+        var b = el('button', 'btn focusable' + (a.primary ? ' primary' : ''), a.label);
+        b.dataset.key = a.key;
+        b.addEventListener('click', a.run);
+        actions.appendChild(b);
+      });
+    keepFocus(function () { replace($('statusActions'), actions); });
+    $('saverStatus').textContent = parts.map(function (s) { return s.saver; }).filter(Boolean).join(' · ');
+  }
+  function chip(dot, text) {
+    var c = el('span', 'chip');
+    c.appendChild(el('span', 'dot' + (dot ? ' ' + dot : '')));
+    c.appendChild(document.createTextNode(text));
+    return c;
   }
 
+  // ------------------------------------------------------------ clock & screensaver
   var DAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   var MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
   function tick() {
     var d = new Date();
     var t = pad(d.getHours()) + ':' + pad(d.getMinutes());
-    var date = DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()];
-    $('time').textContent = t; $('saverTime').textContent = t;
-    $('date').textContent = date; $('saverDate').textContent = date;
-    if (!state.saverOn && !state.settingsOpen && state.saverMinutes > 0 &&
+    if (t !== state.lastMinute) {                       // touch the DOM once a minute, not every second
+      state.lastMinute = t;
+      var date = DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()];
+      $('time').textContent = t; $('saverTime').textContent = t;
+      $('date').textContent = date; $('saverDate').textContent = date;
+    }
+    if (!state.saverOn && !state.settingsOpen && !state.sheetOpen && state.saverMinutes > 0 &&
         Date.now() - state.lastKey > state.saverMinutes * 60000) showSaver();
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function showSaver() { state.saverOn = true; $('saver').hidden = false; }
+  function hideSaver() { state.saverOn = false; $('saver').hidden = true; state.lastKey = Date.now(); }
 
-  // ---------- settings ----------
-  function openSettings() {
+  // ------------------------------------------------------------ settings
+  function openSettings(focusId) {
     state.settingsOpen = true;
     $('settings').hidden = false;
+    renderSettings();
+    var target = (typeof focusId === 'string' && $(focusId)) || $('goveeSave');
+    target.focus();
+  }
+  function renderSettings() {
     var on = native ? native.isOverrideServiceOn() : false;
-    $('overrideState').textContent = on ? 'Aktiv – die Home-Taste führt hierher' : 'Aus – in den Bedienungshilfen einschalten';
-    $('version').textContent = native ? native.getVersion() : 'Browser-Vorschau';
+    var paused = native ? native.isOverridePaused() : false;
+    $('overrideState').textContent = !on ? 'Aus – unter Bedienungshilfen „Zuhause“ einschalten'
+      : paused ? 'Pausiert – die Home-Taste zeigt den Amazon-Startbildschirm' : 'Aktiv – die Home-Taste führt hierher';
+    $('pauseOverride').textContent = paused ? 'Fortsetzen' : 'Pausieren';
+    $('pauseOverride').hidden = !on;
+    $('version').textContent = 'Version ' + (native ? native.getVersion() : 'Browser-Vorschau');
     var last = native ? native.lastSeenWindow() : '';
     $('lastWindow').textContent = last ? 'Zuletzt erkannt: ' + last : '';
     renderSaverSeg();
-    $('openA11y').focus();
+    hooks.settings.forEach(function (fn) { fn(); });
   }
   function closeSettings() {
     state.settingsOpen = false;
     $('settings').hidden = true;
-    var first = document.querySelector('#favorites .focusable');
-    (first || $('continue')).focus();
+    var back = document.querySelector('[data-key="settings"]') || $('continue');
+    back.focus({ preventScroll: true });
   }
   function renderSaverSeg() {
-    var seg = $('saverSeg');
-    seg.innerHTML = '';
+    var frag = document.createDocumentFragment();
     SAVER_OPTIONS.forEach(function (o) {
-      var b = document.createElement('button');
-      b.className = 'seg-btn focusable' + (state.saverMinutes === o[0] ? ' on' : '');
-      b.textContent = o[1];
+      var b = el('button', 'seg-btn focusable' + (state.saverMinutes === o[0] ? ' on' : ''), o[1]);
+      b.dataset.key = 'saver:' + o[0];
       b.addEventListener('click', function () {
-        state.saverMinutes = o[0]; save('saverMinutes', o[0]); renderSaverSeg();
-        seg.children[SAVER_OPTIONS.indexOf(o)].focus();
+        state.saverMinutes = o[0]; save('saverMinutes', o[0]);
+        keepFocus(renderSaverSeg);
       });
-      seg.appendChild(b);
+      frag.appendChild(b);
     });
+    replace($('saverSeg'), frag);
   }
 
-  // ---------- screensaver ----------
-  function showSaver() { state.saverOn = true; $('saver').hidden = false; }
-  function hideSaver() { state.saverOn = false; $('saver').hidden = true; state.lastKey = Date.now(); }
-
-  // ---------- toast ----------
+  // ------------------------------------------------------------ toast
   var toastTimer;
   function toast(msg) {
     var t = $('toast');
     t.textContent = msg; t.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.hidden = true; }, 2200);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 2400);
   }
 
-  // ---------- remote control navigation ----------
-  function activeRoot() { return state.settingsOpen ? $('settings') : $('home'); }
+  // ------------------------------------------------------------ remote-control navigation
+  function activeRoot() {
+    return state.sheetOpen ? $('sheet') : state.settingsOpen ? $('settings') : $('home');
+  }
   function focusables() {
-    return Array.prototype.filter.call(activeRoot().querySelectorAll('.focusable'), function (el) {
-      var r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0;
+    return Array.prototype.filter.call(activeRoot().querySelectorAll('.focusable'), function (e) {
+      return !e.hidden && e.offsetParent !== null;
     });
   }
   function move(dir) {
@@ -230,105 +294,156 @@
     var a = cur.getBoundingClientRect();
     var ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     var best = null, bestScore = Infinity;
-    list.forEach(function (el) {
-      if (el === cur) return;
-      var r = el.getBoundingClientRect();
-      var x = r.left + r.width / 2, y = r.top + r.height / 2;
-      var dx = x - ax, dy = y - ay, main, cross;
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (e === cur) continue;
+      var r = e.getBoundingClientRect();
+      var dx = r.left + r.width / 2 - ax, dy = r.top + r.height / 2 - ay, main, cross;
       // Only elements that lie beyond the current one's centre in that direction.
-      if (dir === 'right') { if (r.left <= ax) return; main = dx; cross = Math.abs(dy); }
-      else if (dir === 'left') { if (r.right >= ax) return; main = -dx; cross = Math.abs(dy); }
-      else if (dir === 'down') { if (r.top <= ay) return; main = dy; cross = Math.abs(dx); }
-      else { if (r.bottom >= ay) return; main = -dy; cross = Math.abs(dx); }
-      if (main <= 0) return;
-      var score = main + cross * 2.5;
-      if (score < bestScore) { bestScore = score; best = el; }
-    });
+      if (dir === 'right') { if (r.left <= ax) continue; main = dx; cross = Math.abs(dy); }
+      else if (dir === 'left') { if (r.right >= ax) continue; main = -dx; cross = Math.abs(dy); }
+      else if (dir === 'down') { if (r.top <= ay) continue; main = dy; cross = Math.abs(dx); }
+      else { if (r.bottom >= ay) continue; main = -dy; cross = Math.abs(dx); }
+      var score = main + cross * ((dir === 'up' || dir === 'down') ? 1.2 : 3);
+      if (score < bestScore) { bestScore = score; best = e; }
+    }
     if (best) focusEl(best);
   }
-  function focusEl(el) {
-    el.focus({ preventScroll: true });
-    el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  function focusEl(e) {
+    e.focus({ preventScroll: true });
+    var strip = e.closest('.strip');
+    if (strip) {                                        // keep the focused tile inside its row
+      var s = strip.getBoundingClientRect(), r = e.getBoundingClientRect();
+      if (r.left < s.left + 20) strip.scrollBy({ left: r.left - s.left - 40, behavior: 'smooth' });
+      else if (r.right > s.right - 20) strip.scrollBy({ left: r.right - s.right + 40, behavior: 'smooth' });
+    }
+    var root = activeRoot();
+    if (root === $('home')) {
+      var row = e.closest('.row, .hero, .top');
+      if (row && row.previousElementSibling === null) root.scrollTo({ top: 0, behavior: 'smooth' });
+      else (row || e).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    } else {
+      e.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
   }
+  /** Re-render something while keeping the remote's position (by data-key). */
+  function keepFocus(render, preferKey) {
+    var a = document.activeElement;
+    var key = preferKey || (a && a.dataset ? a.dataset.key : null);
+    render();
+    if (key) {
+      var again = document.querySelector('[data-key="' + cssEscape(key) + '"]');
+      if (again && again !== document.activeElement) again.focus({ preventScroll: true });
+    }
+  }
+  function cssEscape(s) { return String(s).replace(/["\\]/g, '\\$&'); }
 
-  var KEYS = { 37: 'left', 38: 'up', 39: 'right', 40: 'down' };
+  var ARROWS = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', ArrowLeft: 'left', ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down' };
   document.addEventListener('keydown', function (e) {
     state.lastKey = Date.now();
     if (state.saverOn) { hideSaver(); e.preventDefault(); return; }
-    var dir = KEYS[e.keyCode] || { ArrowLeft: 'left', ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down' }[e.key];
-    if (dir) { e.preventDefault(); move(dir); return; }
+    var a = document.activeElement;
+    var dir = ARROWS[e.key] || ARROWS[e.keyCode];
+    var inInput = a && a.tagName === 'INPUT';
+    if (dir) {
+      if (inInput && (dir === 'left' || dir === 'right')) return;     // move the text cursor
+      if (a && a.dataset && a.dataset.slider && (dir === 'left' || dir === 'right')) {
+        e.preventDefault();
+        a.dispatchEvent(new CustomEvent('slide', { detail: dir === 'right' ? 1 : -1 }));
+        return;
+      }
+      e.preventDefault(); move(dir); return;
+    }
     if (e.key === 'Enter' || e.keyCode === 13 || e.keyCode === 23) {
+      if (inInput) return;                                            // opens the keyboard
       e.preventDefault();
-      if (document.activeElement && document.activeElement.click) document.activeElement.click();
+      if (a && a.click) a.click();
       return;
     }
-    if (e.key === 'ContextMenu' || e.keyCode === 93 || e.key === 'm') { window.tvKey('menu'); e.preventDefault(); }
-    if (e.key === 'Escape' || e.key === 'Backspace') { window.tvBack(); e.preventDefault(); }
+    if (e.key === 'ContextMenu' || e.keyCode === 93 || (!inInput && e.key === 'm')) { e.preventDefault(); window.tvKey('menu'); }
+    if (e.key === 'Escape' || (!inInput && e.key === 'Backspace')) { e.preventDefault(); window.tvBack(); }
   });
 
   // Called from Android (MainActivity)
   window.tvBack = function () {
     state.lastKey = Date.now();
     if (state.saverOn) return hideSaver();
+    if (state.sheetOpen) return Z.closeSheet && Z.closeSheet();
     if (state.settingsOpen) return closeSettings();
-    var first = document.querySelector('#favorites .focusable');
-    if (first && document.activeElement !== first) focusEl(first);
+    $('home').scrollTo({ top: 0, behavior: 'smooth' });
+    $('continue').focus({ preventScroll: true });
   };
   window.tvKey = function (name) {
     state.lastKey = Date.now();
     if (state.saverOn) return hideSaver();
-    if (name === 'menu') {
-      var el = document.activeElement;
-      var pkg = el && el.dataset ? el.dataset.pkg : '';
-      if (pkg && pkg !== '__settings' && !state.settingsOpen) toggleFavorite(pkg);
-      else if (!state.settingsOpen) openSettings();
-      else closeSettings();
-    }
+    if (name !== 'menu') return;
+    var a = document.activeElement;
+    var key = a && a.dataset ? a.dataset.key || '' : '';
+    if (state.sheetOpen) return Z.closeSheet && Z.closeSheet();
+    if (state.settingsOpen) return closeSettings();
+    if (key.indexOf('app:') === 0 || key.indexOf('fav:') === 0) return toggleFavorite(a.dataset.pkg);
+    if (key.indexOf('light:') === 0 && Z.openSheet) return Z.openSheet(key.slice(6));
+    openSettings();
   };
   window.tvResume = function () {
     hideSaver();
-    readApps();
-    renderApps();
-    renderContinue();
-    renderChips();
-    if (!state.settingsOpen && !activeRoot().contains(document.activeElement)) {
-      var first = $('continue');
-      if (first) first.focus();
-    }
+    refreshApps();
+    hooks.resume.forEach(function (fn) { fn(); });
+    var a = document.activeElement;
+    if (!activeRoot().contains(a) || a === document.body) $('continue').focus({ preventScroll: true });
   };
+  window.tvPause = function () { hooks.pause.forEach(function (fn) { fn(); }); };
 
-  // ---------- wiring ----------
-  $('continue').addEventListener('click', function () {
-    var pkg = $('continue').dataset.pkg;
-    if (pkg) launch(pkg);
-    else { var f = document.querySelector('#favorites .focusable'); if (f) focusEl(f); }
-  });
-  $('openA11y').addEventListener('click', function () { if (native) native.openAccessibilitySettings(); else toast('Nur auf dem Fire TV'); });
-  $('openSystem').addEventListener('click', function () { if (native) native.openSystemSettings(); else toast('Nur auf dem Fire TV'); });
-  $('closeSettings').addEventListener('click', closeSettings);
-  window.addEventListener('online', renderChips);
-  window.addEventListener('offline', renderChips);
-
-  function gearIcon() {
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
-    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  // ------------------------------------------------------------ small DOM helpers
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
   }
+  function replace(parent, frag) { parent.textContent = ''; parent.appendChild(frag); }
+
+  var GEAR = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>');
 
   function sampleApps() {
-    var names = [['com.netflix.ninja', 'Netflix'], ['com.amazon.avod', 'Prime Video'], ['com.amazon.firetv.youtube', 'YouTube'],
+    return [['com.netflix.ninja', 'Netflix'], ['com.amazon.avod', 'Prime Video'], ['com.amazon.firetv.youtube', 'YouTube'],
       ['com.disney.disneyplus', 'Disney+'], ['com.spotify.tv.android', 'Spotify'], ['com.zdf.android.mediathek', 'ZDFmediathek'],
       ['de.ard.mediathek.tv', 'ARD Mediathek'], ['com.esaba.downloader', 'Downloader'], ['com.apple.atve.amazon.appletv', 'Apple TV'],
-      ['tv.twitch.android.app', 'Twitch'], ['com.amazon.tv.music', 'Amazon Music']];
-    return names.map(function (n) { return { pkg: n[0], label: n[1], banner: '', icon: '' }; });
+      ['tv.twitch.android.app', 'Twitch'], ['com.amazon.tv.music', 'Amazon Music']]
+      .map(function (n) { return { pkg: n[0], label: n[1], banner: '', icon: '' }; });
   }
 
-  // ---------- start ----------
-  readApps();
-  renderApps();
-  renderContinue();
-  renderChips();
-  tick();
-  setInterval(tick, 1000);
-  setTimeout(function () { $('continue').focus(); }, 50);
+  // ------------------------------------------------------------ start
+  function start() {
+    $('continue').addEventListener('click', function () {
+      var pkg = $('continue').dataset.pkg;
+      if (pkg) launch(pkg);
+      else { var f = document.querySelector('#favorites .focusable'); if (f) focusEl(f); }
+    });
+    $('openA11y').addEventListener('click', function () { native ? native.openAccessibilitySettings() : toast('Nur auf dem Fire TV'); });
+    $('pauseOverride').addEventListener('click', function () {
+      if (!native) return;
+      native.setOverridePaused(!native.isOverridePaused());
+      renderSettings();
+    });
+    $('openSystem').addEventListener('click', function () { native ? native.openSystemSettings() : toast('Nur auf dem Fire TV'); });
+    $('closeSettings').addEventListener('click', closeSettings);
+    window.addEventListener('online', renderStatus);
+    window.addEventListener('offline', renderStatus);
+
+    renderApps();
+    renderContinue();
+    renderStatus();
+    refreshApps();
+    hooks.resume.forEach(function (fn) { fn(); });
+    tick();
+    setInterval(tick, 5000);
+    setTimeout(function () { $('continue').focus({ preventScroll: true }); }, 30);
+  }
+
+  return {
+    start: start, http: http, load: load, save: save, toast: toast, hooks: hooks, state: state,
+    el: el, replace: replace, keepFocus: keepFocus, focusEl: focusEl, renderStatus: renderStatus,
+    openSettings: openSettings, isNative: !!native, $: $
+  };
 })();
