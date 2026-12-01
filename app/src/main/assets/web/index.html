@@ -4,15 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zuhause</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;500;600;700&amp;display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+<div class="bg" aria-hidden="true"></div>
 
-<main id="home" class="layer">
+<main id="home" class="scroller">
   <header class="top">
-    <div class="pill glass room">Wohnzimmer</div>
+    <div class="pill room">Wohnzimmer</div>
     <div class="chips" id="chips"></div>
     <div class="clock">
       <div class="time" id="time">--:--</div>
@@ -21,51 +20,94 @@
   </header>
 
   <section class="hero">
-    <button class="glass card continue focusable" id="continue" data-pkg="">
-      <img class="continue-art" id="continueArt" alt="">
+    <button class="card continue focusable" id="continue" data-pkg="">
+      <span class="continue-art" id="continueArt"></span>
       <span class="continue-text">
         <span class="eyebrow" id="continueEyebrow">Willkommen</span>
         <span class="continue-title" id="continueTitle">Zuhause</span>
         <span class="sub" id="continueSub">Wähle unten eine App</span>
       </span>
     </button>
-    <div class="glass card smart">
-      <div class="eyebrow">Smart Home</div>
-      <div class="smart-title">Soundbar, Licht, Sonos &amp; Ambilight</div>
-      <div class="sub">Steuerung kommt mit dem nächsten Update.</div>
-      <div class="smart-row">
-        <span class="mini">Soundbar</span><span class="mini">Govee</span><span class="mini">Sonos</span><span class="mini">Sync Box</span>
-      </div>
+    <div class="card status" id="statusCard">
+      <div class="eyebrow">Gerade an</div>
+      <div class="status-big" id="statusBig">–</div>
+      <div class="sub" id="statusSub"></div>
+      <div class="status-actions" id="statusActions"></div>
     </div>
+  </section>
+
+  <section class="row" id="lightsRow">
+    <h2 class="label">Licht <span class="hint" id="lightsHint"></span></h2>
+    <div class="strip" id="lights"></div>
   </section>
 
   <section class="row">
     <h2 class="label">Favoriten</h2>
-    <div class="dock" id="favorites"></div>
+    <div class="strip" id="favorites"></div>
   </section>
 
-  <section class="row grow">
-    <h2 class="label">Alle Apps <span class="hint">· Menü-Taste ☰ = zu Favoriten hinzufügen / entfernen</span></h2>
+  <section class="row">
+    <h2 class="label">Alle Apps <span class="hint">☰ Menü-Taste: Favorit an/aus</span></h2>
     <div class="grid" id="allApps"></div>
   </section>
 </main>
 
-<aside id="settings" class="layer panel glass" hidden>
+<!-- Light detail: brightness and colour -->
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <span class="sheet-dot" id="sheetDot"></span>
+      <div>
+        <div class="sheet-title" id="sheetTitle">Licht</div>
+        <div class="sub" id="sheetSub"></div>
+      </div>
+      <button class="btn focusable" id="sheetPower">Ausschalten</button>
+    </div>
+    <div class="sheet-label">Helligkeit <span class="hint">◀ ▶</span></div>
+    <div class="slider focusable" id="sheetBrightness" tabindex="0" data-slider="brightness" role="slider" aria-label="Helligkeit">
+      <div class="slider-fill" id="sheetFill"></div>
+      <span class="slider-value" id="sheetValue">50 %</span>
+    </div>
+    <div class="sheet-label" id="sheetColorLabel">Farbe</div>
+    <div class="swatches" id="sheetSwatches"></div>
+    <div class="sub small">Zurück-Taste schließt</div>
+  </div>
+</div>
+
+<aside id="settings" class="panel" hidden>
   <h2>Einstellungen</h2>
+
+  <div class="group-label">Licht · Govee</div>
+  <div class="setting col">
+    <label class="s-title" for="goveeKey">API-Schlüssel</label>
+    <div class="sub">Govee Home App → Profil → Einstellungen → „API-Schlüssel beantragen“. Er kommt per E-Mail. Tipp: Mit der Fire-TV-App am iPhone lässt er sich bequem einfügen.</div>
+    <div class="input-row">
+      <input id="goveeKey" class="input focusable" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+      <button class="btn primary focusable" id="goveeSave">Speichern</button>
+    </div>
+    <div class="sub" id="goveeState"></div>
+  </div>
+
+  <div class="group-label">Startbildschirm</div>
   <div class="setting">
     <div><div class="s-title">Home-Taste öffnet Zuhause</div><div class="sub" id="overrideState">–</div></div>
-    <button class="btn focusable" id="openA11y">Bedienungshilfen öffnen</button>
+    <div class="btns">
+      <button class="btn focusable" id="pauseOverride">Pausieren</button>
+      <button class="btn focusable" id="openA11y">Bedienungshilfen</button>
+    </div>
   </div>
   <div class="setting">
-    <div><div class="s-title">Bildschirmschoner</div><div class="sub">Startet, wenn eine Weile keine Taste gedrückt wird</div></div>
+    <div><div class="s-title">Bildschirmschoner</div><div class="sub">Uhr statt Werbung. Den Amazon-Bildschirmschoner unter Fire TV Einstellungen → Display auf „Nie“ stellen.</div></div>
     <div class="seg" id="saverSeg"></div>
   </div>
+
+  <div class="group-label">System</div>
   <div class="setting">
     <div><div class="s-title">Fire TV Einstellungen</div><div class="sub">Netzwerk, Updates, Fernbedienung</div></div>
     <button class="btn focusable" id="openSystem">Öffnen</button>
   </div>
   <div class="setting">
-    <div><div class="s-title">Version</div><div class="sub" id="version">–</div></div>
+    <div><div class="s-title">Zuhause</div><div class="sub" id="version">–</div></div>
     <button class="btn focusable" id="closeSettings">Schließen</button>
   </div>
   <div class="sub small" id="lastWindow"></div>
@@ -74,11 +116,14 @@
 <div id="saver" class="saver" hidden>
   <div class="saver-time" id="saverTime">--:--</div>
   <div class="saver-date" id="saverDate"></div>
-  <div class="saver-hint">Beliebige Taste drücken · keine Werbung, keine Trailer</div>
+  <div class="saver-status" id="saverStatus"></div>
+  <div class="saver-hint">Beliebige Taste drücken</div>
 </div>
 
-<div id="toast" class="toast glass" hidden></div>
+<div id="toast" class="toast" hidden></div>
 
 <script src="app.js"></script>
+<script src="govee.js"></script>
+<script>Z.start();</script>
 </body>
 </html>

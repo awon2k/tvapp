@@ -13,6 +13,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
@@ -22,28 +23,66 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
-import java.util.HashMap;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-/** Functions the HTML interface may call as window.Android.* */
+/**
+ * Functions the HTML interface may call as window.Android.*
+ *
+ * Slow work (reading app images, network requests) runs on a background thread and
+ * reports back through window.__nativeDone(id, ok, payload), so the interface never freezes.
+ */
 public class WebBridge {
 
-    private static final String PREFS = "zuhause";
+    static final String PREFS = "zuhause";
+
+    /** Hosts the interface may reach over the internet. Local network addresses are allowed too. */
+    private static final String[] ALLOWED_HOSTS = {
+            "openapi.api.govee.com",
+            "api.smartthings.com",
+    };
+    private static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
     private final Activity activity;
     private final WebView web;
-    private final Map<String, String> imageCache = new HashMap<>();
+    private final ExecutorService worker = Executors.newFixedThreadPool(3);
+    private final Map<String, String> imageCache = new ConcurrentHashMap<>();
 
     WebBridge(Activity activity, WebView web) {
         this.activity = activity;
         this.web = web;
     }
 
-    /** Installed TV apps as JSON: [{pkg, label, banner, icon}] — images as data URLs. */
+    void shutdown() {
+        worker.shutdownNow();
+    }
+
+    // ------------------------------------------------------------------ apps
+
+    /** Installed TV apps, delivered asynchronously as JSON: [{pkg, label, banner, icon}]. */
     @JavascriptInterface
-    public String getApps() {
+    public void requestApps(final int id) {
+        worker.execute(() -> {
+            try {
+                deliver(id, true, listApps());
+            } catch (Exception e) {
+                deliver(id, false, String.valueOf(e.getMessage()));
+            }
+        });
+    }
+
+    private String listApps() throws Exception {
         PackageManager pm = activity.getPackageManager();
         Map<String, ResolveInfo> found = new LinkedHashMap<>();
         collect(pm, Intent.CATEGORY_LEANBACK_LAUNCHER, found);
@@ -53,15 +92,18 @@ public class WebBridge {
         for (ResolveInfo ri : found.values()) {
             String pkg = ri.activityInfo.packageName;
             if (pkg.equals(activity.getPackageName())) continue;
+            long version = 0;
             try {
-                JSONObject o = new JSONObject();
-                o.put("pkg", pkg);
-                o.put("label", String.valueOf(ri.loadLabel(pm)));
-                o.put("banner", image(pkg + ":banner", loadBanner(pm, ri), 320));
-                o.put("icon", image(pkg + ":icon", ri.loadIcon(pm), 128));
-                out.put(o);
+                PackageInfo pi = pm.getPackageInfo(pkg, 0);
+                version = pi.lastUpdateTime;
             } catch (Exception ignored) {
             }
+            JSONObject o = new JSONObject();
+            o.put("pkg", pkg);
+            o.put("label", String.valueOf(ri.loadLabel(pm)));
+            o.put("banner", image(pkg + ":b:" + version, loadBanner(pm, ri), 320));
+            o.put("icon", image(pkg + ":i:" + version, ri.loadIcon(pm), 112));
+            out.put(o);
         }
         return out.toString();
     }
@@ -72,11 +114,88 @@ public class WebBridge {
         Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
         if (i == null) i = pm.getLaunchIntentForPackage(pkg);
         if (i == null) return false;
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         return startSafely(i);
     }
 
-    /** Opens the Fire TV system settings. */
+    // ------------------------------------------------------------------ network
+
+    /**
+     * HTTP request for device APIs. headersJson is a JSON object; body may be empty.
+     * Result payload: {"status": 200, "body": "..."}.
+     */
+    @JavascriptInterface
+    public void http(final int id, final String method, final String url, final String headersJson, final String body) {
+        worker.execute(() -> {
+            HttpURLConnection c = null;
+            try {
+                URL u = new URL(url);
+                if (!isAllowed(u)) throw new SecurityException("Adresse nicht erlaubt: " + u.getHost());
+                c = (HttpURLConnection) u.openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(10000);
+                c.setRequestMethod(method);
+                c.setInstanceFollowRedirects(false);
+                if (headersJson != null && !headersJson.isEmpty()) {
+                    JSONObject h = new JSONObject(headersJson);
+                    Iterator<String> keys = h.keys();
+                    while (keys.hasNext()) {
+                        String k = keys.next();
+                        c.setRequestProperty(k, h.getString(k));
+                    }
+                }
+                if (body != null && !body.isEmpty()) {
+                    c.setDoOutput(true);
+                    byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+                    c.setFixedLengthStreamingMode(bytes.length);
+                    try (OutputStream os = c.getOutputStream()) {
+                        os.write(bytes);
+                    }
+                }
+                int status = c.getResponseCode();
+                InputStream is = status >= 400 ? c.getErrorStream() : c.getInputStream();
+                String text = is == null ? "" : readLimited(is);
+                JSONObject res = new JSONObject();
+                res.put("status", status);
+                res.put("body", text);
+                deliver(id, true, res.toString());
+            } catch (Exception e) {
+                deliver(id, false, e.getClass().getSimpleName() + ": " + e.getMessage());
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        });
+    }
+
+    private static boolean isAllowed(URL u) throws Exception {
+        String proto = u.getProtocol();
+        if (!"https".equals(proto) && !"http".equals(proto)) return false;
+        String host = u.getHost();
+        for (String h : ALLOWED_HOSTS) {
+            if (h.equalsIgnoreCase(host)) return "https".equals(proto);
+        }
+        // Devices in the home network (Sonos, Sync Box, Hisense …) – literal private IPv4 addresses only.
+        if (!host.matches("\\d{1,3}(\\.\\d{1,3}){3}")) return false;
+        InetAddress a = InetAddress.getByName(host);
+        return a.isSiteLocalAddress();
+    }
+
+    private static String readLimited(InputStream is) throws Exception {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        int total = 0;
+        while ((n = is.read(buf)) > 0) {
+            total += n;
+            if (total > MAX_RESPONSE_BYTES) throw new Exception("Antwort zu groß");
+            bos.write(buf, 0, n);
+        }
+        is.close();
+        return bos.toString("UTF-8");
+    }
+
+    // ------------------------------------------------------------------ settings
+
     @JavascriptInterface
     public void openSystemSettings() {
         startSafely(new Intent(Settings.ACTION_SETTINGS));
@@ -84,9 +203,7 @@ public class WebBridge {
 
     @JavascriptInterface
     public void openAccessibilitySettings() {
-        if (!startSafely(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) {
-            startSafely(new Intent(Settings.ACTION_SETTINGS));
-        }
+        startSafely(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
     }
 
     /** True when the Home-button override (accessibility service) is switched on. */
@@ -99,10 +216,20 @@ public class WebBridge {
         return enabled.contains(me.flattenToString()) || enabled.contains(me.flattenToShortString());
     }
 
+    @JavascriptInterface
+    public boolean isOverridePaused() {
+        return prefs().getBoolean(HomeOverrideService.PREF_PAUSED, false);
+    }
+
+    @JavascriptInterface
+    public void setOverridePaused(boolean paused) {
+        prefs().edit().putBoolean(HomeOverrideService.PREF_PAUSED, paused).apply();
+    }
+
     /** The last screen the override service saw — helps to adjust it to new Fire OS versions. */
     @JavascriptInterface
     public String lastSeenWindow() {
-        return prefs().getString("last_window", "");
+        return prefs().getString(HomeOverrideService.PREF_LAST_WINDOW, "");
     }
 
     @JavascriptInterface
@@ -115,7 +242,7 @@ public class WebBridge {
         }
     }
 
-    /** Small key-value store shared with the native side. */
+    /** Small key-value store kept by Android (survives app updates). */
     @JavascriptInterface
     public String getPref(String key) {
         return prefs().getString("web_" + key, null);
@@ -123,16 +250,23 @@ public class WebBridge {
 
     @JavascriptInterface
     public void setPref(String key, String value) {
-        prefs().edit().putString("web_" + key, value).apply();
+        if (value == null) prefs().edit().remove("web_" + key).apply();
+        else prefs().edit().putString("web_" + key, value).apply();
     }
 
-    // ---------------------------------------------------------------------
+    // ------------------------------------------------------------------ helpers
+
+    private void deliver(final int id, final boolean ok, final String payload) {
+        final String script = "window.__nativeDone && window.__nativeDone(" + id + "," + ok + ","
+                + JSONObject.quote(payload == null ? "" : payload) + ")";
+        web.post(() -> web.evaluateJavascript(script, null));
+    }
 
     private SharedPreferences prefs() {
         return activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    private boolean startSafely(Intent i) {
+    private boolean startSafely(final Intent i) {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         activity.runOnUiThread(() -> {
             try {
@@ -168,10 +302,19 @@ public class WebBridge {
         Bitmap bmp = toBitmap(d, maxWidth);
         if (bmp == null) return "";
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        bmp.compress(Bitmap.CompressFormat.PNG, 100, bos);
-        String url = "data:image/png;base64," + Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+        // WebP keeps transparency and is a fraction of the size of PNG.
+        Bitmap.CompressFormat fmt = Build.VERSION.SDK_INT >= 30
+                ? Bitmap.CompressFormat.WEBP_LOSSY
+                : webpLegacy();
+        bmp.compress(fmt, 88, bos);
+        String url = "data:image/webp;base64," + Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
         imageCache.put(key, url);
         return url;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Bitmap.CompressFormat webpLegacy() {
+        return Bitmap.CompressFormat.WEBP;
     }
 
     private static Bitmap toBitmap(Drawable d, int maxWidth) {

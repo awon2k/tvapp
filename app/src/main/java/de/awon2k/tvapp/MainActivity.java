@@ -4,8 +4,8 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.KeyEvent;
-import android.view.WindowManager;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -16,13 +16,14 @@ import android.webkit.WebViewClient;
  */
 public class MainActivity extends Activity {
 
+    private static final String START_PAGE = "file:///android_asset/web/index.html";
+
     private WebView web;
+    private WebBridge bridge;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
 
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#06070F"));
@@ -33,13 +34,28 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
+        s.setAllowContentAccess(false);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setTextZoom(100);
 
-        web.setWebViewClient(new WebViewClient());
+        // The page may never navigate away: a remote page must not get access to the native bridge.
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return !request.getUrl().toString().startsWith("file:///android_asset/web/");
+            }
+
+            @SuppressWarnings("deprecation")
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return !url.startsWith("file:///android_asset/web/");
+            }
+        });
         web.setWebChromeClient(new WebChromeClient());
-        web.addJavascriptInterface(new WebBridge(this, web), "Android");
-        web.loadUrl("file:///android_asset/web/index.html");
+
+        bridge = new WebBridge(this, web);
+        web.addJavascriptInterface(bridge, "Android");
+        web.loadUrl(START_PAGE);
 
         setContentView(web);
         web.requestFocus();
@@ -50,16 +66,16 @@ public class MainActivity extends Activity {
         int code = event.getKeyCode();
         // Media keys and the Menu key are passed to the page as named events,
         // because the WebView does not turn all of them into keyboard events.
-        if (event.getAction() == KeyEvent.ACTION_DOWN) {
-            String name = null;
-            if (code == KeyEvent.KEYCODE_MENU) name = "menu";
-            else if (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) name = "playpause";
-            else if (code == KeyEvent.KEYCODE_MEDIA_REWIND) name = "rewind";
-            else if (code == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD) name = "forward";
-            if (name != null) {
+        String name = null;
+        if (code == KeyEvent.KEYCODE_MENU) name = "menu";
+        else if (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) name = "playpause";
+        else if (code == KeyEvent.KEYCODE_MEDIA_REWIND) name = "rewind";
+        else if (code == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD) name = "forward";
+        if (name != null) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
                 js("window.tvKey && window.tvKey('" + name + "')");
-                return true;
             }
+            return true;
         }
         return super.dispatchKeyEvent(event);
     }
@@ -74,6 +90,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) {
+            web.resumeTimers();
             web.onResume();
             web.requestFocus();
             js("window.tvResume && window.tvResume()");
@@ -82,12 +99,18 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        if (web != null) web.onPause();
+        if (web != null) {
+            js("window.tvPause && window.tvPause()");
+            web.onPause();
+            // No clocks, polling or screensaver timers while another app is in front.
+            web.pauseTimers();
+        }
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
+        if (bridge != null) bridge.shutdown();
         if (web != null) {
             web.destroy();
             web = null;

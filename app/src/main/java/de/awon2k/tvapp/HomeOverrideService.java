@@ -3,6 +3,7 @@ package de.awon2k.tvapp;
 import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityEvent;
 
@@ -13,8 +14,12 @@ import android.view.accessibility.AccessibilityEvent;
  * TV switched on), we bring our launcher to the front instead. Other Amazon screens
  * (settings, app details, search) are left alone. Nothing on screen is read or stored
  * except the name of the last screen, which the settings page shows for troubleshooting.
+ * It can be paused from the launcher's settings.
  */
 public class HomeOverrideService extends AccessibilityService {
+
+    static final String PREF_PAUSED = "override_paused";
+    static final String PREF_LAST_WINDOW = "last_window";
 
     private static final String[] AMAZON_LAUNCHERS = {
             "com.amazon.tv.launcher",
@@ -22,6 +27,7 @@ public class HomeOverrideService extends AccessibilityService {
     };
 
     private long lastStart;
+    private String lastSaved = "";
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
@@ -32,9 +38,14 @@ public class HomeOverrideService extends AccessibilityService {
         String pkg = pkgCs.toString();
         String cls = clsCs == null ? "" : clsCs.toString();
 
-        getSharedPreferences("zuhause", Context.MODE_PRIVATE)
-                .edit().putString("last_window", pkg + "/" + cls).apply();
+        SharedPreferences prefs = getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE);
+        String seen = pkg + "/" + cls;
+        if (!seen.equals(lastSaved)) {
+            lastSaved = seen;
+            prefs.edit().putString(PREF_LAST_WINDOW, seen).apply();
+        }
 
+        if (prefs.getBoolean(PREF_PAUSED, false)) return;
         if (!isAmazonHome(pkg, cls)) return;
 
         long now = SystemClock.elapsedRealtime();
@@ -46,9 +57,14 @@ public class HomeOverrideService extends AccessibilityService {
         startActivity(i);
     }
 
-    private static boolean isAmazonHome(String pkg, String cls) {
+    static boolean isAmazonHome(String pkg, String cls) {
         boolean amazon = false;
-        for (String p : AMAZON_LAUNCHERS) if (p.equals(pkg)) amazon = true;
+        for (String p : AMAZON_LAUNCHERS) {
+            if (p.equals(pkg)) {
+                amazon = true;
+                break;
+            }
+        }
         if (!amazon) return false;
         String c = cls.toLowerCase();
         // Only the home screen itself, not settings, search or detail pages.

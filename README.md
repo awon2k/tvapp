@@ -4,6 +4,27 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 2 neu kann
+
+- **Govee-Licht**: alle Govee-Lichter als Kacheln (an = hell, aus = dunkles Glas). **OK** schaltet, **☰** öffnet
+  Helligkeit (◀ ▶ in 10-%-Schritten) und Farbe (Warm-/Neutral-/Kaltweiß und 8 Farben).
+- **„Gerade an“**-Karte oben rechts: wie viele Lichter an sind, welche, und „Alle aus / Alle an“.
+- Status-Chips oben (Online, Lichter an) und der Licht-Status im Bildschirmschoner.
+- Schrift ist jetzt eingebaut (Inter Tight) – sieht auch ohne Internet gleich aus.
+- Schneller: App-Bilder werden im Hintergrund und als WebP geladen, die Oberfläche wird nur neu gezeichnet,
+  wenn sich etwas geändert hat, und im Hintergrund laufen keine Timer.
+- Home-Taste-Ersatz lässt sich in den Einstellungen pausieren.
+
+### Govee einrichten
+
+1. Govee Home App → Profil → Einstellungen (Zahnrad) → **API-Schlüssel beantragen**. Der Schlüssel kommt per E-Mail.
+2. In Zuhause: ☰ Menü-Taste → **Einstellungen** → „API-Schlüssel“ auswählen, OK, Schlüssel eingeben → **Speichern**.
+   Am bequemsten mit der **Fire TV App am iPhone**: Dort lässt sich Text aus der E-Mail einfügen.
+3. Zuhause findet alle Govee-Lichter des Kontos und zeigt sie mit den Namen aus der Govee App.
+
+Govee erlaubt 10.000 Anfragen am Tag. Zuhause liest den Zustand beim Start, beim Zurückkehren (höchstens
+einmal pro Minute) und alle 5 Minuten, solange der Startbildschirm zu sehen ist – das bleibt weit darunter.
+
 ## Was Version 1 kann
 
 - Startbildschirm im Glas-Design mit Uhr und Datum
@@ -51,21 +72,25 @@ den Startbildschirm in einem Update umbenennt.
 ```
 app/src/main/java/de/awon2k/tvapp/
   MainActivity.java        hostet die Oberfläche (WebView), leitet Fernbedienungs-Tasten weiter
-  WebBridge.java           Funktionen für die Oberfläche: Apps auflisten/starten, Einstellungen öffnen, Speicher
+  WebBridge.java           Funktionen für die Oberfläche: Apps, Netzwerk (nur erlaubte Adressen), Einstellungen, Speicher
   HomeOverrideService.java optionaler Home-Taste-Ersatz (Bedienungshilfe)
 app/src/main/assets/web/
-  index.html, style.css, app.js   die eigentliche Oberfläche
+  index.html, style.css           Oberfläche und Glas-Design
+  app.js                          Kern: Apps, Fernbedienungs-Navigation, Einstellungen, Bildschirmschoner
+  govee.js                        Govee-Lichter (Cloud-API v2)
+  fonts/                          Inter Tight (SIL Open Font License)
 .github/workflows/build.yml       baut die APK und veröffentlicht sie
 keystore/tvapp.jks                fester Signierschlüssel, damit Updates sich über die alte Version installieren
 ```
 
-Die Oberfläche lässt sich auch im Browser ansehen: `app/src/main/assets/web/index.html` öffnen (mit Beispiel-Apps,
-Pfeiltasten zum Navigieren, `m` = Menü-Taste, `Esc` = Zurück).
+Die Oberfläche lässt sich auch im Browser ansehen: `app/src/main/assets/web/index.html?demo` öffnen (mit Beispiel-Apps
+und Beispiel-Lichtern, Pfeiltasten zum Navigieren, Enter = OK, `m` = Menü-Taste, `Esc` = Zurück).
 
 ## Nächste Schritte
 
-1. Soundbars über SmartThings (Lautstärke, Klangmodus, Nachtmodus)
-2. Govee-Lichter (Neon Rope, LED-Streifen, Glühbirnen, Kamera-Ambilight)
-3. Sonos Roam (Wiedergabe, Akku, Erinnerung unter 10 %)
+1. Sonos Roam (Wiedergabe, Akku, Erinnerung unter 10 %) – läuft direkt im Heimnetz
+2. Soundbars über SmartThings. SmartThings-Zugangsschlüssel (PAT) laufen seit 2025 nach 24 Stunden ab; für
+   eine dauerhafte Verbindung braucht es eine einmalig angelegte OAuth-App.
+3. Govee-Szenen und Lichtgruppen pro Raum
 4. Philips/WiZ Sync Box
 5. Steuerleiste über laufenden Apps, Handy-App, Gast-Fernbedienung
