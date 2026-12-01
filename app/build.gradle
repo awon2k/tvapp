@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'de.awon2k.tvapp'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'de.awon2k.tvapp'
+        // Fire OS 7 = API 28, Fire OS 8 = API 30
+        minSdk 25
+        targetSdk 30
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName "1.0.${System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
+    }
+
+    signingConfigs {
+        // A fixed key so that every new build installs as an update over the old one.
+        // Only used for sideloading onto our own Fire TVs.
+        sideload {
+            storeFile rootProject.file('keystore/tvapp.jks')
+            storePassword 'tvapp-sideload'
+            keyAlias 'tvapp'
+            keyPassword 'tvapp-sideload'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.sideload
+        }
+        debug {
+            signingConfig signingConfigs.sideload
+        }
+    }
+
+    lint {
+        // Sideloaded onto our own Fire TVs only: Play-Store rules such as the minimum targetSdk do not apply.
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
