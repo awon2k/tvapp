@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zuhause</string>
+    <string name="override_service_label">Zuhause – Startbildschirm ersetzen</string>
+    <string name="override_service_description">Öffnet beim Drücken der Home-Taste den Zuhause-Launcher statt des Amazon-Startbildschirms. Es werden keine Inhalte gelesen oder gespeichert.</string>
+</resources>
