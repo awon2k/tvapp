@@ -11,7 +11,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.math.BigInteger;
-import java.net.ConnectException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
@@ -29,8 +28,9 @@ import java.security.spec.X509EncodedKeySpec;
 import javax.crypto.Cipher;
 
 /**
- * "Einrichtung ohne Computer": Zuhause talks to the Fire TV's own debugging port (ADB on 127.0.0.1:5555)
- * and runs the few commands that otherwise need a computer:
+ * "Einrichtung ohne Computer": Zuhause on one Fire TV talks to the debugging port (ADB, port 5555) of the
+ * other Fire TV in the flat and runs the few commands that otherwise need a computer. (Since Fire OS 8.1
+ * Amazon refuses ADB connections a Fire TV makes to itself, so each TV sets up the other one.)
  *  - switch on the accessibility service (Home button → Zuhause, phone remote in all apps, sleep timer),
  *  - allow the media listener ("Läuft gerade"),
  *  - allow installing updates.
@@ -49,16 +49,73 @@ final class SelfSetup {
     private static final String PREF_PRIV = "adb_key_private", PREF_PUB = "adb_key_public";
 
     private final Context ctx;
+    private final String host;
     private Socket socket;
     private InputStream in;
     private OutputStream out;
     private int nextLocalId = 1;
 
-    SelfSetup(Context ctx) { this.ctx = ctx.getApplicationContext(); }
+    SelfSetup(Context ctx, String host) { this.ctx = ctx.getApplicationContext(); this.host = host; }
+
+    /** Private IPv4 address of this device in the home network, or "". */
+    static String ownIp() {
+        try {
+            for (java.net.NetworkInterface ni : java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                for (java.net.InetAddress a : java.util.Collections.list(ni.getInetAddresses())) {
+                    if (a instanceof java.net.Inet4Address && a.isSiteLocalAddress()) return a.getHostAddress();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
+    }
+
+    static boolean isLan(String ip) {
+        return ip != null && ip.matches("^(10\\.\\d{1,3}|192\\.168|172\\.(1[6-9]|2\\d|3[01]))\\.\\d{1,3}\\.\\d{1,3}(\\.\\d{1,3})?$");
+    }
+
+    /**
+     * Fire TVs (and other devices) in the home network with the debugging port open, as JSON:
+     * [{"ip": "192.168.1.107", "zuhause": true}] – zuhause: Zuhause's phone page answers there too.
+     */
+    static String scan() throws Exception {
+        String me = ownIp();
+        if (me.isEmpty()) throw new IOException("Kein WLAN");
+        final String base = me.substring(0, me.lastIndexOf('.') + 1);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(48);
+        java.util.List<java.util.concurrent.Future<String>> jobs = new java.util.ArrayList<>();
+        for (int i = 1; i < 255; i++) {
+            final String ip = base + i;
+            if (ip.equals(me)) continue;
+            jobs.add(pool.submit(() -> {
+                if (!open(ip, 5555, 350)) return null;
+                return "{\"ip\":\"" + ip + "\",\"zuhause\":" + open(ip, 8770, 350) + "}";
+            }));
+        }
+        StringBuilder b = new StringBuilder("[");
+        for (java.util.concurrent.Future<String> f : jobs) {
+            String r = f.get();
+            if (r == null) continue;
+            if (b.length() > 1) b.append(',');
+            b.append(r);
+        }
+        pool.shutdown();
+        return b.append(']').toString();
+    }
+
+    private static boolean open(String ip, int port, int ms) {
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress(ip, port), ms);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
 
     /** Runs the whole setup. Returns a short German report; throws with a message the TV can show. */
     String run(boolean adbOffAfterwards, Progress p) throws Exception {
-        p.step("Verbinde mit dem Fire TV …");
+        p.step("Verbinde mit " + host + " …");
         IOException last = null;
         for (int attempt = 1; attempt <= 4; attempt++) {     // adbd sometimes drops the first connection (e.g. right after "Zulassen")
             try {
@@ -74,8 +131,13 @@ final class SelfSetup {
                 Thread.sleep(1500L * attempt);
             }
         }
-        if (last != null) throw new IOException("Verbinden: " + last.getMessage() + "\n" + trace());
+        if (last != null) throw new IOException("Verbinden mit " + host + ": " + last.getMessage() + "\n" + trace());
         String pkg = ctx.getPackageName();
+        p.step("Ist Zuhause dort installiert? …");
+        if (!cmd("pm path " + pkg).contains("package:")) {
+            close();
+            throw new IOException("Zuhause ist auf diesem Fire TV noch nicht installiert – erst dort installieren (Downloader), dann noch einmal.");
+        }
         String service = new ComponentName(ctx, HomeOverrideService.class).flattenToString();
         String listener = new ComponentName(ctx, MediaListener.class).flattenToString();
         StringBuilder report = new StringBuilder();
@@ -98,7 +160,7 @@ final class SelfSetup {
         report.append("Updates ohne Nachfrage: an\n");
 
         if (adbOffAfterwards) {
-            p.step("ADB-Debugging wieder ausschalten …");
+            p.step("ADB-Debugging dort wieder ausschalten …");
             try { shell("settings put global adb_enabled 0"); } catch (Exception ignored) { /* connection ends with it */ }
             report.append("ADB-Debugging: wieder aus\n");
         }
@@ -130,11 +192,11 @@ final class SelfSetup {
         socket = new Socket();
         socket.setTcpNoDelay(true);
         try {
-            socket.connect(new InetSocketAddress("127.0.0.1", 5555), 3000);
-        } catch (ConnectException e) {
-            throw new Refused("ADB-Debugging ist aus (Port 5555 antwortet nicht). Fire TV Einstellungen → Mein Fire TV → Entwickleroptionen → ADB-Debugging an.");
+            socket.connect(new InetSocketAddress(host, 5555), 4000);
+        } catch (IOException e) {
+            throw new Refused("Der Fire TV " + host + " antwortet nicht. Dort: Einstellungen → Mein Fire TV → Entwickleroptionen → ADB-Debugging an.");
         }
-        socket.setSoTimeout(90_000);                       // waiting for "USB-Debugging zulassen?" on screen
+        socket.setSoTimeout(180_000);                      // time to walk over and choose "Zulassen" on that TV
         in = socket.getInputStream();
         out = socket.getOutputStream();
         send(CNXN, VERSION, MAX_DATA, "host::features=shell_v2,cmd\0".getBytes(StandardCharsets.UTF_8));
@@ -145,9 +207,9 @@ final class SelfSetup {
             try {
                 m = read();
             } catch (SocketTimeoutException e) {
-                throw new IOException("Keine Antwort – auf dem Fernseher „Zulassen“ wählen und es noch einmal versuchen.");
+                throw new Refused("Keine Antwort – am anderen Fernseher „Zulassen“ wählen und es noch einmal versuchen.");
             } catch (IOException e) {
-                throw new IOException((signed ? "Verbindung beendet (am Fernseher „Zulassen“ gewählt?)" : "Verbindung beendet") + " – " + e.getMessage());
+                throw new IOException((signed ? "Verbindung beendet (dort „Zulassen“ gewählt?)" : "Verbindung beendet") + " – " + e.getMessage());
             }
             if (m.cmd == CNXN) return;
             if (m.cmd != AUTH || m.arg0 != AUTH_TOKEN) continue;
@@ -155,7 +217,7 @@ final class SelfSetup {
                 send(AUTH, AUTH_SIGNATURE, 0, sign(keys.getPrivate(), m.data));
                 signed = true;
             } else {
-                p.step("Auf dem Fernseher „Zulassen“ wählen");
+                p.step("Jetzt am anderen Fernseher (" + host + ") „Immer zulassen“ ankreuzen und OK – du hast 3 Minuten");
                 send(AUTH, AUTH_RSAPUBLICKEY, 0, publicKey((RSAPublicKey) keys.getPublic()));
             }
         }

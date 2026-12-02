@@ -4,6 +4,13 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 16.2 neu kann
+
+- **Die beiden Fire TVs richten sich gegenseitig ein.** Seit Fire OS 8.1 lässt Amazon keine ADB-Verbindung eines Fire TV
+  zu sich selbst zu (daher „Broken pipe“). Verbindungen von einem anderen Gerät im WLAN gehen weiter – also verbindet sich
+  Zuhause auf dem einen Fire TV mit dem anderen: dort ADB-Debugging an, hier „Fire TVs suchen“ → den anderen wählen,
+  dort „Immer zulassen“. Prüft vorher, ob Zuhause dort installiert ist.
+
 ## Was Version 16.1 neu kann
 
 - Einrichtung ohne Computer: verbindet sich bis zu viermal neu, wenn der Fire TV die Verbindung trennt (z. B. „Broken pipe“ direkt nach „Zulassen“), und zeigt bei Fehlern, in welchem Schritt es hing, samt Ablauf.
