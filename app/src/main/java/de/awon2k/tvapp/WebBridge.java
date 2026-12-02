@@ -13,6 +13,10 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.media.MediaMetadata;
+import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
+import android.media.session.PlaybackState;
 import android.os.Build;
 import android.provider.Settings;
 import android.util.Base64;
@@ -194,6 +198,118 @@ public class WebBridge {
         return bos.toString("UTF-8");
     }
 
+    /** SSDP discovery in the home network; payload is a JSON array of LOCATION URLs. */
+    @JavascriptInterface
+    public void discover(final int id, final String searchTarget, final int timeoutMs) {
+        worker.execute(() -> {
+            try {
+                deliver(id, true, LocalDevices.ssdp(activity, searchTarget, Math.min(Math.max(timeoutMs, 500), 6000)));
+            } catch (Exception e) {
+                deliver(id, false, e.getClass().getSimpleName() + ": " + e.getMessage());
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ now playing
+
+    /** True when the launcher may read media sessions (notification access granted). */
+    @JavascriptInterface
+    public boolean hasMediaAccess() {
+        String enabled = Settings.Secure.getString(activity.getContentResolver(), "enabled_notification_listeners");
+        if (enabled == null) return false;
+        ComponentName me = new ComponentName(activity, MediaListener.class);
+        return enabled.contains(me.flattenToString()) || enabled.contains(me.flattenToShortString());
+    }
+
+    @JavascriptInterface
+    public void openMediaAccessSettings() {
+        startSafely(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
+    }
+
+    /**
+     * What is playing right now: {pkg, app, title, artist, art, playing} or "" when nothing.
+     * Prefers a session that is playing over a paused one.
+     */
+    @JavascriptInterface
+    public String getNowPlaying() {
+        MediaController c = activeController();
+        if (c == null) return "";
+        try {
+            MediaMetadata md = c.getMetadata();
+            PlaybackState ps = c.getPlaybackState();
+            JSONObject o = new JSONObject();
+            String pkg = c.getPackageName();
+            o.put("pkg", pkg);
+            o.put("app", appLabel(pkg));
+            o.put("playing", ps != null && ps.getState() == PlaybackState.STATE_PLAYING);
+            if (md != null) {
+                String title = md.getString(MediaMetadata.METADATA_KEY_TITLE);
+                if (title == null) title = md.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
+                String artist = md.getString(MediaMetadata.METADATA_KEY_ARTIST);
+                if (artist == null) artist = md.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
+                if (artist == null) artist = md.getString(MediaMetadata.METADATA_KEY_ALBUM);
+                o.put("title", title == null ? "" : title);
+                o.put("artist", artist == null ? "" : artist);
+                Bitmap art = md.getBitmap(MediaMetadata.METADATA_KEY_ART);
+                if (art == null) art = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+                if (art == null) art = md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
+                if (art != null) {
+                    String k = "art:" + pkg + ":" + title + ":" + art.getGenerationId();
+                    o.put("art", image(k, new BitmapDrawable(activity.getResources(), art), 480));
+                }
+            }
+            return o.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** play, pause, toggle, next, previous */
+    @JavascriptInterface
+    public boolean mediaAction(String action) {
+        MediaController c = activeController();
+        if (c == null) return false;
+        MediaController.TransportControls t = c.getTransportControls();
+        PlaybackState ps = c.getPlaybackState();
+        boolean playing = ps != null && ps.getState() == PlaybackState.STATE_PLAYING;
+        switch (action) {
+            case "play": t.play(); break;
+            case "pause": t.pause(); break;
+            case "toggle": if (playing) t.pause(); else t.play(); break;
+            case "next": t.skipToNext(); break;
+            case "previous": t.skipToPrevious(); break;
+            default: return false;
+        }
+        return true;
+    }
+
+    private MediaController activeController() {
+        if (!hasMediaAccess()) return null;
+        try {
+            MediaSessionManager msm = (MediaSessionManager) activity.getSystemService(Context.MEDIA_SESSION_SERVICE);
+            List<MediaController> list = msm.getActiveSessions(new ComponentName(activity, MediaListener.class));
+            MediaController paused = null;
+            for (MediaController c : list) {
+                PlaybackState ps = c.getPlaybackState();
+                if (ps == null) continue;
+                if (ps.getState() == PlaybackState.STATE_PLAYING) return c;
+                if (paused == null && ps.getState() == PlaybackState.STATE_PAUSED) paused = c;
+            }
+            return paused;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String appLabel(String pkg) {
+        try {
+            PackageManager pm = activity.getPackageManager();
+            return String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)));
+        } catch (Exception e) {
+            return pkg;
+        }
+    }
+
     // ------------------------------------------------------------------ settings
 
     @JavascriptInterface
@@ -299,6 +415,7 @@ public class WebBridge {
         if (d == null) return "";
         String cached = imageCache.get(key);
         if (cached != null) return cached;
+        if (imageCache.size() > 400) imageCache.clear();   // covers change with every song
         Bitmap bmp = toBitmap(d, maxWidth);
         if (bmp == null) return "";
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
