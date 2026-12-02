@@ -20,6 +20,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private WebBridge bridge;
+    private PhoneServer phone;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,6 +57,13 @@ public class MainActivity extends Activity {
         bridge = new WebBridge(this, web);
         web.addJavascriptInterface(bridge, "Android");
         web.loadUrl(START_PAGE);
+
+        // Phone page (photos, folders): tells the launcher when something changed
+        phone = new PhoneServer(this, what -> {
+            final String script = "window.__phoneChanged && window.__phoneChanged(" + org.json.JSONObject.quote(what) + ")";
+            if (web != null) web.post(() -> js(script));
+        });
+        phone.start();
 
         setContentView(web);
         web.requestFocus();
@@ -120,6 +128,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (bridge != null) bridge.shutdown();
+        if (phone != null) phone.stop();
         if (web != null) {
             web.destroy();
             web = null;

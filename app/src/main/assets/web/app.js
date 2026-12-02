@@ -17,14 +17,14 @@ var Z = (function () {
     playing: { name: 'Läuft gerade', icon: 'play', sizes: { S: [4, 2], M: [6, 2], L: [8, 2] } },
     weather: { name: 'Wetter', icon: 'cloudSun', sizes: { S: [3, 1], M: [3, 2], L: [4, 2] } },
     calendar: { name: 'Kalender', icon: 'calendar', sizes: { S: [3, 1], M: [3, 2], L: [5, 2] } },
-    lights: { name: 'Licht', icon: 'bulb', sizes: { S: [6, 1], M: [12, 1], L: [12, 2] } },
-    favorites: { name: 'Favoriten', icon: 'star', sizes: { S: [6, 1], M: [12, 1] } },
-    music: { name: 'Musik', icon: 'speaker', sizes: { S: [6, 1], M: [12, 1], L: [12, 2] } }
+    lights: { name: 'Licht', icon: 'bulb', sizes: { S: [6, 1], M: [12, 1] }, fit: ['lights', '.light'] },
+    favorites: { name: 'Favoriten', icon: 'star', sizes: { S: [6, 1], M: [12, 1] }, fit: ['favorites', '.app'] },
+    music: { name: 'Musik', icon: 'speaker', sizes: { S: [6, 1], M: [12, 1] }, fit: ['speakersWrap', '.speaker, .renderer'] }
   };
   var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'lights', 'favorites', 'music'];
   var SURFACES = [['solid', 'Deckend'], ['glass', 'Glas'], ['frost', 'Milchglas']];
 
-  var hooks = { resume: [], pause: [], status: [], settings: [], volume: [], cardOptions: {}, fx: [], saver: [] };
+  var hooks = { resume: [], pause: [], status: [], settings: [], volume: [], cardOptions: {}, fx: [], saver: [], page: [] };
   var state = {
     apps: [], appsSignature: '',
     favorites: load('favorites', null),
@@ -220,6 +220,8 @@ var Z = (function () {
       var page = document.querySelector('.page[data-page="' + name + '"]');
       if (page && page.scrollTop) page.scrollTop = 0;
       if (name === 'settings') { showTab(state.tab); renderSettings(); }
+      if (name === 'start') queueFit();
+      hooks.page.forEach(function (fn) { fn(name); });
     }
     if (focusFirst) {
       var first = name === 'start' ? homeFirst() : firstIn(document.querySelector('.page[data-page="' + name + '"]'));
@@ -257,7 +259,33 @@ var Z = (function () {
       e.hidden = !w.on || !!state.empty[w.id];
       if (resized) e.dispatchEvent(new CustomEvent('wresize'));
     });
+    fitWidgets();
   }
+  /** Rows of light switches, favourites and speakers: as many rows as their tiles need – never cut off. */
+  function fitWidgets() {
+    if (state.page !== 'start') return;
+    state.widgets.forEach(function (w) {
+      var fit = WIDGETS[w.id].fit, e = widgetEl(w.id);
+      if (!fit || !e || e.hidden) return;
+      var box = $(fit[0]);
+      if (!e.contains(box)) return;
+      var n = box.querySelectorAll(fit[1]).length;
+      var cols = getComputedStyle(box).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
+      var span = 'span ' + Math.max(1, Math.ceil(n / cols));
+      if (e.style.gridRow !== span) e.style.gridRow = span;
+    });
+  }
+  var fitQueued = false;
+  function queueFit() {
+    if (fitQueued) return;
+    fitQueued = true;
+    requestAnimationFrame(function () { fitQueued = false; fitWidgets(); });
+  }
+  if (window.MutationObserver) {
+    var mo = new MutationObserver(queueFit);
+    ['lights', 'favorites', 'speakers', 'renderers'].forEach(function (id) { if ($(id)) mo.observe($(id), { childList: true }); });
+  }
+  window.addEventListener('resize', queueFit);
   function saveWidgets() { save('widgets', state.widgets); if (state.settingsOpen) keepFocus(renderWidgetList); }
   function setWidget(id, change) {
     var w = wstate(id);
@@ -692,6 +720,18 @@ var Z = (function () {
   function activeRoot() { return state.optionsOpen ? $('options') : state.sheetOpen ? $('sheet') : $('app'); }
   function visible(e) { return !!e && !e.hidden && e.offsetParent !== null; }
   function focusables() { return Array.prototype.filter.call(activeRoot().querySelectorAll('.focusable'), visible); }
+  /** Groups that are entered at their active item, not at whatever happens to be nearest:
+   * the shell (current page, or ⚙ in the settings) and the settings tabs (current tab). */
+  function entryPoint(target, cur) {
+    var groups = [$('shell'), $('tabs')];
+    for (var i = 0; i < groups.length; i++) {
+      var g = groups[i];
+      if (!g.contains(target) || g.contains(cur)) continue;
+      var active = g === $('shell') ? navBtn(state.page) : g.querySelector('.tab.on');
+      return active && visible(active) ? active : target;
+    }
+    return target;
+  }
   function move(dir) {
     var list = focusables();
     var cur = document.activeElement;
@@ -699,27 +739,25 @@ var Z = (function () {
     var a = cur.getBoundingClientRect();
     var ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     var horizontal = dir === 'left' || dir === 'right';
-    // Sideways, stay on the same line if anything is there.
-    var sameLine = horizontal && list.some(function (e) {
-      if (e === cur) return false;
-      var r = e.getBoundingClientRect();
-      return r.top < a.bottom && r.bottom > a.top && (dir === 'right' ? r.left > ax : r.right < ax);
-    });
     var best = null, bestScore = Infinity;
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (e === cur) continue;
       var r = e.getBoundingClientRect();
-      if (sameLine && !(r.top < a.bottom && r.bottom > a.top)) continue;
-      var dx = r.left + r.width / 2 - ax, dy = r.top + r.height / 2 - ay, main, cross;
-      if (dir === 'right') { if (r.left <= ax) continue; main = dx; cross = Math.abs(dy); }
-      else if (dir === 'left') { if (r.right >= ax) continue; main = -dx; cross = Math.abs(dy); }
-      else if (dir === 'down') { if (r.top <= ay) continue; main = dy; cross = Math.abs(dx); }
-      else { if (r.bottom >= ay) continue; main = -dy; cross = Math.abs(dx); }
-      var score = main + cross * (horizontal ? 3 : 1.2);
+      var main, gap, off;
+      // must lie beyond the current element's centre in that direction
+      if (dir === 'right') { if (r.left + r.width / 2 <= ax + 1 || r.left < a.left + 4) continue; main = Math.max(0, r.left - a.right); }
+      else if (dir === 'left') { if (r.left + r.width / 2 >= ax - 1 || r.right > a.right - 4) continue; main = Math.max(0, a.left - r.right); }
+      else if (dir === 'down') { if (r.top + r.height / 2 <= ay + 1 || r.top < a.top + 4) continue; main = Math.max(0, r.top - a.bottom); }
+      else { if (r.top + r.height / 2 >= ay - 1 || r.bottom > a.bottom - 4) continue; main = Math.max(0, a.top - r.bottom); }
+      // sideways distance: 0 when the two overlap (same row / same column), else the gap between them
+      if (horizontal) { gap = Math.max(0, Math.max(r.top, a.top) - Math.min(r.bottom, a.bottom)); off = Math.abs(r.top + r.height / 2 - ay); }
+      else { gap = Math.max(0, Math.max(r.left, a.left) - Math.min(r.right, a.right)); off = Math.abs(r.left + r.width / 2 - ax); }
+      if (horizontal && gap > 0) continue;              // sideways only within the same row – no jumps to other rows
+      var score = main + gap * 3 + off * 0.15;
       if (score < bestScore) { bestScore = score; best = e; }
     }
-    if (best) focusEl(best);
+    if (best) focusEl(entryPoint(best, cur));
   }
   function focusEl(e) {
     e.focus({ preventScroll: true });
@@ -729,7 +767,8 @@ var Z = (function () {
       if (r.left < s.left + 8) strip.scrollBy({ left: r.left - s.left - 24, behavior: 'smooth' });
       else if (r.right > s.right - 8) strip.scrollBy({ left: r.right - s.right + 24, behavior: 'smooth' });
     }
-    scrollIntoPage(e.closest('.w') || e.closest('.setting') || e);
+    var w = e.closest('.w') || e.closest('.setting');
+    scrollIntoPage(w && w.getBoundingClientRect().height < window.innerHeight * .55 ? w : e);
   }
   /** Scrolls the page (or settings pane) so the element is fully visible, with room for the focus ring. */
   function scrollIntoPage(e) {
@@ -785,8 +824,9 @@ var Z = (function () {
   });
   // Pages switch when the remote rests on their entry in the shell (like Fire TV).
   document.addEventListener('focusin', function (e) {
-    var b = e.target;
-    if (b.classList && b.classList.contains('nav-btn')) showPage(b.dataset.page);
+    var b = e.target, from = e.relatedTarget;
+    if (!b.classList || !b.classList.contains('nav-btn') || state.page === 'settings') return;
+    if (from && $('shell').contains(from)) showPage(b.dataset.page);
   });
 
   // Called from Android (MainActivity)

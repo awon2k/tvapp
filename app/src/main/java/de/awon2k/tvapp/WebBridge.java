@@ -254,6 +254,38 @@ public class WebBridge {
         return startNow(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
     }
 
+    // ------------------------------------------------------------------ phone page (photos)
+
+    /** {"url": "http://192.168.1.23:8770", "pin": "123456"} – shown on the TV with a QR code. */
+    @JavascriptInterface
+    public String phoneInfo() {
+        try {
+            JSONObject o = new JSONObject();
+            String ip = localIp();
+            o.put("url", ip.isEmpty() ? "" : "http://" + ip + ":" + PhoneServer.PORT);
+            o.put("pin", PhoneServer.pin(activity));
+            return o.toString();
+        } catch (Exception e) {
+            return "{}";
+        }
+    }
+
+    @JavascriptInterface
+    public String newPhonePin() {
+        PhoneServer.newPin(activity);
+        return phoneInfo();
+    }
+
+    /** Folders and photos from the phone, with file:// links for the backgrounds. */
+    @JavascriptInterface
+    public String phoneState() {
+        try {
+            return PhoneServer.state(activity, false).toString();
+        } catch (Exception e) {
+            return "{\"folders\":[],\"pages\":{}}";
+        }
+    }
+
     /** The TV's own address in the home network (for the computer setup guide), or "". */
     @JavascriptInterface
     public String localIp() {
