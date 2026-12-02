@@ -16,6 +16,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
@@ -57,25 +58,52 @@ public class HomeOverrideService extends AccessibilityService {
         if (pkgCs == null) return;
         String pkg = pkgCs.toString();
         String cls = clsCs == null ? "" : clsCs.toString();
-
-        SharedPreferences prefs = getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE);
-        String seen = pkg + "/" + cls;
-        if (!seen.equals(lastSaved)) {
-            lastSaved = seen;
-            prefs.edit().putString(PREF_LAST_WINDOW, seen).apply();
-        }
-
-        if (prefs.getBoolean(PREF_PAUSED, false)) return;
-        if (!isAmazonHome(pkg, cls)) return;
-
-        long now = SystemClock.elapsedRealtime();
-        if (now - lastStart < 1500) return;
-        lastStart = now;
-
-        Intent i = new Intent(this, MainActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-        startActivity(i);
+        remember(pkg + "/" + cls);
+        if (paused()) return;
+        if (isAmazonHome(pkg, cls)) bringHome(0);
     }
+
+    /**
+     * The Home key itself: Fire OS still lets an accessibility service see it (it is not swallowed here, the
+     * Amazon home opens as usual and Zuhause comes to the front right after). Covers Fire OS versions whose
+     * home screen does not announce itself as a window with "home" in its name.
+     */
+    @Override
+    protected boolean onKeyEvent(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.KEYCODE_HOME && e.getAction() == KeyEvent.ACTION_UP && !paused()) {
+            remember("Taste HOME");
+            bringHome(350);
+            bringHome(1400);                      // once more, in case the Amazon home took a moment to open
+        }
+        return false;
+    }
+
+    private boolean paused() {
+        return getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE).getBoolean(PREF_PAUSED, false);
+    }
+
+    private void bringHome(long delay) {
+        main.postDelayed(() -> {
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastStart < 900) return;
+            lastStart = now;
+            Intent i = new Intent(this, MainActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            try { startActivity(i); } catch (Exception ignored) { }
+        }, delay);
+    }
+
+    /** The last few screens (and Home presses), newest first – shown in Einstellungen for troubleshooting. */
+    private void remember(String seen) {
+        if (seen.equals(lastSaved)) return;
+        lastSaved = seen;
+        history.addFirst(seen);
+        while (history.size() > 6) history.removeLast();
+        getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(PREF_LAST_WINDOW, android.text.TextUtils.join("  ←  ", history)).apply();
+    }
+
+    private final java.util.ArrayDeque<String> history = new java.util.ArrayDeque<>();
 
     static boolean isAmazonHome(String pkg, String cls) {
         boolean amazon = false;
@@ -87,8 +115,9 @@ public class HomeOverrideService extends AccessibilityService {
         }
         if (!amazon) return false;
         String c = cls.toLowerCase();
-        // Only the home screen itself, not settings, search or detail pages.
-        return c.contains("home") && !c.contains("setting") && !c.contains("search") && !c.contains("detail");
+        if (c.contains("setting") || c.contains("search") || c.contains("detail") || c.contains("profile")) return false;
+        // The home screen itself – some Fire OS versions report only a plain view class for it.
+        return c.contains("home") || c.isEmpty() || c.startsWith("android.");
     }
 
     @Override

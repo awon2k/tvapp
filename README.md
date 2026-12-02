@@ -4,6 +4,12 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 16.3 neu kann
+
+- **Home-Taste**: Zuhause reagiert jetzt auch direkt auf die Home-Taste (nicht nur auf den Amazon-Startbildschirm) und
+  erkennt den Startbildschirm auch, wenn Fire OS ihn ohne „Home“ im Namen meldet.
+- Einstellungen zeigen, ob der Dienst wirklich läuft, und unten in System die letzten erkannten Bildschirme.
+
 ## Was Version 16.2 neu kann
 
 - **Die beiden Fire TVs richten sich gegenseitig ein.** Seit Fire OS 8.1 lässt Amazon keine ADB-Verbindung eines Fire TV

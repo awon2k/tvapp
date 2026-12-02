@@ -12,7 +12,7 @@
 
   function has(fn) { return N && typeof N[fn] === 'function'; }
   function checks() {
-    var a = DEMO ? false : has('isOverrideServiceOn') && N.isOverrideServiceOn();
+    var a = DEMO ? false : has('isOverrideServiceOn') && N.isOverrideServiceOn() && (!has('isOverrideRunning') || N.isOverrideRunning());
     var m = DEMO ? false : has('hasMediaAccess') && N.hasMediaAccess();
     var adb = DEMO ? true : has('isAdbOn') && N.isAdbOn();
     return [['Home-Taste, Fernbedienung, Sleep-Timer', a], ['Läuft gerade', m], ['ADB-Debugging', adb, true]];
