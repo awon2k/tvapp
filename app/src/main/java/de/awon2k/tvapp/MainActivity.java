@@ -114,6 +114,9 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ phone remote (Zuhause in front)
 
+    /** Control center of the page itself (☰ or the phone's control-center key while Zuhause is in front). */
+    void openControl() { js("window.Z && Z.openControl && Z.openControl()"); }
+
     /** A key from the phone, as if pressed on the TV remote. */
     void remoteKey(int code) {
         long now = SystemClock.uptimeMillis();

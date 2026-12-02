@@ -145,7 +145,8 @@
   };
   Z.openControl = function () {
     render();
-    Z.overlay($('control'), function () { Z.state.capture = null; if (Z.isOverlay && window.Android && Android.finishOverlay) Android.finishOverlay(); });
+    document.body.classList.add('cc-open');
+    Z.overlay($('control'), function () { Z.state.capture = null; document.body.classList.remove('cc-open'); if (Z.isOverlay && window.Android && Android.finishOverlay) Android.finishOverlay(); });
     if (Z.audio) Z.audio.refresh().then(function () { if (!$('control').hidden) Z.keepFocus(render); });
   };
 })();

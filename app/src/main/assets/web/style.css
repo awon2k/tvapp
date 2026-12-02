@@ -555,7 +555,8 @@ body.surface-frost .page.scroller { -webkit-mask-image: none; mask-image: none; 
 /* control center */
 .control { position: fixed; inset: 0; z-index: 16; display: flex; justify-content: flex-end; align-items: flex-start; padding: 1.6rem var(--edge);
   background: linear-gradient(180deg, rgba(10, 11, 20, .75), rgba(10, 11, 20, .35)); }
-.control-card { width: 52rem; padding: 1.5rem; border-radius: 2rem; background: rgba(25, 28, 46, .92); border: 1px solid var(--border-hi);
+.control-card { width: 52rem; padding: 1.5rem; border-radius: 2rem; background: rgba(22, 25, 42, .97); border: 1px solid var(--border-hi);
+  -webkit-backdrop-filter: blur(32px) saturate(1.2); backdrop-filter: blur(32px) saturate(1.2);
   box-shadow: 0 2rem 6rem rgba(0, 0, 0, .55); animation: drop .25s var(--ease); }
 @keyframes drop { from { transform: translateY(-1.5rem); opacity: 0; } to { transform: none; opacity: 1; } }
 .control-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 .3rem 1rem; }
@@ -923,3 +924,7 @@ html.overlay-mode .control { background: linear-gradient(90deg, transparent 30%,
 #favWidget.banner .more .name { display: none; }
 /* the page's top-edge fade would stop the open dock from blurring what is behind it */
 body.dock-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
+
+/* v19.3: the control center hides what is behind it – no page text shining through on bright wallpapers */
+body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
+.control { background: linear-gradient(180deg, rgba(8, 9, 18, .82), rgba(8, 9, 18, .55)); }

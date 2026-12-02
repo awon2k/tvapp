@@ -88,6 +88,7 @@ public class HomeOverrideService extends AccessibilityService {
     }
 
     private boolean zuhauseInFront() {
+        if (Remote.front != null) return true;
         try {
             AccessibilityNodeInfo root = getRootInActiveWindow();
             CharSequence p = root == null ? null : root.getPackageName();

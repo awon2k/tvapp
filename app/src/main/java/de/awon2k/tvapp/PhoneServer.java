@@ -186,22 +186,32 @@ final class PhoneServer {
     private static volatile String peersCache = "[]";
     private static volatile long peersAt;
 
+    /** The Fire TV's own name (Settings → My Fire TV → About), e.g. "Wohnzimmer Fire TV". */
+    static String deviceName(Context c) {
+        try {
+            String n = android.provider.Settings.Global.getString(c.getContentResolver(), "device_name");
+            if (n == null || n.trim().isEmpty()) n = android.provider.Settings.Secure.getString(c.getContentResolver(), "bluetooth_name");
+            if (n != null && !n.trim().isEmpty()) return n.trim();
+        } catch (Exception ignored) { }
+        return android.os.Build.MODEL;
+    }
+
     private static String room(Context c) {
         try {
             String r = c.getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE).getString("web_room", null);
-            return r == null ? "Fernseher" : new org.json.JSONArray("[" + r + "]").getString(0);
+            return r == null ? "" : new org.json.JSONArray("[" + r + "]").getString(0);
         } catch (Exception e) {
-            return "Fernseher";
+            return "";
         }
     }
 
     private static JSONObject hello(Context c) throws Exception {
-        return new JSONObject().put("zuhause", true).put("room", room(c)).put("ip", SelfSetup.ownIp());
+        return new JSONObject().put("zuhause", true).put("room", room(c)).put("name", deviceName(c)).put("ip", SelfSetup.ownIp());
     }
 
     /** Other Fire TVs with Zuhause in the home network: [{ip, room}] (looked up at most once a minute). */
     private static JSONArray peers(Context c) {
-        if (System.currentTimeMillis() - peersAt < 60_000) {
+        if (System.currentTimeMillis() - peersAt < (peersCache.length() > 2 ? 60_000 : 8_000)) {
             try { return new JSONArray(peersCache); } catch (Exception ignored) { }
         }
         JSONArray list = new JSONArray();
@@ -224,10 +234,12 @@ final class PhoneServer {
                         con = (java.net.HttpURLConnection) new java.net.URL("http://" + ip + ":" + PORT + "/api/hello").openConnection();
                         con.setConnectTimeout(800);
                         con.setReadTimeout(800);
+                        if (con.getResponseCode() != 200)               // Zuhause before v19: no /api/hello yet
+                            return con.getResponseCode() == 404 ? new JSONObject().put("ip", ip).put("room", "").put("name", "Zuhause – bitte aktualisieren").put("old", true) : null;
                         byte[] b = new byte[2048];
                         int n = con.getInputStream().read(b);
                         JSONObject h = new JSONObject(new String(b, 0, Math.max(0, n), StandardCharsets.UTF_8));
-                        return h.optBoolean("zuhause") ? new JSONObject().put("ip", ip).put("room", h.optString("room", ip)) : null;
+                        return h.optBoolean("zuhause") ? new JSONObject().put("ip", ip).put("room", h.optString("room", "")).put("name", h.optString("name", ip)) : null;
                     } catch (Exception e) {
                         return null;
                     } finally {
