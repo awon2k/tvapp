@@ -56,6 +56,7 @@ public class WebBridge {
             "openapi.api.govee.com",
             "api.smartthings.com",
             "api.open-meteo.com",
+            "www.tagesschau.de",
     };
     /** Host suffixes, e.g. published iCloud calendars (pXX-caldav.icloud.com). */
     private static final String[] ALLOWED_SUFFIXES = {

@@ -15,13 +15,14 @@ var Z = (function () {
   /** Start-page widgets: sizes in grid cells (12 columns × rows of 7.2rem). */
   var WIDGETS = {
     playing: { name: 'Läuft gerade', icon: 'play', sizes: { S: [4, 2], M: [6, 2], L: [8, 2] } },
-    weather: { name: 'Wetter', icon: 'cloudSun', sizes: { S: [3, 1], M: [3, 2], L: [4, 2] } },
+    weather: { name: 'Wetter', icon: 'cloudSun', sizes: { S: [3, 1], M: [3, 2], L: [3, 4] } },
     calendar: { name: 'Kalender', icon: 'calendar', sizes: { S: [3, 1], M: [3, 2], L: [5, 2] } },
     lights: { name: 'Licht', icon: 'bulb', sizes: { S: [6, 1], M: [12, 1] }, fit: ['lights', '.light'] },
+    news: { name: 'Nachrichten', icon: 'newspaper', sizes: { S: [4, 2], M: [6, 2], L: [6, 3] } },
     favorites: { name: 'Favoriten', icon: 'star', sizes: { S: [6, 1], M: [12, 1] }, fit: ['favorites', '.app'] },
     music: { name: 'Musik', icon: 'speaker', sizes: { S: [6, 1], M: [12, 1] }, fit: ['speakersWrap', '.speaker, .renderer'] }
   };
-  var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'lights', 'favorites', 'music'];
+  var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'lights', 'news', 'favorites', 'music'];
   var SURFACES = [['solid', 'Deckend'], ['glass', 'Glas'], ['frost', 'Milchglas']];
 
   var hooks = { resume: [], pause: [], status: [], settings: [], volume: [], cardOptions: {}, fx: [], saver: [], page: [] };
@@ -33,6 +34,8 @@ var Z = (function () {
     room: load('room', 'Wohnzimmer'),
     weatherFx: load('weatherFx', true),
     surface: load('surface', 'glass'),
+    glass: load('glass', 50),                   // how see-through the glass cards are, 0–100 %
+    overlay: null, overlayClose: null,
     widgets: loadWidgets(),
     empty: {},
     page: 'start', lastPage: 'start', tab: 'general',
@@ -569,7 +572,19 @@ var Z = (function () {
     showPage(back);
     navBtn('settings').focus({ preventScroll: true });
   }
+  /** TikTok has its own TV app on Fire TV – the bar opens it (its feed cannot be shown inside another app). */
+  function openTikTok() {
+    var app = state.apps.filter(function (a) { return /tiktok/i.test(a.label) || /tiktok|musically/i.test(a.pkg); })[0];
+    if (app) return launch(app.pkg);
+    toast('TikTok ist nicht installiert – im Amazon Appstore „TikTok“ suchen und installieren');
+  }
   function applySurface() {
+    document.documentElement.style.setProperty('--glass', (1 - state.glass / 100).toFixed(2));
+    if ($('glassFill')) {
+      $('glassFill').style.width = state.glass + '%';
+      $('glassState').textContent = state.glass + ' % · ◀ ▶ ändern';
+      $('glassRow').hidden = state.surface === 'solid';
+    }
     document.body.classList.remove('surface-solid', 'surface-glass', 'surface-frost');
     document.body.classList.add('surface-' + state.surface);
   }
@@ -657,7 +672,7 @@ var Z = (function () {
     if (optionsReturn && document.body.contains(optionsReturn) && visible(optionsReturn)) optionsReturn.focus({ preventScroll: true });
     else if (!silent) homeFirst().focus({ preventScroll: true });
   }
-  var CARD_OPTIONS = { weather: 'today', calendar: 'today', music: 'music', favorites: 'favorites' };
+  var CARD_OPTIONS = { weather: 'today', calendar: 'today', music: 'music', favorites: 'favorites', news: 'news' };
   function menuFor(a) {
     var key = a && a.dataset ? a.dataset.key || '' : '';
     var pkg = a && a.dataset ? a.dataset.pkg : '';
@@ -717,7 +732,24 @@ var Z = (function () {
   }
 
   // ------------------------------------------------------------ remote-control navigation
-  function activeRoot() { return state.optionsOpen ? $('options') : state.sheetOpen ? $('sheet') : $('app'); }
+  function activeRoot() { return state.optionsOpen ? $('options') : state.sheetOpen ? $('sheet') : state.overlay || $('app'); }
+  /** A modal layer (e.g. the news reader): the remote stays inside until Back or its close button. */
+  var overlayReturn = null;
+  function overlay(e, onClose) {
+    if (!state.overlay) overlayReturn = document.activeElement;
+    state.overlay = e; state.overlayClose = onClose || null;
+    e.hidden = false;
+    var first = firstIn(e);
+    if (first) first.focus({ preventScroll: true });
+  }
+  function closeOverlay() {
+    var e = state.overlay;
+    if (!e) return;
+    e.hidden = true;
+    state.overlay = null;
+    if (state.overlayClose) state.overlayClose();
+    if (overlayReturn && visible(overlayReturn)) overlayReturn.focus({ preventScroll: true });
+  }
   function visible(e) { return !!e && !e.hidden && e.offsetParent !== null; }
   function focusables() { return Array.prototype.filter.call(activeRoot().querySelectorAll('.focusable'), visible); }
   /** Groups that are entered at their active item, not at whatever happens to be nearest:
@@ -819,6 +851,11 @@ var Z = (function () {
     }
     if (dir) {
       if (inInput && (dir === 'left' || dir === 'right')) return;     // move the text cursor
+      if (a && a.dataset && a.dataset.scroll && (dir === 'up' || dir === 'down')) {   // long text: scroll first, then move on
+        var room = dir === 'down' ? a.scrollHeight - a.clientHeight - a.scrollTop : a.scrollTop;
+        if (room > 2) { e.preventDefault(); a.scrollBy({ top: (dir === 'down' ? 1 : -1) * a.clientHeight * .7, behavior: 'smooth' }); return; }
+      }
+      if (a && a.id === 'readerText' && (dir === 'left' || dir === 'right')) { e.preventDefault(); $(dir === 'left' ? 'readerPrev' : 'readerNext').click(); return; }
       if (a && a.dataset && a.dataset.slider && (dir === 'left' || dir === 'right')) {
         e.preventDefault();
         a.dispatchEvent(new CustomEvent('slide', { detail: dir === 'right' ? 1 : -1 }));
@@ -838,7 +875,7 @@ var Z = (function () {
   // Pages switch when the remote rests on their entry in the shell (like Fire TV).
   document.addEventListener('focusin', function (e) {
     var b = e.target, from = e.relatedTarget;
-    if (!b.classList || !b.classList.contains('nav-btn') || state.page === 'settings') return;
+    if (!b.classList || !b.classList.contains('nav-btn') || !b.dataset.page || state.page === 'settings') return;
     if (from && $('shell').contains(from)) showPage(b.dataset.page);
   });
 
@@ -849,6 +886,7 @@ var Z = (function () {
     if (state.moving) return endMove();
     if (state.optionsOpen) return closeOptions();
     if (state.sheetOpen) return Z.closeSheet && Z.closeSheet();
+    if (state.overlay) return closeOverlay();
     if (state.page === 'settings') return closeSettings();
     var a = document.activeElement;
     var onNav = a && a.closest && a.closest('#shell');
@@ -918,10 +956,18 @@ var Z = (function () {
       t.addEventListener('focus', function () { if (state.tab !== t.dataset.tab) { showTab(t.dataset.tab); renderSettings(); } });
     });
     Array.prototype.forEach.call(document.querySelectorAll('.nav-btn, .nav-icon'), function (b) {
-      b.addEventListener('click', function () { b.dataset.page === 'settings' ? openSettings() : showPage(b.dataset.page, true); });
+      b.addEventListener('click', function () {
+        if (b.dataset.action === 'tiktok') return openTikTok();
+        b.dataset.page === 'settings' ? openSettings() : showPage(b.dataset.page, true);
+      });
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-icon]'), function (e) { e.innerHTML = icon(e.dataset.icon); });
     $('options').addEventListener('click', function (e) { if (e.target === $('options')) closeOptions(); });
+    $('glassSlider').addEventListener('slide', function (e) {
+      state.glass = Math.max(0, Math.min(100, state.glass + e.detail * 10));
+      save('glass', state.glass);
+      applySurface();
+    });
     $('mediaAccess').addEventListener('click', function () { systemScreen('openMediaAccessSettings'); });
     $('npPrev').addEventListener('click', function () { media('previous'); });
     $('npToggle').addEventListener('click', function () { media('toggle'); });
@@ -951,7 +997,7 @@ var Z = (function () {
     el: el, replace: replace, keepFocus: keepFocus, focusEl: focusEl, renderStatus: renderStatus,
     openSettings: openSettings, isNative: !!native, $: $, nativeAsync: nativeAsync,
     music: { sonos: 0, upnp: 0 },
-    options: options, homeFirst: homeFirst, setWidgetEmpty: setWidgetEmpty, showPage: showPage,
+    options: options, homeFirst: homeFirst, overlay: overlay, closeOverlay: closeOverlay, setWidgetEmpty: setWidgetEmpty, showPage: showPage,
     applySections: function () { /* v6 name, kept for modules */ }
   };
 })();

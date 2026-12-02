@@ -136,25 +136,27 @@
   function mainDevice() {
     if (audioSrc === 'firetv') return null;
     if (audioSrc !== 'auto') return devices.filter(function (d) { return d.id === audioSrc; })[0] || null;
-    return devices.filter(function (d) { return !d.tv && !(info[d.id] || {}).offline; })[0] || null;
+    return null;                                  // automatic = this Fire TV; other rooms' speakers only when chosen here
   }
   function renderAudio() {
-    var a = audioInfo(), dev = mainDevice(), vol = '–', muted = false, title = 'Fire TV';
+    var a = audioInfo(), dev = mainDevice(), vol = null, muted = false, label;
+    var model = /^[A-Z0-9_-]{6,}$/.test(a.name || '');             // e.g. AFTNA67200 – a model code, not a name
+    var out = a.output === 'speaker' ? 'TV-Lautsprecher' : (OUTPUTS[a.output] || 'Ton') + (a.name && !model ? ' · ' + a.name : '');
     if (dev) {
       var i = info[dev.id] || {};
-      title = dev.name;
-      if (i.volume != null && !i.offline) vol = String(i.volume);
+      if (i.volume != null && !i.offline) vol = i.volume;
       muted = !!i.muted;
-    } else if (a.max) {
+      label = dev.name;
+    } else {
       muted = !!a.muted;
-      if (a.fixed) title = 'Lautstärke am TV';
-      else vol = String(Math.round(a.volume / a.max * 100));
+      if (a.max && !a.fixed) vol = Math.round(a.volume / a.max * 100);
+      label = a.fixed ? out + ' · am TV' : out;
     }
-    $('saVol').textContent = muted ? '' : vol;
-    $('saVol').hidden = muted;
+    $('saVol').textContent = muted || vol == null ? '' : vol;
+    $('saBar').style.width = muted || vol == null ? '0' : Math.max(3, vol) + '%';
+    $('saBar').parentNode.hidden = vol == null;
     $('saIc').innerHTML = icon(muted ? 'volumeOff' : 'volume');
-    $('saName').textContent = muted ? title + ' · stumm' : title;
-    $('saOut').textContent = [OUTPUTS[a.output], a.name && a.name !== title ? a.name : ''].filter(Boolean).join(' · ');
+    $('saName').textContent = muted ? label + ' · stumm' : label;
     $('shellAudio').classList.toggle('muted', muted);
   }
   function pollAudio() {

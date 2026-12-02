@@ -4,6 +4,16 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 10 neu kann
+
+- **Nachrichten-Karte** (tagesschau.de): Themen unter Einstellungen → Nachrichten (Startseite, Inland, Ausland,
+  Wirtschaft, Sport, Wissen, Investigativ, Berlin). OK öffnet den Artikel auf dem Fernseher: ▲▼ scrollen, ◀▶ nächste Meldung.
+- **Wetter wie am iPhone**: Stunden mit Symbol und Temperatur; Größe „Groß“ ist eine hohe Karte mit 7-Tage-Vorhersage.
+- **Durchsichtigkeit der Glas-Karten** als Regler (Einstellungen → Allgemein).
+- **TikTok** in der Leiste öffnet die TikTok-App für Fire TV.
+- „Weiter mit“ ist dezenter; Ton-Anzeige schlank in der Statuszeile. „Automatisch“ zeigt den Ton dieses Fire TV,
+  andere Lautsprecher nur, wenn man sie dort auswählt.
+
 ## Was Version 9 neu kann
 
 - **Lautstärke und Tonausgabe oben in der Leiste**: Zahl, Gerät (z. B. Soundbar Wohnzimmer) und Ausgang (HDMI ARC/eARC,
@@ -187,7 +197,8 @@ app/src/main/assets/web/
   icons.js                        Lucide-Icons (ISC-Lizenz)
   update.js                       App-Update aus den GitHub-Releases
   background.js                   Hintergrund: Verläufe, iCloud-Album, Wechsel und Übergänge
-  renderers.js                    weitere Lautsprecher/TVs im WLAN (DLNA/UPnP): Lautstärke, Stumm
+  renderers.js                    weitere Lautsprecher/TVs im WLAN (DLNA/UPnP), Ton-Anzeige in der Leiste
+  news.js                         Nachrichten (tagesschau.de) und Leseansicht
   qrcode.js                       QR-Code-Generator (Kazuhiko Arase, MIT-Lizenz)
 assets/phone/index.html           Handy-Seite (Fotos, Ordner, Hintergrund pro Seite)
 PhoneServer.java                  kleiner Webserver für die Handy-Seite (Port 8770, PIN)
