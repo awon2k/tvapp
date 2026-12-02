@@ -934,3 +934,10 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .perf-meter { position: fixed; left: .6rem; top: .5rem; z-index: 200; padding: .25rem .6rem; border-radius: .5rem; font: 500 .7rem var(--mono);
   background: rgba(0, 0, 0, .7); color: #7fdc9a; pointer-events: none; }
 .perf-meter.meh { color: #ffd27a; } .perf-meter.bad { color: var(--coral); }
+/* v20.1: laser calibration – rings in the middle of the screen to aim at */
+.pointer.target { width: 9rem; height: 9rem; margin: -4.5rem 0 0 -4.5rem; border: .15rem solid rgba(255, 255, 255, .85);
+  background: radial-gradient(circle, #ff2d2d 0 7%, transparent 8% 44%, rgba(255, 255, 255, .8) 45% 47%, transparent 48%);
+  box-shadow: 0 0 0 100vmax rgba(5, 6, 12, .45), 0 0 2rem rgba(255, 45, 45, .35); mix-blend-mode: normal; animation: target-pulse 1.6s ease-in-out infinite; }
+.pointer.target::after { content: 'Mit dem Handy hierher zeigen und tippen'; position: absolute; left: 50%; top: 100%; transform: translate(-50%, 1rem);
+  white-space: nowrap; padding: .4rem 1rem; border-radius: 100rem; background: rgba(10, 11, 20, .8); color: #fff; font-size: .95rem; }
+@keyframes target-pulse { 50% { border-color: rgba(255, 45, 45, .95); } }

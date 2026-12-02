@@ -72,8 +72,10 @@
     if (Z.state.saverOn && o.t !== 'text') { if (window.tvBack) window.tvBack(); return; }
     if (o.t === 'text') { typeInto(o.text, o.mode); return; }
     dot.classList.toggle('laser', !!o.laser);
+    dot.classList.toggle('target', !!o.target);
     var el = at(o.x, o.y), t = target(el);
     if (o.t === 'move') {                                    // the pointer selects what it is over, like hovering
+      if (o.target) return;                                  // calibration: just the rings in the middle
       if (t && t !== hovered && t.classList.contains('focusable')) { hovered = t; Z.focusEl(t); }
       edge(o.x, o.y);
     } else if (o.t === 'click') {
