@@ -4,6 +4,24 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 7 neu kann
+
+- **Leiste oben wie bei Fire TV**: Start · Licht · Musik · Apps, rechts Raum, Status, Uhr und ⚙ Einstellungen.
+  Seiten wechseln, sobald die Fernbedienung auf dem Eintrag steht; Zurück springt in die Leiste.
+- **Start-Seite als Widget-Raster** (12 Spalten): Läuft gerade/Weiter mit, Wetter, Kalender, Licht-Schalter,
+  Favoriten, Musik. Jedes Widget in Klein/Mittel/Groß.
+- **Verschieben wie am iPhone**: ☰ auf einem Widget → „Verschieben“ → mit den Pfeilen platzieren, die anderen
+  rücken weich nach, OK fertig.
+- **Einstellungen → Start-Seite** mit Live-Vorschau des Rasters (▲▼, Größe, An/Aus).
+- **Glas zurück**: Karten-Stil Deckend / Glas (durchscheinend, schnell) / Milchglas (mit Unschärfe, mehr Leistung).
+- **Kalender**: Tag · Woche · Monat (OK wechselt) – auch ohne Termine mit Tagen bzw. großem Datum.
+- **Musik-Seite** mit weiteren Lautsprechern und Fernsehern aus dem WLAN (DLNA/UPnP, z. B. Samsung-Soundbar,
+  Hisense): Lautstärke und Stumm.
+- „Willkommen“-Karte entfernt; „Weiter mit“ erscheint nur, wenn es etwas fortzusetzen gibt.
+- Einstellungen/Alle Apps sind keine großen Kacheln mehr (⚙ oben, Apps-Seite und kleine Kachel am Ende der Favoriten).
+- **Einrichtung mit Computer** (System): zeigt die IP des Fernsehers und die nötigen ADB-Befehle.
+- iCloud: Alben im neuen iOS-27-Format werden erkannt und erklärt (dafür gibt es keine öffentliche Website mehr).
+
 ## Was Version 6 neu kann
 
 - **Neues Design „Aeros“**: tiefes Mitternachtsblau, dünne große Zahlen (Outfit), technische Beschriftungen
@@ -152,6 +170,7 @@ app/src/main/assets/web/
   icons.js                        Lucide-Icons (ISC-Lizenz)
   update.js                       App-Update aus den GitHub-Releases
   background.js                   Hintergrund: Verläufe, iCloud-Album, Wechsel und Übergänge
+  renderers.js                    weitere Lautsprecher/TVs im WLAN (DLNA/UPnP): Lautstärke, Stumm
   fonts/                          Outfit, IBM Plex Mono (SIL Open Font License)
 .github/workflows/build.yml       baut die APK und veröffentlicht sie
 keystore/tvapp.jks                fester Signierschlüssel, damit Updates sich über die alte Version installieren
