@@ -51,7 +51,7 @@
     return request('GET', '/user/devices').then(function (json) {
       devices = (json.data || []).map(parseDevice).filter(function (d) { return d.caps.power && !d.group; });
       Z.save('goveeDevices', devices);
-      Z.save('goveeDevicesV', 2);                // version 15: scenes and music mode are read too
+      Z.save('goveeDevicesV', 3);                // version 18: toggles (DreamView …), own scenes and snapshots too
       return devices;
     });
   }
@@ -64,6 +64,9 @@
       else if (c.instance === 'colorRgb') caps.rgb = true;
       else if (c.instance === 'colorTemperatureK') caps.ct = range ? [range.min, range.max] : [2700, 6500];
       else if (c.instance === 'lightScene') caps.scenes = true;
+      else if (c.instance === 'diyScene') caps.diy = true;
+      else if (c.instance === 'snapshot') caps.snapshots = ((c.parameters && c.parameters.options) || []).map(function (o) { return { name: o.name, value: o.value }; });
+      else if (c.type === 'devices.capabilities.toggle') (caps.toggles = caps.toggles || []).push(c.instance);
       else if (c.instance === 'musicMode') {
         var f = ((c.parameters && c.parameters.fields) || []).filter(function (x) { return x.fieldName === 'musicMode'; })[0];
         caps.music = f && f.options ? f.options.map(function (o) { return { name: o.name, value: o.value }; }) : [];
@@ -87,6 +90,7 @@
         else if (c.instance === 'colorRgb') s.rgb = v;
         else if (c.instance === 'colorTemperatureK') s.ct = v;
         else if (c.instance === 'online') s.online = v !== false;
+        else if (c.type === 'devices.capabilities.toggle') (s.toggles = s.toggles || {})[c.instance] = v === 1 || v === true;
       });
       states[dev.id] = s;
     });
@@ -160,7 +164,8 @@
     if (!s) return 'Wird geladen …';
     if (s.online === false) return 'Nicht erreichbar';
     if (!s.on) return 'Aus';
-    return s.brightness != null ? 'An · ' + s.brightness + ' %' : 'An';
+    var t = timers && timers[dev.id], tt = t && t.at > Date.now() ? ' · ' + (t.on ? 'an ' : 'aus ') + new Date(t.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
+    return (s.brightness != null ? 'An · ' + s.brightness + ' %' : 'An') + tt;
   }
 
   function render() {
@@ -178,7 +183,7 @@
       Z.replace(row, frag);
     });
     var on = visible().filter(function (d) { return isOn(d.id); }).length;
-    $('lightsHint').textContent = key && devices.length ? 'OK schaltet · ☰ Helligkeit, Farbe, Position · Lautstärke dimmt' : '';
+    $('lightsHint').textContent = key && devices.length ? 'OK schaltet · OK halten, dann ▲▼ dimmt · ☰ Farbe, Szenen, Timer' : '';
     Z.renderStatus();
     if (sheetId) fillSheet();
     return on;
@@ -202,7 +207,37 @@
       if (st && st.online === false) return Z.toast(dev.name + ' ist nicht erreichbar');
       setPower(dev, !(st && st.on));
     });
+    if (dev.caps.brightness) {
+      b.dataset.hold = '1';                                   // hold OK: dim with ▲▼
+      b.addEventListener('hold', function () { startDim(dev); });
+    }
+    if (dimId === dev.id) {
+      b.classList.add('dimming');
+      var lvl = Z.el('span', 'ldim');
+      lvl.innerHTML = '<i style="height:' + ((s && s.brightness) || 0) + '%"></i><b>' + ((s && s.brightness) || 0) + ' %</b>';
+      b.appendChild(lvl);
+    }
     return b;
+  }
+  // ------------------------------------------------------------ dimming on the tile: hold OK, then ▲▼
+  var dimId = null;
+  function startDim(dev) {
+    if (isOffline(dev.id)) return Z.toast(dev.name + ' ist nicht erreichbar');
+    dimId = dev.id;
+    if (!isOn(dev.id)) setPower(dev, true);
+    Z.toast('▲▼ dimmen · OK oder Zurück: fertig');
+    render();
+    Z.state.capture = function (k) {
+      if (k === 'up' || k === 'down') { slide(k === 'up' ? 1 : -1, dev.id); return true; }
+      stopDim();
+      return k === 'enter' || k === 'back';                 // ◀▶ leave the tile as usual
+    };
+  }
+  function stopDim() {
+    dimId = null;
+    Z.state.capture = null;
+    flushBrightness();
+    render();
   }
   function setupTile(title, sub, run) {
     var b = Z.el('button', 'light setup focusable');
@@ -393,32 +428,60 @@
     { id: 'aus', name: 'Alles aus', icon: 'power', off: true }
   ];
   var mood = Z.load('goveeMood', '');
+  var moodCfg = Z.load('goveeMoodCfg', {});        // mood id -> { light id -> {on, b, rgb | ct | scene} } once edited
   function isBacklight(d) { return /backlight|tv|fernseh/i.test(d.name); }
+  function moodById(id) { return MOODS.filter(function (m) { return m.id === id; })[0]; }
+  function clampB(d, b) { return d.caps.brightness ? Math.max(d.caps.brightness[0] || 1, Math.min(d.caps.brightness[1] || 100, b)) : b; }
+  /** What a mood does with one light: null = leave as it is, {on:false}, or {on:true, b, rgb|ct|scene}. */
+  function planFor(m, d, i) {
+    var cfg = moodCfg[m.id];
+    if (cfg) return cfg[d.id] || null;
+    if (m.off || (m.kino && !isBacklight(d))) return { on: false };
+    var p = { on: true, b: m.kino ? 20 : m.b };
+    var rgb = m.party ? m.party[i % m.party.length] : m.rgb, ct = m.kino ? 2700 : m.ct;
+    if (rgb && d.caps.rgb) p.rgb = rgb; else if (ct && d.caps.ct) p.ct = ct;
+    return p;
+  }
+  function planText(p) {
+    if (!p) return 'Unverändert';
+    if (!p.on) return 'Aus';
+    var c = p.scene ? 'Szene „' + p.scene.name + '“' : p.rgb ? colorName(p.rgb) : p.ct ? p.ct + ' K' : '';
+    return 'An · ' + (p.b != null ? p.b + ' %' : '') + (c ? ' · ' + c : '');
+  }
+  function colorName(rgb) { var c = COLORS.filter(function (o) { return o.rgb === rgb; })[0]; return c ? c.label : '#' + ('000000' + rgb.toString(16)).slice(-6); }
+  function moodSummary(m) {
+    var on = 0, off = 0;
+    visible().forEach(function (d, i) { var p = planFor(m, d, i); if (p) { if (p.on) on++; else off++; } });
+    return (on ? on + ' an' : '') + (on && off ? ' · ' : '') + (off ? off + ' aus' : '') || 'nichts';
+  }
   function applyMood(m) {
     var list = visible().filter(function (d) { return !isOffline(d.id); });
     mood = m.id; Z.save('goveeMood', mood); renderMoods();
     Z.toast(m.name);
     var jobs = list.map(function (d, i) {
       return function () {
-        var s = states[d.id] || (states[d.id] = {});
-        if (m.off || (m.kino && !isBacklight(d))) {
+        var s = states[d.id] || (states[d.id] = {}), p = planFor(m, d, i);
+        if (!p) return Promise.resolve();
+        if (!p.on) {
           if (!s.on) return Promise.resolve();
           s.on = false; render();
           return control(d, 'devices.capabilities.on_off', 'powerSwitch', 0);
         }
-        var b = m.kino ? 20 : m.b, steps = [];
+        var steps = [];
         if (!s.on) steps.push(function () { return control(d, 'devices.capabilities.on_off', 'powerSwitch', 1); });
-        if (d.caps.brightness) steps.push(function () { return control(d, 'devices.capabilities.range', 'brightness', Math.max(d.caps.brightness[0] || 1, Math.min(d.caps.brightness[1] || 100, b))); });
-        var rgb = m.party ? m.party[i % m.party.length] : m.rgb, ct = m.kino ? 2700 : m.ct;
-        if (rgb && d.caps.rgb) steps.push(function () { return control(d, 'devices.capabilities.color_setting', 'colorRgb', rgb); });
-        else if (ct && d.caps.ct) steps.push(function () { return control(d, 'devices.capabilities.color_setting', 'colorTemperatureK', Math.max(d.caps.ct[0], Math.min(d.caps.ct[1], ct))); });
-        s.on = true; s.brightness = b; if (rgb && d.caps.rgb) { s.rgb = rgb; } else if (ct) { s.ct = ct; s.rgb = 0; }
+        if (p.scene) steps.push(function () { return control(d, 'devices.capabilities.dynamic_scene', p.scene.diy ? 'diyScene' : 'lightScene', p.scene.value); });
+        else {
+          if (p.b != null && d.caps.brightness) steps.push(function () { return control(d, 'devices.capabilities.range', 'brightness', clampB(d, p.b)); });
+          if (p.rgb && d.caps.rgb) steps.push(function () { return control(d, 'devices.capabilities.color_setting', 'colorRgb', p.rgb); });
+          else if (p.ct && d.caps.ct) steps.push(function () { return control(d, 'devices.capabilities.color_setting', 'colorTemperatureK', Math.max(d.caps.ct[0], Math.min(d.caps.ct[1], p.ct))); });
+        }
+        s.on = true; if (p.b != null) s.brightness = p.b; if (p.rgb) { s.rgb = p.rgb; } else if (p.ct) { s.ct = p.ct; s.rgb = 0; }
         render();
-        return steps.reduce(function (p, f) { return p.then(f); }, Promise.resolve());
+        return steps.reduce(function (q, f) { return q.then(f); }, Promise.resolve());
       };
     });
     // one light after the other – gentle on Govee's limits
-    jobs.reduce(function (p, job) { return p.then(job).catch(function (e) { Z.toast(e.message); }); }, Promise.resolve())
+    jobs.reduce(function (q, job) { return q.then(job).catch(function (e) { Z.toast(e.message); }); }, Promise.resolve())
       .then(function () { setTimeout(refreshStates, 4000); });
   }
   function renderMoods() {
@@ -430,24 +493,152 @@
       MOODS.forEach(function (m) {
         var b = Z.el('button', 'mood focusable' + (mood === m.id ? ' active' : '') + ' mood-' + m.id);
         b.dataset.key = 'mood:' + m.id;
-        b.innerHTML = '<span class="mood-ic">' + icon(m.icon) + '</span><span>' + m.name + '</span>';
+        b.innerHTML = '<span class="mood-ic">' + icon(m.icon) + '</span><span class="mood-name">' + m.name + '</span><span class="mood-sum">' + moodSummary(m) + (moodCfg[m.id] ? ' · eigene' : '') + '</span>';
         b.addEventListener('click', function () { applyMood(m); });
         frag.appendChild(b);
       });
       Z.replace(box, frag);
     });
   }
+  // ☰ on a mood: edit it, take over the lights as they are now, or back to the original
+  Z.hooks.menu.push(function (a) {
+    var k = a && a.dataset ? a.dataset.key || '' : '';
+    if (k.indexOf('mood:') !== 0) return null;
+    var m = moodById(k.slice(5));
+    if (!m) return null;
+    return { title: m.name, items: [
+      { label: 'Bearbeiten – was jedes Licht macht', icon: 'sliders', run: function () { openEditor(m.id); } },
+      { label: 'So wie das Licht gerade ist speichern', icon: 'image', run: function () { captureMood(m); } }
+    ].concat(moodCfg[m.id] ? [{ label: 'Zurücksetzen', icon: 'refresh', run: function () { delete moodCfg[m.id]; Z.save('goveeMoodCfg', moodCfg); renderMoods(); Z.toast(m.name + ' zurückgesetzt'); } }] : []) };
+  });
+  function materialize(m) {
+    if (moodCfg[m.id]) return moodCfg[m.id];
+    var cfg = {};
+    visible().forEach(function (d, i) { var p = planFor(m, d, i); if (p) cfg[d.id] = p; });
+    moodCfg[m.id] = cfg;
+    return cfg;
+  }
+  function captureMood(m) {
+    var cfg = {};
+    visible().forEach(function (d) {
+      var s = states[d.id];
+      if (!s || s.online === false) return;
+      cfg[d.id] = s.on ? { on: true, b: s.brightness, rgb: s.rgb || undefined, ct: !s.rgb && s.ct ? s.ct : undefined } : { on: false };
+    });
+    moodCfg[m.id] = cfg; Z.save('goveeMoodCfg', moodCfg); renderMoods();
+    Z.toast(m.name + ': so gespeichert');
+  }
+
+  // ------------------------------------------------------------ mood editor: every light in a row, what it does
+  var edMood = null;
+  var ED_B = [5, 10, 25, 50, 75, 100];
+  function edColors(d) {
+    var list = [];
+    if (d.caps.ct) list.push({ ct: 2700, label: 'Warmweiß' }, { ct: 4000, label: 'Neutral' }, { ct: 6500, label: 'Kaltweiß' });
+    if (d.caps.rgb) COLORS.forEach(function (o) { if (o.rgb) list.push({ rgb: o.rgb, label: o.label }); });
+    (scenes[d.id] || []).forEach(function (o) { list.push({ scene: { name: o.name, value: o.value }, label: 'Szene „' + o.name + '“' }); });
+    (diy[d.id] || []).forEach(function (o) { list.push({ scene: { name: o.name, value: o.value, diy: true }, label: 'Eigene „' + o.name + '“' }); });
+    return list;
+  }
+  function sameColor(p, o) { return o.scene ? !!(p.scene && p.scene.name === o.scene.name) : o.rgb ? p.rgb === o.rgb && !p.scene : !!(o.ct && p.ct === o.ct && !p.rgb && !p.scene); }
+  function openEditor(id) {
+    edMood = id;
+    renderEditor();
+    Z.overlay($('moodEditor'), function () { renderMoods(); });
+    visible().reduce(function (q, d) { return q.then(function () { return loadScenes(d); }); }, Promise.resolve())
+      .then(function () { if (!$('moodEditor').hidden) Z.keepFocus(renderEditor); });
+  }
+  function renderEditor() {
+    var m = moodById(edMood);
+    $('meTitle').textContent = m.name;
+    $('meSub').textContent = moodCfg[m.id] ? 'Eigene Einstellung' : 'Voreinstellung – jede Änderung macht daraus eine eigene';
+    var frag = document.createDocumentFragment();
+    visible().forEach(function (d, i) {
+      var p = planFor(m, d, i);
+      var row = Z.el('div', 'me-row' + (p && p.on ? ' on' : ''));
+      var dot = Z.el('span', 'me-dot');
+      dot.innerHTML = icon(iconFor(d));
+      if (p && p.on) { var c = p.rgb ? '#' + ('000000' + p.rgb.toString(16)).slice(-6) : p.ct ? colorOf({ ct: p.ct }) : p.scene ? '#bf5af2' : '#ffc078'; dot.style.background = c; dot.style.color = '#121420'; }
+      row.appendChild(dot);
+      var t = Z.el('div', 'me-name');
+      t.innerHTML = '<b></b><span></span>';
+      t.firstChild.textContent = d.name;
+      t.lastChild.textContent = planText(p);
+      row.appendChild(t);
+      var act = Z.el('button', 'pill-btn focusable', !p ? 'Unverändert' : p.on ? 'An' : 'Aus');
+      act.dataset.key = 'me:' + d.id + ':act';
+      act.addEventListener('click', function () {
+        var cfg = materialize(m), cur = cfg[d.id];
+        if (!cur) cfg[d.id] = { on: false };
+        else if (!cur.on) cfg[d.id] = { on: true, b: 50, ct: d.caps.ct ? 2700 : undefined };
+        else delete cfg[d.id];
+        changed();
+      });
+      row.appendChild(act);
+      if (p && p.on && d.caps.brightness && !p.scene) {
+        var bb = Z.el('button', 'pill-btn focusable', (p.b != null ? p.b : 50) + ' %');
+        bb.dataset.key = 'me:' + d.id + ':b';
+        bb.addEventListener('click', function () {
+          var cfg = materialize(m), cur = cfg[d.id], k = ED_B.indexOf(cur.b);
+          cur.b = ED_B[(k + 1) % ED_B.length];
+          changed();
+        });
+        row.appendChild(bb);
+      }
+      var cols = edColors(d);
+      if (p && p.on && cols.length) {
+        var ci = -1;
+        cols.forEach(function (o, k) { if (sameColor(p, o)) ci = k; });
+        var cb = Z.el('button', 'pill-btn focusable me-color', ci >= 0 ? cols[ci].label : 'Farbe');
+        cb.dataset.key = 'me:' + d.id + ':c';
+        cb.addEventListener('click', function () {
+          var cfg = materialize(m), cur = cfg[d.id], o = cols[(ci + 1) % cols.length];
+          delete cur.rgb; delete cur.ct; delete cur.scene;
+          if (o.scene) cur.scene = o.scene; else if (o.rgb) cur.rgb = o.rgb; else cur.ct = o.ct;
+          changed();
+        });
+        row.appendChild(cb);
+      }
+      frag.appendChild(row);
+    });
+    Z.replace($('meRows'), frag);
+  }
+  function changed() { Z.save('goveeMoodCfg', moodCfg); Z.keepFocus(renderEditor); }
+  $('mePrev').addEventListener('click', function () { var i = MOODS.indexOf(moodById(edMood)); edMood = MOODS[(i + MOODS.length - 1) % MOODS.length].id; Z.keepFocus(renderEditor); });
+  $('meNext').addEventListener('click', function () { var i = MOODS.indexOf(moodById(edMood)); edMood = MOODS[(i + 1) % MOODS.length].id; Z.keepFocus(renderEditor); });
+  $('meTry').addEventListener('click', function () { applyMood(moodById(edMood)); });
+  $('meCapture').addEventListener('click', function () { captureMood(moodById(edMood)); Z.keepFocus(renderEditor); });
+  $('meReset').addEventListener('click', function () { delete moodCfg[edMood]; Z.save('goveeMoodCfg', moodCfg); Z.keepFocus(renderEditor); });
+  $('meDone').addEventListener('click', function () { Z.closeOverlay(); });
+  $('moodEdit').addEventListener('click', function () { openEditor(mood || MOODS[0].id); });
+
+  // for the control center and the phone
+  Z.lights = {
+    list: function () { return visible().map(function (d) { var s = states[d.id] || {}; return { id: d.id, name: d.name, on: isOn(d.id), offline: isOffline(d.id), b: s.brightness, color: colorOf(s), icon: iconFor(d) }; }); },
+    toggle: function (id) { var d = byId(id); if (d && !isOffline(id)) return setPower(d, !isOn(id)); },
+    dim: function (id, dir) { return slide(dir, id); },
+    moods: function () { return MOODS.map(function (m) { return { id: m.id, name: m.name, icon: m.icon, active: mood === m.id }; }); },
+    applyMood: function (id) { var m = moodById(id); if (m) applyMood(m); }
+  };
 
   // ------------------------------------------------------------ scenes and music mode of one light (in its sheet)
   var scenes = {};                                   // id -> [{name, value}]
+  var diy = {};                                     // id -> own scenes made in the Govee app
   function loadScenes(dev) {
-    if (!dev.caps.scenes || scenes[dev.id]) return Promise.resolve();
-    return request('POST', '/device/scenes', { sku: dev.sku, device: dev.id }).then(function (json) {
+    var jobs = [];
+    if (dev.caps.scenes && !scenes[dev.id]) jobs.push(request('POST', '/device/scenes', { sku: dev.sku, device: dev.id }).then(function (json) {
       var caps = (json.payload && json.payload.capabilities) || [];
       var c = caps.filter(function (x) { return x.instance === 'lightScene'; })[0];
       scenes[dev.id] = c && c.parameters && c.parameters.options ? c.parameters.options : [];
-    }).catch(function () { scenes[dev.id] = []; });
+    }).catch(function () { scenes[dev.id] = []; }));
+    if (dev.caps.diy && !diy[dev.id]) jobs.push(request('POST', '/device/diy-scenes', { sku: dev.sku, device: dev.id }).then(function (json) {
+      var caps = (json.payload && json.payload.capabilities) || [];
+      var c = caps.filter(function (x) { return x.instance === 'diyScene'; })[0];
+      diy[dev.id] = c && c.parameters && c.parameters.options ? c.parameters.options : [];
+    }).catch(function () { diy[dev.id] = []; }));
+    return Promise.all(jobs);
   }
+  Z.lightScenes = function (id) { return (scenes[id] || []).concat(diy[id] || []); };
   function chips(boxId, labelId, list, active, run) {
     $(labelId).hidden = !list.length;
     $(boxId).hidden = !list.length;
@@ -461,7 +652,60 @@
     Z.replace($(boxId), frag);
   }
   var lastScene = {};
+  var TOGGLE_NAMES = { dreamViewToggle: 'DreamView (Ambilight)', gradientToggle: 'Farbverlauf', nightlightToggle: 'Nachtlicht',
+    sceneStageToggle: 'Szenen-Bühne', airDeflectorToggle: 'Luftklappe', oscillationToggle: 'Schwenken', thermostatToggle: 'Thermostat', warmMistToggle: 'Warmnebel' };
+  var CT_STEPS = [2200, 2700, 3500, 4500, 5500, 6500];
+  var TIMER_STEPS = [[15, false], [30, false], [60, false], [120, false], [30, true], [60, true]];
+  function fillMore(dev) {
+    var s = states[dev.id] || {};
+    // colour temperature in steps
+    chips('sheetCt', 'sheetCtLabel', dev.caps.ct ? CT_STEPS.filter(function (k) { return k >= dev.caps.ct[0] - 300 && k <= dev.caps.ct[1] + 300; })
+      .map(function (k) { return { name: k + ' K', value: k }; }) : [], s.ct && !s.rgb ? (Math.round(s.ct / 100) * 100) + ' K' : '', function (o) {
+      setColor(dev, { ct: o.value }); Z.keepFocus(function () { fillMore(dev); });
+    });
+    // switches the light has (DreamView = ambilight of the TV backlight, gradient, night light …)
+    var tg = (dev.caps.toggles || []).map(function (t) { return { name: (TOGGLE_NAMES[t] || t.replace(/Toggle$/, '')) + ((s.toggles || {})[t] ? ' · an' : ' · aus'), value: t, on: !!(s.toggles || {})[t] }; });
+    chips('sheetToggles', 'sheetTogglesLabel', tg, null, function (o) {
+      var st = states[dev.id] || (states[dev.id] = {});
+      st.toggles = st.toggles || {};
+      st.toggles[o.value] = !o.on;
+      control(dev, 'devices.capabilities.toggle', o.value, o.on ? 0 : 1).catch(function (e) { Z.toast(dev.name + ': ' + e.message); });
+      Z.keepFocus(function () { fillMore(dev); });
+    });
+    Array.prototype.forEach.call($('sheetToggles').children, function (b, i) { b.classList.toggle('on', tg[i] && tg[i].on); });
+    chips('sheetDiy', 'sheetDiyLabel', (diy[dev.id] || []).concat(dev.caps.snapshots || []), lastScene[dev.id], function (o) {
+      lastScene[dev.id] = o.name;
+      var isSnap = (dev.caps.snapshots || []).indexOf(o) >= 0;
+      control(dev, 'devices.capabilities.dynamic_scene', isSnap ? 'snapshot' : 'diyScene', o.value)
+        .then(function () { Z.toast(dev.name + ': ' + o.name); }).catch(function (e) { Z.toast(dev.name + ': ' + e.message); });
+      Z.keepFocus(function () { fillMore(dev); });
+    });
+    // timers (kept by Zuhause itself – they go off even while Netflix is open)
+    var t = timers[dev.id];
+    var list = TIMER_STEPS.map(function (x) { return { name: (x[1] ? 'An in ' : 'Aus in ') + (x[0] >= 60 ? x[0] / 60 + ' Std' : x[0] + ' Min'), value: x }; });
+    if (t && t.at > Date.now()) list.unshift({ name: 'Timer löschen', value: null });
+    chips('sheetTimers', 'sheetTimersLabel', list, null, function (o) {
+      setTimer(dev, o.value ? o.value[0] : 0, o.value ? o.value[1] : false);
+      Z.keepFocus(function () { fillMore(dev); });
+    });
+    $('sheetTimerState').textContent = t && t.at > Date.now() ? (t.on ? 'Geht an um ' : 'Geht aus um ') + new Date(t.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
+  }
+  // ------------------------------------------------------------ timers per light
+  var timers = Z.load('lightTimers', {});
+  function setTimer(dev, minutes, on) {
+    var at = 0, N = window.Android;
+    if (N && N.setLightTimer) at = N.setLightTimer(dev.id, dev.sku, minutes, on);
+    else if (minutes) {                                 // browser preview
+      at = Date.now() + minutes * 60000;
+      setTimeout(function () { setPower(dev, on); }, minutes * 60000);
+    }
+    if (minutes) { timers[dev.id] = { at: at || Date.now() + minutes * 60000, on: on }; Z.toast(dev.name + (on ? ': geht in ' : ': geht in ') + minutes + ' Min ' + (on ? 'an' : 'aus')); }
+    else { delete timers[dev.id]; Z.toast(dev.name + ': Timer gelöscht'); }
+    Z.save('lightTimers', timers);
+    render();
+  }
   function fillExtras(dev) {
+    fillMore(dev);
     chips('sheetScenes', 'sheetSceneLabel', scenes[dev.id] || [], lastScene[dev.id], function (o) {
       lastScene[dev.id] = o.name;
       var s = states[dev.id] || (states[dev.id] = {}); s.on = true; render();
@@ -510,7 +754,7 @@
   // ------------------------------------------------------------ lifecycle
   Z.hooks.resume.push(function () {
     if (!key) return render();
-    var ready = devices.length && Z.load('goveeDevicesV', 0) >= 2 ? Promise.resolve() : loadDevices();
+    var ready = devices.length && Z.load('goveeDevicesV', 0) >= 3 ? Promise.resolve() : loadDevices();
     render();
     ready.then(function () {
       if (Date.now() - lastRefresh > 60000) return refreshStates();
@@ -529,6 +773,8 @@
           { instance: 'powerSwitch' }, { instance: 'brightness', parameters: { range: { min: 1, max: 100 } } },
           { instance: 'colorRgb' }, { instance: 'colorTemperatureK', parameters: { range: { min: 2000, max: 9000 } } },
           { type: 'devices.capabilities.dynamic_scene', instance: 'lightScene' },
+          { type: 'devices.capabilities.dynamic_scene', instance: 'diyScene' },
+          { type: 'devices.capabilities.toggle', instance: 'dreamViewToggle' }, { type: 'devices.capabilities.toggle', instance: 'gradientToggle' },
           { type: 'devices.capabilities.music_setting', instance: 'musicMode', parameters: { fields: [{ fieldName: 'musicMode',
             options: [{ name: 'Energisch', value: 1 }, { name: 'Rhythmus', value: 2 }, { name: 'Spektrum', value: 3 }, { name: 'Rolling', value: 4 }] }] } }] };
       };
@@ -542,6 +788,9 @@
         { instance: 'online', state: { value: payload.device !== 'e' } }, { instance: 'powerSwitch', state: { value: payload.device === 'e' ? 1 : on[0] } },
         { instance: 'brightness', state: { value: on[1] } }, { instance: 'colorRgb', state: { value: on[2] } },
         { instance: 'colorTemperatureK', state: { value: on[2] ? 0 : 2700 } }] } };
+    }
+    if (path === '/device/diy-scenes') {
+      return { code: 200, payload: { capabilities: [{ instance: 'diyScene', parameters: { options: [{ name: 'Mein Abend', value: 9001 }, { name: 'Gaming', value: 9002 }] } }] } };
     }
     if (path === '/device/scenes') {
       return { code: 200, payload: { capabilities: [{ instance: 'lightScene', parameters: { options:

@@ -746,3 +746,156 @@ body.dock-left .page:not(.settings) { padding-left: calc(var(--edge) + 6.8rem); 
 /* settings: the last row can always be scrolled clear of the screen edge */
 .pane { padding-bottom: 6rem; }
 .diag { margin-top: .5rem; font-family: var(--mono); font-size: .62rem; letter-spacing: .02rem; color: var(--c3); word-break: break-all; }
+
+/* ================================================================ version 18: calmer, modern focus
+   No blue outline any more: what the remote points at lifts a little, gets brighter (a soft white sheen
+   over the glass), a thin light edge and a deep shadow – like tvOS / Fire TV's own tiles. */
+:root { --edge: 2rem; --lift: 0 0 0 .09rem rgba(255, 255, 255, .55), 0 1.4rem 3.4rem rgba(0, 0, 0, .5); }
+.card.focusable:focus, .light.focusable:focus, .app.focusable:focus .tile, .thumb.focusable:focus, .speaker.focusable:focus, .renderer.focusable:focus,
+.mood.focusable:focus, .sfav.focusable:focus {
+  border-color: transparent !important; box-shadow: var(--lift) !important; }
+.card.focusable:focus { transform: scale(1.025); }
+.card.focusable:focus::after, .light.focusable:focus::before, .mood.focusable:focus::after, .sfav.focusable:focus::after, .speaker.focusable:focus::after,
+.renderer.focusable:focus::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, .05) 45%, rgba(255, 255, 255, 0)); }
+.light, .mood, .sfav, .speaker, .renderer { position: relative; }
+.light.focusable:focus:not(.on) { background: rgba(255, 255, 255, .12) !important; }
+.light.on.focusable:focus { box-shadow: var(--lift), 0 0 2.6rem rgba(107, 155, 245, .35) !important; }
+.dock-app.focusable:focus .dock-ic { box-shadow: 0 0 0 .09rem rgba(255, 255, 255, .7), 0 .9rem 2.2rem rgba(0, 0, 0, .55); }
+/* settings tabs: the selected page is a quiet glass pill, the one the remote is on is white (like the top bar) */
+.tab { transition: background .18s ease, color .18s ease, transform .16s var(--ease); }
+.tab.on { background: rgba(255, 255, 255, .07); border-color: transparent; }
+.tab.on .tab-ic { background: rgba(107, 155, 245, .22); color: var(--accent-text); }
+.tab.focusable:focus { box-shadow: 0 .8rem 2rem rgba(0, 0, 0, .35); background: #fff; color: var(--page); transform: scale(1.03); }
+.tab.focusable:focus .tab-ic { background: var(--page); color: #fff; }
+/* a whole settings row reacts too, so you can see where you are in long lists */
+.setting { transition: background .18s ease, box-shadow .18s ease; }
+.setting:focus-within { box-shadow: 0 0 0 .09rem rgba(255, 255, 255, .22), 0 1rem 2.4rem rgba(0, 0, 0, .28); }
+body.surface-glass .setting:focus-within, body.surface-frost .setting:focus-within {
+  background: linear-gradient(160deg, rgba(64, 70, 112, calc(var(--glass) * .85 + .12)), rgba(34, 38, 62, calc(var(--glass) * .75 + .08))); }
+.input.focusable:focus { border-color: rgba(255, 255, 255, .7); box-shadow: 0 0 0 .3rem rgba(255, 255, 255, .10); }
+.sheet-bri:focus-within { border-color: rgba(255, 255, 255, .45); box-shadow: 0 1rem 2.4rem rgba(0, 0, 0, .3); }
+.chip.focusable:focus { background: #fff; color: var(--page); border-color: #fff; transform: scale(1.06); }
+.swatch.focusable:focus { box-shadow: 0 0 0 .2rem var(--page), 0 0 0 .34rem #fff; }
+
+/* settings → Start-Seite: the preview stays on screen while you scroll the list, in the cards' own glass */
+.preview-wrap { position: sticky; top: 0; z-index: 4; padding: .2rem 0 .6rem; margin: 0 0 .4rem; }
+.preview { margin-bottom: 0; background: var(--card); border: 1px solid var(--border); box-shadow: 0 1.2rem 2.6rem rgba(0, 0, 0, .35); }
+body.surface-glass .preview, body.surface-frost .preview {
+  background: linear-gradient(160deg, rgba(44, 48, 80, calc(var(--glass) * .85 + .2)), rgba(24, 27, 46, calc(var(--glass) * .75 + .16))); }
+body.surface-frost .preview { -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); }
+.pv { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .10); }
+.pv.hl { background: #fff; border-color: #fff; color: var(--page); }
+
+/* side dock opened: every app as a row with its name; favourites on top, a thin line, then the rest */
+.side-dock.open { z-index: 12; }
+.side-dock.open .fav-strip { align-items: stretch; width: 20rem; max-height: 100%; overflow-y: auto; scrollbar-width: none; gap: .35rem; padding: 1rem .7rem;
+  background: rgba(22, 25, 42, .88); border-color: rgba(255, 255, 255, .12); box-shadow: 0 2rem 5rem rgba(0, 0, 0, .55); }
+body.surface-frost .side-dock.open .fav-strip { background: rgba(22, 25, 42, .62); }
+.side-dock.open .fav-strip::-webkit-scrollbar { display: none; }
+.side-dock.open .dock-app { display: flex; align-items: center; gap: .9rem; padding: .35rem .55rem; border-radius: 1rem; flex: none; }
+.side-dock.open .dock-ic { --s: 2.9rem; width: 2.9rem; height: 2.9rem; border-radius: .8rem; flex: none; }
+.side-dock.open .dock-name { position: static; opacity: 1; transform: none; font-size: .98rem; font-weight: 500; background: none; padding: 0; box-shadow: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--c2); }
+.side-dock.open .dock-app.focusable:focus { transform: none; background: #fff; }
+.side-dock.open .dock-app.focusable:focus .dock-name { color: var(--page); }
+.side-dock.open .dock-app.focusable:focus .dock-ic { box-shadow: none; }
+.dock-sep { display: block; flex: none; height: 1px; margin: .4rem .5rem; background: rgba(255, 255, 255, .14); }
+
+/* light window: longer now – scrolls, and the sections sit closer */
+.sheet-card.scroller { max-height: calc(100vh - 4rem); overflow-y: auto; scrollbar-width: none; }
+.sheet-card.scroller::-webkit-scrollbar { display: none; }
+.chip.on { background: rgba(107, 155, 245, .28); border-color: rgba(107, 155, 245, .5); color: #fff; }
+/* dimming on the tile */
+.light.dimming { overflow: hidden; }
+.ldim { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; display: flex; align-items: center; justify-content: flex-end; padding-right: 1rem; }
+.ldim i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .08)); transition: height .15s ease; }
+.ldim b { position: relative; font-size: 1.6rem; font-weight: 300; color: #fff; text-shadow: 0 .2rem .8rem rgba(0, 0, 0, .5); }
+/* moods: what each one does, and the editor */
+.moods-head { margin-top: .2rem; }
+.mood { gap: .5rem; }
+.mood-name { font-weight: 500; }
+.mood-sum { font-family: var(--mono); font-size: .58rem; letter-spacing: .05rem; color: var(--c3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.me-card { width: 70rem; }
+.me-rows { display: flex; flex-direction: column; gap: .6rem; }
+.me-row { display: flex; align-items: center; gap: 1rem; padding: .7rem .9rem; border-radius: 1.1rem; background: rgba(255, 255, 255, .04); border: 1px solid var(--border); }
+.me-row.on { background: rgba(255, 255, 255, .07); }
+.me-dot { width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgba(255, 255, 255, .08); color: var(--c2); }
+.me-dot .ic { width: 1.2rem; height: 1.2rem; }
+.me-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.me-name b { font-weight: 500; }
+.me-name span { font-size: .8rem; color: var(--c3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-color { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Musik: now playing, big */
+.np-hero { display: flex; gap: 2rem; padding: 1.6rem; margin-bottom: 1.6rem; align-items: stretch; }
+.np-art { width: 15rem; height: 15rem; flex: none; border-radius: 1.2rem; overflow: hidden; display: grid; place-items: center;
+  background: linear-gradient(150deg, #2a3160, #171a2c); color: var(--accent-text); box-shadow: 0 1.4rem 3rem rgba(0, 0, 0, .45); }
+.np-art img { width: 100%; height: 100%; object-fit: cover; }
+.np-art .ic { width: 4rem; height: 4rem; stroke-width: 1.1; }
+.np-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
+.np-title { font-size: 2.4rem; font-weight: 300; letter-spacing: -.06rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-artist { font-size: 1.1rem; color: var(--c2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-progress { display: flex; align-items: center; gap: .9rem; margin-top: .4rem; font-family: var(--mono); font-size: .7rem; color: var(--c3); }
+.np-bar { flex: 1; height: .35rem; border-radius: .2rem; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.np-bar i { display: block; height: 100%; background: #fff; border-radius: .2rem; transition: width 1s linear; }
+.np-live { font-family: var(--mono); font-size: .7rem; letter-spacing: .1rem; color: var(--coral); text-transform: uppercase; }
+.np-controls { display: flex; align-items: center; gap: .7rem; margin-top: auto; }
+.np-controls .round.big { width: 4.4rem; height: 4.4rem; }
+.np-controls .round.on { color: var(--accent-text); background: rgba(107, 155, 245, .18); }
+.np-gap { flex: 1; }
+.np-vol { min-width: 3.2rem; text-align: center; font-size: 1.3rem; font-weight: 300; }
+.np-extra { display: flex; gap: .7rem; margin-top: .6rem; }
+.np-extra .btn { display: inline-flex; align-items: center; gap: .5rem; }
+.np-extra .btn .ic { width: 1rem; height: 1rem; }
+.np-queue { width: 22rem; flex: none; display: flex; flex-direction: column; gap: .55rem; padding-left: 1.6rem; border-left: 1px solid rgba(255, 255, 255, .08); }
+.np-q { display: flex; align-items: center; gap: .8rem; min-width: 0; }
+.np-q-art { width: 2.6rem; height: 2.6rem; flex: none; border-radius: .5rem; overflow: hidden; display: grid; place-items: center; background: rgba(255, 255, 255, .07); color: var(--c3); }
+.np-q-art img { width: 100%; height: 100%; object-fit: cover; }
+.np-q-art .ic { width: 1.1rem; height: 1.1rem; }
+.np-q-t { display: flex; flex-direction: column; min-width: 0; }
+.np-q-t b { font-weight: 500; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-q-t span { font-size: .75rem; color: var(--c3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-controls .round { width: 3.4rem; height: 3.4rem; } .np-controls .round .ic { width: 1.4rem; height: 1.4rem; }
+.sheet-card.scroller > * { flex-shrink: 0; }
+body.surface-glass .preview, body.surface-frost .preview {
+  background: linear-gradient(160deg, rgba(40, 44, 74, .94), rgba(24, 27, 46, .92)); }
+body.surface-frost .preview { background: linear-gradient(160deg, rgba(40, 44, 74, .78), rgba(24, 27, 46, .74)); }
+/* a small card that had to grow taller: icon above the text */
+.quick[data-rows="2"] { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1.1rem; padding: 0 1.6rem; }
+.quick[data-rows="2"] .q-ic { width: 3.6rem; height: 3.6rem; }
+.quick[data-rows="2"] .q-ic .ic { width: 1.7rem; height: 1.7rem; }
+.quick[data-rows="2"] .q-txt b { font-size: 1.35rem; }
+
+/* control center: taller, scrolls, players and every light */
+.control-card.scroller { width: 56rem; max-height: calc(100vh - 3.2rem); overflow-y: auto; scrollbar-width: none; }
+.control-card.scroller::-webkit-scrollbar { display: none; }
+.cc-section { display: flex; flex-direction: column; gap: .7rem; padding: 1rem 1.1rem; border-radius: 1.3rem; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); }
+.cc-section.wide { grid-column: span 2; }
+.cc-head { font-family: var(--mono); font-size: .68rem; letter-spacing: .14rem; text-transform: uppercase; color: var(--c3); }
+.cc-players { gap: .9rem; }
+.cc-player { display: flex; align-items: center; gap: 1rem; }
+.cc-art { width: 3.6rem; height: 3.6rem; border-radius: .8rem; overflow: hidden; flex: none; display: grid; place-items: center; background: rgba(255, 255, 255, .08); color: var(--accent-text); }
+.cc-art img { width: 100%; height: 100%; object-fit: cover; }
+.cc-art .ic { width: 1.5rem; height: 1.5rem; }
+.cc-player .cc-txt { flex: 1; }
+.cc-src { font-family: var(--mono); font-size: .62rem !important; letter-spacing: .08rem; text-transform: uppercase; }
+.cc-player .cc-txt b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-tile.mini.play { background: #fff; color: var(--page); }
+.cc-lgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.cc-light { padding: .7rem .8rem; gap: .7rem; }
+.cc-light .cc-ic { width: 2.3rem; height: 2.3rem; }
+.cc-light .cc-ic .ic { width: 1.05rem; height: 1.05rem; }
+.cc-light .cc-txt b { font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-light.off { opacity: .55; }
+.cc-light.active { background: rgba(59, 114, 237, .12); }
+.cc-moods { display: flex; gap: .5rem; flex-wrap: wrap; }
+.cc-mood { padding: .5rem .9rem; border-radius: 100rem; gap: .45rem; font-size: .88rem; }
+.cc-mood .ic { width: 1rem; height: 1rem; }
+.cc-mood.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cc-tile.focusable:focus { box-shadow: 0 .8rem 2rem rgba(0, 0, 0, .35); }
+/* on top of another app: nothing of Zuhause but the control center (the app shows through) */
+html.overlay-mode, html.overlay-mode body { background: transparent !important; }
+html.overlay-mode .bg, html.overlay-mode #app > .shell, html.overlay-mode #pages, html.overlay-mode .side-dock { visibility: hidden; }
+html.overlay-mode .control { background: linear-gradient(90deg, transparent 30%, rgba(6, 7, 15, .55)); }

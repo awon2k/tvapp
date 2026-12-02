@@ -95,7 +95,8 @@
         <span class="hint" id="lightsHint"></span>
         <div class="label-actions" id="statusActions"></div>
       </div>
-      <div class="moods-wrap"><div class="moods" id="moods"></div></div>
+      <div class="moods-wrap"><div class="sec-head moods-head"><h2 class="sec-title">Stimmungen</h2><span class="hint">OK: an · ☰: bearbeiten</span>
+        <button class="btn focusable" id="moodEdit" data-key="mood:edit">Stimmungen bearbeiten</button></div><div class="moods" id="moods"></div></div>
       <div class="page-slot" id="slotLicht"></div>
     </section>
 
@@ -105,6 +106,7 @@
         <span class="hint">Sonos und Lautsprecher, die sich im WLAN melden (DLNA/UPnP). AirPlay selbst geht nur vom iPhone aus.</span>
         <div class="label-actions"><button class="btn focusable" id="speakerScan" data-key="speaker:scan">Neu suchen</button></div>
       </div>
+      <div class="card np-hero" id="npHero" hidden></div>
       <div class="page-slot" id="slotMusik"></div>
       <div class="sec-head" id="sonosFavHead" hidden><h2 class="sec-title">Sonos-Favoriten</h2>
         <span class="hint">Radio, Playlists und Alben aus „Meine Sonos“</span>
@@ -150,6 +152,10 @@
     <div class="setting col">
       <div><div class="s-title">Raum dieses Fernsehers</div><div class="sub">Steht oben links</div></div>
       <div class="seg" id="roomSeg"></div>
+    </div>
+    <div class="setting">
+      <div><div class="s-title">Kontrollzentrum in anderen Apps</div><div class="sub">☰ in Netflix, YouTube &amp; Co. öffnet das Kontrollzentrum über der App – sie läuft dahinter weiter. Braucht die Einrichtung ohne Computer.</div></div>
+      <div class="seg" id="ccMenuSeg"></div>
     </div>
     <div class="setting">
       <div><div class="s-title">Bildschirmschoner</div><div class="sub">Uhr statt Werbung. Den Amazon-Bildschirmschoner unter Fire TV Einstellungen → Display auf „Nie“ stellen.</div></div>
@@ -210,7 +216,7 @@
   <div class="pane" data-pane="cards" hidden>
     <h3 class="pane-title">Start-Seite</h3>
     <div class="sub pane-intro">So sieht die Start-Seite aus. ▲▼ verschiebt, Größe und An/Aus pro Widget. Direkt auf der Start-Seite geht es mit ☰ → Verschieben.</div>
-    <div class="preview" id="widgetPreview" aria-hidden="true"></div>
+    <div class="preview-wrap"><div class="preview" id="widgetPreview" aria-hidden="true"></div></div>
     <div id="sectionList"></div>
     <div class="setting">
       <div><div class="s-title">Ausgeblendete Lichter</div><div class="sub" id="hiddenLightsState">Keine</div></div>
@@ -322,7 +328,7 @@
 
 <!-- Light detail: brightness, colour, position -->
 <div id="sheet" class="sheet" hidden>
-  <div class="sheet-card">
+  <div class="sheet-card scroller">
     <div class="sheet-head">
       <span class="sheet-dot" id="sheetDot" data-icon="bulb"></span>
       <div>
@@ -332,21 +338,47 @@
       <button class="pill-btn focusable" id="sheetPower">Ausschalten</button>
     </div>
     <div class="sheet-bri">
-      <div class="sheet-label">Helligkeit <span class="hint">◀ ▶ oder Lautstärketasten</span><span class="sheet-value" id="sheetValue">50 %</span></div>
+      <div class="sheet-label">Helligkeit <span class="hint">◀ ▶</span><span class="sheet-value" id="sheetValue">50 %</span></div>
       <div class="slider focusable" id="sheetBrightness" tabindex="0" data-slider="brightness" role="slider" aria-label="Helligkeit">
         <div class="slider-fill" id="sheetFill"></div>
       </div>
     </div>
     <div class="sheet-label" id="sheetColorLabel">Farbe</div>
     <div class="swatches" id="sheetSwatches"></div>
+    <div class="sheet-label" id="sheetCtLabel" hidden>Weißton</div>
+    <div class="chips" id="sheetCt" hidden></div>
+    <div class="sheet-label" id="sheetTogglesLabel" hidden>Schalter <span class="hint">DreamView = Ambilight der TV-Hintergrundbeleuchtung</span></div>
+    <div class="chips" id="sheetToggles" hidden></div>
     <div class="sheet-label" id="sheetSceneLabel" hidden>Szenen</div>
     <div class="chips" id="sheetScenes" hidden></div>
     <div class="sheet-label" id="sheetMusicLabel" hidden>Musik-Modus <span class="hint">Licht folgt der Musik im Raum (Mikrofon am Licht)</span></div>
     <div class="chips" id="sheetMusic" hidden></div>
+    <div class="sheet-label" id="sheetDiyLabel" hidden>Eigene Szenen &amp; Schnappschüsse <span class="hint">aus der Govee-App</span></div>
+    <div class="chips" id="sheetDiy" hidden></div>
+    <div class="sheet-label" id="sheetTimersLabel" hidden>Timer <span class="hint" id="sheetTimerState"></span></div>
+    <div class="chips" id="sheetTimers" hidden></div>
     <div class="sheet-actions">
       <button class="pill-btn focusable" id="sheetLeft">Nach links</button>
       <button class="pill-btn focusable" id="sheetRight">Nach rechts</button>
       <button class="pill-btn focusable" id="sheetHide">Ausblenden</button>
+    </div>
+  </div>
+</div>
+
+<!-- Mood editor: what every light does in a mood -->
+<div id="moodEditor" class="sheet" hidden>
+  <div class="sheet-card me-card scroller">
+    <div class="sheet-head">
+      <button class="icon-btn focusable" id="mePrev" data-key="me:prev" aria-label="Vorherige Stimmung"><span data-icon="moveLeft"></span></button>
+      <div><div class="sheet-title" id="meTitle">Stimmung</div><div class="mono-sub" id="meSub"></div></div>
+      <button class="icon-btn focusable" id="meNext" data-key="me:next" aria-label="Nächste Stimmung"><span data-icon="moveRight"></span></button>
+    </div>
+    <div class="me-rows" id="meRows"></div>
+    <div class="sheet-actions">
+      <button class="pill-btn focusable" id="meTry" data-key="me:try">Ausprobieren</button>
+      <button class="pill-btn focusable" id="meCapture" data-key="me:capture">Jetziges Licht übernehmen</button>
+      <button class="pill-btn focusable" id="meReset" data-key="me:reset">Zurücksetzen</button>
+      <button class="pill-btn focusable" id="meDone" data-key="me:done">Fertig</button>
     </div>
   </div>
 </div>
@@ -389,8 +421,8 @@
 
 <!-- Control center: ▲ from the top bar -->
 <div id="control" class="control" hidden>
-  <div class="control-card">
-    <div class="control-head"><span class="eyebrow">Kontrollzentrum</span><span class="hint">Zurück schließt</span></div>
+  <div class="control-card scroller">
+    <div class="control-head"><span class="eyebrow">Kontrollzentrum</span><span class="hint">OK halten auf einem Licht: ▲▼ dimmt · Zurück schließt</span></div>
     <div class="control-grid" id="controlGrid"></div>
   </div>
 </div>
