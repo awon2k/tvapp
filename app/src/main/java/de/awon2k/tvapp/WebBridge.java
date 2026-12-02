@@ -250,8 +250,23 @@ public class WebBridge {
     }
 
     @JavascriptInterface
-    public void openMediaAccessSettings() {
-        startSafely(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
+    public boolean openMediaAccessSettings() {
+        return startNow(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
+    }
+
+    /** The TV's own address in the home network (for the computer setup guide), or "". */
+    @JavascriptInterface
+    public String localIp() {
+        try {
+            for (java.net.NetworkInterface ni : java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                for (InetAddress a : java.util.Collections.list(ni.getInetAddresses())) {
+                    if (a instanceof java.net.Inet4Address && a.isSiteLocalAddress()) return a.getHostAddress();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
     }
 
     /**
@@ -346,8 +361,8 @@ public class WebBridge {
     }
 
     @JavascriptInterface
-    public void openAccessibilitySettings() {
-        startSafely(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+    public boolean openAccessibilitySettings() {
+        return startNow(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
     }
 
     /** True when the Home-button override (accessibility service) is switched on. */
@@ -452,6 +467,17 @@ public class WebBridge {
 
     private SharedPreferences prefs() {
         return activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** Starts an activity right away and says whether the system has a screen for it. */
+    private boolean startNow(Intent i) {
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            activity.startActivity(i);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private boolean startSafely(final Intent i) {

@@ -185,8 +185,8 @@
     return c;
   }
   function render() {
-    $('musicRow').dataset.empty = speakers.length ? '0' : '1';
-    Z.applySections();
+    Z.music.sonos = speakers.length;
+    Z.setWidgetEmpty('music', !(Z.music.sonos + Z.music.upnp));
     Z.keepFocus(function () {
       var frag = document.createDocumentFragment();
       speakers.forEach(function (sp) { frag.appendChild(card(sp)); });

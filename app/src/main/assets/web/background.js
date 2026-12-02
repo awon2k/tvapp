@@ -122,7 +122,9 @@
 
   // ------------------------------------------------------------ iCloud shared album
   var B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-  function tokenOf(link) { var m = /#([A-Za-z0-9]{10,})/.exec(link || ''); return m ? m[1] : null; }
+  function tokenOf(link) { var m = /#([A-Za-z0-9]{10,})(?:[;?&]|$)/.exec((link || '').trim()); return m ? m[1] : null; }
+  /** Albums created or upgraded with iOS 27 use a new link (#D1…, much longer) without a public web page. */
+  function isNewAlbum(link) { var m = /#([A-Za-z0-9_-]+)/.exec(link || ''); return !!m && (/[-_]/.test(m[1]) || m[1].length > 24); }
   function hostFor(token) {
     var n = token.charAt(0) === 'A' ? B62.indexOf(token.charAt(1)) : B62.indexOf(token.charAt(1)) * 62 + B62.indexOf(token.charAt(2));
     return 'p' + (n < 10 ? '0' : '') + n + '-sharedstreams.icloud.com';
@@ -144,7 +146,9 @@
   function loadAlbum() {
     var token = tokenOf(cfg.album);
     if (DEMO && cfg.album) return Promise.resolve(demoAlbum());
-    if (!token) return Promise.reject(new Error('Kein gültiger Album-Link'));
+    if (!token && isNewAlbum(cfg.album)) return Promise.reject(new Error('Das ist ein Album im neuen Format (iOS 27). Apple bietet dafür keine öffentliche Website mehr, ' +
+      'daher kann der Fernseher es nicht lesen. Ein älteres geteiltes Album (nicht aktualisiert) mit „Öffentliche Website“ funktioniert.'));
+    if (!token) return Promise.reject(new Error('Kein gültiger Album-Link (https://www.icloud.com/sharedalbum/#…)'));
     return post(token, 'webstream', { streamCtag: null }).then(function (json) {
       var list = (json.photos || []).filter(function (p) { return p.mediaAssetType !== 'video' && p.derivatives; }).map(function (p) {
         var ds = Object.keys(p.derivatives).map(function (k) { return p.derivatives[k]; }).filter(function (d) { return d.checksum; })
