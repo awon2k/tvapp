@@ -319,6 +319,13 @@ public class WebBridge {
         return AlarmReceiver.set(activity, kind, Math.max(0, Math.min(600, minutes)));
     }
 
+    /** Timer for one light: on or off in so many minutes (0 cancels); returns when (ms since 1970). */
+    @JavascriptInterface
+    public double setLightTimer(String id, String sku, int minutes, boolean on) {
+        if (id == null || !id.matches("^[A-Za-z0-9:_-]{1,64}$") || sku == null || !sku.matches("^[A-Za-z0-9_-]{1,32}$")) return 0;
+        return AlarmReceiver.setLight(activity, id, sku, Math.max(0, Math.min(24 * 60, minutes)), on);
+    }
+
     @JavascriptInterface
     public double getAlarm(String kind) {
         return AlarmReceiver.end(activity, kind);
@@ -474,6 +481,37 @@ public class WebBridge {
     }
 
     // ------------------------------------------------------------------ setup without a computer (ADB on the TV itself)
+
+    /** Closes the control center that was opened on top of another app. */
+    @JavascriptInterface
+    public void finishOverlay() {
+        if (activity instanceof OverlayActivity) activity.runOnUiThread(activity::finish);
+    }
+
+    /** From the control center over another app: open Zuhause itself (optionally its settings). */
+    @JavascriptInterface
+    public void openZuhause(String page) {
+        Intent i = new Intent(activity, MainActivity.class).putExtra(MainActivity.EXTRA_PAGE, page == null ? "" : page);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        startNow(i);
+        if (activity instanceof OverlayActivity) activity.runOnUiThread(activity::finish);
+    }
+
+    /** Searches YouTube (the TV app) for a music video, e.g. "Sunset Drive Artist official video". */
+    @JavascriptInterface
+    public boolean openYouTube(String query) {
+        if (query == null || query.length() > 200) return false;
+        String q = query + " official video";
+        String[] apps = { "com.amazon.firetv.youtube", "com.google.android.youtube.tv", "com.amazon.firetv.youtube.tv", "com.google.android.youtube" };
+        for (String pkg : apps) {
+            if (activity.getPackageManager().getLaunchIntentForPackage(pkg) == null) continue;
+            Intent search = new Intent(Intent.ACTION_SEARCH).setPackage(pkg).putExtra(android.app.SearchManager.QUERY, q);
+            if (startNow(search)) return true;
+            Intent view = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/results?search_query=" + android.net.Uri.encode(q))).setPackage(pkg);
+            if (startNow(view)) return true;
+        }
+        return false;
+    }
 
     /** Fire TVs in the home network with ADB debugging on, as JSON (see SelfSetup.scan). */
     @JavascriptInterface

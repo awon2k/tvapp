@@ -22,16 +22,16 @@ var Z = (function () {
     favorites: { name: 'Favoriten', icon: 'star', sizes: { S: [6, 1], M: [12, 1] }, fit: ['favorites', '.app'] },
     music: { name: 'Musik', icon: 'speaker', sizes: { S: [6, 1], M: [12, 1] }, fit: ['speakersWrap', '.speaker, .renderer'] },
     album: { name: 'Album', icon: 'image', sizes: { S: [3, 2], M: [4, 2], L: [6, 3] }, def: 'M' },
-    sleep: { name: 'Sleep-Timer', icon: 'moon', sizes: { S: [2, 1], M: [3, 1] }, def: 'S' },
-    timer: { name: 'Timer', icon: 'timer', sizes: { S: [2, 1], M: [3, 1] }, def: 'S' },
-    dim: { name: 'Dunkler', icon: 'moon', sizes: { S: [2, 1], M: [3, 1] }, def: 'S' },
-    saver: { name: 'Bildschirmschoner', icon: 'monitor', sizes: { S: [2, 1], M: [3, 1] }, def: 'S' },
-    nextbg: { name: 'Nächstes Bild', icon: 'image', sizes: { S: [2, 1], M: [3, 1] }, def: 'S' }
+    sleep: { name: 'Sleep-Timer', icon: 'moon', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
+    timer: { name: 'Timer', icon: 'timer', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
+    dim: { name: 'Dunkler', icon: 'moon', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
+    saver: { name: 'Bildschirmschoner', icon: 'monitor', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
+    nextbg: { name: 'Nächstes Bild', icon: 'image', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true }
   };
   var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'lights', 'news', 'sleep', 'timer', 'dim', 'saver', 'nextbg', 'album', 'favorites', 'music'];
   var SURFACES = [['solid', 'Deckend'], ['glass', 'Glas'], ['frost', 'Milchglas']];
 
-  var hooks = { resume: [], pause: [], status: [], settings: [], volume: [], cardOptions: {}, fx: [], saver: [], page: [] };
+  var hooks = { resume: [], pause: [], status: [], settings: [], volume: [], cardOptions: {}, fx: [], saver: [], page: [], menu: [] };
   var state = {
     apps: [], appsSignature: '',
     favorites: load('favorites', null),
@@ -217,6 +217,14 @@ var Z = (function () {
     document.body.classList.toggle('dock-left', side && state.favStyle === 'left');
     document.body.classList.toggle('dock-right', side && state.favStyle === 'right');
   }
+  /** Side dock: open shows every app under the favourites (a thin line between); closing returns to the favourites. */
+  function toggleDock(open) {
+    state.dockOpen = open;
+    keepFocus(renderApps, 'fav:more');
+  }
+  document.addEventListener('focusin', function (e) {
+    if (state.dockOpen && !$('sideDock').contains(e.target)) toggleDock(false);
+  });
   function renderApps() {
     var favFrag = document.createDocumentFragment();
     var side = isSideDock(), dock = state.favStyle !== 'banner';
@@ -230,8 +238,19 @@ var Z = (function () {
     more.setAttribute('aria-label', 'Alle Apps');
     more.innerHTML = dock ? '<span class="dock-ic glyph">' + icon('grid') + '</span><span class="dock-name">Alle Apps</span>' : '<span class="tile">' + icon('grid') + '</span>';
     $('favWidget').classList.toggle('dock', dock && !side);
-    more.addEventListener('click', function () { showPage('apps', true); });
+    if (side) {                                   // side dock: "all apps" opens the bar itself, favourites stay on top
+      more.innerHTML = '<span class="dock-ic glyph">' + icon(state.dockOpen ? 'close' : 'grid') + '</span><span class="dock-name">' + (state.dockOpen ? 'Weniger' : 'Alle Apps') + '</span>';
+      more.addEventListener('click', function () { toggleDock(!state.dockOpen); });
+    } else more.addEventListener('click', function () { showPage('apps', true); });
     favFrag.appendChild(more);
+    if (side && state.dockOpen) {
+      favFrag.appendChild(el('i', 'dock-sep'));
+      state.apps.forEach(function (app) {
+        if ((state.favorites || []).indexOf(app.pkg) >= 0 || state.hiddenApps.indexOf(app.pkg) >= 0) return;
+        favFrag.appendChild(dockIcon(app, 'dock:' + app.pkg));
+      });
+    }
+    $('sideDock').classList.toggle('open', side && !!state.dockOpen);
     $('favorites').style.setProperty('--n', favFrag.childNodes.length);
     replace($('favorites'), favFrag);
 
@@ -341,9 +360,9 @@ var Z = (function () {
     var small = function (w) { var sz = WIDGETS[w.id].sizes[w.size] || WIDGETS[w.id].sizes.M; return !WIDGETS[w.id].fit && sz[1] === 1 && sz[0] <= 3; };
     var orders = [visibleList, visibleList.filter(function (w) { return !small(w); }).concat(visibleList.filter(small))];
     var best = null;
-    orders.forEach(function (list) {
+    orders.forEach(function (list, oi) {
       [false, true].forEach(function (full) {
-        var r = pack(list, full);
+        var r = pack(list, full, oi === 1);
         r.score = r.holes * 100 + r.stretch;
         if (!best || r.score < best.score) best = r;
       });
@@ -358,12 +377,12 @@ var Z = (function () {
       }
     });
   }
-  function pack(list, stripsFull) {
+  function pack(list, stripsFull, bestFit) {
     var COLS = 12, grid = [], items = [];
     list.forEach(function (w) {
       var def = WIDGETS[w.id], span = def.sizes[w.size] || def.sizes.M;
       var width = Math.min(COLS, def.fit && stripsFull ? COLS : span[0]);
-      items.push({ id: w.id, e: widgetEl(w.id), w: width, h: def.fit ? stripRows(w.id, width) : span[1], fixed: !!def.fit, x: 0, y: 0, w0: width, h0: def.fit ? 0 : span[1] });
+      items.push({ id: w.id, e: widgetEl(w.id), w: width, h: def.fit ? stripRows(w.id, width) : span[1], fixed: !!def.fit, flat: !!def.flat, x: 0, y: 0, w0: width, h0: def.fit ? 0 : span[1] });
       items[items.length - 1].a0 = items[items.length - 1].w * items[items.length - 1].h;
     });
     function at(y, x) { return grid[y] ? grid[y][x] : null; }
@@ -378,12 +397,26 @@ var Z = (function () {
       return true;
     }
     var bottom = 1e6;
-    items.forEach(function (it) {                                       // dense: first spot that fits, in reading order
-      for (var y = 0; ; y++) for (var x = 0; x + it.w <= COLS; x++) if (free(y, x, it.w, it.h)) {
-        it.x = x; it.y = y;
-        for (var j = y; j < y + it.h; j++) { grid[j] = grid[j] || []; for (var i = x; i < x + it.w; i++) grid[j][i] = it; }
-        return;
+    function place(it, x, y) { it.x = x; it.y = y; for (var j = y; j < y + it.h; j++) { grid[j] = grid[j] || []; for (var i = x; i < x + it.w; i++) grid[j][i] = it; } }
+    function contact(x, y, w, h) {                                      // how snugly a spot is surrounded (grid edges count)
+      var n = 0, i;
+      for (i = x; i < x + w; i++) { n += y === 0 || at(y - 1, i) ? 1 : 0; n += at(y + h, i) ? 1 : 0; }
+      for (i = y; i < y + h; i++) { n += x === 0 || at(i, x - 1) ? 1 : 0; n += x + w === COLS || at(i, x + w) ? 1 : 0; }
+      return n;
+    }
+    items.forEach(function (it) {
+      var smallOne = bestFit && !it.fixed && it.h === 1 && it.w <= 3;
+      if (smallOne) {                                                   // small cards: the snuggest gap among the rows so far
+        var used = 0, best = null;
+        for (var k = 0; k < grid.length; k++) if (grid[k] && grid[k].some(Boolean)) used = k + 1;
+        for (var yy = 0; yy < used; yy++) for (var xx = 0; xx + it.w <= COLS; xx++) {
+          if (!free(yy, xx, it.w, it.h)) continue;
+          var c = contact(xx, yy, it.w, it.h);
+          if (!best || c > best[2]) best = [xx, yy, c];
+        }
+        if (best) { place(it, best[0], best[1]); return; }
       }
+      for (var y = 0; ; y++) for (var x = 0; x + it.w <= COLS; x++) if (free(y, x, it.w, it.h)) { place(it, x, y); return; }   // dense, reading order
     });
     bottom = items.reduce(function (m, it) { return Math.max(m, it.y + it.h); }, 0);
     function attempt(change) {                                          // apply, keep only if nothing overlaps
@@ -414,16 +447,20 @@ var Z = (function () {
     }
     function growCol(y, x) {                                            // otherwise the card above or below gets taller
       var u = at(y - 1, x), d = at(y + 1, x);
-      if (u && !u.fixed && u.h < u.h0 + 2 && attempt(function () { u.h++; })) return true;
-      if (d && !d.fixed && d.h < d.h0 + 2 && attempt(function () { d.y--; d.h++; })) return true;
+      if (u && !u.fixed && (!u.flat || allowFlat) && u.h < u.h0 + 2 && attempt(function () { u.h++; })) return true;
+      if (d && !d.fixed && (!d.flat || allowFlat) && d.h < d.h0 + 2 && attempt(function () { d.y--; d.h++; })) return true;
       return false;
     }
     rebuild();
-    for (var guard = 0, grew = true; grew && guard < 300; guard++) {
-      grew = false;
-      for (var y = 0; y < bottom && !grew; y++) for (var x = 0; x < COLS && !grew; x++) {
-        if (!at(y, x)) grew = growRow(y, x) || growCol(y, x);
+    var allowFlat = false;                                              // small one-row cards grow taller only as a last resort
+    for (var pass = 0; pass < 2; pass++) {
+      for (var guard = 0, grew = true; grew && guard < 300; guard++) {
+        grew = false;
+        for (var y = 0; y < bottom && !grew; y++) for (var x = 0; x < COLS && !grew; x++) {
+          if (!at(y, x)) grew = growRow(y, x) || growCol(y, x);
+        }
       }
+      allowFlat = true;
     }
     var holes = 0, stretch = 0;
     for (var hy = 0; hy < bottom; hy++) for (var hx = 0; hx < COLS; hx++) if (!at(hy, hx)) holes++;
@@ -704,6 +741,7 @@ var Z = (function () {
       'adb shell settings put secure accessibility_enabled 1\n' +
       'adb shell cmd notification allow_listener de.awon2k.tvapp/de.awon2k.tvapp.MediaListener';
     renderSeg('saverSeg', SAVER_OPTIONS, state.saverMinutes, function (v) { state.saverMinutes = v; save('saverMinutes', v); });
+    renderSeg('ccMenuSeg', [[true, 'An'], [false, 'Aus']], load('ccMenu', true), function (v) { save('ccMenu', v); });
     renderSeg('roomSeg', ROOMS.map(function (r) { return [r, r]; }), state.room, function (v) { state.room = v; save('room', v); $('roomName').textContent = v; });
     renderSeg('surfaceSeg', SURFACES, state.surface, function (v) { state.surface = v; save('surface', v); applySurface(); });
     renderSeg('favStyleSeg', [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']], state.favStyle, function (v) { state.favStyle = v; save('favStyle', v); renderApps(); applyWidgets(); });
@@ -844,7 +882,9 @@ var Z = (function () {
         { label: 'Nach rechts', icon: 'moveRight', run: function () { moveFavorite(pkg, 1); } },
         { label: 'Aus Favoriten entfernen', icon: 'starOff', run: function () { toggleFavorite(pkg); } }
       ];
-    } else if (key.indexOf('app:') === 0) {
+    } else if (hooks.menu.some(function (fn) { var r = fn(a); if (r) { options(r.title, r.items); return true; } return false; })) {
+      return;
+    } else if (key.indexOf('app:') === 0 || key.indexOf('dock:') === 0) {
       var fav = state.favorites.indexOf(pkg) >= 0;
       var hid = state.hiddenApps.indexOf(pkg) >= 0;
       return options(app ? app.label : 'App', [
@@ -1016,7 +1056,9 @@ var Z = (function () {
     var box = e.closest('.scroller');
     if (!box) return;
     var b = box.getBoundingClientRect(), r = e.getBoundingClientRect(), pad = 24;
-    if (r.top < b.top + pad) box.scrollBy({ top: r.top - b.top - pad, behavior: 'smooth' });
+    var sticky = Array.prototype.filter.call(box.querySelectorAll('.preview-wrap'), visible)[0];   // keep rows clear of a sticky header
+    var top = pad + (sticky && !sticky.contains(e) ? sticky.getBoundingClientRect().height : 0);
+    if (r.top < b.top + top) box.scrollBy({ top: r.top - b.top - top, behavior: 'smooth' });
     else if (r.bottom > b.bottom - pad) box.scrollBy({ top: r.bottom - b.bottom + pad, behavior: 'smooth' });
   }
   /** Re-render something while keeping the remote's position (by data-key). */
@@ -1032,6 +1074,15 @@ var Z = (function () {
   function cssEscape(s) { return String(s).replace(/["\\]/g, '\\$&'); }
 
   var ARROWS = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', ArrowLeft: 'left', ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down' };
+  // Hold OK: elements with data-hold get a "hold" event instead of a click (lights: dim with ▲▼).
+  var holdTimer = null, holdFired = false, holdEl = null;
+  document.addEventListener('keyup', function (e) {
+    var enter = e.key === 'Enter' || e.keyCode === 13 || e.keyCode === 23;
+    if (!enter || !holdEl) return;
+    clearTimeout(holdTimer);
+    var el = holdEl; holdEl = null;
+    if (!holdFired && el === document.activeElement) el.click();
+  });
   document.addEventListener('keydown', function (e) {
     state.lastKey = Date.now();
     if (state.saverOn) { hideSaver(); e.preventDefault(); return; }
@@ -1039,6 +1090,18 @@ var Z = (function () {
     var dir = ARROWS[e.key] || ARROWS[e.keyCode];
     var inInput = a && a.tagName === 'INPUT';
     var enter = e.key === 'Enter' || e.keyCode === 13 || e.keyCode === 23;
+    // a mode that takes the keys for itself (e.g. dimming a light with ▲▼)
+    if (state.capture && (dir || enter)) {
+      if (state.capture(dir || 'enter')) { e.preventDefault(); return; }
+    }
+    if (enter && a && a.dataset && a.dataset.hold && !inInput) {
+      e.preventDefault();
+      if (e.repeat || holdEl === a) return;
+      holdEl = a; holdFired = false;
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(function () { if (holdEl === a) { holdFired = true; a.dispatchEvent(new CustomEvent('hold')); } }, 450);
+      return;
+    }
     if (state.moving) {
       e.preventDefault();
       if (dir) moveWidget(dir);
@@ -1102,10 +1165,13 @@ var Z = (function () {
   window.tvBack = function () {
     state.lastKey = Date.now();
     if (state.saverOn) return hideSaver();
+    if (state.capture && state.capture('back')) return;
     if (state.moving) return endMove();
     if (state.optionsOpen) return closeOptions();
     if (state.sheetOpen) return Z.closeSheet && Z.closeSheet();
     if (state.overlay) return closeOverlay();
+    if (state.dockOpen) return toggleDock(false);
+    if (OVERLAY) return native && native.finishOverlay ? native.finishOverlay() : null;
     if (state.page === 'settings') return closeSettings();
     var a = document.activeElement;
     var onNav = a && a.closest && a.closest('#shell');
@@ -1227,10 +1293,19 @@ var Z = (function () {
     setInterval(tick, 5000);
     pollNowPlaying();
     setInterval(pollNowPlaying, 4000);
+    if (OVERLAY) {                                     // on top of another app: only the control center
+      setTimeout(function () { if (Z.openControl) Z.openControl(); }, 30);
+      return;
+    }
     setTimeout(function () { homeFirst().focus({ preventScroll: true }); }, 30);
   }
+  /** Started by OverlayActivity: the control center over Netflix & co. */
+  var OVERLAY = /[?&]overlay\b/.test(location.search);
+  if (OVERLAY) document.documentElement.classList.add('overlay-mode');
 
+  var tvMedia = { get: function () { return state.nowPlaying; }, action: function (a) { media(a); } };
   return {
+    tvMedia: tvMedia, isOverlay: OVERLAY,
     start: start, http: http, load: load, save: save, toast: toast, hooks: hooks, state: state,
     el: el, replace: replace, keepFocus: keepFocus, focusEl: focusEl, renderStatus: renderStatus,
     openSettings: openSettings, isNative: !!native, $: $, nativeAsync: nativeAsync,

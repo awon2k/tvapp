@@ -34,7 +34,7 @@ import java.util.UUID;
  */
 public class AlarmReceiver extends BroadcastReceiver {
 
-    static final String SLEEP = "sleep", TIMER = "timer";
+    static final String SLEEP = "sleep", TIMER = "timer", LIGHT = "light";
     private static final String PREF_END = "alarm_end_", PREF_FIRED = "alarm_fired";
     private static final String GOVEE = "https://openapi.api.govee.com/router/api/v1/device/control";
 
@@ -51,6 +51,20 @@ public class AlarmReceiver extends BroadcastReceiver {
         else am.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
         p.edit().putLong(PREF_END + kind, end).apply();
         return end;
+    }
+
+    /** A timer for one Govee light: switch it on or off in so many minutes (0 cancels). */
+    static long setLight(Context c, String id, String sku, int minutes, boolean on) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        Intent i = new Intent(c, AlarmReceiver.class).setAction("de.awon2k.tvapp.ALARM_light_" + id)
+                .putExtra("kind", LIGHT).putExtra("id", id).putExtra("sku", sku).putExtra("on", on);
+        PendingIntent pi = PendingIntent.getBroadcast(c, 1000 + (id.hashCode() & 0xffff), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        am.cancel(pi);
+        if (minutes <= 0) return 0;
+        long at = SystemClock.elapsedRealtime() + minutes * 60_000L;
+        if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
+        else am.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
+        return System.currentTimeMillis() + minutes * 60_000L;
     }
 
     static long end(Context c, String kind) {
@@ -86,6 +100,16 @@ public class AlarmReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         final Context c = context.getApplicationContext();
         String kind = intent.getStringExtra("kind");
+        if (LIGHT.equals(kind)) {
+            final PendingResult done = goAsync();
+            final String id = intent.getStringExtra("id"), sku = intent.getStringExtra("sku");
+            final boolean on = intent.getBooleanExtra("on", false);
+            new Thread(() -> {
+                try { power(c, sku, id, on); } catch (Exception ignored) { }
+                done.finish();
+            }).start();
+            return;
+        }
         prefs(c).edit().remove(PREF_END + kind).apply();
         if (SLEEP.equals(kind)) sleep(c, goAsync());
         else if (TIMER.equals(kind)) timer(c);
@@ -134,24 +158,32 @@ public class AlarmReceiver extends BroadcastReceiver {
             boolean skip = false;
             for (int h = 0; h < hidden.length(); h++) if (id.equals(hidden.optString(h))) skip = true;
             if (skip) continue;
-            JSONObject body = new JSONObject()
-                    .put("requestId", UUID.randomUUID().toString())
-                    .put("payload", new JSONObject().put("sku", d.optString("sku")).put("device", id)
-                            .put("capability", new JSONObject().put("type", "devices.capabilities.on_off").put("instance", "powerSwitch").put("value", 0)));
-            HttpURLConnection con = (HttpURLConnection) new URL(GOVEE).openConnection();
-            try {
-                con.setRequestMethod("POST");
-                con.setConnectTimeout(6000);
-                con.setReadTimeout(8000);
-                con.setDoOutput(true);
-                con.setRequestProperty("Content-Type", "application/json");
-                con.setRequestProperty("Govee-API-Key", key);
-                try (OutputStream o = con.getOutputStream()) { o.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
-                con.getResponseCode();
-            } catch (Exception ignored) {
-            } finally {
-                con.disconnect();
-            }
+            try { power(c, d.optString("sku"), id, false); } catch (Exception ignored) { }
+        }
+    }
+
+    /** Switches one Govee light on or off – the same request the light switches on the TV send. */
+    private static void power(Context c, String sku, String id, boolean on) throws Exception {
+        String keyJson = prefs(c).getString("web_goveeKey", null);
+        if (keyJson == null || id == null) return;
+        String key = new JSONArray("[" + keyJson + "]").getString(0);
+        if (key.isEmpty() || "demo".equals(key)) return;
+        JSONObject body = new JSONObject()
+                .put("requestId", UUID.randomUUID().toString())
+                .put("payload", new JSONObject().put("sku", sku).put("device", id)
+                        .put("capability", new JSONObject().put("type", "devices.capabilities.on_off").put("instance", "powerSwitch").put("value", on ? 1 : 0)));
+        HttpURLConnection con = (HttpURLConnection) new URL(GOVEE).openConnection();
+        try {
+            con.setRequestMethod("POST");
+            con.setConnectTimeout(6000);
+            con.setReadTimeout(8000);
+            con.setDoOutput(true);
+            con.setRequestProperty("Content-Type", "application/json");
+            con.setRequestProperty("Govee-API-Key", key);
+            try (OutputStream o = con.getOutputStream()) { o.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
+            con.getResponseCode();
+        } finally {
+            con.disconnect();
         }
     }
 

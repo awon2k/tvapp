@@ -51,6 +51,18 @@
             </intent-filter>
         </activity>
 
+        <!-- The control center on top of other apps (☰ in Netflix & co.) – see-through, its own task -->
+        <activity
+            android:name=".OverlayActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"
+            android:launchMode="singleInstance"
+            android:taskAffinity="de.awon2k.tvapp.overlay"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" />
+
         <!-- Optional: opens our launcher instead of the Amazon home screen -->
         <service
             android:name=".HomeOverrideService"

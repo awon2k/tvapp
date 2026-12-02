@@ -188,6 +188,9 @@
     return [{ label: 'Timer aus', icon: 'close', run: function () { setAlarm('timer', 0); timerStep = -1; Z.save('timerStep', -1); renderTimer(); } }];
   };
 
+  // for the control center
+  Z.sleep = { text: function () { var e = alarmEnd('sleep'); return e ? 'Aus in ' + left(e) : 'Aus'; }, on: function () { return !!alarmEnd('sleep'); }, step: stepSleep };
+  Z.kitchenTimer = { text: function () { var e = alarmEnd('timer'); return e ? left(e) : 'Aus'; }, on: function () { return !!alarmEnd('timer'); }, step: stepTimer };
   var tick = null;
   function renderAll() { renderSleep(); renderTimer(); renderDim(); renderSaver(); renderBg(); }
   Z.hooks.resume.push(function () {

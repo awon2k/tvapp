@@ -70,12 +70,31 @@ public class HomeOverrideService extends AccessibilityService {
      */
     @Override
     protected boolean onKeyEvent(KeyEvent e) {
+        // ☰ in another app: the control center on top of it (the app keeps playing behind)
+        if (e.getKeyCode() == KeyEvent.KEYCODE_MENU && ccOnMenu() && !zuhauseInFront()) {
+            if (e.getAction() == KeyEvent.ACTION_UP) { remember("Taste ☰ → Kontrollzentrum"); OverlayActivity.open(this); }
+            return true;                                   // the app behind does not get this ☰
+        }
         if (e.getKeyCode() == KeyEvent.KEYCODE_HOME && e.getAction() == KeyEvent.ACTION_UP && !paused()) {
             remember("Taste HOME");
             bringHome(350);
             bringHome(1400);                      // once more, in case the Amazon home took a moment to open
         }
         return false;
+    }
+
+    private boolean ccOnMenu() {
+        return !"false".equals(getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE).getString("web_ccMenu", "true"));
+    }
+
+    private boolean zuhauseInFront() {
+        try {
+            AccessibilityNodeInfo root = getRootInActiveWindow();
+            CharSequence p = root == null ? null : root.getPackageName();
+            return p != null && getPackageName().contentEquals(p);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private boolean paused() {
@@ -189,6 +208,7 @@ public class HomeOverrideService extends AccessibilityService {
                 return;
             }
             case "menu": return;                                // no Menu key for other apps
+            case "cc": OverlayActivity.open(this); return;
             default:
         }
         // Arrows and OK: move the focus to the next element in that direction, or press the focused one.

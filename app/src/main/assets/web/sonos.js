@@ -43,6 +43,7 @@
       return xml(r.text);
     });
   }
+  function secs(t) { var p = String(t || '').split(':').map(Number); return p.length === 3 && !p.some(isNaN) ? p[0] * 3600 + p[1] * 60 + p[2] : 0; }
   function xml(text) { return new DOMParser().parseFromString(text || '', 'text/xml'); }
   function tag(doc, name) { var e = doc && doc.getElementsByTagName(name)[0]; return e ? e.textContent : ''; }
   var I0 = '<InstanceID>0</InstanceID>';
@@ -87,7 +88,14 @@
         i.artist = tag(meta, 'dc:creator') || tag(meta, 'upnp:album');
         var art = tag(meta, 'upnp:albumArtURI');
         i.art = art ? (art.indexOf('http') === 0 ? art : 'http://' + sp.ip + ':1400' + art) : '';
-        if (/^x-sonos-htastream|^x-rincon-stream/.test(tag(d, 'TrackURI'))) { i.title = 'TV / Line-In'; i.artist = ''; }
+        i.album = tag(meta, 'upnp:album');
+        if (tag(meta, 'dc:creator')) i.artist = tag(meta, 'dc:creator');
+        i.track = +tag(d, 'Track') || 0;
+        i.dur = secs(tag(d, 'TrackDuration'));
+        i.rel = secs(tag(d, 'RelTime'));
+        i.relAt = Date.now();
+        i.radio = /^x-sonosapi-stream|^x-rincon-mp3radio|^aac:|^hls-radio/.test(tag(d, 'TrackURI'));
+        if (/^x-sonos-htastream|^x-rincon-stream/.test(tag(d, 'TrackURI'))) { i.title = 'TV / Line-In'; i.artist = ''; i.line = true; } else i.line = false;
       }),
       soap(sp.ip, 'RenderingControl', 'GetVolume', I0 + '<Channel>Master</Channel>').then(function (d) { i.volume = +tag(d, 'CurrentVolume'); })
     ];
@@ -105,7 +113,10 @@
   }
   function refresh() {
     if (!speakers.length) return Promise.resolve();
-    return Promise.all(speakers.map(readSpeaker)).then(function () { render(); checkBattery(); });
+    return Promise.all(speakers.map(readSpeaker)).then(function () {
+      render(); checkBattery();
+      if (Z.state.page === 'musik' && heroSpeaker()) return readHero(heroSpeaker()).then(renderHero);
+    });
   }
   function checkBattery() {
     speakers.forEach(function (sp) {
@@ -133,7 +144,7 @@
     var sp = speakers[0];
     if (!sp) return null;
     var i = info[sp.ip] || {};
-    return { name: sp.room, title: i.title || '', playing: i.state === 'PLAYING', toggle: function () { toggle(sp); }, next: function () { skip(sp, 1); } };
+    return { name: sp.room, title: [i.title, i.artist].filter(Boolean).join(' · '), playing: i.state === 'PLAYING', toggle: function () { toggle(sp); }, next: function () { skip(sp, 1); }, prev: function () { skip(sp, -1); } };
   };
   function skip(sp, dir) { act(sp, function () { return soap(sp.ip, 'AVTransport', dir > 0 ? 'Next' : 'Previous', I0); }); }
   function volume(sp, step) {
@@ -253,6 +264,152 @@
 
   // ------------------------------------------------------------ browser demo (?demo)
   var demoState = 'PLAYING';
+  // ------------------------------------------------------------ Musik page: big "now playing" with everything a player needs
+  var heroTimer = null, queue = [], queueFor = '';
+  function heroSpeaker() { return speakers.length ? target() : null; }
+  /** Extra details only for the speaker shown big: mute, shuffle/repeat and what comes next. */
+  function readHero(sp) {
+    var i = info[sp.ip] || (info[sp.ip] = {});
+    return Promise.all([
+      soap(sp.ip, 'RenderingControl', 'GetMute', I0 + '<Channel>Master</Channel>').then(function (d) { i.muted = tag(d, 'CurrentMute') === '1'; }).catch(function () {}),
+      soap(sp.ip, 'AVTransport', 'GetTransportSettings', I0).then(function (d) { i.mode = tag(d, 'PlayMode') || 'NORMAL'; }).catch(function () {}),
+      soap(sp.ip, 'ContentDirectory', 'Browse', '<ObjectID>Q:0</ObjectID><BrowseFlag>BrowseDirectChildren</BrowseFlag><Filter>dc:title,dc:creator,upnp:albumArtURI</Filter>' +
+        '<StartingIndex>' + (i.track || 0) + '</StartingIndex><RequestedCount>6</RequestedCount><SortCriteria></SortCriteria>').then(function (d) {
+        var didl = xml(tag(d, 'Result'));
+        queue = Array.prototype.map.call(didl.getElementsByTagName('item'), function (it) {
+          var g = function (n) { var e = it.getElementsByTagName(n)[0]; return e ? e.textContent : ''; };
+          var art = g('upnp:albumArtURI');
+          return { title: g('dc:title'), artist: g('dc:creator'), art: art ? (art.indexOf('http') === 0 ? art : 'http://' + sp.ip + ':1400' + art) : '' };
+        });
+        queueFor = sp.ip;
+      }).catch(function () { queue = []; })
+    ]);
+  }
+  function fmt(t) { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
+  var MODES = { NORMAL: [false, 0], REPEAT_ALL: [false, 1], REPEAT_ONE: [false, 2], SHUFFLE_NOREPEAT: [true, 0], SHUFFLE: [true, 1], SHUFFLE_REPEAT_ONE: [true, 2] };
+  function modeFor(shuffle, repeat) { for (var k in MODES) if (MODES[k][0] === shuffle && MODES[k][1] === repeat) return k; return 'NORMAL'; }
+  function setMode(sp, shuffle, repeat) {
+    var i = info[sp.ip] || {};
+    i.mode = modeFor(shuffle, repeat);
+    renderHero();
+    act(sp, function () { return soap(sp.ip, 'AVTransport', 'SetPlayMode', I0 + '<NewPlayMode>' + i.mode + '</NewPlayMode>'); });
+  }
+  function hbtn(key, ic, label, run, cls) {
+    var b = Z.el('button', 'round focusable' + (cls ? ' ' + cls : ''));
+    b.dataset.key = 'np:' + key;
+    b.setAttribute('aria-label', label);
+    b.innerHTML = icon(ic);
+    b.addEventListener('click', run);
+    return b;
+  }
+  function renderHero() {
+    var box = $('npHero');
+    if (!box) return;
+    var sp = heroSpeaker(), tv = Z.tvMedia && Z.tvMedia.get();
+    var i = sp ? info[sp.ip] || {} : {};
+    // music on this Fire TV (Spotify app …) wins while Sonos is quiet
+    var useTv = tv && tv.title && (!sp || i.state !== 'PLAYING') && tv.playing;
+    box.hidden = !sp && !tv;
+    if (box.hidden) return;
+    Z.keepFocus(function () {
+      box.innerHTML = '';
+      var title = useTv ? tv.title : i.title || (sp ? 'Nichts in der Warteschlange' : '');
+      var artist = useTv ? tv.artist || tv.app : [i.artist, i.album].filter(Boolean).join(' · ');
+      var art = useTv ? tv.art : i.art;
+      var playing = useTv ? tv.playing : i.state === 'PLAYING';
+      var left = Z.el('div', 'np-art');
+      if (art) { var im = document.createElement('img'); im.alt = ''; im.src = art; im.onerror = function () { im.remove(); }; left.appendChild(im); }
+      else left.innerHTML = icon('music');
+      box.appendChild(left);
+      var mid = Z.el('div', 'np-main');
+      mid.innerHTML = '<div class="eyebrow">' + (playing ? 'Läuft gerade' : 'Pausiert') + ' · ' + (useTv ? tv.app + ' auf diesem Fernseher' : sp.room) + '</div>' +
+        '<div class="np-title"></div><div class="np-artist"></div>';
+      mid.querySelector('.np-title').textContent = title;
+      mid.querySelector('.np-artist').textContent = artist;
+      if (!useTv && i.dur) {
+        var pos = Math.min(i.dur, i.rel + (playing ? (Date.now() - i.relAt) / 1000 : 0));
+        var bar = Z.el('div', 'np-progress');
+        bar.innerHTML = '<span id="npPos">' + fmt(pos) + '</span><div class="np-bar"><i id="npBar" style="width:' + (pos / i.dur * 100).toFixed(1) + '%"></i></div><span>' + fmt(i.dur) + '</span>';
+        mid.appendChild(bar);
+      } else if (!useTv && i.radio) mid.appendChild(Z.el('div', 'np-live', 'Radio · live'));
+      var ctr = Z.el('div', 'np-controls');
+      if (useTv) {
+        ctr.appendChild(hbtn('prev', 'prev', 'Zurück', function () { Z.tvMedia.action('previous'); }));
+        ctr.appendChild(hbtn('toggle', playing ? 'pause' : 'play', playing ? 'Pause' : 'Abspielen', function () { Z.tvMedia.action('toggle'); }, 'big'));
+        ctr.appendChild(hbtn('next', 'next', 'Weiter', function () { Z.tvMedia.action('next'); }));
+      } else {
+        var m = MODES[i.mode || 'NORMAL'] || [false, 0];
+        ctr.appendChild(hbtn('shuffle', 'shuffle', 'Zufall', function () { setMode(sp, !m[0], m[1]); }, m[0] ? 'on' : ''));
+        ctr.appendChild(hbtn('prev', 'prev', 'Zurück', function () { skip(sp, -1); }));
+        ctr.appendChild(hbtn('toggle', playing ? 'pause' : 'play', playing ? 'Pause' : 'Abspielen', function () { toggle(sp); }, 'big'));
+        ctr.appendChild(hbtn('next', 'next', 'Weiter', function () { skip(sp, 1); }));
+        ctr.appendChild(hbtn('repeat', 'repeat', 'Wiederholen', function () { setMode(sp, m[0], (m[1] + 1) % 3); }, m[1] ? 'on' : ''));
+        ctr.appendChild(Z.el('span', 'np-gap'));
+        ctr.appendChild(hbtn('vdown', 'minus', 'Leiser', function () { volume(sp, -3); }));
+        ctr.appendChild(Z.el('span', 'np-vol', (i.muted ? 'Stumm' : (i.volume != null ? i.volume : '–'))));
+        ctr.appendChild(hbtn('vup', 'plus', 'Lauter', function () { volume(sp, 3); }));
+        ctr.appendChild(hbtn('mute', i.muted ? 'volumeOff' : 'volume', 'Stumm', function () {
+          i.muted = !i.muted; renderHero();
+          act(sp, function () { return soap(sp.ip, 'RenderingControl', 'SetMute', I0 + '<Channel>Master</Channel><DesiredMute>' + (i.muted ? 1 : 0) + '</DesiredMute>'); });
+        }, i.muted ? 'on' : ''));
+      }
+      mid.appendChild(ctr);
+      var extra = Z.el('div', 'np-extra');
+      if (title && !i.line) extra.appendChild(pill('np:video', 'play', 'Musikvideo auf YouTube', function () { openVideo(title + ' ' + (useTv ? tv.artist || '' : i.artist || '')); }));
+      if (sp && speakers.length > 1 && !useTv) extra.appendChild(pill('np:room', 'speaker', 'Raum: ' + sp.room, function () { $('favTarget').click(); renderHero(); }));
+      mid.appendChild(extra);
+      box.appendChild(mid);
+      // up next (Sonos queue)
+      var next = queueFor === (sp && sp.ip) && !useTv ? queue.slice(1, 6) : [];
+      if (next.length) {
+        var q = Z.el('div', 'np-queue');
+        q.appendChild(Z.el('div', 'eyebrow', 'Als Nächstes'));
+        next.forEach(function (t, k) {
+          var r = Z.el('div', 'np-q');
+          r.innerHTML = '<span class="np-q-art">' + (t.art ? '<img alt="" src="' + t.art.replace(/"/g, '&quot;') + '">' : icon('music')) + '</span><span class="np-q-t"><b></b><span></span></span>';
+          r.querySelector('b').textContent = t.title;
+          r.querySelector('.np-q-t span').textContent = t.artist || '';
+          var img = r.querySelector('img'); if (img) img.onerror = function () { img.remove(); };
+          q.appendChild(r);
+        });
+        box.appendChild(q);
+      }
+    });
+  }
+  function pill(key, ic, label, run) {
+    var b = Z.el('button', 'btn focusable');
+    b.dataset.key = key;
+    b.innerHTML = icon(ic) + '<span>' + label + '</span>';
+    b.addEventListener('click', run);
+    return b;
+  }
+  function openVideo(q) {
+    if (window.Android && Android.openYouTube) { if (!Android.openYouTube(q)) Z.toast('YouTube-App nicht gefunden'); }
+    else Z.toast('YouTube: ' + q);
+  }
+  function tickHero() {                                     // move the progress bar between two Sonos polls
+    var sp = heroSpeaker(); if (!sp) return;
+    var i = info[sp.ip] || {};
+    if (i.state !== 'PLAYING' || !i.dur || !$('npBar')) return;
+    var pos = Math.min(i.dur, i.rel + (Date.now() - i.relAt) / 1000);
+    $('npBar').style.width = (pos / i.dur * 100).toFixed(1) + '%';
+    $('npPos').textContent = fmt(pos);
+  }
+  function heroLoop() {
+    clearInterval(heroTimer);
+    heroTimer = setInterval(function () {
+      if (Z.state.page !== 'musik') { clearInterval(heroTimer); heroTimer = null; return; }
+      tickHero();
+    }, 1000);
+  }
+  Z.hooks.page.push(function (name) {
+    if (name !== 'musik') return;
+    renderHero(); heroLoop();
+    var sp = heroSpeaker();
+    if (sp) readSpeaker(sp).then(function () { return readHero(sp); }).then(renderHero);
+  });
+  Z.sonosHero = { refresh: function () { var sp = heroSpeaker(); if (sp) return readHero(sp).then(renderHero); } };
+
   // ------------------------------------------------------------ Sonos favourites (radio, playlists, albums – as in the Sonos app)
   var favs = Z.load('sonosFavs', []), favTarget = Z.load('sonosFavTarget', '');
   function esc(v) { return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -328,6 +485,12 @@
         return '<item><dc:title>' + t + '</dc:title><res>x-sonosapi-stream:demo' + h + '</res><r:description>' + k + '</r:description>' +
           '<upnp:albumArtURI>data:x</upnp:albumArtURI></item>';
       };
+      if (/Q:0/.test(args || '')) {
+        var tr = function (t, a) { return '<item><dc:title>' + t + '</dc:title><dc:creator>' + a + '</dc:creator></item>'; };
+        return xml('<r><Result>' + esc('<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">' +
+          tr('Sunset Drive', 'Beispiel-Interpret') + tr('Night Lines', 'Neon Coast') + tr('Kreuzberg Rain', 'Lofi Kollektiv') + tr('Warm Static', 'The Paper Hearts') +
+          tr('Spree', 'Ostkreuz') + tr('Late Bus', 'Mira Sand') + '</DIDL-Lite>') + '</Result></r>');
+      }
       var didl = '<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:r="urn:schemas-rinconnetworks-com:metadata-1-0/">' +
         item('radioeins', 'Radiosender', 1) + item('Deutschlandfunk Kultur', 'Radiosender', 2) + item('Chill Evening', 'Spotify-Playlist', 3) +
         item('Jazz am Abend', 'Spotify-Playlist', 4) + item('FluxFM', 'Radiosender', 5) + item('Lieblingssongs', 'Spotify-Playlist', 6) + '</DIDL-Lite>';
@@ -336,7 +499,8 @@
     if (action === 'Play') demoState = 'PLAYING';
     if (action === 'Pause') demoState = 'PAUSED_PLAYBACK';
     var meta = '&lt;DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/"&gt;&lt;item&gt;&lt;dc:title&gt;Sunset Drive&lt;/dc:title&gt;&lt;dc:creator&gt;Beispiel-Interpret&lt;/dc:creator&gt;&lt;/item&gt;&lt;/DIDL-Lite&gt;';
-    return xml('<r><CurrentTransportState>' + demoState + '</CurrentTransportState><TrackMetaData>' + meta + '</TrackMetaData><CurrentVolume>24</CurrentVolume></r>');
+    return xml('<r><CurrentTransportState>' + demoState + '</CurrentTransportState><TrackMetaData>' + meta + '</TrackMetaData><CurrentVolume>24</CurrentVolume>' +
+      '<Track>1</Track><TrackDuration>0:03:42</TrackDuration><RelTime>0:01:17</RelTime><CurrentMute>0</CurrentMute><PlayMode>SHUFFLE</PlayMode></r>');
   }
   function demoGet(path) {
     if (path.indexOf('battery') >= 0) return xml('<ZPSupportInfo><LocalBatteryStatus><Data name="Level">62</Data><Data name="PowerSource">BATTERY</Data></LocalBatteryStatus></ZPSupportInfo>');

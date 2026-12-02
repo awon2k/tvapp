@@ -126,6 +126,7 @@ public class MainActivity extends Activity {
         if ("key".equals(type)) {
             String key = c.optString("key");
             if ("home".equals(key)) { js("window.tvHome && window.tvHome()"); return; }
+            if ("cc".equals(key)) { js("window.Z && Z.openControl && Z.openControl()"); return; }
             if ("back".equals(key)) { onBackPressed(); return; }
             int code = Remote.dpad(key);
             if (code != 0) remoteKey(code);
@@ -151,7 +152,10 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         if (intent != null && (intent.getBooleanExtra(EXTRA_HOME, false) || intent.hasCategory(Intent.CATEGORY_HOME))) goHome = true;
+        String page = intent == null ? null : intent.getStringExtra(EXTRA_PAGE);
+        if ("settings".equals(page)) openPage = "settings";
     }
+    private String openPage;
 
     @Override
     protected void onResume() {
@@ -162,11 +166,14 @@ public class MainActivity extends Activity {
             web.onResume();
             web.requestFocus();
             js("window.tvResume && window.tvResume(" + goHome + ")");
+            if ("settings".equals(openPage)) js("window.Z && Z.openSettings()");
         }
         goHome = false;
+        openPage = null;
     }
 
     static final String EXTRA_HOME = "de.awon2k.tvapp.HOME";
+    static final String EXTRA_PAGE = "de.awon2k.tvapp.PAGE";
 
     @Override
     protected void onPause() {

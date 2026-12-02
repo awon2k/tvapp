@@ -4,6 +4,23 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 18 neu kann
+
+- **Kontrollzentrum überall**: ☰ in Netflix, YouTube & Co. öffnet das Kontrollzentrum *über* der App (sie läuft dahinter
+  weiter; abschaltbar unter Allgemein). Neu darin: was gerade läuft (Fernseher und Sonos) mit Zurück/Pause/Weiter, jedes
+  Licht einzeln (OK schaltet, OK halten + ▲▼ dimmt), Stimmungen, Sleep-Timer und Timer.
+- **Licht dimmen auf der Kachel**: OK halten, dann ▲▼ – OK oder Zurück beendet.
+- **Licht-Fenster wie in der Govee-App**: Weißton-Stufen, Schalter (DreamView/Ambilight, Farbverlauf, Nachtlicht …),
+  Govee-Szenen, eigene Szenen und Schnappschüsse, Musik-Modus und **Timer** („Aus in 30 Min“, „An in 1 Std“ – laufen auch
+  in anderen Apps).
+- **Stimmungen bearbeiten**: zeigt pro Licht, was die Stimmung macht (an/aus, Helligkeit, Farbe oder Szene), alles
+  änderbar, „Jetziges Licht übernehmen“ und Zurücksetzen.
+- **Musik-Seite**: große „Läuft gerade“-Karte mit Cover, Fortschritt, Zufall, Zurück/Pause/Weiter, Wiederholen,
+  Lautstärke, Stumm, Raumwahl, „Als Nächstes“ aus der Sonos-Warteschlange und „Musikvideo auf YouTube“.
+- **Seitenleiste**: „Alle Apps“ klappt die Leiste auf – Favoriten oben, dünne Linie, darunter alle Apps.
+- **Neuer Auswahl-Effekt** ohne blaue Linie (anheben, heller Glanz, Schatten), Einstellungs-Navigation als weiße Pille,
+  kleinere Ränder, Start-Seiten-Vorschau bleibt beim Scrollen oben stehen.
+
 ## Was Version 17 neu kann
 
 - **Home-Taste führt immer zur Start-Seite** (oben, nichts geöffnet) – nicht mehr zur zuletzt benutzten Seite.
@@ -285,6 +302,7 @@ app/src/main/java/de/awon2k/tvapp/
   HomeOverrideService.java optionaler Home-Taste-Ersatz und Handy-Fernbedienung in anderen Apps (Bedienungshilfe)
   AlarmReceiver.java       Sleep-Timer und Timer (System-Wecker, laufen auch in anderen Apps)
   SelfSetup.java           Einrichtung ohne Computer: kleiner ADB-Client zum eigenen Fire TV
+  OverlayActivity.java     Kontrollzentrum über anderen Apps (durchsichtiges Fenster)
   Remote.java              Handy-Fernbedienung: verteilt Zeiger, Tasten und Text an Zuhause oder die laufende App
   MediaListener.java       Zugang zu „Läuft gerade“ (Medien-Sitzungen anderer Apps)
   LocalDevices.java        Gerätesuche im Heimnetz (SSDP)
