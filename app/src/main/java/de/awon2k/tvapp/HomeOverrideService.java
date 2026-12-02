@@ -177,6 +177,7 @@ public class HomeOverrideService extends AccessibilityService {
         switch (type) {
             case "move":
                 laser = c.optBoolean("laser");
+                target = c.optBoolean("target");
                 showCursor(x, y);
                 edgeScroll();
                 break;
@@ -272,13 +273,13 @@ public class HomeOverrideService extends AccessibilityService {
 
     // ------------------------------------------------------------------ edge scrolling
     /** Resting near the top or bottom edge scrolls the app below – faster the closer to the edge. */
-    private boolean laser, edgeRunning;
+    private boolean laser, target, edgeRunning;
     private long edgeSince;
     private final Runnable edgeTick = this::edgeTick;
 
     private void edgeScroll() {
         float depth = edgeDepth();
-        if (depth == 0) { edgeSince = 0; return; }
+        if (depth == 0 || target) { edgeSince = 0; return; }
         if (edgeSince == 0) edgeSince = SystemClock.elapsedRealtime();
         if (!edgeRunning) { edgeRunning = true; main.postDelayed(edgeTick, 350); }
     }
@@ -305,10 +306,10 @@ public class HomeOverrideService extends AccessibilityService {
     /** A small ring drawn above every app; it fades away after a few seconds without movement. */
     private void showCursor(float x, float y) {
         WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        int d = Math.round(screen().y / (laser ? 22f : 30f));
-        if (cursor != null && cursor.laser != laser) hideCursor();    // style changed: draw it new
+        int d = Math.round(screen().y / (target ? 7f : laser ? 22f : 30f));
+        if (cursor != null && (cursor.laser != laser || cursor.target != target)) hideCursor();   // style changed: draw it new
         if (cursor == null) {
-            cursor = new CursorView(this, laser);
+            cursor = new CursorView(this, laser, target);
             cursorParams = new WindowManager.LayoutParams(d, d, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                             | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
@@ -335,11 +336,12 @@ public class HomeOverrideService extends AccessibilityService {
 
     private static final class CursorView extends View {
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final boolean laser;
+        final boolean laser, target;
 
-        CursorView(Context c, boolean laser) {
+        CursorView(Context c, boolean laser, boolean target) {
             super(c);
             this.laser = laser;
+            this.target = target;
             fill.setColor(laser ? 0xFFFFF4F2 : 0xCCFFFFFF);
             ring.setColor(laser ? 0xFFFF2D2D : 0xFF3B72ED);
             ring.setStyle(laser ? Paint.Style.FILL : Paint.Style.STROKE);
@@ -348,6 +350,18 @@ public class HomeOverrideService extends AccessibilityService {
         @Override
         protected void onDraw(Canvas c) {
             float r = getWidth() / 2f;
+            if (target) {                                                   // calibration: rings to aim at
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                p.setStyle(Paint.Style.STROKE);
+                p.setColor(0xCCFFFFFF);
+                p.setStrokeWidth(r * .04f);
+                c.drawCircle(r, r, r * .92f, p);
+                c.drawCircle(r, r, r * .55f, p);
+                p.setColor(0xFFFF2D2D);
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(r, r, r * .12f, p);
+                return;
+            }
             if (laser) {                                                    // red laser dot with a soft glow
                 glow.setShader(new android.graphics.RadialGradient(r, r, r, new int[] { 0xAAFF2D2D, 0x44FF2D2D, 0x00FF2D2D },
                         new float[] { 0f, .45f, 1f }, android.graphics.Shader.TileMode.CLAMP));

@@ -6,10 +6,11 @@ Govee-Lichtern, Sonos und Ambilight.
 
 ## Was Version 20 neu kann
 
-- **Laser-Zeiger**: Handy-App → Fernbedienung → **Laser**. Daumen auf die Fläche halten und mit dem Handy auf den
-  Fernseher zeigen – ein roter Punkt folgt der Bewegung (wie bei einer Wii-Fernbedienung). Loslassen hält ihn an,
-  kurz tippen klickt. Drei Stufen: Ruhig, Normal, Schnell. Funktioniert in Zuhause und – mit der Einrichtung ohne
-  Computer – in allen anderen Apps.
+- **Laser-Zeiger**: Handy-App → Fernbedienung → **Laser**. Wie bei Netflix: in der Mitte des Fernsehers erscheinen
+  Ringe – mit dem Handy darauf zeigen und auf die Fläche tippen. Ab dann ist der rote Punkt dort, wohin das Handy
+  zeigt (ohne Festhalten); tippen klickt. Zeigt man über den Rand hinaus, wartet der Punkt am Rand. Driftet er mit
+  der Zeit, **Neu ausrichten** tippen. Drei Stufen: Ruhig, Normal, Schnell. Funktioniert in Zuhause und – mit der
+  Einrichtung ohne Computer – in allen anderen Apps.
   - Einmalig nötig: das iPhone gibt Bewegungssensoren nur sicheren Seiten. Die Handy-App zeigt die drei Schritte
     (Zertifikat des Fernsehers laden, Profil installieren, unter Allgemein → Info → Zertifikatsvertrauens­einstellungen
     einschalten) und öffnet dann `https://<Fernseher>:8771`. Jeder Fernseher hat sein eigenes Zertifikat; der

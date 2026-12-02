@@ -54,6 +54,14 @@ final class Remote {
                 }
                 break;
             }
+            case "point": {                                     // laser after calibration: where the phone points, absolute
+                synchronized (Remote.class) {
+                    px = (float) clamp(c.optDouble("x", .5), 0, 1);
+                    py = (float) clamp(c.optDouble("y", .5), 0, 1);
+                }
+                MAIN.post(() -> run(app, "move", c, mode()));
+                return mode;
+            }
             case "click": case "scroll": case "text": case "key":
                 break;
             default:
