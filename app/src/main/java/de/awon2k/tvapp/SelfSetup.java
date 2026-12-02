@@ -1,0 +1,236 @@
+package de.awon2k.tvapp;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.util.Base64;
+
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.math.BigInteger;
+import java.net.ConnectException;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.SocketTimeoutException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyFactory;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.PrivateKey;
+import java.security.interfaces.RSAPublicKey;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.security.spec.X509EncodedKeySpec;
+
+import javax.crypto.Cipher;
+
+/**
+ * "Einrichtung ohne Computer": Zuhause talks to the Fire TV's own debugging port (ADB on 127.0.0.1:5555)
+ * and runs the few commands that otherwise need a computer:
+ *  - switch on the accessibility service (Home button → Zuhause, phone remote in all apps, sleep timer),
+ *  - allow the media listener ("Läuft gerade"),
+ *  - allow installing updates.
+ * The TV asks once whether to allow this connection ("USB-Debugging zulassen?"); nothing happens without that.
+ * Afterwards ADB debugging is switched off again, so no other device in the Wi-Fi can use it.
+ *
+ * A minimal ADB client: connect, authenticate with our own RSA key, open "shell:" streams.
+ */
+final class SelfSetup {
+
+    interface Progress { void step(String text); }
+
+    private static final int CNXN = 0x4e584e43, AUTH = 0x48545541, OPEN = 0x4e45504f, OKAY = 0x59414b4f, CLSE = 0x45534c43, WRTE = 0x45545257;
+    private static final int VERSION = 0x01000000, MAX_DATA = 256 * 1024;
+    private static final int AUTH_TOKEN = 1, AUTH_SIGNATURE = 2, AUTH_RSAPUBLICKEY = 3;
+    private static final String PREF_PRIV = "adb_key_private", PREF_PUB = "adb_key_public";
+
+    private final Context ctx;
+    private Socket socket;
+    private InputStream in;
+    private OutputStream out;
+    private int nextLocalId = 1;
+
+    SelfSetup(Context ctx) { this.ctx = ctx.getApplicationContext(); }
+
+    /** Runs the whole setup. Returns a short German report; throws with a message the TV can show. */
+    String run(boolean adbOffAfterwards, Progress p) throws Exception {
+        p.step("Verbinde mit dem Fire TV …");
+        connect(p);
+        String pkg = ctx.getPackageName();
+        String service = new ComponentName(ctx, HomeOverrideService.class).flattenToString();
+        String listener = new ComponentName(ctx, MediaListener.class).flattenToString();
+        StringBuilder report = new StringBuilder();
+
+        p.step("Bedienungshilfe einschalten …");
+        String current = shell("settings get secure enabled_accessibility_services").trim();
+        if (!current.contains(service)) {
+            String value = current.isEmpty() || "null".equals(current) ? service : current + ":" + service;
+            shell("settings put secure enabled_accessibility_services " + quote(value));
+        }
+        shell("settings put secure accessibility_enabled 1");
+        report.append("Home-Taste, Fernbedienung, Sleep-Timer: an\n");
+
+        p.step("„Läuft gerade“ erlauben …");
+        shell("cmd notification allow_listener " + listener);
+        report.append("Läuft gerade: an\n");
+
+        p.step("Updates erlauben …");
+        shell("appops set " + pkg + " REQUEST_INSTALL_PACKAGES allow");
+        report.append("Updates ohne Nachfrage: an\n");
+
+        if (adbOffAfterwards) {
+            p.step("ADB-Debugging wieder ausschalten …");
+            try { shell("settings put global adb_enabled 0"); } catch (Exception ignored) { /* connection ends with it */ }
+            report.append("ADB-Debugging: wieder aus\n");
+        }
+        close();
+        return report.toString().trim();
+    }
+
+    // ------------------------------------------------------------------ connection
+
+    private void connect(Progress p) throws Exception {
+        socket = new Socket();
+        try {
+            socket.connect(new InetSocketAddress("127.0.0.1", 5555), 3000);
+        } catch (ConnectException e) {
+            throw new IOException("ADB-Debugging ist aus. Fire TV Einstellungen → Mein Fire TV → Entwickleroptionen → ADB-Debugging an.");
+        }
+        socket.setSoTimeout(90_000);                       // waiting for "USB-Debugging zulassen?" on screen
+        in = socket.getInputStream();
+        out = socket.getOutputStream();
+        send(CNXN, VERSION, MAX_DATA, "host::zuhause\0".getBytes(StandardCharsets.UTF_8));
+        KeyPair keys = keys();
+        boolean signed = false;
+        while (true) {
+            Msg m;
+            try {
+                m = read();
+            } catch (SocketTimeoutException e) {
+                throw new IOException("Keine Antwort – auf dem Fernseher „Zulassen“ wählen und es noch einmal versuchen.");
+            } catch (IOException e) {
+                throw new IOException("Verbindung abgelehnt – auf dem Fernseher „Zulassen“ wählen (und „Immer von diesem Computer zulassen“).");
+            }
+            if (m.cmd == CNXN) return;
+            if (m.cmd != AUTH || m.arg0 != AUTH_TOKEN) continue;
+            if (!signed) {
+                send(AUTH, AUTH_SIGNATURE, 0, sign(keys.getPrivate(), m.data));
+                signed = true;
+            } else {
+                p.step("Auf dem Fernseher „Zulassen“ wählen");
+                send(AUTH, AUTH_RSAPUBLICKEY, 0, publicKey((RSAPublicKey) keys.getPublic()));
+            }
+        }
+    }
+
+    private void close() {
+        try { if (socket != null) socket.close(); } catch (IOException ignored) { }
+    }
+
+    /** Runs one shell command and returns what it printed. */
+    private String shell(String command) throws IOException {
+        int local = nextLocalId++;
+        send(OPEN, local, 0, ("shell:" + command + "\0").getBytes(StandardCharsets.UTF_8));
+        ByteArrayOutputStream result = new ByteArrayOutputStream();
+        int remote = 0;
+        while (true) {
+            Msg m = read();
+            if (m.arg1 != local) continue;
+            if (m.cmd == OKAY) { remote = m.arg0; continue; }
+            if (m.cmd == WRTE) {
+                result.write(m.data);
+                send(OKAY, local, m.arg0, new byte[0]);
+                continue;
+            }
+            if (m.cmd == CLSE) {
+                if (remote != 0) send(CLSE, local, m.arg0, new byte[0]);
+                break;
+            }
+        }
+        return result.toString("UTF-8");
+    }
+
+    private static String quote(String v) { return "'" + v.replace("'", "") + "'"; }
+
+    // ------------------------------------------------------------------ messages
+
+    private static final class Msg { int cmd, arg0, arg1; byte[] data; }
+
+    private void send(int cmd, int arg0, int arg1, byte[] data) throws IOException {
+        int sum = 0;
+        for (byte b : data) sum += b & 0xff;
+        ByteBuffer h = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN);
+        h.putInt(cmd).putInt(arg0).putInt(arg1).putInt(data.length).putInt(sum).putInt(~cmd);
+        out.write(h.array());
+        out.write(data);
+        out.flush();
+    }
+
+    private Msg read() throws IOException {
+        DataInputStream d = new DataInputStream(in);
+        byte[] head = new byte[24];
+        d.readFully(head);
+        ByteBuffer h = ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN);
+        Msg m = new Msg();
+        m.cmd = h.getInt(); m.arg0 = h.getInt(); m.arg1 = h.getInt();
+        int len = h.getInt();
+        if (len < 0 || len > MAX_DATA) throw new IOException("ADB: ungültige Antwort");
+        m.data = new byte[len];
+        d.readFully(m.data);
+        return m;
+    }
+
+    // ------------------------------------------------------------------ key (made once, kept in the app's private storage)
+
+    private KeyPair keys() throws Exception {
+        SharedPreferences p = ctx.getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE);
+        String priv = p.getString(PREF_PRIV, null), pub = p.getString(PREF_PUB, null);
+        KeyFactory kf = KeyFactory.getInstance("RSA");
+        if (priv != null && pub != null) {
+            return new KeyPair(kf.generatePublic(new X509EncodedKeySpec(Base64.decode(pub, Base64.NO_WRAP))),
+                    kf.generatePrivate(new PKCS8EncodedKeySpec(Base64.decode(priv, Base64.NO_WRAP))));
+        }
+        KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
+        g.initialize(2048);
+        KeyPair k = g.generateKeyPair();
+        p.edit().putString(PREF_PRIV, Base64.encodeToString(k.getPrivate().getEncoded(), Base64.NO_WRAP))
+                .putString(PREF_PUB, Base64.encodeToString(k.getPublic().getEncoded(), Base64.NO_WRAP)).apply();
+        return k;
+    }
+
+    /** PKCS#1 v1.5 signature of the 20-byte token as if it were a SHA-1 digest (what adbd checks). */
+    private static byte[] sign(PrivateKey key, byte[] token) throws Exception {
+        byte[] prefix = { 0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14 };
+        byte[] block = new byte[256];
+        block[0] = 0; block[1] = 1;
+        int ff = 256 - 3 - prefix.length - token.length;
+        for (int i = 0; i < ff; i++) block[2 + i] = (byte) 0xff;
+        block[2 + ff] = 0;
+        System.arraycopy(prefix, 0, block, 3 + ff, prefix.length);
+        System.arraycopy(token, 0, block, 3 + ff + prefix.length, token.length);
+        Cipher c = Cipher.getInstance("RSA/ECB/NoPadding");
+        c.init(Cipher.ENCRYPT_MODE, key);
+        return c.doFinal(block);
+    }
+
+    /** The public key in adbd's own format (mincrypt RSAPublicKey, little-endian), base64, plus a name. */
+    private static byte[] publicKey(RSAPublicKey key) {
+        final int words = 64;
+        BigInteger r32 = BigInteger.ONE.shiftLeft(32), n = key.getModulus();
+        BigInteger n0inv = r32.subtract(n.mod(r32).modInverse(r32));
+        BigInteger rr = BigInteger.ONE.shiftLeft(4096).mod(n);
+        ByteBuffer b = ByteBuffer.allocate(4 + 4 + words * 4 + words * 4 + 4).order(ByteOrder.LITTLE_ENDIAN);
+        b.putInt(words).putInt(n0inv.intValue());
+        BigInteger t = n;
+        for (int i = 0; i < words; i++) { b.putInt(t.mod(r32).intValue()); t = t.shiftRight(32); }
+        t = rr;
+        for (int i = 0; i < words; i++) { b.putInt(t.mod(r32).intValue()); t = t.shiftRight(32); }
+        b.putInt(key.getPublicExponent().intValue());
+        String s = Base64.encodeToString(b.array(), Base64.NO_WRAP) + " zuhause@firetv\0";
+        return s.getBytes(StandardCharsets.UTF_8);
+    }
+}

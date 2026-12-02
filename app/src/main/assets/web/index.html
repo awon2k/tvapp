@@ -288,8 +288,23 @@
       <div><div class="s-title">App aktualisieren</div><div class="sub" id="updateState">–</div></div>
       <button class="btn focusable" id="updateBtn">Suchen</button>
     </div>
+    <div class="setting col setup">
+      <div><div class="s-title">Einrichtung ohne Computer</div><div class="sub">Schaltet ein, was Fire TV nicht als Schalter anbietet: Home-Taste öffnet Zuhause, „Läuft gerade“, Handy-Fernbedienung in allen Apps, Sleep-Timer schaltet den Fernseher aus. Einmalig, dauert eine Minute.</div></div>
+      <div class="setup-checks" id="setupChecks"></div>
+      <ol class="setup-steps">
+        <li><b>Entwickleroptionen freischalten</b> – Fire TV Einstellungen → Mein Fire TV → Info → auf den Gerätenamen 7× OK drücken.</li>
+        <li><b>ADB-Debugging einschalten</b> – Mein Fire TV → Entwickleroptionen → ADB-Debugging an. Mit Zurück wieder zu Zuhause.</li>
+        <li><b>Jetzt einrichten</b> – der Fernseher fragt „USB-Debugging zulassen?“: „Immer zulassen“ ankreuzen und OK.</li>
+      </ol>
+      <div class="setup-row">
+        <button class="btn focusable" id="setupOpenDev" data-key="setup:dev">Fire-TV-Einstellungen öffnen</button>
+        <button class="btn primary focusable" id="setupRun" data-key="setup:run">Jetzt einrichten</button>
+        <span class="sub">ADB danach wieder aus</span><div class="seg" id="setupAdbOffSeg"></div>
+      </div>
+      <div class="setup-state" id="setupState"></div>
+    </div>
     <div class="setting col">
-      <div><div class="s-title">Einrichtung mit Computer</div><div class="sub">Für „Home-Taste öffnet Zuhause“, „Läuft gerade“ und die Handy-Fernbedienung in allen Apps: Fire TV zeigt diese Schalter nicht an. Einmalig an einem Mac oder PC im selben WLAN (Fire TV Einstellungen → Mein Fire TV → Entwickleroptionen → ADB-Debugging an):</div></div>
+      <div><div class="s-title">Oder mit Computer</div><div class="sub">Für „Home-Taste öffnet Zuhause“, „Läuft gerade“ und die Handy-Fernbedienung in allen Apps: Fire TV zeigt diese Schalter nicht an. Einmalig an einem Mac oder PC im selben WLAN (Fire TV Einstellungen → Mein Fire TV → Entwickleroptionen → ADB-Debugging an):</div></div>
       <pre class="code" id="adbGuide"></pre>
     </div>
     <div class="setting">
@@ -404,6 +419,7 @@
 <script src="control.js"></script>
 <script src="pointer.js"></script>
 <script src="cards.js"></script>
+<script src="setup.js"></script>
 <script>Z.start();</script>
 </body>
 </html>

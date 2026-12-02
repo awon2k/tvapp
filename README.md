@@ -4,6 +4,16 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 16 neu kann
+
+- **Einrichtung ohne Computer** (Einstellungen → System): Zuhause verbindet sich mit dem eigenen ADB-Anschluss des
+  Fire TV (127.0.0.1:5555) und schaltet ein, wofür es sonst einen Computer brauchte – Home-Taste öffnet Zuhause,
+  „Läuft gerade“, Handy-Fernbedienung in allen Apps, Sleep-Timer schaltet den Fernseher aus, Updates ohne Nachfrage.
+  1. Fire TV Einstellungen → Mein Fire TV → Info → 7× OK auf den Gerätenamen (Entwickleroptionen erscheinen).
+  2. Entwickleroptionen → ADB-Debugging an.
+  3. In Zuhause „Jetzt einrichten“ → am Fernseher „USB-Debugging zulassen?“ mit „Immer zulassen“ bestätigen.
+  Danach schaltet Zuhause ADB-Debugging wieder aus (abwählbar). Der Schlüssel dafür bleibt nur in Zuhause gespeichert.
+
 ## Was Version 15 neu kann
 
 - **Neue Karten für die Start-Seite** (an/aus und Größe unter Einstellungen → Start-Seite):
@@ -245,6 +255,7 @@ app/src/main/java/de/awon2k/tvapp/
   WebBridge.java           Funktionen für die Oberfläche: Apps, Netzwerk (nur erlaubte Adressen), Einstellungen, Speicher
   HomeOverrideService.java optionaler Home-Taste-Ersatz und Handy-Fernbedienung in anderen Apps (Bedienungshilfe)
   AlarmReceiver.java       Sleep-Timer und Timer (System-Wecker, laufen auch in anderen Apps)
+  SelfSetup.java           Einrichtung ohne Computer: kleiner ADB-Client zum eigenen Fire TV
   Remote.java              Handy-Fernbedienung: verteilt Zeiger, Tasten und Text an Zuhause oder die laufende App
   MediaListener.java       Zugang zu „Läuft gerade“ (Medien-Sitzungen anderer Apps)
   LocalDevices.java        Gerätesuche im Heimnetz (SSDP)
@@ -262,6 +273,7 @@ app/src/main/assets/web/
   news.js                         Nachrichten (tagesschau-API und RSS-Quellen) und Leseansicht
   control.js                      Kontrollzentrum (▲ aus der oberen Leiste)
   cards.js                        kleine Karten: Sleep-Timer, Timer, Dunkler, Bildschirmschoner, Nächstes Bild, Album
+  setup.js                        Einstellungen → System → Einrichtung ohne Computer
   pointer.js                      Zeiger und Texteingabe vom Handy in Zuhause, QR-Code für die Fernbedienung
   qrcode.js                       QR-Code-Generator (Kazuhiko Arase, MIT-Lizenz)
 assets/phone/index.html           Handy-Seite (Fotos, Ordner, Hintergrund pro Seite)

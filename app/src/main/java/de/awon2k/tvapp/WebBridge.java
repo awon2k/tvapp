@@ -473,6 +473,38 @@ public class WebBridge {
         return startNow(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
     }
 
+    // ------------------------------------------------------------------ setup without a computer (ADB on the TV itself)
+
+    /** Is ADB debugging switched on in the developer options? */
+    @JavascriptInterface
+    public boolean isAdbOn() {
+        return Settings.Global.getInt(activity.getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
+    }
+
+    /** Opens the developer options (or, while they are hidden, the "Info" screen where they are unlocked). */
+    @JavascriptInterface
+    public boolean openDeveloperSettings() {
+        boolean devOn = Settings.Global.getInt(activity.getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1;
+        if (devOn && startNow(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))) return true;
+        return startNow(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) || startNow(new Intent(Settings.ACTION_SETTINGS));
+    }
+
+    /** Runs {@link SelfSetup}; progress arrives as window.__setupStep(text), the result through __nativeDone. */
+    @JavascriptInterface
+    public void selfSetup(final int id, final boolean adbOffAfterwards) {
+        worker.execute(() -> {
+            try {
+                String report = new SelfSetup(activity).run(adbOffAfterwards, text -> {
+                    String js = "window.__setupStep && window.__setupStep(" + JSONObject.quote(text) + ")";
+                    web.post(() -> web.evaluateJavascript(js, null));
+                });
+                deliver(id, true, report);
+            } catch (Exception e) {
+                deliver(id, false, e.getMessage() == null ? e.toString() : e.getMessage());
+            }
+        });
+    }
+
     /** True when the Home-button override (accessibility service) is switched on. */
     @JavascriptInterface
     public boolean isOverrideServiceOn() {
