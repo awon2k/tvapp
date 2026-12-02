@@ -1,5 +1,5 @@
 /* Zuhause – news card (tagesschau.de, free public API, no account) with topics to choose in the
- * settings, and a reader on the TV: OK opens the story, ▲▼ scroll, ◀▶ next/previous story. */
+ * settings. OK shows the short summary inside the card; the whole tagesschau article opens from ☰. */
 (function () {
   'use strict';
 
@@ -107,36 +107,57 @@
     if (!(m >= 0)) return '';
     return m < 60 ? 'vor ' + m + ' Min' : m < 1440 ? 'vor ' + Math.round(m / 60) + ' Std' : new Date(date).toLocaleDateString('de-DE');
   }
+  function linkOf(it) { return it.link || it.shareURL || it.detailsweb || ''; }
+  function qrSvg(url) {
+    if (!url || !window.qrcode) return '';
+    var qr = qrcode(0, 'L'); qr.addData(url); qr.make();
+    return qr.createSvgTag({ cellSize: 3, margin: 1, scalable: true });
+  }
+  function bg(img) { return img ? ' style="background-image:url(&quot;' + esc(img) + '&quot;)"' : ''; }
+  function metaOf(it) {
+    return '<div class="news-meta"><span class="eyebrow accent">' + esc((it.source && it.source !== 'tagesschau' ? it.source + ' · ' : '') + (it.topline || it._topic || '')) + '</span>' +
+      '<span class="news-ago">' + ago(it.date) + '</span></div>';
+  }
+  /**
+   * The card keeps its size: OK swaps the headline for the short summary (and a QR code to read the
+   * whole article on the phone) right inside the card – no popup. OK again, or leaving the card, goes back.
+   */
+  var reading = false;
   function render() {
     var card = $('newsCard');
     if (!items.length) {
-      card.innerHTML = '<div class="news-head"><span class="eyebrow">Nachrichten</span></div><div class="news-empty">' + (error || 'Wird geladen …') + '</div>';
+      card.innerHTML = '<div class="news-body"><span class="eyebrow">Nachrichten</span><div class="news-empty">' + (error || 'Wird geladen …') + '</div></div>';
       return;
     }
-    if (card.dataset.size === 'L') {                      // tall: a list with pictures, like the iOS news widget
-      card.innerHTML = '<div class="news-list-head"><span class="eyebrow">Nachrichten</span><span class="news-ago">OK lesen</span></div>' +
+    var rows = +card.dataset.rows || { S: 1, M: 1, L: 4 }[card.dataset.size] || 1;
+    var top = items[index % items.length], img = image(top, rows >= 2);
+    card.classList.toggle('reading', reading);
+    card.dataset.shape = rows >= 4 ? 'list' : rows >= 2 ? 'tall' : 'line';
+    var qr = reading ? qrSvg(linkOf(top)) : '';
+    var hint = '<span class="news-hint">' + (reading ? 'OK zurück' : 'OK Kurzfassung') + '</span>';
+    if (rows >= 4 && !reading) {                         // tall: a list with pictures, like the iOS news widget
+      card.innerHTML = '<div class="news-list-head"><span class="eyebrow">Nachrichten</span>' + hint + '</div>' +
         items.slice(0, 6).map(function (it, k) {
-          var img = image(it, false);
-          return '<div class="news-row' + (k === index % 6 ? ' on' : '') + '"><span class="news-thumb"' + (img ? ' style="background-image:url(&quot;' + esc(img) + '&quot;)"' : '') + '></span>' +
+          return '<div class="news-row' + (k === index % 6 ? ' on' : '') + '"><span class="news-thumb"' + bg(image(it, false)) + '></span>' +
             '<span class="news-row-text"><span class="news-src">' + esc(it.source || it._topic) + ' · ' + ago(it.date) + '</span><span class="news-row-title">' + esc(it.title) + '</span></span></div>';
         }).join('');
-      card.setAttribute('aria-label', 'Nachrichten: ' + items[index % items.length].title + ' – OK zum Lesen');
-      return;
+    } else if (reading) {
+      card.innerHTML = (rows >= 2 && img ? '<div class="news-img"' + bg(img) + '></div>' : '') +
+        '<div class="news-body">' + metaOf(top) +
+          '<div class="news-title">' + esc(top.title) + '</div>' +
+          '<div class="news-summary">' + esc(top.firstSentence || 'Keine Kurzfassung.') + '</div>' +
+          '<div class="news-foot">' + (qr ? '<span>Ganzer Artikel: QR scannen</span>' : '') + hint + '</div>' +
+        '</div>' + (qr ? '<div class="news-qr">' + qr + '</div>' : '');
+    } else {
+      card.innerHTML =
+        (img ? '<div class="news-img"' + bg(img) + '></div>' : '') +
+        '<div class="news-body">' + metaOf(top) +
+          '<div class="news-title">' + esc(top.title) + '</div>' +
+          (rows >= 2 ? '<div class="news-first">' + esc(top.firstSentence || '') + '</div>' : '') +
+          '<div class="news-foot"><span class="news-dots">' + items.slice(0, 6).map(function (_, k) { return '<i' + (k === index % 6 ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' + hint + '</div>' +
+        '</div>';
     }
-    var top = items[index % items.length], more = [];
-    for (var i = 1; i <= 3; i++) more.push(items[(index + i) % items.length]);
-    var img = image(top, card.dataset.size === 'L');
-    card.innerHTML =
-      (img && card.dataset.size !== 'S' ? '<div class="news-img" style="background-image:url(&quot;' + esc(img) + '&quot;)"></div>' : '') +
-      '<div class="news-body">' +
-        '<div class="news-meta"><span class="eyebrow accent">' + esc((top.source && top.source !== 'tagesschau' ? top.source + ' · ' : '') + (top.topline || top._topic || '')) + '</span><span class="news-ago">' + ago(top.date) + '</span></div>' +
-        '<div class="news-title">' + esc(top.title) + '</div>' +
-        '<div class="news-first">' + esc(top.firstSentence || '') + '</div>' +
-        '<div class="news-more">' + more.map(function (m) { return '<span>' + esc(m.title) + '</span>'; }).join('') + '</div>' +
-        '<div class="news-dots">' + items.slice(0, 6).map(function (_, k) { return '<i' + (k === index % 6 ? ' class="on"' : '') + '></i>'; }).join('') +
-        '<span>OK lesen</span></div>' +
-      '</div>';
-    card.setAttribute('aria-label', 'Nachrichten: ' + top.title + ' – OK zum Lesen');
+    card.setAttribute('aria-label', 'Nachrichten: ' + top.title + (reading ? '. ' + (top.firstSentence || '') : ' – OK für die Kurzfassung'));
   }
   function startRotate() {
     clearInterval(rotate);
@@ -225,16 +246,20 @@
   }
 
   // ------------------------------------------------------------ wiring
-  $('newsCard').addEventListener('click', function () { if (items.length) openReader(index); else load(); });
+  $('newsCard').addEventListener('click', function () { if (items.length) { reading = !reading; render(); } else load(); });
+  $('newsCard').addEventListener('blur', function () { if (reading) { reading = false; render(); } });
   $('newsCard').addEventListener('wresize', render);
   $('readerPrev').addEventListener('click', function () { openReader(readerAt - 1); });
   $('readerNext').addEventListener('click', function () { openReader(readerAt + 1); });
   $('readerClose').addEventListener('click', function () { Z.closeOverlay(); });
   Z.hooks.settings.push(renderSettings);
   Z.hooks.cardOptions.news = function () {
-    return [{ label: 'Nächste Meldung', icon: 'moveRight', run: function () { index = (index + 1) % items.length; render(); } },
+    var it = items[index % items.length];
+    return [{ label: 'Nächste Meldung', icon: 'moveRight', run: function () { index = (index + 1) % Math.min(items.length, 6); render(); } }]
+      .concat(it && it.details ? [{ label: 'Ganzen Artikel lesen', icon: 'newspaper', run: function () { openReader(index); } }] : [])
+      .concat([
       { label: 'Themen wählen', icon: 'sliders', run: function () { Z.openSettings(null, 'news'); } },
-      { label: 'Aktualisieren', icon: 'refresh', run: load }];
+      { label: 'Aktualisieren', icon: 'refresh', run: load }]);
   };
   Z.hooks.resume.push(function () {
     render();
