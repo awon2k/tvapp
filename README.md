@@ -6,10 +6,10 @@ Govee-Lichtern, Sonos und Ambilight.
 
 ## Was Version 19.1 neu kann
 
-- **Alle Apps** öffnet keine eigene Seite mehr: das Dock (oder die Banner-Reihe) wird größer und zeigt alle Apps
-  direkt darin, Favoriten oben, darunter mit einer feinen Linie alle anderen. Beim Weiterblättern wird der untere Rand
-  weich unscharf, bis die letzte Reihe erreicht ist. ◀ (Zurück) oder ▲ aus der obersten Reihe schließt es wieder.
-  Die seitliche Leiste zeigt Symbol und Name jetzt nebeneinander und hat dieselbe Unschärfe unten.
+- **Alle Apps** öffnet keine eigene Seite mehr: das Dock bleibt, wie es ist (gleiche Symbole, gleiche Größe), wird nur
+  höher und lässt sich darin scrollen – Favoriten oben, darunter nach einer feinen Linie alle anderen Apps. Am unteren
+  Rand wird es weich unscharf, bis die letzte Reihe erreicht ist. Der Name der markierten App schwebt daneben.
+  Zurück oder ▲ aus der obersten Reihe schließt es wieder. Gilt für die Leiste links/rechts, das Dock unten und Banner.
 - Handy-App, *Mehr*: Textfelder (SmartThings-Token, Govee-Schlüssel, Kalender) bleiben beim Tippen und Einfügen
   aktiv; Getipptes geht beim Aktualisieren nicht mehr verloren.
 

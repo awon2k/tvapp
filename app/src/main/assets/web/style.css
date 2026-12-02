@@ -789,18 +789,6 @@ body.surface-frost .preview { -webkit-backdrop-filter: blur(22px) saturate(1.3);
 .pv.hl { background: #fff; border-color: #fff; color: var(--page); }
 
 /* side dock opened: every app as a row with its name; favourites on top, a thin line, then the rest */
-.side-dock.open { z-index: 12; }
-.side-dock.open .fav-strip { align-items: stretch; width: 20rem; max-height: 100%; overflow-y: auto; scrollbar-width: none; gap: .35rem; padding: 1rem .7rem;
-  background: rgba(22, 25, 42, .88); border-color: rgba(255, 255, 255, .12); box-shadow: 0 2rem 5rem rgba(0, 0, 0, .55); }
-body.surface-frost .side-dock.open .fav-strip { background: rgba(22, 25, 42, .62); }
-.side-dock.open .fav-strip::-webkit-scrollbar { display: none; }
-.side-dock.open .dock-app { display: flex; align-items: center; gap: .9rem; padding: .35rem .55rem; border-radius: 1rem; flex: none; }
-.side-dock.open .dock-ic { --s: 2.9rem; width: 2.9rem; height: 2.9rem; border-radius: .8rem; flex: none; }
-.side-dock.open .dock-name { position: static; opacity: 1; transform: none; font-size: .98rem; font-weight: 500; background: none; padding: 0; box-shadow: none;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--c2); }
-.side-dock.open .dock-app.focusable:focus { transform: none; background: #fff; }
-.side-dock.open .dock-app.focusable:focus .dock-name { color: var(--page); }
-.side-dock.open .dock-app.focusable:focus .dock-ic { box-shadow: none; }
 .dock-sep { display: block; flex: none; height: 1px; margin: .4rem .5rem; background: rgba(255, 255, 255, .14); }
 
 /* light window: longer now – scrolls, and the sections sit closer */
@@ -900,39 +888,38 @@ html.overlay-mode, html.overlay-mode body { background: transparent !important; 
 html.overlay-mode .bg, html.overlay-mode #app > .shell, html.overlay-mode #pages, html.overlay-mode .side-dock { visibility: hidden; }
 html.overlay-mode .control { background: linear-gradient(90deg, transparent 30%, rgba(6, 7, 15, .55)); }
 
-/* v19.1: "all apps" grows the favourites' own container instead of opening a page */
-#favWidget.open { z-index: 12; }
-#favWidget.open .fav-strip { position: fixed; left: 50%; bottom: var(--pb); transform: translateX(-50%); z-index: 1;
-  width: min(80rem, calc(100vw - 2 * var(--edge))); max-height: var(--ph); display: grid; grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr));
-  grid-auto-rows: max-content; align-content: start; justify-items: stretch; gap: 1.1rem .5rem; padding: 1.4rem 1.6rem 1.6rem; overflow-y: auto; scrollbar-width: none;
-  border-radius: 2rem; background: rgba(20, 23, 38, .9); border: 1px solid rgba(255, 255, 255, .12);
-  -webkit-backdrop-filter: blur(36px) saturate(1.3); backdrop-filter: blur(36px) saturate(1.3);
-  box-shadow: 0 2.4rem 6rem rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08); animation: dockGrow .28s var(--ease) both; transform-origin: 50% 100%; }
-#favWidget.open .fav-strip::-webkit-scrollbar { display: none; }
-@keyframes dockGrow { from { opacity: 0; clip-path: inset(calc(100% - 7rem) 0 0 0 round 2rem); } to { opacity: 1; clip-path: inset(0 0 0 0 round 2rem); } }
-#favWidget.open.grow-down .fav-strip { animation-name: dockGrowDown; top: var(--pt); bottom: auto; }
-@keyframes dockGrowDown { from { opacity: 0; clip-path: inset(0 0 calc(100% - 7rem) 0 round 2rem); } to { opacity: 1; clip-path: inset(0 0 0 0 round 2rem); } }
-#favWidget.open .dock-app { display: flex; flex-direction: column; align-items: center; gap: .55rem; padding: .7rem .3rem .6rem; border-radius: 1.2rem; min-width: 0; }
-#favWidget.open .dock-name { position: static; transform: none; opacity: 1; background: none; box-shadow: none; padding: 0; max-width: 100%;
-  font-size: .82rem; font-weight: 500; color: var(--c2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#favWidget.open .dock-app.focusable:focus { transform: none; background: rgba(255, 255, 255, .14); }
-#favWidget.open .dock-app.focusable:focus .dock-name { color: #fff; }
-#favWidget.open .dock-sep, .side-dock.open .dock-sep { grid-column: 1 / -1; }
-#favWidget.open.banner .fav-strip { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.2rem; }
-#favWidget.open.banner .app .name { display: block; margin-top: .45rem; }
-#favWidget.banner .more .name { display: none; }
-#favWidget.open.banner .more .name { display: block; }
-/* the blur at the bottom: what scrolls underneath gets soft, it fades out at the last row */
-#favWidget.open::after, .side-dock.open::after { content: ''; position: absolute; z-index: 2; pointer-events: none; height: 5.5rem;
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); background: linear-gradient(rgba(22, 25, 42, 0), rgba(22, 25, 42, .7));
-  -webkit-mask-image: linear-gradient(transparent, #000 65%); mask-image: linear-gradient(transparent, #000 65%); transition: opacity .25s; }
-#favWidget.open::after { position: fixed; left: 50%; bottom: calc(var(--pb) + 1px); transform: translateX(-50%); width: calc(min(80rem, calc(100vw - 2 * var(--edge))) - 2px); border-radius: 0 0 2rem 2rem; }
-.side-dock.open .fav-strip { height: 100%; padding-bottom: 4rem; }
+/* v19.1: "all apps" keeps the dock exactly as it is – it only gets taller and scrolls; soft blur at the bottom */
+.dock-float { position: fixed; z-index: 40; opacity: 1; transform: none; left: auto; right: auto; top: auto; bottom: auto; pointer-events: none; }
+.dock-float[hidden] { display: none; }
+.side-dock.open { z-index: 12; }
+.side-dock.open .fav-strip { height: 100%; overflow-y: auto; scrollbar-width: none; justify-content: flex-start; padding-bottom: 3.4rem; }
+.side-dock.open .fav-strip::-webkit-scrollbar { display: none; }
+.side-dock .dock-sep { width: 2.6rem; margin: .1rem 0; }
+#favWidget.dock.open { z-index: 12; }
+#favWidget.dock.open .fav-strip { position: fixed; left: var(--pl); bottom: var(--pb); width: var(--pw); max-height: var(--ph); z-index: 1;
+  display: grid; grid-template-columns: repeat(var(--cols), auto); grid-auto-rows: max-content; justify-content: space-between; align-content: start;
+  gap: 1.2rem 1.6rem; overflow-y: auto; scrollbar-width: none; padding-top: 1.3rem; padding-bottom: 3.4rem; }
+#favWidget.dock.open.grow-down .fav-strip { top: var(--pt); bottom: auto; }
+#favWidget.dock.open .fav-strip::-webkit-scrollbar { display: none; }
+#favWidget.dock.open .dock-sep { grid-column: 1 / -1; margin: 0; }
+/* while open, names show beside the selected icon in a floating label (the scroll area would cut them off) */
+.side-dock.open .dock-name, #favWidget.dock.open .dock-name { display: none; }
+.side-dock.open .fav-strip, #favWidget.dock.open .fav-strip { -webkit-backdrop-filter: blur(24px) saturate(1.3); backdrop-filter: blur(24px) saturate(1.3); }
+#favWidget.dock.open::after, .side-dock.open::after { content: ''; position: absolute; z-index: 2; pointer-events: none; height: 4.5rem;
+  -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+  -webkit-mask-image: linear-gradient(transparent, #000 70%); mask-image: linear-gradient(transparent, #000 70%); transition: opacity .25s; }
 .side-dock.open::after { left: 1px; right: 1px; bottom: 1px; border-radius: 0 0 2rem 2rem; }
-#favWidget.open.at-end::after, .side-dock.open.at-end::after { opacity: 0; }
-/* side dock open: icon and name side by side (was stacked), soft highlight instead of a white block hiding the icon */
-.side-dock.open .dock-app { flex-direction: row; justify-content: flex-start; }
-.side-dock.open .dock-app.focusable:focus { background: rgba(255, 255, 255, .16); }
-.side-dock.open .dock-app.focusable:focus .dock-name { color: #fff; }
-.side-dock.open .fav-strip, body.surface-frost .side-dock.open .fav-strip { background: rgba(20, 23, 38, .9); -webkit-backdrop-filter: blur(36px) saturate(1.3); backdrop-filter: blur(36px) saturate(1.3); }
-.side-dock.open .dock-name, #favWidget.open .dock-name { background: none !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#favWidget.dock.open::after { position: fixed; left: calc(var(--pl) + 1px); width: calc(var(--pw) - 2px); bottom: calc(var(--pb) + 1px); border-radius: 0 0 2rem 2rem; }
+#favWidget.dock.open.grow-down::after { bottom: auto; top: calc(var(--pt) + var(--ph) - 4.5rem - 1px); }
+.side-dock.open.at-end::after, #favWidget.dock.open.at-end::after { opacity: 0; }
+/* banner style: the row of banners grows the same way */
+#favWidget.banner.open { z-index: 12; }
+#favWidget.banner.open .fav-strip { position: fixed; left: var(--pl); bottom: var(--pb); width: var(--pw); max-height: var(--ph); z-index: 1;
+  overflow-y: auto; scrollbar-width: none; align-content: start; padding: .8rem .8rem 2rem; margin: -.8rem; border-radius: 1.6rem;
+  background: rgba(20, 23, 38, .55); -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3); }
+#favWidget.banner.open.grow-down .fav-strip { top: var(--pt); bottom: auto; }
+#favWidget.banner.open .fav-strip::-webkit-scrollbar { display: none; }
+#favWidget.banner .dock-sep { grid-column: 1 / -1; margin: 0; }
+#favWidget.banner .more .name { display: none; }
+/* the page's top-edge fade would stop the open dock from blurring what is behind it */
+body.dock-open .page.scroller { -webkit-mask-image: none; mask-image: none; }

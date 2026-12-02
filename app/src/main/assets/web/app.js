@@ -219,6 +219,7 @@ var Z = (function () {
   }
   /** Side dock: open shows every app under the favourites (a thin line between); closing returns to the favourites. */
   function toggleDock(open) {
+    if (open && !state.dockOpen) closedBox = $('favorites').getBoundingClientRect();   // the dock as it is now
     state.dockOpen = open;
     keepFocus(renderApps, 'fav:more');
   }
@@ -231,15 +232,31 @@ var Z = (function () {
     var f = $('favorites'), end = f.scrollTop + f.clientHeight >= f.scrollHeight - 4;
     f.parentNode.classList.toggle('at-end', end);
   }
-  /** The open dock grows from where the favourites sit towards the free side of the screen, kept inside it. */
+  /** The open dock keeps its width and place; it grows from its edge towards the free side of the screen. */
+  var closedBox = null;
   function placePanel(fw) {
-    var r = fw.getBoundingClientRect(), vh = window.innerHeight, rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    var want = Math.min(31 * rem, vh * .64), top = 6.4 * rem, margin = 1.6 * rem, up = r.top + r.height / 2 > vh / 2, pt, pb, ph;
+    var r = closedBox || $('favorites').getBoundingClientRect(), vh = window.innerHeight, rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    var want = Math.min(28 * rem, vh * .6), top = 6.4 * rem, margin = 1.2 * rem, up = r.top + r.height / 2 > vh / 2, pt, pb, ph;
     if (up) { pb = Math.max(vh - r.bottom, margin); ph = Math.min(want, vh - pb - top); pt = vh - pb - ph; }
     else { pt = Math.max(r.top, top); ph = Math.min(want, vh - pt - margin); pb = vh - pt - ph; }
     fw.classList.toggle('grow-down', !up);
-    fw.style.setProperty('--pt', pt + 'px'); fw.style.setProperty('--pb', pb + 'px'); fw.style.setProperty('--ph', ph + 'px');
+    [['--pt', pt], ['--pb', pb], ['--ph', ph], ['--pl', r.left], ['--pw', r.width]].forEach(function (v) { fw.style.setProperty(v[0], v[1] + 'px'); });
   }
+  /** Name of the selected app while the dock is open, floating beside it like the closed dock's label. */
+  var floatName = null;
+  function showFloat(e) {
+    if (!floatName) { floatName = el('span', 'dock-name dock-float'); document.body.appendChild(floatName); }
+    var nm = e && state.dockOpen && $('favorites').contains(e) && e.querySelector('.dock-name');
+    if (!nm) { floatName.hidden = true; return; }
+    floatName.textContent = nm.textContent; floatName.hidden = false;
+    var r = e.getBoundingClientRect(), f = floatName.getBoundingClientRect(), gap = 12, x, y;
+    if (state.favStyle === 'right') { x = r.left - f.width - gap; y = r.top + r.height / 2 - f.height / 2; }
+    else if (state.favStyle === 'left') { x = r.right + gap; y = r.top + r.height / 2 - f.height / 2; }
+    else { x = r.left + r.width / 2 - f.width / 2; y = r.top - f.height - gap; }
+    floatName.style.left = Math.max(8, x) + 'px'; floatName.style.top = Math.max(8, y) + 'px';
+  }
+  document.addEventListener('focusin', function (e) { showFloat(e.target); setTimeout(function () { showFloat(document.activeElement); }, 260); });
+  $('favorites').addEventListener('scroll', function () { showFloat(document.activeElement); }, { passive: true });
   function renderApps() {
     var favFrag = document.createDocumentFragment();
     var side = isSideDock(), dock = state.favStyle !== 'banner';
@@ -267,11 +284,14 @@ var Z = (function () {
       });
     }
     $('sideDock').classList.toggle('open', side && open);
+    document.body.classList.toggle('dock-open', open);
     var fw = $('favWidget');
     fw.classList.toggle('open', !side && open);
     fw.classList.toggle('banner', !dock);
     if (!side && open) placePanel(fw);
-    $('favorites').style.setProperty('--n', favFrag.childNodes.length);
+    var shown = (state.favorites || []).filter(byPkg).length + 1;        // icons keep the size of the closed dock
+    $('favorites').style.setProperty('--n', shown);
+    $('favorites').style.setProperty('--cols', shown);
     replace($('favorites'), favFrag);
     $('favorites').scrollTop = 0;
     fadeEnd();
