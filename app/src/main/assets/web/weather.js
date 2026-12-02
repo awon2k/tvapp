@@ -81,6 +81,37 @@
     }
     return html + '</div>';
   }
+  /** Days side by side (for the medium card): weekday, icon, high / low. */
+  function daysRow(count) {
+    var d = data.daily, html = '<div class="wx-hours wx-days">';
+    if (!d.weather_code) return '';
+    for (var i = 0; i < Math.min(count, d.time.length); i++) {
+      var w = describe(d.weather_code[i], 1);
+      var p = d.precipitation_probability_max ? d.precipitation_probability_max[i] : 0;
+      html += '<div class="wx-hour"><span class="wx-h">' + (i === 0 ? 'Heute' : WD[new Date(d.time[i]).getDay()]) + '</span>' +
+        icon(w.icon, 'wx-small') + '<span class="wx-rain">' + (p >= 30 ? p + ' %' : '') + '</span>' +
+        '<span class="wx-t">' + Math.round(d.temperature_2m_max[i]) + '°<small>' + Math.round(d.temperature_2m_min[i]) + '°</small></span></div>';
+    }
+    return html + '</div>';
+  }
+  /** Hour by hour as a list (tall card): time, icon, chance of rain, temperature on a bar. */
+  function hourList(start, count) {
+    var h = data.hourly, end = Math.min(start + count, h.time.length), t = h.temperature_2m.slice(start, end);
+    var lo = Math.min.apply(null, t), hi = Math.max.apply(null, t), span = (hi - lo) || 1, html = '<div class="wx-week wx-hourlist">';
+    for (var i = start; i < end; i++) {
+      var d = describe(h.weather_code[i], h.is_day[i]);
+      var p = h.precipitation_probability ? h.precipitation_probability[i] : 0;
+      var at = (h.temperature_2m[i] - lo) / span * 100;
+      html += '<div class="wx-day"><span class="wx-dn">' + (i === start ? 'Jetzt' : new Date(h.time[i]).getHours() + ' Uhr') + '</span>' +
+        '<span class="wx-di">' + icon(d.icon, 'wx-small') + '<span class="wx-rain">' + (p >= 30 ? p + ' %' : '') + '</span></span>' +
+        '<span></span><span class="wx-range-bar"><b style="left:' + at.toFixed(1) + '%"></b></span>' +
+        '<span class="wx-hi">' + Math.round(h.temperature_2m[i]) + '°</span></div>';
+    }
+    return html + '</div>';
+  }
+  var view = Z.load('weatherView', 'hours');                  // hours | days – OK on the card switches
+  function toggleView() { view = view === 'hours' ? 'days' : 'hours'; Z.save('weatherView', view); render(); }
+
   function render() {
     var card = $('weatherCard');
     if (!data || !data.current) {
@@ -103,14 +134,20 @@
       warn = true;
     }
     var size = card.dataset.size || 'M';
-    card.innerHTML =
-      '<div class="wx-head"><div><div class="wx-place">' + PLACE.name + '</div>' +
-        '<div class="wx-sub' + (warn ? ' warn' : '') + '">' + sub + '</div></div>' +
-        '<span class="circ' + (warn ? ' coral' : '') + '">' + icon(d.icon) + '</span></div>' +
-      '<div class="wx-main"><span class="wx-temp">' + Math.round(cur.temperature_2m) + '</span><span class="wx-unit">°C</span>' +
-        '<span class="wx-range">H ' + hi + '° · T ' + lo + '°<br>gefühlt ' + Math.round(cur.apparent_temperature) + '°</span></div>' +
-      (size === 'S' ? '' : hoursRow(start, size === 'L' ? 6 : 5)) +
-      (size === 'L' ? weekList() : '');
+    var rows = +card.dataset.rows || { S: 1, M: 2, L: 4 }[size], cols = +card.dataset.cols || 3;
+    var hours = view === 'hours', n = cols >= 5 ? 8 : cols >= 4 ? 6 : 5;
+    var main = '<div class="wx-main"><span class="wx-temp">' + Math.round(cur.temperature_2m) + '</span><span class="wx-unit">°C</span>' +
+      '<span class="wx-range">H ' + hi + '° · T ' + lo + '°<br>gefühlt ' + Math.round(cur.apparent_temperature) + '°</span></div>';
+    var head = '<div class="wx-head"><div class="wx-name"><div class="wx-place">' + PLACE.name + '</div>' +
+        '<div class="wx-sub' + (warn ? ' warn' : '') + '">' + icon(d.icon, 'wx-now') + sub + '</div></div>' +
+      '<div class="cal-switch wx-switch" aria-hidden="true"><span' + (hours ? ' class="on"' : '') + '>STUNDEN</span><span' + (hours ? '' : ' class="on"') + '>TAGE</span></div></div>';
+    var body;
+    if (rows <= 1) body = main + (hours ? hoursRow(start, cols >= 4 ? 5 : 4) : daysRow(cols >= 4 ? 5 : 4));
+    else if (rows < 4) body = head + main + (hours ? hoursRow(start, n) : daysRow(n));
+    else body = head + main + (hours ? hourList(start, 9 + (rows - 4) * 3) : hoursRow(start, n) + weekList());
+    card.dataset.view = view;
+    card.classList.toggle('wx-compact', rows <= 1);
+    card.innerHTML = body;
     card.setAttribute('aria-label', 'Wetter ' + PLACE.name + ': ' + Math.round(cur.temperature_2m) + ' Grad, ' + sub);
     setFx(DEMO_FX || d.fx);
   }
@@ -220,10 +257,11 @@
   });
   Z.hooks.pause.push(function () { clearInterval(timer); timer = null; stop(); });
   Z.hooks.cardOptions.today = function (a) {
-    if (a && a.id === 'weatherCard') return [{ label: 'Wetter aktualisieren', icon: 'refresh', run: load }];
+    if (a && a.id === 'weatherCard') return [{ label: view === 'hours' ? 'Tage zeigen' : 'Stunden zeigen', icon: 'calendarDays', run: toggleView },
+      { label: 'Wetter aktualisieren', icon: 'refresh', run: load }];
     return [];
   };
-  $('weatherCard').addEventListener('click', load);
+  $('weatherCard').addEventListener('click', function () { if (data && data.current) toggleView(); else load(); });
   $('weatherCard').addEventListener('wresize', render);
 
   function demoData() {

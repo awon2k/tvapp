@@ -14,11 +14,11 @@ var Z = (function () {
   var SIZE_NAMES = { S: 'Klein', M: 'Mittel', L: 'Groß' };
   /** Start-page widgets: sizes in grid cells (12 columns × rows of 7.2rem). */
   var WIDGETS = {
-    playing: { name: 'Läuft gerade', icon: 'play', sizes: { S: [4, 2], M: [6, 2], L: [8, 2] } },
+    playing: { name: 'Läuft gerade', icon: 'play', sizes: { S: [3, 1], M: [4, 2], L: [6, 2] } },
     weather: { name: 'Wetter', icon: 'cloudSun', sizes: { S: [3, 1], M: [3, 2], L: [3, 4] } },
     calendar: { name: 'Kalender', icon: 'calendar', sizes: { S: [3, 1], M: [3, 2], L: [5, 2] } },
     lights: { name: 'Licht', icon: 'bulb', sizes: { S: [6, 1], M: [12, 1] }, fit: ['lights', '.light'] },
-    news: { name: 'Nachrichten', icon: 'newspaper', sizes: { S: [4, 2], M: [6, 2], L: [4, 4] } },
+    news: { name: 'Nachrichten', icon: 'newspaper', sizes: { S: [4, 1], M: [6, 1], L: [4, 4] } },
     favorites: { name: 'Favoriten', icon: 'star', sizes: { S: [6, 1], M: [12, 1] }, fit: ['favorites', '.app'] },
     music: { name: 'Musik', icon: 'speaker', sizes: { S: [6, 1], M: [12, 1] }, fit: ['speakersWrap', '.speaker, .renderer'] }
   };
@@ -34,7 +34,7 @@ var Z = (function () {
     room: load('room', 'Wohnzimmer'),
     weatherFx: load('weatherFx', true),
     surface: load('surface', 'glass'),
-    favStyle: load('favStyle', 'dock'),          // dock (icons) | banner
+    favStyle: load('favStyle', 'dock'),          // dock (icons, bottom) | left | right (vertical dock) | banner
     hiddenApps: load('hiddenApps', []), showHidden: false,
     glass: load('glass', 50),                   // how see-through the glass cards are, 0–100 %
     overlay: null, overlayClose: null,
@@ -200,9 +200,21 @@ var Z = (function () {
     b.addEventListener('click', function () { launch(app.pkg); });
     return b;
   }
+  function isSideDock() { return state.favStyle === 'left' || state.favStyle === 'right'; }
+  /** Bottom dock / banner live in the start grid; the side dock stays put at the screen edge on every page. */
+  function placeFavorites() {
+    var side = isSideDock(), box = $('favorites'), dock = $('sideDock');
+    if (side && box.parentNode !== dock) dock.appendChild(box);
+    if (!side && box.parentNode !== $('favWidget')) $('favWidget').appendChild(box);
+    dock.className = 'side-dock' + (side ? ' at-' + state.favStyle : '');
+    dock.hidden = !side || state.page === 'settings';
+    document.body.classList.toggle('dock-left', side && state.favStyle === 'left');
+    document.body.classList.toggle('dock-right', side && state.favStyle === 'right');
+  }
   function renderApps() {
     var favFrag = document.createDocumentFragment();
-    var dock = state.favStyle === 'dock';
+    var side = isSideDock(), dock = state.favStyle !== 'banner';
+    placeFavorites();
     (state.favorites || []).forEach(function (pkg) {
       var app = byPkg(pkg);
       if (app) favFrag.appendChild(dock ? dockIcon(app, 'fav:' + pkg) : appTile(app, 'fav:' + pkg));
@@ -211,9 +223,10 @@ var Z = (function () {
     more.dataset.key = 'fav:more';
     more.setAttribute('aria-label', 'Alle Apps');
     more.innerHTML = dock ? '<span class="dock-ic glyph">' + icon('grid') + '</span><span class="dock-name">Alle Apps</span>' : '<span class="tile">' + icon('grid') + '</span>';
-    $('favWidget').classList.toggle('dock', dock);
+    $('favWidget').classList.toggle('dock', dock && !side);
     more.addEventListener('click', function () { showPage('apps', true); });
     favFrag.appendChild(more);
+    $('favorites').style.setProperty('--n', favFrag.childNodes.length);
     replace($('favorites'), favFrag);
 
     var allFrag = document.createDocumentFragment();
@@ -250,7 +263,8 @@ var Z = (function () {
       var page = document.querySelector('.page[data-page="' + name + '"]');
       if (page && page.scrollTop) page.scrollTop = 0;
       if (name === 'settings') { showTab(state.tab); renderSettings(); }
-      if (name === 'start') queueFit();
+      if (name === 'start') layoutWidgets();
+      $('sideDock').hidden = !isSideDock() || name === 'settings';
       hooks.page.forEach(function (fn) { fn(name); });
     }
     if (focusFirst) {
@@ -275,37 +289,130 @@ var Z = (function () {
     state.empty[id] = !!empty;
     applyWidgets();
   }
-  /** Order (CSS order, no DOM moves), size (grid spans) and visibility of every widget. */
+  /** Order, size and visibility of every widget, then a gap-free layout. */
   function applyWidgets() {
     state.widgets.forEach(function (w, i) {
       var e = widgetEl(w.id);
       if (!e) return;
-      var span = WIDGETS[w.id].sizes[w.size] || WIDGETS[w.id].sizes.M;
       e.style.order = i;
-      e.style.gridColumn = 'span ' + span[0];
-      e.style.gridRow = 'span ' + span[1];
       var resized = e.dataset.size !== w.size;
       e.dataset.size = w.size;
-      e.hidden = !w.on || !!state.empty[w.id];
+      e.hidden = !w.on || !!state.empty[w.id] || (w.id === 'favorites' && isSideDock());
       if (resized) e.dispatchEvent(new CustomEvent('wresize'));
     });
-    fitWidgets();
+    layoutWidgets();
   }
-  /** Rows of light switches, favourites and speakers: as many rows as their tiles need – never cut off. */
-  function fitWidgets() {
-    if (state.page !== 'start') return;
+  /** Rows a strip of light switches, favourites or speakers needs at a width of w grid columns. */
+  var TILE_MIN = { lights: 12.4, favorites: 12.4, music: 36 };
+  function stripRows(id, w) {
+    if (id === 'favorites' && state.favStyle !== 'banner') return 1;
+    var fit = WIDGETS[id].fit, box = $(fit[0]);
+    if (!box) return 1;
+    var n = 0;
+    Array.prototype.forEach.call(box.querySelectorAll(fit[1]), function (t) { n += t.classList.contains('setup') ? 2 : 1; });
+    var rem = window.innerWidth / 96, gap = 1.2 * rem, grid = $('widgets').clientWidth || window.innerWidth * .9;
+    var col = (grid - 11 * gap) / 12, width = col * w + gap * (w - 1);
+    var cols = Math.max(1, Math.floor((width + gap) / (TILE_MIN[id] * rem + gap)));
+    return Math.max(1, Math.ceil(n / cols));
+  }
+  /**
+   * Places the widgets on the 12-column grid ourselves (instead of CSS auto-flow), then lets neighbours
+   * grow into every hole, so the start page never has empty patches. Strips (lights, favourites,
+   * speakers) keep their size and get exactly as many rows as their tiles need. If a hole is left
+   * next to a half-width strip, the strips are tried at full width instead.
+   */
+  function layoutWidgets() {
+    if (state.page !== 'start') { layoutDirty = true; return; }
+    layoutDirty = false;
+    var visibleList = [];
     state.widgets.forEach(function (w) {
-      var fit = WIDGETS[w.id].fit, e = widgetEl(w.id);
-      if (!fit || !e || e.hidden) return;
-      if (w.id === 'favorites' && state.favStyle === 'dock') { e.style.gridRow = 'span 1'; return; }
-      var box = $(fit[0]);
-      if (!e.contains(box)) return;
-      var n = box.querySelectorAll(fit[1]).length;
-      var cols = getComputedStyle(box).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
-      var span = 'span ' + Math.max(1, Math.ceil(n / cols));
-      if (e.style.gridRow !== span) e.style.gridRow = span;
+      var e = widgetEl(w.id);
+      if (e && !e.hidden) visibleList.push(w);
+    });
+    var best = pack(visibleList, false);
+    if (best.holes) { var full = pack(visibleList, true); if (full.holes < best.holes) best = full; }
+    best.items.forEach(function (it) {
+      var c = (it.x + 1) + ' / span ' + it.w, r = (it.y + 1) + ' / span ' + it.h;
+      if (it.e.style.gridColumn !== c) it.e.style.gridColumn = c;
+      if (it.e.style.gridRow !== r) it.e.style.gridRow = r;
+      if (it.e.dataset.cols !== String(it.w) || it.e.dataset.rows !== String(it.h)) {
+        it.e.dataset.cols = it.w; it.e.dataset.rows = it.h;
+        it.e.dispatchEvent(new CustomEvent('wresize'));
+      }
     });
   }
+  function pack(list, stripsFull) {
+    var COLS = 12, grid = [], items = [];
+    list.forEach(function (w) {
+      var def = WIDGETS[w.id], span = def.sizes[w.size] || def.sizes.M;
+      var width = Math.min(COLS, def.fit && stripsFull ? COLS : span[0]);
+      items.push({ id: w.id, e: widgetEl(w.id), w: width, h: def.fit ? stripRows(w.id, width) : span[1], fixed: !!def.fit, x: 0, y: 0, w0: width, h0: def.fit ? 0 : span[1] });
+    });
+    function at(y, x) { return grid[y] ? grid[y][x] : null; }
+    function free(y, x, w, h) { for (var j = y; j < y + h; j++) for (var i = x; i < x + w; i++) if (at(j, i)) return false; return true; }
+    function rebuild() {                                                // false if two widgets would overlap
+      grid = [];
+      for (var k = 0; k < items.length; k++) {
+        var it = items[k];
+        if (it.x < 0 || it.x + it.w > COLS || it.y < 0 || it.y + it.h > bottom) return false;
+        for (var y = it.y; y < it.y + it.h; y++) { grid[y] = grid[y] || []; for (var x = it.x; x < it.x + it.w; x++) { if (grid[y][x]) return false; grid[y][x] = it; } }
+      }
+      return true;
+    }
+    var bottom = 1e6;
+    items.forEach(function (it) {                                       // dense: first spot that fits, in reading order
+      for (var y = 0; ; y++) for (var x = 0; x + it.w <= COLS; x++) if (free(y, x, it.w, it.h)) {
+        it.x = x; it.y = y;
+        for (var j = y; j < y + it.h; j++) { grid[j] = grid[j] || []; for (var i = x; i < x + it.w; i++) grid[j][i] = it; }
+        return;
+      }
+    });
+    bottom = items.reduce(function (m, it) { return Math.max(m, it.y + it.h); }, 0);
+    function attempt(change) {                                          // apply, keep only if nothing overlaps
+      var saved = items.map(function (it) { return [it.x, it.y, it.w, it.h]; });
+      change();
+      if (rebuild()) return true;
+      items.forEach(function (it, k) { it.x = saved[k][0]; it.y = saved[k][1]; it.w = saved[k][2]; it.h = saved[k][3]; });
+      rebuild();
+      return false;
+    }
+    /** Hole in a row: the narrowest card of that row grows by one column, the ones between slide over. */
+    function growRow(y, x) {
+      for (var dir = -1; dir <= 1; dir += 2) {
+        var chain = [], cx = x + dir, it;
+        while ((it = at(y, cx))) { chain.push(it); cx = dir < 0 ? it.x - 1 : it.x + it.w; }
+        var order = chain.map(function (c, k) { return k; }).filter(function (k) { return !chain[k].fixed && chain[k].w < chain[k].w0 * 2; })   // at most twice as wide
+          .sort(function (p, q) { return (chain[p].w - chain[q].w) || (p - q); });
+        for (var o = 0; o < order.length; o++) {
+          var k = order[o];
+          if (attempt(function () {
+            for (var m = 0; m < k; m++) chain[m].x -= dir;               // the ones nearer the hole slide into it
+            chain[k].w++;
+            if (dir > 0) chain[k].x--;
+          })) return true;
+        }
+      }
+      return false;
+    }
+    function growCol(y, x) {                                            // otherwise the card above or below gets taller
+      var u = at(y - 1, x), d = at(y + 1, x);
+      if (u && !u.fixed && u.h < u.h0 + 2 && attempt(function () { u.h++; })) return true;
+      if (d && !d.fixed && d.h < d.h0 + 2 && attempt(function () { d.y--; d.h++; })) return true;
+      return false;
+    }
+    rebuild();
+    for (var guard = 0, grew = true; grew && guard < 300; guard++) {
+      grew = false;
+      for (var y = 0; y < bottom && !grew; y++) for (var x = 0; x < COLS && !grew; x++) {
+        if (!at(y, x)) grew = growRow(y, x) || growCol(y, x);
+      }
+    }
+    var holes = 0;
+    for (var hy = 0; hy < bottom; hy++) for (var hx = 0; hx < COLS; hx++) if (!at(hy, hx)) holes++;
+    return { items: items, holes: holes };
+  }
+  var layoutDirty = false;
+  function fitWidgets() { if (state.page === 'start') layoutWidgets(); }
   var fitQueued = false;
   function queueFit() {
     if (fitQueued) return;
@@ -578,7 +685,7 @@ var Z = (function () {
     renderSeg('saverSeg', SAVER_OPTIONS, state.saverMinutes, function (v) { state.saverMinutes = v; save('saverMinutes', v); });
     renderSeg('roomSeg', ROOMS.map(function (r) { return [r, r]; }), state.room, function (v) { state.room = v; save('room', v); $('roomName').textContent = v; });
     renderSeg('surfaceSeg', SURFACES, state.surface, function (v) { state.surface = v; save('surface', v); applySurface(); });
-    renderSeg('favStyleSeg', [['dock', 'Dock'], ['banner', 'Banner']], state.favStyle, function (v) { state.favStyle = v; save('favStyle', v); renderApps(); queueFit(); });
+    renderSeg('favStyleSeg', [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']], state.favStyle, function (v) { state.favStyle = v; save('favStyle', v); renderApps(); applyWidgets(); });
     renderSeg('fxSeg', [[true, 'An'], [false, 'Aus']], state.weatherFx, function (v) {
       state.weatherFx = v; save('weatherFx', v); hooks.fx.forEach(function (fn) { fn(); });
     });
@@ -816,8 +923,17 @@ var Z = (function () {
     if (!best && horizontal) best = pick(list, cur, dir, false);
     if (best) focusEl(entryPoint(best, cur));
   }
+  /** Where an element sits without its focus zoom (dock icons grow and shift when selected). */
+  function restingRect(e) {
+    if (!e.classList.contains('dock-app')) return e.getBoundingClientRect();
+    var t = e.style.transform, tr = e.style.transition;
+    e.style.transition = 'none'; e.style.transform = 'none';
+    var r = e.getBoundingClientRect();
+    e.style.transform = t; e.style.transition = tr;
+    return r;
+  }
   function pick(list, cur, dir, sameRow) {
-    var a = cur.getBoundingClientRect();
+    var a = restingRect(cur);
     var ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     var horizontal = dir === 'left' || dir === 'right';
     var inShell = $('shell').contains(cur);
@@ -849,6 +965,11 @@ var Z = (function () {
       var s = strip.getBoundingClientRect(), r = e.getBoundingClientRect();
       if (r.left < s.left + 8) strip.scrollBy({ left: r.left - s.left - 24, behavior: 'smooth' });
       else if (r.right > s.right - 8) strip.scrollBy({ left: r.right - s.right + 24, behavior: 'smooth' });
+    }
+    if (strip && strip.scrollHeight > strip.clientHeight + 4) {   // side dock: scroll up/down with the focus
+      var sv = strip.getBoundingClientRect(), rv = e.getBoundingClientRect();
+      if (rv.top < sv.top + 8) strip.scrollBy({ top: rv.top - sv.top - 24, behavior: 'smooth' });
+      else if (rv.bottom > sv.bottom - 8) strip.scrollBy({ top: rv.bottom - sv.bottom + 24, behavior: 'smooth' });
     }
     var w = e.closest('.w') || e.closest('.setting');
     scrollIntoPage(w && w.getBoundingClientRect().height < window.innerHeight * .55 ? w : e);

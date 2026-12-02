@@ -4,6 +4,18 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 12 neu kann
+
+- **Start-Seite ohne Lücken**: Die Karten werden selbst angeordnet; bleibt Platz frei, wird die schmalste Karte daneben
+  breiter (höchstens doppelt so breit) oder die Karte darüber höher. Mehr Breite: der Rand ist schmaler (3 statt 5 %).
+- **Wetter**: OK schaltet zwischen *Stunden* und *Tage* um – die Karte bleibt gleich groß (aktualisieren über ☰).
+- **Nachrichten schlanker**: Mittel ist jetzt eine flache Zeile (Bild, Quelle, Schlagzeile). OK zeigt die Kurzfassung
+  direkt in der Karte, dazu einen QR-Code für den ganzen Artikel am Handy; OK oder Weitergehen schaltet zurück.
+  Der ganze tagesschau-Artikel öffnet über ☰ als schmale Seitenleiste statt als großes Fenster.
+- **„Weiter mit“** klein ist jetzt eine einzeilige Karte.
+- **Favoriten als feste Leiste links oder rechts**: Einstellungen → Allgemein → Favoriten: Dock unten, Leiste links,
+  Leiste rechts oder Banner. Die Leiste bleibt beim Scrollen und auf den Seiten Licht und Musik stehen.
+
 ## Was Version 11 neu kann
 
 - **Kontrollzentrum** wie am iPhone: in der oberen Leiste ▲ drücken. Licht (alle an/aus), Ton mit Gerätewahl
