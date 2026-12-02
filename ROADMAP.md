@@ -2,6 +2,9 @@
 
 Wünsche für kommende Versionen, mit dem, was technisch dahintersteckt.
 
+**Erledigt in Version 5:** Optionsmenü ☰, Lautstärketasten je nach Karte, Einstellungen mit Tabs,
+Tab „Karten“, Kalender, Wetter mit Hintergrund-Effekt, Lucide-Icons.
+
 ## Karten & Bedienung
 
 - **Menü-Taste ☰ auf jeder Karte** öffnet ein Optionsmenü:

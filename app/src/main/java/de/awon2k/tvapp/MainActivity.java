@@ -67,6 +67,15 @@ public class MainActivity extends Activity {
         // Media keys and the Menu key are passed to the page as named events,
         // because the WebView does not turn all of them into keyboard events.
         String name = null;
+        // Volume keys go to the focused card (light → brightness, speaker → its volume);
+        // with nothing such selected they keep doing what they always do (TV / soundbar volume).
+        if ((code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN)
+                && bridge != null && bridge.volumeContext) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                js("window.tvKey && window.tvKey('" + (code == KeyEvent.KEYCODE_VOLUME_UP ? "volup" : "voldown") + "')");
+            }
+            return true;
+        }
         if (code == KeyEvent.KEYCODE_MENU) name = "menu";
         else if (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) name = "playpause";
         else if (code == KeyEvent.KEYCODE_MEDIA_REWIND) name = "rewind";

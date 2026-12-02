@@ -13,19 +13,13 @@
   var devices = Z.load('goveeDevices', []);   // [{id, sku, name, caps:{power, brightness, rgb, ct}}]
   var states = {};                             // id -> {on, brightness, rgb, ct, online}
   var hidden = Z.load('goveeHidden', []);      // device ids hidden on this TV
+  var order = Z.load('goveeOrder', []);        // device ids in the order chosen on this TV
   var lastRefresh = 0;
   var pollTimer = null;
   var sheetId = null;
   var sendTimer = null;
   var $ = Z.$;
 
-  var ICONS = {
-    bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
-    rope: 'M3 12c3-4 6 4 9 0s6 4 9 0',
-    strip: 'M3 9h18v6H3zM7 12h.01M12 12h.01M17 12h.01',
-    tv: 'M4 6h16v10H4zM2 19h20',
-    plug: 'M12 2v6M8 2v6M16 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4'
-  };
   var COLORS = [
     { label: 'Warmweiß', ct: 2700, css: '#ffd2a1' }, { label: 'Neutral', ct: 4000, css: '#fff1dc' }, { label: 'Kaltweiß', ct: 6500, css: '#e6efff' },
     { label: 'Rot', rgb: 0xff3b30 }, { label: 'Orange', rgb: 0xff8a00 }, { label: 'Gelb', rgb: 0xffd60a }, { label: 'Grün', rgb: 0x30d158 },
@@ -69,7 +63,10 @@
       else if (c.instance === 'colorRgb') caps.rgb = true;
       else if (c.instance === 'colorTemperatureK') caps.ct = range ? [range.min, range.max] : [2700, 6500];
     });
-    var group = d.sku === 'BaseGroup' || /group/i.test(d.type || '');   // Govee app groups have no state of their own
+    // Groups from the Govee app ("Basic Group Control") have no state of their own and always look
+    // unreachable. They show up with a group SKU/type, or with a plain number as id instead of a MAC-style one.
+    var group = /group/i.test(d.sku || '') || /group/i.test(d.type || '') ||
+      /^\d+$/.test(String(d.device || ''));
     return { id: d.device, sku: d.sku, name: d.deviceName || d.sku, caps: caps, group: group };
   }
 
@@ -120,30 +117,38 @@
   /** On = switched on AND reachable. Govee reports the last known state for devices that are offline. */
   function isOn(id) { var s = states[id]; return !!(s && s.on && s.online !== false); }
   function isOffline(id) { var s = states[id]; return !!(s && s.online === false); }
-  /** Devices shown on this TV: not hidden, reachable ones first, otherwise in Govee's order. */
+  /** Devices shown on this TV: not hidden, reachable first, then in the chosen order (else Govee's). */
+  function rank(d, i) { var p = order.indexOf(d.id); return p < 0 ? 1000 + i : p; }
   function visible() {
     var list = devices.filter(function (d) { return hidden.indexOf(d.id) < 0; });
-    return list.map(function (d, i) { return [d, i]; })
+    return list.map(function (d, i) { return [d, rank(d, i)]; })
       .sort(function (a, b) { return (isOffline(a[0].id) - isOffline(b[0].id)) || (a[1] - b[1]); })
       .map(function (x) { return x[0]; });
+  }
+  function moveLight(id, dir) {
+    var list = visible().map(function (d) { return d.id; });
+    var i = list.indexOf(id), j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    list.splice(i, 1); list.splice(j, 0, id);
+    order = list.concat(order.filter(function (x) { return list.indexOf(x) < 0; }));
+    Z.save('goveeOrder', order);
+    render();
   }
 
   // ------------------------------------------------------------ tiles
   function iconFor(dev) {
     var n = (dev.name + ' ' + dev.sku).toLowerCase();
-    if (/rope|neon|schlauch/.test(n)) return ICONS.rope;
-    if (/tv|backlight|ambi|sync|kamera|camera/.test(n)) return ICONS.tv;
-    if (/strip|streifen|led/.test(n)) return ICONS.strip;
-    if (/plug|stecker|steckdose/.test(n)) return ICONS.plug;
-    return ICONS.bulb;
+    if (/rope|neon|schlauch/.test(n)) return 'rope';
+    if (/tv|backlight|ambi|sync|kamera|camera/.test(n)) return 'tv';
+    if (/strip|streifen|led/.test(n)) return 'strip';
+    if (/plug|stecker|steckdose/.test(n)) return 'plug';
+    if (/lamp|lampe|schrank/.test(n)) return 'lamp';
+    return 'bulb';
   }
   function colorOf(s) {
     if (s && s.rgb != null && s.rgb > 0) return '#' + ('000000' + s.rgb.toString(16)).slice(-6);
     if (s && s.ct) return s.ct < 3500 ? '#ffc078' : s.ct < 5000 ? '#ffe2b8' : '#dfe9ff';
     return '#ffc078';
-  }
-  function svg(path) {
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
   }
   function stateText(dev, s) {
     if (!s) return 'Wird geladen …';
@@ -166,7 +171,7 @@
       Z.replace(row, frag);
     });
     var on = visible().filter(function (d) { return isOn(d.id); }).length;
-    $('lightsHint').textContent = key && devices.length ? '· OK schaltet · ☰ Helligkeit & Farbe' : '';
+    $('lightsHint').textContent = key && devices.length ? '· OK schaltet · ☰ Helligkeit, Farbe, Position · Lautstärketasten dimmen' : '';
     Z.renderStatus();
     if (sheetId) fillSheet();
     return on;
@@ -177,7 +182,7 @@
     b.dataset.key = 'light:' + dev.id;
     b.setAttribute('aria-label', dev.name + ', ' + stateText(dev, s));
     var dot = Z.el('span', 'ldot');
-    dot.innerHTML = svg(iconFor(dev));
+    dot.innerHTML = icon(iconFor(dev));
     if (isOn(dev.id)) { var c = colorOf(s); dot.style.background = c; dot.style.boxShadow = '0 0 1.2rem ' + c; }
     b.appendChild(dot);
     var text = Z.el('span', 'ltext');
@@ -195,7 +200,7 @@
     var b = Z.el('button', 'light setup focusable');
     b.dataset.key = 'light:setup';
     var dot = Z.el('span', 'ldot');
-    dot.innerHTML = svg(ICONS.bulb);
+    dot.innerHTML = icon('bulb');
     b.appendChild(dot);
     var text = Z.el('span', 'ltext');
     text.appendChild(Z.el('span', 'lname', title));
@@ -297,9 +302,13 @@
     render();
     p.catch(function (e) { Z.toast(dev.name + ': ' + e.message); });
   }
-  function slide(step) {
-    var dev = byId(sheetId);
-    if (!dev || !dev.caps.brightness) return;
+  var sendDevice = null;
+  function slide(step, id) {
+    var dev = byId(id || sheetId);
+    if (!dev || !dev.caps.brightness) return false;
+    if (isOffline(dev.id)) { Z.toast(dev.name + ' ist nicht erreichbar'); return true; }
+    if (sendTimer && sendDevice !== dev.id) flushBrightness();
+    sendDevice = dev.id;
     var s = states[dev.id] || (states[dev.id] = {});
     var min = dev.caps.brightness[0], max = dev.caps.brightness[1];
     var cur = s.brightness != null ? s.brightness : 50;
@@ -307,18 +316,20 @@
     next = Math.max(min || 1, Math.min(max || 100, next < 1 ? 1 : next));
     s.brightness = next;
     s.on = true;
-    fillSheet();
+    if (sheetId) fillSheet(); else render();
     clearTimeout(sendTimer);
     sendTimer = setTimeout(flushBrightness, 450);       // one request after the key presses stop
+    return true;
   }
   function flushBrightness() {
     if (!sendTimer) return;
     clearTimeout(sendTimer);
     sendTimer = null;
-    var dev = byId(sheetId);
+    var dev = byId(sendDevice);
     if (!dev) return;
     var s = states[dev.id];
     render();
+    if (!s.on) { setPower(dev, true); }
     control(dev, 'devices.capabilities.range', 'brightness', s.brightness)
       .catch(function (e) { Z.toast(dev.name + ': ' + e.message); });
   }
@@ -339,6 +350,19 @@
     renderSettingsState(); render();
     Z.toast('Alle Lichter werden wieder gezeigt');
   });
+  $('sheetLeft').addEventListener('click', function () { if (sheetId) moveLight(sheetId, -1); });
+  $('sheetRight').addEventListener('click', function () { if (sheetId) moveLight(sheetId, 1); });
+  [['sheetLeft', 'moveLeft'], ['sheetRight', 'moveRight'], ['sheetHide', 'eyeOff'], ['sheetPower', 'power']].forEach(function (p) {
+    var b = $(p[0]); b.insertAdjacentHTML('afterbegin', icon(p[1]));
+  });
+
+  // Volume keys: brightness of the light that is open in the sheet or focused in the row
+  Z.hooks.volume.push(function (a, dir) {
+    if (Z.state.sheetOpen) return slide(dir);
+    var k = a && a.dataset ? a.dataset.key || '' : '';
+    if (k.indexOf('light:') !== 0 || k === 'light:setup') return false;
+    return slide(dir, k.slice(6));
+  });
   $('sheetPower').addEventListener('click', function () {
     var dev = byId(sheetId);
     if (dev) setPower(dev, !(states[dev.id] || {}).on);
@@ -350,7 +374,9 @@
       ? (devices.length ? devices.length + ' Geräte verbunden: ' + devices.map(function (d) { return d.name; }).join(', ') : 'Schlüssel gespeichert, keine Geräte gefunden')
       : 'Noch nicht verbunden');
     $('goveeUnhide').hidden = !hidden.length;
-    $('goveeUnhide').textContent = hidden.length === 1 ? '1 ausgeblendetes Licht zeigen' : hidden.length + ' ausgeblendete Lichter zeigen';
+    $('hiddenLightsState').textContent = hidden.length
+      ? devices.filter(function (d) { return hidden.indexOf(d.id) >= 0; }).map(function (d) { return d.name; }).join(', ')
+      : 'Keine';
   }
   if (DEMO && !key) key = 'demo';
   $('goveeKey').value = key;
@@ -396,7 +422,7 @@
       };
       return { code: 200, data: [mk('a', 'Neon Rope', 'H61A0'), mk('b', 'LED-Streifen 1', 'H6159'), mk('c', 'LED-Streifen 2', 'H6159'),
         mk('d', 'Glühbirne Schlafzimmer', 'H6008'), mk('e', 'Glühbirne Küche', 'H6008'), mk('f', 'TV Backlight', 'H6199'),
-        { device: 'g', sku: 'BaseGroup', deviceName: 'Basic Group Control', capabilities: [{ instance: 'powerSwitch' }] }] };
+        { device: '11825917', sku: 'H6xxx', deviceName: 'Basic Group Control', capabilities: [{ instance: 'powerSwitch' }] }] };
     }
     if (path === '/device/state') {
       var on = { a: [1, 40, 0xff375f], b: [1, 65, 0], d: [1, 30, 0], e: [0, 80, 0] }[payload.device] || [0, 50, 0];

@@ -55,7 +55,15 @@ public class WebBridge {
     private static final String[] ALLOWED_HOSTS = {
             "openapi.api.govee.com",
             "api.smartthings.com",
+            "api.open-meteo.com",
     };
+    /** Host suffixes, e.g. published iCloud calendars (pXX-caldav.icloud.com). */
+    private static final String[] ALLOWED_SUFFIXES = {
+            ".icloud.com",
+    };
+
+    /** Set by the page: true while a card that wants the volume keys (light, speaker) is focused. */
+    volatile boolean volumeContext;
     private static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
     private final Activity activity;
@@ -134,6 +142,8 @@ public class WebBridge {
             HttpURLConnection c = null;
             try {
                 URL u = new URL(url);
+                int redirects = 0;
+                while (true) {
                 if (!isAllowed(u)) throw new SecurityException("Adresse nicht erlaubt: " + u.getHost());
                 c = (HttpURLConnection) u.openConnection();
                 c.setConnectTimeout(8000);
@@ -157,12 +167,22 @@ public class WebBridge {
                     }
                 }
                 int status = c.getResponseCode();
+                // Follow redirects ourselves, so every hop is checked against the allow-list.
+                if (status >= 300 && status < 400 && c.getHeaderField("Location") != null && redirects < 3
+                        && ("GET".equals(method) || body == null || body.isEmpty())) {
+                    u = new URL(u, c.getHeaderField("Location"));
+                    c.disconnect();
+                    redirects++;
+                    continue;
+                }
                 InputStream is = status >= 400 ? c.getErrorStream() : c.getInputStream();
                 String text = is == null ? "" : readLimited(is);
                 JSONObject res = new JSONObject();
                 res.put("status", status);
                 res.put("body", text);
                 deliver(id, true, res.toString());
+                break;
+                }
             } catch (Exception e) {
                 deliver(id, false, e.getClass().getSimpleName() + ": " + e.getMessage());
             } finally {
@@ -177,6 +197,9 @@ public class WebBridge {
         String host = u.getHost();
         for (String h : ALLOWED_HOSTS) {
             if (h.equalsIgnoreCase(host)) return "https".equals(proto);
+        }
+        for (String suffix : ALLOWED_SUFFIXES) {
+            if (host.toLowerCase(java.util.Locale.ROOT).endsWith(suffix)) return "https".equals(proto);
         }
         // Devices in the home network (Sonos, Sync Box, Hisense …) – literal private IPv4 addresses only.
         if (!host.matches("\\d{1,3}(\\.\\d{1,3}){3}")) return false;
@@ -208,6 +231,11 @@ public class WebBridge {
                 deliver(id, false, e.getClass().getSimpleName() + ": " + e.getMessage());
             }
         });
+    }
+
+    @JavascriptInterface
+    public void setVolumeContext(boolean active) {
+        volumeContext = active;
     }
 
     // ------------------------------------------------------------------ now playing
@@ -346,6 +374,50 @@ public class WebBridge {
     @JavascriptInterface
     public String lastSeenWindow() {
         return prefs().getString(HomeOverrideService.PREF_LAST_WINDOW, "");
+    }
+
+    // ------------------------------------------------------------------ app update
+
+    /** Asks GitHub for the newest release. Payload: {"current","latest","available","name"}. */
+    @JavascriptInterface
+    public void checkUpdate(final int id) {
+        worker.execute(() -> {
+            try {
+                deliver(id, true, Updater.check(activity).toString());
+            } catch (Exception e) {
+                deliver(id, false, e.getMessage());
+            }
+        });
+    }
+
+    /**
+     * Downloads and installs the newest release. Payload "permission" means Android first needs
+     * "Unbekannte Apps installieren" for Zuhause – the setting has been opened.
+     */
+    @JavascriptInterface
+    public void installUpdate(final int id) {
+        if (!Updater.ensureInstallPermission(activity)) {
+            deliver(id, false, "permission");
+            return;
+        }
+        if (Updater.progress >= 0) {
+            deliver(id, false, "läuft schon");
+            return;
+        }
+        worker.execute(() -> {
+            try {
+                Updater.downloadAndInstall(activity);
+                deliver(id, true, "");
+            } catch (Exception e) {
+                deliver(id, false, e.getMessage());
+            }
+        });
+    }
+
+    /** Download progress 0–100, or -1 when no update is running. */
+    @JavascriptInterface
+    public int updateProgress() {
+        return Updater.progress;
     }
 
     @JavascriptInterface
