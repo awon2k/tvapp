@@ -10,8 +10,8 @@
   var API_URL = 'https://api.open-meteo.com/v1/forecast?latitude=' + PLACE.lat + '&longitude=' + PLACE.lon +
     '&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m' +
     '&hourly=temperature_2m,weather_code,is_day,precipitation_probability' +
-    '&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset' +
-    '&timezone=Europe%2FBerlin&forecast_days=2';
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
+    '&timezone=Europe%2FBerlin&forecast_days=8';
   var DEMO = !Z.isNative && /[?&]demo\b/.test(location.search);
   var DEMO_FX = (/[?&]fx=(\w+)/.exec(location.search) || [])[1];
 
@@ -49,6 +49,38 @@
   }
 
   // ------------------------------------------------------------ card
+  var WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  /** iOS-style: hour, icon, temperature – the next hours side by side. */
+  function hoursRow(start, count) {
+    var h = data.hourly, html = '<div class="wx-hours">';
+    for (var i = start; i < Math.min(start + count, h.time.length); i++) {
+      var d = describe(h.weather_code[i], h.is_day[i]);
+      var p = h.precipitation_probability ? h.precipitation_probability[i] : null;
+      html += '<div class="wx-hour"><span class="wx-h">' + (i === start ? 'Jetzt' : new Date(h.time[i]).getHours()) + '</span>' +
+        icon(d.icon, 'wx-small') + '<span class="wx-rain">' + (p != null && p >= 30 ? p + ' %' : '') + '</span>' +
+        '<span class="wx-t">' + Math.round(h.temperature_2m[i]) + '°</span></div>';
+    }
+    return html + '</div>';
+  }
+  /** iOS-style week: day, icon, chance of rain, low, range bar, high. */
+  function weekList() {
+    var d = data.daily;
+    if (!d.weather_code) return '';
+    var lo = Math.min.apply(null, d.temperature_2m_min), hi = Math.max.apply(null, d.temperature_2m_max), span = (hi - lo) || 1;
+    var now = Math.round(data.current.temperature_2m), html = '<div class="wx-week">';
+    for (var i = 0; i < Math.min(7, d.time.length); i++) {
+      var w = describe(d.weather_code[i], 1);
+      var a = (d.temperature_2m_min[i] - lo) / span * 100, b = (d.temperature_2m_max[i] - lo) / span * 100;
+      var p = d.precipitation_probability_max ? d.precipitation_probability_max[i] : 0;
+      html += '<div class="wx-day"><span class="wx-dn">' + (i === 0 ? 'Heute' : WD[new Date(d.time[i]).getDay()]) + '</span>' +
+        '<span class="wx-di">' + icon(w.icon, 'wx-small') + '<span class="wx-rain">' + (p >= 30 ? p + ' %' : '') + '</span></span>' +
+        '<span class="wx-lo">' + Math.round(d.temperature_2m_min[i]) + '°</span>' +
+        '<span class="wx-range-bar"><i style="left:' + a.toFixed(1) + '%;right:' + (100 - b).toFixed(1) + '%"></i>' +
+        (i === 0 ? '<b style="left:' + Math.max(0, Math.min(100, (now - lo) / span * 100)).toFixed(1) + '%"></b>' : '') + '</span>' +
+        '<span class="wx-hi">' + Math.round(d.temperature_2m_max[i]) + '°</span></div>';
+    }
+    return html + '</div>';
+  }
   function render() {
     var card = $('weatherCard');
     if (!data || !data.current) {
@@ -59,17 +91,10 @@
     var cur = data.current;
     var d = describe(cur.weather_code, cur.is_day);
     var hi = Math.round(data.daily.temperature_2m_max[0]), lo = Math.round(data.daily.temperature_2m_min[0]);
-    // the next 12 hours
     var now = new Date(), times = data.hourly.time, start = 0;
     for (var i = 0; i < times.length; i++) { if (new Date(times[i]) > now) { start = Math.max(0, i - 1); break; } }
-    var end = Math.min(start + 12, times.length);
-    var prob = data.hourly.precipitation_probability || [];
-    var maxP = 0, rainAt = -1;
-    for (var h = start; h < end; h++) {
-      var p = prob[h] || 0;
-      if (p > maxP) maxP = p;
-      if (rainAt < 0 && p >= 60) rainAt = h;
-    }
+    var prob = data.hourly.precipitation_probability || [], rainAt = -1;
+    for (var h = start; h < Math.min(start + 12, times.length); h++) if (rainAt < 0 && (prob[h] || 0) >= 60) rainAt = h;
     var wet = /rain|drizzle|heavy|storm|snow/.test(d.fx);
     var sub = d.text, warn = false;
     if (!wet && rainAt > start) {
@@ -77,22 +102,15 @@
       sub = (snowy ? 'Schnee' : 'Regen') + ' ab ' + new Date(times[rainAt]).getHours() + ' Uhr';
       warn = true;
     }
-    // bars: chance of rain, or temperature when it stays dry
-    var useTemp = maxP < 15, temps = data.hourly.temperature_2m.slice(start, end);
-    var tMin = Math.min.apply(null, temps), tMax = Math.max.apply(null, temps);
-    var bars = '';
-    for (h = start; h < end; h++) {
-      var v = useTemp ? 20 + 80 * (data.hourly.temperature_2m[h] - tMin) / ((tMax - tMin) || 1) : Math.max(6, prob[h] || 0);
-      bars += '<span class="wx-bar' + (h === start ? ' now' : !useTemp && (prob[h] || 0) >= 70 ? ' warn' : '') + '" style="height:' + Math.round(v) + '%"></span>';
-    }
+    var size = card.dataset.size || 'M';
     card.innerHTML =
       '<div class="wx-head"><div><div class="wx-place">' + PLACE.name + '</div>' +
         '<div class="wx-sub' + (warn ? ' warn' : '') + '">' + sub + '</div></div>' +
         '<span class="circ' + (warn ? ' coral' : '') + '">' + icon(d.icon) + '</span></div>' +
       '<div class="wx-main"><span class="wx-temp">' + Math.round(cur.temperature_2m) + '</span><span class="wx-unit">°C</span>' +
         '<span class="wx-range">H ' + hi + '° · T ' + lo + '°<br>gefühlt ' + Math.round(cur.apparent_temperature) + '°</span></div>' +
-      '<div class="wx-bars">' + bars + '</div>' +
-      '<div class="wx-axis"><span>JETZT</span><span>' + (useTemp ? 'TEMPERATUR' : 'REGEN BIS ' + maxP + ' %') + '</span><span>+12 H</span></div>';
+      (size === 'S' ? '' : hoursRow(start, size === 'L' ? 6 : 5)) +
+      (size === 'L' ? weekList() : '');
     card.setAttribute('aria-label', 'Wetter ' + PLACE.name + ': ' + Math.round(cur.temperature_2m) + ' Grad, ' + sub);
     setFx(DEMO_FX || d.fx);
   }
@@ -206,6 +224,7 @@
     return [];
   };
   $('weatherCard').addEventListener('click', load);
+  $('weatherCard').addEventListener('wresize', render);
 
   function demoData() {
     var now = new Date(); now.setMinutes(0, 0, 0);
@@ -217,6 +236,8 @@
     }
     return { current: { time: now.toISOString().slice(0, 16), temperature_2m: 4.2, apparent_temperature: 0.8, weather_code: 63, is_day: 0, wind_speed_10m: 14 },
       hourly: { time: time, temperature_2m: temp, weather_code: code, is_day: day, precipitation_probability: prob },
-      daily: { temperature_2m_max: [6, 5], temperature_2m_min: [-1, 0], sunrise: [], sunset: [] } };
+      daily: { time: [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { var t = new Date(); t.setDate(t.getDate() + i); return t.toISOString().slice(0, 10); }),
+        weather_code: [63, 3, 2, 0, 71, 61, 1, 3], temperature_2m_max: [6, 5, 7, 9, 2, 4, 8, 6], temperature_2m_min: [-1, 0, 1, 3, -3, -1, 2, 1],
+        precipitation_probability_max: [85, 20, 10, 0, 70, 60, 5, 15], sunrise: [], sunset: [] } };
   }
 })();
