@@ -408,6 +408,26 @@
     var sp = heroSpeaker();
     if (sp) readSpeaker(sp).then(function () { return readHero(sp); }).then(renderHero);
   });
+  // for the phone
+  Z.sonos = {
+    list: function () {
+      return speakers.map(function (sp) { var i = info[sp.ip] || {}; return { ip: sp.ip, room: sp.room, model: sp.model, title: i.title || '', artist: i.artist || '', art: i.art || '',
+        playing: i.state === 'PLAYING', volume: i.volume, muted: !!i.muted, battery: i.battery, asleep: !!i.asleep }; });
+    },
+    favs: function () { return favs.map(function (f) { return { title: f.title, kind: f.kind, art: f.art }; }); },
+    playFav: function (k, ip) { var f = favs[k]; if (!f) return; if (ip) { var sp = speakers.filter(function (x) { return x.ip === ip; })[0]; if (sp) favTarget = sp.room; } playFav(f); },
+    act: function (ip, what, value) {
+      var sp = speakers.filter(function (x) { return x.ip === ip; })[0];
+      if (!sp) return;
+      if (what === 'toggle') toggle(sp);
+      else if (what === 'next') skip(sp, 1);
+      else if (what === 'prev') skip(sp, -1);
+      else if (what === 'volume') {
+        var i = info[sp.ip] || (info[sp.ip] = {}); i.volume = Math.max(0, Math.min(100, +value));
+        act(sp, function () { return soap(sp.ip, 'RenderingControl', 'SetVolume', I0 + '<Channel>Master</Channel><DesiredVolume>' + i.volume + '</DesiredVolume>'); });
+      }
+    }
+  };
   Z.sonosHero = { refresh: function () { var sp = heroSpeaker(); if (sp) return readHero(sp).then(renderHero); } };
 
   // ------------------------------------------------------------ Sonos favourites (radio, playlists, albums – as in the Sonos app)

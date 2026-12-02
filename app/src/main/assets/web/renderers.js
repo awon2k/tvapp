@@ -63,7 +63,13 @@
         return new DOMParser().parseFromString(r.text || '', 'text/xml');
       });
   }
+  // Sound devices from elsewhere (SmartThings soundbars): {id, name, read(), setVolume(delta), toggleMute()}; they keep info[id] up to date.
+  var extras = [];
+  Z.audioExtra = function (list) { extras = list || []; renderAudioSetting(); pollAudio(); };
+  Z.audioInfo = function (id) { return info[id] || (info[id] = {}); };
+  function all() { return devices.concat(extras); }
   function read(dev) {
+    if (dev.read) return dev.read();
     return Promise.all([soap(dev, 'GetVolume'), soap(dev, 'GetMute')]).then(function (res) {
       var v = res[0] && res[0].getElementsByTagName('CurrentVolume')[0];
       var m = res[1] && res[1].getElementsByTagName('CurrentMute')[0];
@@ -72,6 +78,7 @@
   }
   function refresh() { return Promise.all(devices.map(read)).then(function () { Z.keepFocus(render); }); }
   function setVolume(dev, delta) {
+    if (dev.setVolume) { var pv = dev.setVolume(delta); renderAudio(); return Promise.resolve(pv).then(renderAudio); }
     var i = info[dev.id] || (info[dev.id] = {});
     var v = Math.max(0, Math.min(100, (i.volume || 0) + delta));
     i.volume = v; i.muted = false;
@@ -80,6 +87,7 @@
     soap(dev, 'SetVolume', '<DesiredVolume>' + v + '</DesiredVolume>').catch(function () { Z.toast(dev.name + ': Lautstärke ging nicht'); });
   }
   function toggleMute(dev) {
+    if (dev.toggleMute) { var pm = dev.toggleMute(); renderAudio(); return Promise.resolve(pm).then(renderAudio); }
     var i = info[dev.id] || (info[dev.id] = {});
     i.muted = !i.muted;
     Z.keepFocus(render);
@@ -135,7 +143,7 @@
   /** The soundbar (or chosen device) whose volume is the one you hear; null = the Fire TV itself. */
   function mainDevice() {
     if (audioSrc === 'firetv') return null;
-    if (audioSrc !== 'auto') return devices.filter(function (d) { return d.id === audioSrc; })[0] || null;
+    if (audioSrc !== 'auto') return all().filter(function (d) { return d.id === audioSrc; })[0] || null;
     return null;                                  // automatic = this Fire TV; other rooms' speakers only when chosen here
   }
   function renderAudio() {
@@ -164,7 +172,7 @@
     return (dev ? read(dev) : Promise.resolve()).then(renderAudio);
   }
   function renderAudioSetting() {
-    var opts = [['auto', 'Automatisch'], ['firetv', 'Fire TV']].concat(devices.map(function (d) { return [d.id, d.name]; }));
+    var opts = [['auto', 'Automatisch'], ['firetv', 'Fire TV']].concat(all().map(function (d) { return [d.id, d.name]; }));
     var frag = document.createDocumentFragment();
     opts.forEach(function (o) {
       var b = Z.el('button', 'seg-btn focusable' + (audioSrc === o[0] ? ' on' : ''), o[1]);
@@ -177,7 +185,7 @@
   Z.hooks.settings.push(renderAudioSetting);
   /** For the control center: choose whose volume to change – this TV or a speaker/TV elsewhere in the home. */
   Z.audio = {
-    sources: function () { return [{ id: 'firetv', name: 'Dieser Fernseher' }].concat(devices.map(function (d) { return { id: d.id, name: d.name }; })); },
+    sources: function () { return [{ id: 'firetv', name: 'Dieser Fernseher' }].concat(all().map(function (d) { return { id: d.id, name: d.name }; })); },
     current: function () { var d = mainDevice(); return d ? d.id : 'firetv'; },
     select: function (id) { audioSrc = id; Z.save('audioSource', id); pollAudio(); },
     level: function () {

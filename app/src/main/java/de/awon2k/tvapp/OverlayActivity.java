@@ -91,7 +91,7 @@ public class OverlayActivity extends Activity {
 
     @Override
     protected void onPause() {
-        if (web != null) { js("window.tvPause && window.tvPause()"); web.onPause(); web.pauseTimers(); }
+        if (web != null) { js("window.tvPause && window.tvPause()"); web.onPause(); }
         super.onPause();
         finish();                                               // leaving (Home, another app): gone, not kept around
     }

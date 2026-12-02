@@ -1,0 +1,115 @@
+/* Zuhause – the TV side of the phone app. The phone shows what this TV knows (a "snapshot": lights,
+ * music, sound, timers, settings) and sends actions; the TV carries them out with its own modules, so the
+ * phone never needs keys or passwords. Snapshots are only made while a phone is looking. */
+(function () {
+  'use strict';
+
+  var N = window.Android || null;
+  var DEMO = !Z.isNative && /[?&]demo\b/.test(location.search);
+  var watchUntil = 0, pubTimer = null, reloadTimer = null;
+
+  function snapshot() {
+    var bg = Z.bgCfg ? Z.bgCfg() : Z.load('background', {});
+    return {
+      at: Date.now(),
+      meta: Z.meta,
+      room: Z.state.room,
+      version: N && N.getVersion ? N.getVersion() : 'Vorschau',
+      lights: Z.lights ? Z.lights.list() : [],
+      moods: Z.lights ? Z.lights.moods() : [],
+      colors: Z.lights && Z.lights.colors ? Z.lights.colors() : [],
+      goveeKey: !!Z.load('goveeKey', ''),
+      sonos: Z.sonos ? Z.sonos.list() : [],
+      sonosFavs: Z.sonos ? Z.sonos.favs() : [],
+      tvMedia: Z.tvMedia ? Z.tvMedia.get() : null,
+      audio: Z.audio ? { level: Z.audio.level(), sources: Z.audio.sources(), current: Z.audio.current() } : null,
+      sleep: Z.sleep ? { on: Z.sleep.on(), text: Z.sleep.text() } : null,
+      timer: Z.kitchenTimer ? { on: Z.kitchenTimer.on(), text: Z.kitchenTimer.text() } : null,
+      dim: Z.dim ? Z.dim.text() : '',
+      st: Z.smartthings ? Z.smartthings.status() : null,
+      settings: {
+        widgets: Z.state.widgets, favStyle: Z.state.favStyle, surface: Z.state.surface, glass: Z.state.glass,
+        ccMenu: Z.load('ccMenu', true), newsOutlets: Z.load('newsOutlets', ['tagesschau']), newsTopics: Z.load('newsTopics', ['top', 'inland', 'ausland']),
+        background: { source: bg.source, fx: bg.fx, every: bg.every, portrait: bg.portrait, pan: bg.pan !== false, dim: bg.dim },
+        calendar: (Z.load('calendarLinks', []) || []).filter(function (l) { return l !== 'demo'; }).length, room: Z.state.room
+      }
+    };
+  }
+  function publish() {
+    if (!N || !N.setPhoneSnapshot) return;
+    try { N.setPhoneSnapshot(JSON.stringify(snapshot())); } catch (e) { /* too big or not ready */ }
+  }
+  Z.phoneSnap = function () { if (Date.now() < watchUntil) { clearTimeout(pubTimer); pubTimer = setTimeout(publish, 150); } };
+  function watch() {
+    var was = Date.now() < watchUntil;
+    watchUntil = Date.now() + 60000;
+    publish();
+    if (was) return;
+    var loop = setInterval(function () { if (Date.now() > watchUntil) clearInterval(loop); else publish(); }, 2500);
+  }
+
+  // Settings the phone may change. Most of them are read when Zuhause starts, so the page reloads itself
+  // a moment after the last change (the phone shows the new state right after).
+  var PREFS = ['favStyle', 'surface', 'glass', 'ccMenu', 'newsOutlets', 'newsTopics', 'background', 'widgets', 'goveeKey', 'calendarLinks', 'room'];
+  function setPref(key, value) {
+    if (PREFS.indexOf(key) < 0) return;
+    if (key === 'goveeKey' && !/^[A-Za-z0-9-]{20,60}$/.test(String(value || ''))) return Z.toast('Govee-Schlüssel sieht falsch aus');
+    if (key === 'calendarLinks' && !(Array.isArray(value) && value.every(function (u) { return /^(webcal|https?):\/\//.test(u); }))) return Z.toast('Kalender-Link ungültig');
+    if (key === 'background') value = Object.assign(Z.load('background', {}), value || {});
+    Z.save(key, value);
+    if (key === 'goveeKey') Z.save('goveeDevicesV', 0);           // read the lights again with the new key
+    Z.toast('Vom Handy geändert');
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(function () { if (!DEMO) location.reload(); }, 1500);
+  }
+
+  var ACTIONS = {
+    'light.toggle': function (a) { Z.lights.toggle(a.id); },
+    'light.brightness': function (a) { Z.lights.setBrightness(a.id, a.b); },
+    'light.color': function (a) { Z.lights.setColor(a.id, a.rgb ? { rgb: a.rgb } : { ct: a.ct }); },
+    'light.timer': function (a) { Z.lights.setTimer(a.id, a.minutes, !!a.on); },
+    'lights.all': function (a) { Z.lightsAll(!!a.on); },
+    'mood': function (a) { Z.lights.applyMood(a.id); },
+    'sonos': function (a) { Z.sonos.act(a.ip, a.what, a.value); },
+    'sonos.fav': function (a) { Z.sonos.playFav(a.i, a.ip); },
+    'tv.media': function (a) { if (Z.tvMedia) Z.tvMedia.action(a.what); },
+    'audio.change': function (a) { Z.audio.change(a.dir > 0 ? 1 : -1); },
+    'audio.mute': function () { Z.audio.mute(); },
+    'audio.select': function (a) { Z.audio.select(a.id); },
+    'sleep': function (a) { if (a.off) { if (N && N.setAlarm) N.setAlarm('sleep', 0); } else Z.sleep.step(); },
+    'timer': function (a) { if (a.off) { if (N && N.setAlarm) N.setAlarm('timer', 0); } else Z.kitchenTimer.step(); },
+    'dim': function () { Z.dim.cycle(); },
+    'saver': function () { Z.showSaver(); },
+    'bg.next': function () { if (Z.bgNext) Z.bgNext(); },
+    'cc': function () { if (Z.openControl) Z.openControl(); },
+    'pref': function (a) { setPref(a.key, a.value); },
+    'st.setup': function (a) { Z.smartthings.setup(a.token).then(publish); },
+    'st.act': function (a) { Z.smartthings.act(a.id, a.what, a.value).then(publish); },
+    'st.disconnect': function () { Z.smartthings.disconnect(); },
+    'st.reauth': function () { Z.save('st', Object.assign(Z.load('st', {}), { nonce: '' })); }
+  };
+
+  // Messages from the phone server (MainActivity → __phoneChanged). Photos and pages stay with background.js.
+  var before = window.__phoneChanged;
+  window.__phoneChanged = function (what) {
+    what = String(what || '');
+    if (what === 'snap') return watch();
+    if (what.indexOf('act:') === 0) {
+      var a;
+      try { a = JSON.parse(what.slice(4)); } catch (e) { return; }
+      var fn = ACTIONS[a && a.a];
+      if (fn) { try { fn(a); } catch (e) { Z.toast('Vom Handy: ' + e.message); } }
+      watch();
+      setTimeout(publish, 700);
+      return;
+    }
+    if (what.indexOf('st:') === 0) {
+      try { var c = JSON.parse(what.slice(3)); Z.smartthings.callback(c.code, c.state); } catch (e) { /* ignore */ }
+      watch();
+      return;
+    }
+    if (before) before(what);
+  };
+  Z.phoneSnapshot = snapshot;                                                          // tests
+  Z.phoneAct = function (a) { window.__phoneChanged('act:' + JSON.stringify(a)); };   // browser preview / tests
+})();

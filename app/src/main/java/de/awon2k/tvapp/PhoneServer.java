@@ -178,6 +178,89 @@ final class PhoneServer {
         try { double d = Double.parseDouble(v); return Double.isNaN(d) ? -1 : d; } catch (Exception e) { return -1; }
     }
 
+    // ------------------------------------------------------------------ phone app: snapshot, other TVs, Samsung sign-in
+
+    /** What the TV page last published for the phone (lights, music, settings …), as JSON. */
+    static volatile String snapshot;
+    private long lastSnapPing;
+    private static volatile String peersCache = "[]";
+    private static volatile long peersAt;
+
+    private static String room(Context c) {
+        try {
+            String r = c.getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE).getString("web_room", null);
+            return r == null ? "Fernseher" : new org.json.JSONArray("[" + r + "]").getString(0);
+        } catch (Exception e) {
+            return "Fernseher";
+        }
+    }
+
+    private static JSONObject hello(Context c) throws Exception {
+        return new JSONObject().put("zuhause", true).put("room", room(c)).put("ip", SelfSetup.ownIp());
+    }
+
+    /** Other Fire TVs with Zuhause in the home network: [{ip, room}] (looked up at most once a minute). */
+    private static JSONArray peers(Context c) {
+        if (System.currentTimeMillis() - peersAt < 60_000) {
+            try { return new JSONArray(peersCache); } catch (Exception ignored) { }
+        }
+        JSONArray list = new JSONArray();
+        try {
+            String me = SelfSetup.ownIp();
+            String base = me.substring(0, me.lastIndexOf('.') + 1);
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(48);
+            java.util.List<java.util.concurrent.Future<JSONObject>> jobs = new java.util.ArrayList<>();
+            for (int i = 1; i < 255; i++) {
+                final String ip = base + i;
+                if (ip.equals(me)) continue;
+                jobs.add(pool.submit(() -> {
+                    java.net.HttpURLConnection con = null;
+                    try (java.net.Socket probe = new java.net.Socket()) {
+                        probe.connect(new java.net.InetSocketAddress(ip, PORT), 300);
+                    } catch (IOException e) {
+                        return null;
+                    }
+                    try {
+                        con = (java.net.HttpURLConnection) new java.net.URL("http://" + ip + ":" + PORT + "/api/hello").openConnection();
+                        con.setConnectTimeout(800);
+                        con.setReadTimeout(800);
+                        byte[] b = new byte[2048];
+                        int n = con.getInputStream().read(b);
+                        JSONObject h = new JSONObject(new String(b, 0, Math.max(0, n), StandardCharsets.UTF_8));
+                        return h.optBoolean("zuhause") ? new JSONObject().put("ip", ip).put("room", h.optString("room", ip)) : null;
+                    } catch (Exception e) {
+                        return null;
+                    } finally {
+                        if (con != null) con.disconnect();
+                    }
+                }));
+            }
+            for (java.util.concurrent.Future<JSONObject> f : jobs) {
+                JSONObject r = f.get();
+                if (r != null) list.put(r);
+            }
+            pool.shutdown();
+        } catch (Exception ignored) {
+        }
+        peersCache = list.toString();
+        peersAt = System.currentTimeMillis();
+        return list;
+    }
+
+    /** Samsung → GitHub page → here: hand the sign-in code to the TV page, show a short note on the phone. */
+    private void smartThingsReturn(OutputStream out, Map<String, String> params) throws Exception {
+        String code = params.get("code"), state = params.get("state");
+        boolean okay = code != null && state != null && code.matches("^[A-Za-z0-9._~-]{4,200}$") && state.matches("^[a-z0-9]{6,40}$");
+        if (okay && listener != null) listener.changed("st:" + new JSONObject().put("code", code).put("state", state));
+        String html = "<!DOCTYPE html><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\">"
+                + "<body style=\"margin:0;min-height:100vh;display:grid;place-items:center;background:#121420;color:#fff;font:17px/1.5 -apple-system,system-ui,sans-serif\">"
+                + "<div style=\"max-width:24rem;margin:1.5rem;padding:1.6rem;border-radius:1.4rem;background:#1c1f34\"><h2 style=\"font-weight:400;margin:0 0 .6rem\">"
+                + (okay ? "Fast fertig" : "Das hat nicht geklappt") + "</h2><p style=\"color:rgba(255,255,255,.72)\">"
+                + (okay ? "Der Fernseher übernimmt die Samsung-Anmeldung. Du kannst zurück zur Zuhause-Seite: <a style=\"color:#6B9BF5\" href=\"/#einstellungen\">öffnen</a>."
+                        : "Bitte die Anmeldung aus der Zuhause-Seite noch einmal starten.") + "</p></div>";
+        send(out, 200, "text/html; charset=utf-8", html.getBytes(StandardCharsets.UTF_8));
+    }
+
     // ------------------------------------------------------------------ HTTP
 
     private void handle(Socket s) {
@@ -210,6 +293,10 @@ final class PhoneServer {
             if ("GET".equals(method) && path.startsWith("/fonts/") && path.indexOf("..") < 0) { asset(out, "web" + path); return; }
             if ("GET".equals(method) && "/qrcode.js".equals(path)) { asset(out, "web/qrcode.js"); return; }
 
+            // Without PIN: who is this TV (for switching TVs on the phone) and the Samsung sign-in coming back.
+            if ("GET".equals(method) && "/api/hello".equals(path)) { json(out, hello(ctx)); return; }
+            if ("GET".equals(method) && "/api/st".equals(path)) { smartThingsReturn(out, params); return; }
+
             boolean local = sock.getInetAddress().isLoopbackAddress();
             String given = headers.containsKey("x-pin") ? headers.get("x-pin") : params.get("pin");
             if (!local && !checkPin(given)) { send(out, 401, "application/json", "{\"error\":\"pin\"}".getBytes(StandardCharsets.UTF_8)); return; }
@@ -222,6 +309,22 @@ final class PhoneServer {
                 json(out, new JSONObject().put("mode", mode));
                 return;
             }
+            if ("GET".equals(method) && "/api/snap".equals(path)) {
+                long now = System.currentTimeMillis();
+                if (now - lastSnapPing > 2000 && listener != null) { lastSnapPing = now; listener.changed("snap"); }
+                String snap = snapshot;
+                send(out, 200, "application/json", (snap == null ? "{}" : snap).getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+            if ("POST".equals(method) && "/api/act".equals(path)) {
+                if (body.length > 8192) { bad(out, "Zu lang"); return; }
+                JSONObject a = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                if (!a.optString("a").matches("^[a-z.]{2,20}$")) { bad(out, "Unbekannt"); return; }
+                send(out, 200, "application/json", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8));
+                if (listener != null) listener.changed("act:" + a.toString());
+                return;
+            }
+            if ("GET".equals(method) && "/api/peers".equals(path)) { json(out, new JSONObject().put("tvs", peers(ctx))); return; }
             if ("GET".equals(method) && path.startsWith("/photos/")) { photo(out, path); return; }
             if (!"POST".equals(method)) { send(out, 404, "text/plain", new byte[0]); return; }
             switch (path) {

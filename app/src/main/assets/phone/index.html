@@ -61,39 +61,127 @@ select { background: rgba(255,255,255,.07); border: 1px solid var(--border); bor
 .seg { display: inline-flex; padding: 4px; gap: 4px; border-radius: 100px; background: rgba(255,255,255,.05); border: 1px solid var(--border); }
 .seg button { padding: 8px 14px; border-radius: 100px; background: transparent; font-size: 14px; color: var(--c2); }
 .seg button.on { background: var(--accent); color: #fff; }
-.tabs { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; display: flex; gap: 4px; padding: 5px;
-  border-radius: 100px; background: rgba(25,28,46,.86); border: 1px solid var(--border); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
-.tabs button { padding: 10px 20px; border-radius: 100px; background: transparent; color: var(--c2); font-size: 15px; font-weight: 500; }
-.tabs button.on { background: var(--accent); color: #fff; }
-body.has-tabs { padding-bottom: 110px; }
-.mode { font-family: 'Plex Mono', monospace; font-size: 10.5px; letter-spacing: 1.5px; text-transform: uppercase; padding: 6px 10px; border-radius: 100px;
-  border: 1px solid var(--border); color: var(--c3); white-space: nowrap; }
+
+/* ============================================================ v19: phone app */
+body { padding: 0 0 calc(96px + env(safe-area-inset-bottom)); }
+main { padding: max(14px, env(safe-area-inset-top)) 16px 20px; }
+.i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.appbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+  background: linear-gradient(rgba(18,20,32,.96), rgba(18,20,32,.82)); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.tvpick { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 100px; background: rgba(255,255,255,.07); border: 1px solid var(--border); font-size: 16px; font-weight: 500; }
+.tvpick .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ba55d; box-shadow: 0 0 8px rgba(59,165,93,.7); }
+.tvpick .i { width: 16px; height: 16px; color: var(--c3); }
+.appbar .grow { flex: 1; }
+.iconbtn { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.07); border: 1px solid var(--border); }
+.mode { font-family: 'Plex Mono', monospace; font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; padding: 6px 10px; border-radius: 100px; border: 1px solid var(--border); color: var(--c3); white-space: nowrap; }
 .mode.zuhause, .mode.system { color: #7fdc9a; border-color: rgba(59,165,93,.4); }
 .mode.limited { color: var(--coral); border-color: rgba(241,141,116,.4); }
-.pad { position: relative; display: flex; margin-top: 14px; height: 38vh; min-height: 220px; border-radius: 24px; overflow: hidden; touch-action: none;
-  -webkit-user-select: none; user-select: none; background: radial-gradient(120% 90% at 30% 0%, rgba(59,114,237,.16), transparent 60%), var(--card); border: 1px solid var(--border); }
-.pad .area { flex: 1; position: relative; }
-.pad .area span { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 12.5px; color: var(--c3); pointer-events: none; }
-.pad .strip { width: 46px; border-left: 1px solid var(--border); display: grid; place-items: center; color: var(--c3); background: rgba(255,255,255,.02); }
-.pad .touch { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(107,155,245,.25); pointer-events: none; }
-.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
-.key { height: 54px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid var(--border); display: grid; place-items: center; touch-action: manipulation; }
-.key:active, .dpad button:active { background: rgba(59,114,237,.35); }
-.key svg, .dpad svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.ctl { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; margin-top: 16px; }
-.dpad { position: relative; width: 196px; height: 196px; border-radius: 50%; background: rgba(255,255,255,.05); border: 1px solid var(--border); justify-self: center; }
-.dpad button { position: absolute; width: 64px; height: 64px; border-radius: 50%; background: transparent; display: grid; place-items: center; color: var(--c2); touch-action: manipulation; }
-.dpad .u { left: 66px; top: 2px; } .dpad .d { left: 66px; bottom: 2px; } .dpad .l { left: 2px; top: 66px; } .dpad .r { right: 2px; top: 66px; }
-.dpad .ok { left: 58px; top: 58px; width: 80px; height: 80px; background: rgba(255,255,255,.1); font-family: 'Plex Mono', monospace; font-size: 14px; letter-spacing: 1px; color: #fff; }
-.vol { display: flex; flex-direction: column; gap: 10px; }
-.vol .key { width: 64px; }
-.type { display: flex; gap: 8px; margin-top: 16px; }
-.type input { flex: 1; min-width: 0; padding: 13px 16px; border-radius: 16px; background: rgba(0,0,0,.25); border: 1px solid var(--border); font-size: 16px; }
-.type .key { width: 54px; flex: none; }
+h1 { margin-top: 4px; }
+/* bottom tab bar, iOS style */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  background: rgba(18,20,32,.9); border-top: 1px solid var(--border); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.tabbar button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; background: none; color: var(--c3); font-size: 11px; font-weight: 500; }
+.tabbar button.on { color: #fff; }
+.tabbar button.on .i { color: var(--accent-text); }
+/* remote – laid out like Amazon's Fire TV app */
+.rmode { display: flex; justify-content: center; margin: 0 0 10px; }
+.swipe { position: relative; width: 100%; max-width: 380px; aspect-ratio: 1 / .92; max-height: calc(100vh - 470px); min-height: 240px; margin: 0 auto; border-radius: 34px; touch-action: none; -webkit-user-select: none; user-select: none;
+  background: radial-gradient(circle at 50% 42%, rgba(107,155,245,.16), transparent 62%), linear-gradient(160deg, #23273f, #171a2c); border: 1px solid rgba(255,255,255,.09);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 20px 50px rgba(0,0,0,.35); overflow: hidden; }
+.swipe .ring { position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid rgba(255,255,255,.08);
+  display: grid; place-items: center; color: var(--c3); font-family: 'Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; pointer-events: none; }
+.swipe .chev { position: absolute; color: rgba(255,255,255,.22); pointer-events: none; }
+.swipe .chev.u { left: 50%; top: 14px; transform: translateX(-50%) rotate(180deg); } .swipe .chev.d { left: 50%; bottom: 14px; transform: translateX(-50%); }
+.swipe .chev.l { left: 14px; top: 50%; transform: translateY(-50%) rotate(90deg); } .swipe .chev.r { right: 14px; top: 50%; transform: translateY(-50%) rotate(-90deg); }
+.swipe .hint { position: absolute; left: 0; right: 0; bottom: 42px; text-align: center; font-size: 12.5px; color: var(--c3); pointer-events: none; }
+.swipe .flash { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; background: rgba(107,155,245,.28); pointer-events: none; opacity: 0; transition: opacity .25s; }
+.swipe .flash.on { opacity: 1; transition: none; }
+.swipe.pointer .ring, .swipe.pointer .chev { display: none; }
+.rkeys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 380px; margin: 12px auto 0; }
+.rkeys.four { grid-template-columns: repeat(4, 1fr); }
+.rk { height: 54px; border-radius: 20px; display: grid; place-items: center; background: rgba(255,255,255,.07); border: 1px solid var(--border); touch-action: manipulation; }
+.rk:active { background: rgba(59,114,237,.4); }
+.rk.accent { background: var(--accent); border-color: var(--accent); }
+.sheetbg { position: fixed; inset: 0; z-index: 20; background: rgba(5,6,12,.55); display: flex; align-items: flex-end; }
+.sheet { width: 100%; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #1a1d30; border-top: 1px solid var(--border); }
+.sheet h2 { font-weight: 400; font-size: 20px; margin: 0 0 12px; }
+.typerow { display: flex; gap: 8px; }
+.typerow input { flex: 1; min-width: 0; padding: 14px 16px; border-radius: 16px; background: rgba(0,0,0,.3); border: 1px solid var(--border); font-size: 16px; }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.list button.item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid var(--border); text-align: left; font-size: 16px; }
+.list button.item.on { border-color: rgba(107,155,245,.5); background: rgba(59,114,237,.14); }
+/* lights */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; padding: 9px 14px; border-radius: 100px; background: rgba(255,255,255,.07); border: 1px solid var(--border); font-size: 14px; color: var(--c2); white-space: nowrap; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.lcard { padding: 14px; margin-top: 10px; }
+.lhead { display: flex; align-items: center; gap: 12px; }
+.ldot { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.08); color: var(--c2); flex: none; }
+.lname { flex: 1; min-width: 0; background: none; text-align: left; padding: 0; }
+.lname b { display: block; font-weight: 500; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lname span { font-size: 13px; color: var(--c3); }
+.switch { width: 52px; height: 32px; border-radius: 100px; background: rgba(255,255,255,.14); position: relative; flex: none; transition: background .2s; }
+.switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: left .2s; }
+.switch.on { background: var(--accent); } .switch.on::after { left: 23px; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: transparent; margin: 10px 0 0; }
+input[type=range]::-webkit-slider-runnable-track { height: 34px; border-radius: 12px; background: linear-gradient(90deg, rgba(255,255,255,.85) var(--p, 50%), rgba(255,255,255,.1) var(--p, 50%)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 2px; height: 34px; background: transparent; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.sw { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); }
+.ldetail { margin-top: 6px; }
+.lcard.off { opacity: .55; }
+/* music */
+.mcard { padding: 14px; margin-top: 10px; }
+.mtop { display: flex; gap: 14px; align-items: center; }
+.mart { width: 72px; height: 72px; border-radius: 14px; overflow: hidden; flex: none; display: grid; place-items: center; background: linear-gradient(150deg, #2a3160, #171a2c); color: var(--accent-text); }
+.mart img { width: 100%; height: 100%; object-fit: cover; }
+.mtxt { flex: 1; min-width: 0; }
+.mtxt .src { font-family: 'Plex Mono', monospace; font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--c3); }
+.mtxt b { display: block; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mtxt span.a { font-size: 14px; color: var(--c2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.mbtns { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
+.mbtns .rk { width: 56px; height: 56px; border-radius: 50%; }
+.mbtns .rk.big { width: 66px; height: 66px; background: #fff; color: var(--page); }
+.favgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.fav { padding: 8px; text-align: left; }
+.fav .fa { aspect-ratio: 1; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(150deg, #2a3160, #171a2c); color: var(--accent-text); margin-bottom: 6px; }
+.fav .fa img { width: 100%; height: 100%; object-fit: cover; }
+.fav b { display: block; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.selrow { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 10px; }
+.selrow select { max-width: 62%; }
+/* settings */
+.set { padding: 4px 16px; }
+.set .item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--border); }
+.set .item:last-child { border-bottom: 0; }
+.set .item > span { font-size: 15px; }
+.set .item small { display: block; color: var(--c3); font-size: 12.5px; }
+.set .col { flex-direction: column; align-items: stretch; }
+.wrow { display: grid; grid-template-columns: 34px 34px minmax(0, 1fr) auto; grid-template-areas: 'n n n s' 'u d . z'; align-items: center; gap: 8px 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.wrow:last-child { border-bottom: 0; }
+.wrow b { font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wrow .mini { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.07); }
+.wrow .mini .i { width: 16px; height: 16px; }
+.wrow b { grid-area: n; } .wrow .up { grid-area: u; } .wrow .dn { grid-area: d; } .wrow .seg.small { grid-area: z; justify-self: end; } .wrow .switch { grid-area: s; justify-self: end; }
+.seg.small button { padding: 6px 9px; font-size: 13px; }
+textarea, .field { width: 100%; padding: 12px 14px; border-radius: 14px; background: rgba(0,0,0,.25); border: 1px solid var(--border); font: inherit; font-size: 15px; color: #fff; }
+textarea { min-height: 88px; resize: vertical; }
+.steps { margin: 6px 0 0 18px; padding: 0; color: var(--c2); font-size: 14px; line-height: 1.5; }
+.steps a { color: var(--accent-text); }
+.note { font-size: 13px; color: var(--c3); margin-top: 6px; }
+.err { color: var(--coral); }
+.toast { bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 30; }
+.okc { color: #7fdc9a; }
 </style>
 </head>
 <body>
-
+<header class="appbar" id="appbar" hidden>
+  <button class="tvpick" id="tvPick"><i class="dot"></i><span id="tvName">Fernseher</span><svg viewBox="0 0 24 24" class="i"><path d="m6 9 6 6 6-6"/></svg></button>
+  <span class="grow"></span>
+  <span class="mode" id="mode" hidden>…</span>
+  <button class="iconbtn" id="kbdBtn" aria-label="Tastatur"><svg viewBox="0 0 24 24" class="i"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
+</header>
+<main>
 <section id="login" hidden>
   <h1>Zuhause</h1>
   <div class="sub">Mit dem Fernseher verbinden</div>
@@ -105,36 +193,50 @@ body.has-tabs { padding-bottom: 110px; }
 </section>
 
 <section id="remote" hidden>
-  <div class="top"><h1>Fernbedienung</h1><span class="mode" id="mode">…</span></div>
-  <div class="sub" id="modeText"></div>
-  <div class="pad" id="pad"><div class="area" id="padArea"><span>Ziehen: Zeiger · Tippen: klicken · zwei Finger: scrollen</span></div>
-    <div class="strip" id="padStrip"><svg width="18" height="40" viewBox="0 0 18 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9l5-5 5 5M4 31l5 5 5-5M9 6v28"/></svg></div></div>
-  <div class="keys">
-    <button class="key" data-k="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
-    <button class="key" data-k="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
-    <button class="key" data-k="menu" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <button class="key" data-k="playpause" aria-label="Wiedergabe"><svg viewBox="0 0 24 24"><path d="M5 4l9 8-9 8z"/><path d="M17 5v14M21 5v14"/></svg></button>
+  <div class="rmode"><div class="seg" id="rmodeSeg"><button data-v="swipe">Wischen</button><button data-v="pointer">Zeiger</button></div></div>
+  <div class="swipe" id="swipe">
+    <span class="chev u"><svg viewBox="0 0 24 24" class="i"><path d="m6 9 6 6 6-6"/></svg></span><span class="chev d"><svg viewBox="0 0 24 24" class="i"><path d="m6 9 6 6 6-6"/></svg></span><span class="chev l"><svg viewBox="0 0 24 24" class="i"><path d="m6 9 6 6 6-6"/></svg></span><span class="chev r"><svg viewBox="0 0 24 24" class="i"><path d="m6 9 6 6 6-6"/></svg></span>
+    <div class="ring">OK</div>
+    <div class="hint" id="swipeHint">Wischen: Pfeile · Tippen: OK</div>
+    <div class="flash" id="flash"></div>
   </div>
-  <div class="ctl">
-    <div class="dpad">
-      <button class="u" data-k="up" aria-label="Hoch"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-      <button class="l" data-k="left" aria-label="Links"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <button class="ok" data-k="ok">OK</button>
-      <button class="r" data-k="right" aria-label="Rechts"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-      <button class="d" data-k="down" aria-label="Runter"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-    </div>
-    <div class="vol">
-      <button class="key" data-k="volup" aria-label="Lauter"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-      <button class="key" data-k="mute" aria-label="Stumm"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button>
-      <button class="key" data-k="voldown" aria-label="Leiser"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
-    </div>
+  <div class="rkeys">
+    <button class="rk" data-k="back" aria-label="Zurück"><svg viewBox="0 0 24 24" class="i"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="rk" data-k="home" aria-label="Home"><svg viewBox="0 0 24 24" class="i"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
+    <button class="rk" data-k="menu" aria-label="Menü"><svg viewBox="0 0 24 24" class="i"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
-  <div class="lbl">Tippen am Fernseher</div>
-  <div class="type">
-    <input id="typeText" placeholder="Text für das markierte Feld" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
-    <button class="key" id="typeBack" aria-label="Löschen"><svg viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-5 6M12 9l5 6"/></svg></button>
-    <button class="key" id="typeEnter" aria-label="Senden"><svg viewBox="0 0 24 24"><path d="M20 5v6a4 4 0 0 1-4 4H5"/><path d="M9 11l-4 4 4 4"/></svg></button>
+  <div class="rkeys">
+    <button class="rk" data-k="rewind" aria-label="Zurückspulen"><svg viewBox="0 0 24 24" class="i"><path d="M11 19 2 12l9-7v14z"/><path d="M22 19l-9-7 9-7v14z"/></svg></button>
+    <button class="rk" data-k="playpause" aria-label="Wiedergabe"><svg viewBox="0 0 24 24" class="i"><path d="M4 4l9 8-9 8z"/><path d="M16 5v14M20 5v14"/></svg></button>
+    <button class="rk" data-k="forward" aria-label="Vorspulen"><svg viewBox="0 0 24 24" class="i"><path d="M13 19l9-7-9-7v14z"/><path d="M2 19l9-7-9-7v14z"/></svg></button>
   </div>
+  <div class="rkeys four">
+    <button class="rk" data-k="voldown" aria-label="Leiser"><svg viewBox="0 0 24 24" class="i"><path d="M5 12h14"/></svg></button>
+    <button class="rk" data-k="mute" aria-label="Stumm"><svg viewBox="0 0 24 24" class="i"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg></button>
+    <button class="rk" data-k="volup" aria-label="Lauter"><svg viewBox="0 0 24 24" class="i"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="rk accent" data-k="cc" aria-label="Kontrollzentrum"><svg viewBox="0 0 24 24" class="i"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="3.5"/><rect x="3" y="14" width="7" height="7" rx="3.5"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button>
+  </div>
+  <div class="note" id="modeText" style="text-align:center;margin-top:12px;font-size:12px"></div>
+</section>
+
+<section id="lights" hidden>
+  <div class="top"><h1>Licht</h1><div class="row"><button class="btn" data-all="0">Alle aus</button><button class="btn" data-all="1">Alle an</button></div></div>
+  <div class="lbl">Stimmungen</div>
+  <div class="chips" id="moodChips"></div>
+  <div id="lightList"></div>
+  <div class="note" id="lightNote"></div>
+</section>
+
+<section id="music" hidden>
+  <h1>Musik</h1>
+  <div id="tvPlayer"></div>
+  <div id="sonosList"></div>
+  <div class="lbl" id="favLbl" hidden>Sonos-Favoriten</div>
+  <div class="selrow" id="favTargetRow" hidden><span class="sub">Abspielen auf</span><select id="favTarget"></select></div>
+  <div class="favgrid" id="favGrid" style="margin-top:10px"></div>
+  <div class="lbl">Ton</div>
+  <div class="card mcard" id="soundCard"></div>
+  <div id="stCards"></div>
 </section>
 
 <section id="home" hidden>
@@ -170,7 +272,51 @@ body.has-tabs { padding-bottom: 110px; }
   </div>
 </section>
 
-<nav class="tabs" id="tabs" hidden><button data-t="remote">Fernbedienung</button><button data-t="home">Fotos</button></nav>
+
+<section id="more" hidden>
+  <h1>Einstellungen</h1>
+  <div class="sub" id="moreSub">Was hier geändert wird, übernimmt der Fernseher sofort (er lädt dafür kurz neu).</div>
+  <div class="lbl">Fernseher</div>
+  <div class="card set" id="setTv"></div>
+  <div class="lbl">Start-Seite</div>
+  <div class="card set" id="setWidgets"></div>
+  <div class="lbl">Aussehen</div>
+  <div class="card set" id="setLook"></div>
+  <div class="lbl">Hintergrund</div>
+  <div class="card set" id="setBg"></div>
+  <div class="lbl">Nachrichten</div>
+  <div class="card set" id="setNews"></div>
+  <div class="lbl">Kalender</div>
+  <div class="card set" id="setCal"></div>
+  <div class="lbl">Govee-Lichter</div>
+  <div class="card set" id="setGovee"></div>
+  <div class="lbl">Samsung SmartThings (Soundbars)</div>
+  <div class="card set" id="setSt"></div>
+</section>
+</main>
+
+<nav class="tabbar" id="tabbar" hidden>
+  <button data-t="remote"><svg viewBox="0 0 24 24" class="i"><rect x="7" y="2" width="10" height="20" rx="5"/><circle cx="12" cy="8" r="2"/><path d="M12 14v.01M12 17v.01"/></svg><span>Fernbedienung</span></button>
+  <button data-t="lights"><svg viewBox="0 0 24 24" class="i"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span>Licht</span></button>
+  <button data-t="music"><svg viewBox="0 0 24 24" class="i"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Musik</span></button>
+  <button data-t="home"><svg viewBox="0 0 24 24" class="i"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><span>Fotos</span></button>
+  <button data-t="more"><svg viewBox="0 0 24 24" class="i"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span>Mehr</span></button>
+</nav>
+
+<div class="sheetbg" id="kbdSheet" hidden><div class="sheet">
+  <h2>Tippen am Fernseher</h2>
+  <div class="typerow">
+    <input id="typeText" placeholder="Text für das markierte Feld" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+    <button class="rk" id="typeBack" aria-label="Löschen" style="width:56px"><svg viewBox="0 0 24 24" class="i"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="rk accent" id="typeEnter" aria-label="Senden" style="width:56px"><svg viewBox="0 0 24 24" class="i"><path d="M20 6 9 17l-5-5"/></svg></button>
+  </div>
+  <div class="note">Was du tippst, erscheint sofort im markierten Feld am Fernseher.</div>
+</div></div>
+<div class="sheetbg" id="tvSheet" hidden><div class="sheet">
+  <h2>Fernseher wählen</h2>
+  <div class="list" id="tvList"></div>
+  <div class="note">Beim ersten Wechsel fragt der andere Fernseher einmal nach seiner PIN (steht dort unter Einstellungen → System).</div>
+</div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -180,8 +326,10 @@ body.has-tabs { padding-bottom: 110px; }
   var PAGES = [['start', 'Start'], ['licht', 'Licht'], ['musik', 'Musik'], ['apps', 'Apps'], ['settings', 'Einstellungen'], ['saver', 'Bildschirmschoner']];
   var MAX = 2560;            // long edge sent to the TV – plenty for 4K backgrounds, quick to decode
   var state = { folders: [], pages: {} }, open = null, selected = {};
-
-  var hashPin = /pin=(\d{6})/.exec(location.hash);
+  var IC = {"remote": "<rect x=\"7\" y=\"2\" width=\"10\" height=\"20\" rx=\"5\"/><circle cx=\"12\" cy=\"8\" r=\"2\"/><path d=\"M12 14v.01M12 17v.01\"/>", "bulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>", "music": "<path d=\"M9 18V5l12-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/>", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21\"/>", "more": "<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>", "back": "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 0 11H11\"/>", "home": "<path d=\"M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "rew": "<path d=\"M11 19 2 12l9-7v14z\"/><path d=\"M22 19l-9-7 9-7v14z\"/>", "play": "<path d=\"M6 4l14 8-14 8z\"/><path d=\"M0 0\"/>", "pause": "<rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/>", "playpause": "<path d=\"M4 4l9 8-9 8z\"/><path d=\"M16 5v14M20 5v14\"/>", "ff": "<path d=\"M13 19l9-7-9-7v14z\"/><path d=\"M2 19l9-7-9-7v14z\"/>", "minus": "<path d=\"M5 12h14\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "mute": "<path d=\"M11 5 6 9H3v6h3l5 4z\"/><path d=\"m22 9-6 6M16 9l6 6\"/>", "vol": "<path d=\"M11 5 6 9H3v6h3l5 4z\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7\"/><path d=\"M19 5a10 10 0 0 1 0 14\"/>", "cc": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"3.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"3.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"2\"/>", "kbd": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><path d=\"M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10\"/>", "prev": "<path d=\"M19 20 9 12l10-8v16z\"/><path d=\"M5 19V5\"/>", "next": "<path d=\"m5 4 10 8-10 8V4z\"/><path d=\"M19 5v14\"/>", "power": "<path d=\"M12 2v10\"/><path d=\"M18.4 6.6a9 9 0 1 1-12.77.04\"/>", "tv": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"13\" rx=\"2\"/><path d=\"m17 2-5 5-5-5\"/>", "chev": "<path d=\"m6 9 6 6 6-6\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>"};
+  function ic(n) { return '<svg viewBox="0 0 24 24" class="i">' + IC[n] + '</svg>'; }
+  var startHash = location.hash;
+  var hashPin = /pin=(\d{6})/.exec(startHash);
   if (hashPin) { localStorage.setItem('zuhause_pin', hashPin[1]); history.replaceState(null, '', '/'); }
   function pin() { return localStorage.getItem('zuhause_pin') || ''; }
 
@@ -196,15 +344,6 @@ body.has-tabs { padding-bottom: 110px; }
   function img(url) { return url + '?pin=' + pin(); }
   var toastT;
   function toast(t) { var e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, 2400); }
-  function show(id) {
-    ['login', 'remote', 'home', 'folder', 'edit'].forEach(function (s) { $(s).hidden = s !== id; });
-    window.scrollTo(0, 0);
-    $('tabs').hidden = id === 'login';
-    document.body.classList.toggle('has-tabs', id !== 'login');
-    var tab = id === 'remote' ? 'remote' : 'home';
-    Array.prototype.forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.t === tab); });
-    if (id === 'remote') pollMode(); else clearTimeout(modeTimer);
-  }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   function load() {
@@ -374,14 +513,54 @@ body.has-tabs { padding-bottom: 110px; }
     api('POST', '/api/folder/delete?' + q({ name: open })).then(function () { open = null; show('home'); return load(); }).catch(function (e) { toast(e.message); });
   };
   $('back').onclick = function () { open = null; show('home'); };
-  // ---------------------------------------------------------------- remote
-  Array.prototype.forEach.call($('tabs').children, function (b) {
+
+  // ================================================================ v19: the phone app
+  var SECTIONS = ['login', 'remote', 'lights', 'music', 'home', 'folder', 'edit', 'more'];
+  var TAB_OF = { remote: 'remote', lights: 'lights', music: 'music', home: 'home', folder: 'home', edit: 'home', more: 'more' };
+  var current = '', snap = null, snapTimer = null, busyUntil = 0, expanded = {};
+  function show(id) {
+    current = id;
+    SECTIONS.forEach(function (s) { $(s).hidden = s !== id; });
+    window.scrollTo(0, 0);
+    var logged = id !== 'login';
+    $('tabbar').hidden = !logged; $('appbar').hidden = !logged;
+    Array.prototype.forEach.call($('tabbar').children, function (b) { b.classList.toggle('on', b.dataset.t === TAB_OF[id]); });
+    $('mode').hidden = id !== 'remote'; $('kbdBtn').hidden = id !== 'remote';
+    if (id === 'remote') pollMode(); else clearTimeout(modeTimer);
+    if (id === 'lights' || id === 'music' || id === 'more') pollSnap(); else clearTimeout(snapTimer);
+    renderTab();
+  }
+  Array.prototype.forEach.call($('tabbar').children, function (b) {
     b.onclick = function () { localStorage.setItem('zuhause_tab', b.dataset.t); open = null; show(b.dataset.t); };
   });
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function busy(ms) { busyUntil = Date.now() + (ms || 1500); }
+
+  // ---------------------------------------------------------------- what the TV knows (lights, music, settings)
+  function pollSnap() {
+    clearTimeout(snapTimer);
+    if (document.hidden) { snapTimer = setTimeout(pollSnap, 2000); return; }
+    api('GET', '/api/snap').then(function (s) {
+      if (s && s.at) { snap = s; if (Date.now() > busyUntil) renderTab(); }
+    }).catch(function () {});
+    snapTimer = setTimeout(pollSnap, 2000);
+  }
+  function act(a) {
+    return api('POST', '/api/act', JSON.stringify(a), 'application/json')
+      .then(function () { setTimeout(pollSnap, 900); }).catch(function (e) { toast(e.message); });
+  }
+  function renderTab() {
+    if (current === 'lights') renderLights();
+    else if (current === 'music') renderMusic();
+    else if (current === 'more') renderMore();
+  }
+  function waiting(box) { box.innerHTML = '<div class="note">Verbinde mit dem Fernseher …</div>'; }
+
+  // ---------------------------------------------------------------- remote (laid out like Amazon's Fire TV app)
   var MODES = {
     zuhause: ['Zuhause', 'Steuert Zuhause auf dem Fernseher.'],
     system: ['Alle Apps', 'Steuert die App, die gerade läuft.'],
-    limited: ['Nur Ton', 'Eine andere App ist offen: Ton und Wiedergabe gehen, Zeiger und Pfeile nur in Zuhause. Für alle Apps einmal „Einrichtung ohne Computer“ (Einstellungen → System).']
+    limited: ['Nur Ton', 'Eine andere App ist offen: nur Ton und Wiedergabe. Für alle Apps einmal „Einrichtung ohne Computer“ (am Fernseher: Einstellungen → System).']
   };
   var modeTimer = null;
   function setMode(m) {
@@ -400,6 +579,7 @@ body.has-tabs { padding-bottom: 110px; }
       .catch(function () {});
     return chain;
   }
+  function key(k) { buzz(); return send({ type: 'key', key: k }); }
   function flush() {                                          // one move/scroll on the way at a time; the rest adds up
     if (flushing) return;
     var c = null;
@@ -410,50 +590,66 @@ body.has-tabs { padding-bottom: 110px; }
     send(c).then(function () { flushing = false; flush(); });
   }
   function buzz() { if (navigator.vibrate) navigator.vibrate(8); }
+  var rmode = localStorage.getItem('zuhause_rmode') || 'swipe';
+  function renderRMode() {
+    $('swipe').classList.toggle('pointer', rmode === 'pointer');
+    $('swipeHint').textContent = rmode === 'pointer' ? 'Ziehen: Zeiger · Tippen: klicken · zwei Finger: scrollen' : 'Wischen: Pfeile · Tippen: OK';
+    Array.prototype.forEach.call($('rmodeSeg').children, function (b) { b.classList.toggle('on', b.dataset.v === rmode); });
+  }
+  Array.prototype.forEach.call($('rmodeSeg').children, function (b) {
+    b.onclick = function () { rmode = b.dataset.v; localStorage.setItem('zuhause_rmode', rmode); renderRMode(); };
+  });
+  renderRMode();
   (function () {
-    var pts = {}, start = null, moved = 0;
-    var area = $('padArea'), strip = $('padStrip');
+    var pad = $('swipe'), pts = {}, start = null, moved = 0, origin = null;
     function count() { return Object.keys(pts).length; }
-    area.onpointerdown = function (e) {
-      area.setPointerCapture(e.pointerId);
+    function flash(x, y) {
+      var r = pad.getBoundingClientRect(), f = $('flash');
+      f.style.left = (x - r.left) + 'px'; f.style.top = (y - r.top) + 'px';
+      f.classList.add('on'); setTimeout(function () { f.classList.remove('on'); }, 30);
+    }
+    pad.onpointerdown = function (e) {
+      pad.setPointerCapture(e.pointerId);
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
-      if (count() === 1) { start = Date.now(); moved = 0; }
+      if (count() === 1) { start = Date.now(); moved = 0; origin = { x: e.clientX, y: e.clientY }; }
     };
-    area.onpointermove = function (e) {
+    pad.onpointermove = function (e) {
       var p = pts[e.pointerId];
       if (!p) return;
       var dx = e.clientX - p.x, dy = e.clientY - p.y;
       p.x = e.clientX; p.y = e.clientY;
       moved += Math.abs(dx) + Math.abs(dy);
-      if (count() >= 2) { pend.sy -= dy / count() * 2.2; }     // two fingers: scroll (content follows the fingers)
-      else {
-        var v = Math.sqrt(dx * dx + dy * dy), k = 2.4 + Math.min(4, v / 6);   // faster swipes go further
-        pend.dx += dx * k; pend.dy += dy * k;
-      }
+      if (rmode !== 'pointer') return;                       // swipe mode decides on release
+      if (count() >= 2) { pend.sy -= dy / count() * 2.2; }
+      else { var v = Math.sqrt(dx * dx + dy * dy), k = 2.4 + Math.min(4, v / 6); pend.dx += dx * k; pend.dy += dy * k; }
       flush();
     };
-    area.onpointerup = area.onpointercancel = function (e) {
-      var wasOne = count() === 1;
+    pad.onpointerup = pad.onpointercancel = function (e) {
+      var wasOne = count() === 1, quick = Date.now() - start < 320;
       delete pts[e.pointerId];
-      if (e.type === 'pointerup' && wasOne && moved < 10 && Date.now() - start < 300) { buzz(); flush(); send({ type: 'click' }); }
-      if (count() === 0) moved = 99;
+      if (e.type !== 'pointerup' || !wasOne) return;
+      if (rmode === 'pointer') { if (moved < 10 && quick) { buzz(); flush(); send({ type: 'click' }); } return; }
+      var dx = e.clientX - origin.x, dy = e.clientY - origin.y, dist = Math.max(Math.abs(dx), Math.abs(dy));
+      if (dist < 22) { flash(e.clientX, e.clientY); key('ok'); return; }
+      var k = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      var steps = Math.min(5, 1 + Math.floor((dist - 22) / 110));    // a long swipe moves further
+      for (var i = 0; i < steps; i++) key(k);
     };
-    var last = null;
-    strip.onpointerdown = function (e) { strip.setPointerCapture(e.pointerId); last = e.clientY; };
-    strip.onpointermove = function (e) { if (last == null) return; pend.sy -= (e.clientY - last) * 3; last = e.clientY; flush(); };
-    strip.onpointerup = strip.onpointercancel = function () { last = null; };
   })();
   Array.prototype.forEach.call(document.querySelectorAll('[data-k]'), function (b) {
     var rep = null;
-    var fire = function () { buzz(); send({ type: 'key', key: b.dataset.k }); };
-    var repeats = /^(up|down|left|right|volup|voldown)$/.test(b.dataset.k);
+    var fire = function () { key(b.dataset.k); };
+    var repeats = /^(volup|voldown)$/.test(b.dataset.k);
     b.onpointerdown = function (e) {
       e.preventDefault(); fire();
-      if (repeats) rep = setTimeout(function loop() { fire(); rep = setTimeout(loop, 130); }, 450);   // hold to repeat
+      if (repeats) rep = setTimeout(function loop() { fire(); rep = setTimeout(loop, 160); }, 450);
     };
     b.onpointerup = b.onpointerleave = b.onpointercancel = function () { clearTimeout(rep); };
     b.oncontextmenu = function (e) { e.preventDefault(); };
   });
+  // keyboard sheet
+  $('kbdBtn').onclick = function () { $('kbdSheet').hidden = false; setTimeout(function () { $('typeText').focus(); }, 50); };
+  $('kbdSheet').onclick = function (e) { if (e.target === $('kbdSheet')) $('kbdSheet').hidden = true; };
   var typeT = null;
   $('typeText').oninput = function () {
     clearTimeout(typeT);
@@ -470,16 +666,345 @@ body.has-tabs { padding-bottom: 110px; }
     send({ type: 'text', mode: 'set', text: $('typeText').value.slice(0, 500) });
     send({ type: 'text', mode: 'enter' });
     $('typeText').value = '';
+    $('kbdSheet').hidden = true;
   };
+
+  // ---------------------------------------------------------------- switching between the TVs
+  function hello() {
+    return fetch('/api/hello').then(function (r) { return r.json(); }).then(function (h) { $('tvName').textContent = h.room || 'Fernseher'; return h; }).catch(function () {});
+  }
+  $('tvPick').onclick = function () {
+    $('tvSheet').hidden = false;
+    var list = $('tvList');
+    list.innerHTML = '<div class="note">Suche Fernseher mit Zuhause …</div>';
+    Promise.all([hello(), api('GET', '/api/peers')]).then(function (r) {
+      var me = r[0] || {}, tvs = [{ ip: location.hostname, room: me.room || 'Dieser Fernseher', me: true }].concat((r[1] && r[1].tvs) || []);
+      list.innerHTML = '';
+      tvs.forEach(function (t) {
+        var b = el('button', 'item' + (t.me ? ' on' : ''), ic('tv') + '<span style="flex:1"><b style="font-weight:500"></b><br><span class="sub">' + esc(t.ip) + (t.me ? ' · verbunden' : '') + '</span></span>');
+        b.querySelector('b').textContent = t.room;
+        b.onclick = function () { if (t.me) { $('tvSheet').hidden = true; return; } location.href = 'http://' + t.ip + ':8770/#' + (TAB_OF[current] || 'remote'); };
+        list.appendChild(b);
+      });
+      if (tvs.length === 1) list.appendChild(el('div', 'note', 'Kein anderer Fernseher mit Zuhause gefunden.'));
+    }).catch(function (e) { list.innerHTML = '<div class="note err">' + esc(e.message) + '</div>'; });
+  };
+  $('tvSheet').onclick = function (e) { if (e.target === $('tvSheet')) $('tvSheet').hidden = true; };
+
+  // ---------------------------------------------------------------- lights
+  var TIMERS = [[15, false, 'Aus in 15 Min'], [30, false, 'Aus in 30 Min'], [60, false, 'Aus in 1 Std'], [120, false, 'Aus in 2 Std'], [30, true, 'An in 30 Min'], [60, true, 'An in 1 Std']];
+  function slider(value, onInput) {
+    var r = el('input');
+    r.type = 'range'; r.min = 1; r.max = 100; r.value = value;
+    r.style.setProperty('--p', value + '%');
+    var t = null;
+    r.oninput = function () { busy(2500); r.style.setProperty('--p', r.value + '%'); clearTimeout(t); t = setTimeout(function () { onInput(+r.value); }, 280); };
+    return r;
+  }
+  function renderLights() {
+    var list = $('lightList');
+    if (!snap) return waiting(list);
+    $('lightNote').textContent = snap.goveeKey ? '' : 'Noch kein Govee-Schlüssel – unter „Mehr“ eintragen.';
+    var mc = $('moodChips'); mc.innerHTML = '';
+    (snap.moods || []).forEach(function (m) {
+      var c = el('button', 'chip' + (m.active ? ' on' : ''), esc(m.name));
+      c.onclick = function () { buzz(); (snap.moods || []).forEach(function (x) { x.active = x.id === m.id; }); renderLights(); act({ a: 'mood', id: m.id }); };
+      mc.appendChild(c);
+    });
+    list.innerHTML = '';
+    (snap.lights || []).forEach(function (l) {
+      var card = el('div', 'card lcard' + (l.offline ? ' off' : ''));
+      var head = el('div', 'lhead');
+      var dot = el('span', 'ldot', ic('bulb'));
+      if (l.on) { dot.style.background = l.color; dot.style.color = '#121420'; dot.style.boxShadow = '0 0 16px ' + l.color; }
+      head.appendChild(dot);
+      var name = el('button', 'lname', '<b></b><span></span>');
+      name.querySelector('b').textContent = l.name;
+      name.querySelector('span').textContent = l.offline ? 'Nicht erreichbar' : l.on ? 'An' + (l.b != null ? ' · ' + l.b + ' %' : '') + ' · Farbe & Timer' : 'Aus';
+      name.onclick = function () { expanded[l.id] = !expanded[l.id]; renderLights(); };
+      head.appendChild(name);
+      var sw = el('button', 'switch' + (l.on ? ' on' : ''));
+      sw.setAttribute('aria-label', l.name + ' schalten');
+      sw.onclick = function () { if (l.offline) return toast(l.name + ' ist nicht erreichbar'); buzz(); l.on = !l.on; busy(); renderLights(); act({ a: 'light.toggle', id: l.id }); };
+      head.appendChild(sw);
+      card.appendChild(head);
+      if (l.on && l.b != null && !l.offline) card.appendChild(slider(l.b, function (v) { l.b = v; act({ a: 'light.brightness', id: l.id, b: v }); }));
+      if (expanded[l.id] && !l.offline) {
+        var d = el('div', 'ldetail');
+        var sws = el('div', 'swatches');
+        (snap.colors || []).forEach(function (c) {
+          var s = el('button', 'sw'); s.style.background = c.css; s.setAttribute('aria-label', c.label);
+          s.onclick = function () { buzz(); act({ a: 'light.color', id: l.id, rgb: c.rgb || 0, ct: c.ct || 0 }); };
+          sws.appendChild(s);
+        });
+        d.appendChild(sws);
+        var tch = el('div', 'chips'); tch.style.marginTop = '12px';
+        TIMERS.forEach(function (t) {
+          var c = el('button', 'chip', t[2]);
+          c.onclick = function () { buzz(); act({ a: 'light.timer', id: l.id, minutes: t[0], on: t[1] }); toast(l.name + ': ' + t[2]); };
+          tch.appendChild(c);
+        });
+        d.appendChild(tch);
+        card.appendChild(d);
+      }
+      list.appendChild(card);
+    });
+    if (!(snap.lights || []).length && snap.goveeKey) list.innerHTML = '<div class="note">Keine Lichter gefunden.</div>';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-all]'), function (b) {
+    b.onclick = function () { buzz(); act({ a: 'lights.all', on: b.dataset.all === '1' }); };
+  });
+
+  // ---------------------------------------------------------------- music
+  function playerCard(src, title, artist, art, playing, onPrev, onToggle, onNext, vol, onVol) {
+    var c = el('div', 'card mcard');
+    var top = el('div', 'mtop', '<span class="mart">' + (art ? '<img alt="">' : ic('music')) + '</span><span class="mtxt"><span class="src"></span><b></b><span class="a"></span></span>');
+    if (art) { var im = top.querySelector('img'); im.src = art; im.onerror = function () { im.remove(); }; }
+    top.querySelector('.src').textContent = src; top.querySelector('b').textContent = title || 'Nichts läuft'; top.querySelector('.a').textContent = artist || '';
+    c.appendChild(top);
+    var btns = el('div', 'mbtns');
+    var b1 = el('button', 'rk', ic('prev')); b1.onclick = function () { buzz(); onPrev(); };
+    var b2 = el('button', 'rk big', ic(playing ? 'pause' : 'play')); b2.onclick = function () { buzz(); onToggle(); };
+    var b3 = el('button', 'rk', ic('next')); b3.onclick = function () { buzz(); onNext(); };
+    btns.appendChild(b1); btns.appendChild(b2); btns.appendChild(b3);
+    c.appendChild(btns);
+    if (vol != null && onVol) c.appendChild(slider(vol, onVol));
+    return c;
+  }
+  function renderMusic() {
+    var tvBox = $('tvPlayer'), list = $('sonosList');
+    if (!snap) return waiting(list);
+    tvBox.innerHTML = '';
+    var tm = snap.tvMedia;
+    if (tm && tm.title) tvBox.appendChild(playerCard((tm.app || 'Fernseher') + ' · ' + (snap.room || ''), tm.title, tm.artist, tm.art, tm.playing,
+      function () { act({ a: 'tv.media', what: 'previous' }); }, function () { tm.playing = !tm.playing; renderMusic(); act({ a: 'tv.media', what: 'toggle' }); }, function () { act({ a: 'tv.media', what: 'next' }); }));
+    list.innerHTML = '';
+    (snap.sonos || []).forEach(function (s) {
+      list.appendChild(playerCard('Sonos · ' + s.room + (s.battery != null ? ' · ' + s.battery + ' %' : ''), s.title, s.artist, s.art, s.playing,
+        function () { act({ a: 'sonos', ip: s.ip, what: 'prev' }); },
+        function () { s.playing = !s.playing; renderMusic(); act({ a: 'sonos', ip: s.ip, what: 'toggle' }); },
+        function () { act({ a: 'sonos', ip: s.ip, what: 'next' }); },
+        s.volume, function (v) { s.volume = v; act({ a: 'sonos', ip: s.ip, what: 'volume', value: v }); }));
+    });
+    // favourites
+    var favs = snap.sonosFavs || [];
+    $('favLbl').hidden = !favs.length; $('favTargetRow').hidden = !favs.length || !(snap.sonos || []).length;
+    var sel = $('favTarget');
+    if (!sel.dataset.filled || sel.options.length !== (snap.sonos || []).length) {
+      sel.innerHTML = (snap.sonos || []).map(function (s) { return '<option value="' + esc(s.ip) + '">' + esc(s.room) + '</option>'; }).join('');
+      sel.dataset.filled = '1';
+    }
+    var grid = $('favGrid'); grid.innerHTML = '';
+    favs.forEach(function (f, i) {
+      var b = el('button', 'card fav', '<span class="fa">' + (f.art ? '<img alt="">' : ic('music')) + '</span><b></b>');
+      if (f.art) { var im = b.querySelector('img'); im.src = f.art; im.onerror = function () { im.remove(); }; }
+      b.querySelector('b').textContent = f.title;
+      b.onclick = function () { buzz(); act({ a: 'sonos.fav', i: i, ip: sel.value }); toast(f.title); };
+      grid.appendChild(b);
+    });
+    // sound of the TV / chosen device
+    var sc = $('soundCard'), au = snap.audio;
+    sc.innerHTML = '';
+    if (au) {
+      var head = el('div', 'lhead', '<span class="ldot">' + ic(au.level.muted ? 'mute' : 'vol') + '</span><span class="lname"><b></b><span></span></span>');
+      head.querySelector('b').textContent = au.level.name;
+      head.querySelector('span span').textContent = au.level.muted ? 'Stumm' : au.level.volume != null ? 'Lautstärke ' + au.level.volume : 'Lauter/leiser über die Fernbedienung';
+      sc.appendChild(head);
+      var s = el('select'); s.style.maxWidth = '100%'; s.style.width = '100%'; s.style.marginTop = '10px';
+      s.innerHTML = au.sources.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name) + '</option>'; }).join('');
+      s.value = au.current;
+      s.onchange = function () { act({ a: 'audio.select', id: s.value }); };
+      sc.appendChild(s);
+      var row = el('div', 'mbtns');
+      [['minus', function () { act({ a: 'audio.change', dir: -1 }); }], ['mute', function () { act({ a: 'audio.mute' }); }], ['plus', function () { act({ a: 'audio.change', dir: 1 }); }]].forEach(function (x) {
+        var b = el('button', 'rk', ic(x[0])); b.onclick = function () { buzz(); x[1](); }; row.appendChild(b);
+      });
+      sc.appendChild(row);
+    }
+    // Samsung soundbars
+    var stBox = $('stCards'); stBox.innerHTML = '';
+    ((snap.st && snap.st.devices) || []).forEach(function (d) {
+      var c = el('div', 'card mcard');
+      var h = el('div', 'lhead', '<span class="ldot">' + ic('vol') + '</span><span class="lname"><b></b><span></span></span>');
+      h.querySelector('b').textContent = d.name;
+      h.querySelector('span span').textContent = d.on === false ? 'Aus' : (d.muted ? 'Stumm' : 'Lautstärke ' + (d.volume != null ? d.volume : '–'));
+      var sw = el('button', 'switch' + (d.on !== false ? ' on' : '')); sw.onclick = function () { buzz(); d.on = d.on === false; busy(); renderMusic(); act({ a: 'st.act', id: d.id, what: 'power' }); };
+      h.appendChild(sw);
+      c.appendChild(h);
+      if (d.on !== false) {
+        c.appendChild(slider(d.volume || 0, function (v) { d.volume = v; act({ a: 'st.act', id: d.id, what: 'volume', value: v }); }));
+        var r = el('div', 'selrow');
+        var mute = el('button', 'btn', d.muted ? 'Ton an' : 'Stumm'); mute.onclick = function () { buzz(); act({ a: 'st.act', id: d.id, what: 'mute' }); };
+        r.appendChild(mute);
+        if (d.inputs.length) { var si = el('select'); si.innerHTML = d.inputs.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join(''); si.value = d.input; si.onchange = function () { act({ a: 'st.act', id: d.id, what: 'input', value: si.value }); }; r.appendChild(si); }
+        c.appendChild(r);
+        if (d.modes.length) {
+          var mr = el('div', 'chips'); mr.style.marginTop = '10px';
+          d.modes.forEach(function (m) { var ch = el('button', 'chip' + (m === d.mode ? ' on' : ''), esc(m)); ch.onclick = function () { buzz(); d.mode = m; renderMusic(); act({ a: 'st.act', id: d.id, what: 'mode', value: m }); }; mr.appendChild(ch); });
+          c.appendChild(mr);
+        }
+      }
+      stBox.appendChild(c);
+    });
+  }
+  $('favTarget').onchange = function () { busy(800); };
+
+  // ---------------------------------------------------------------- settings (most of what the TV's settings have)
+  var pendingWidgets = null, wTimer = null;
+  function pref(key, value) { busy(2500); return act({ a: 'pref', key: key, value: value }); }
+  function item(label, sub, control) {
+    var row = el('div', 'item', '<span></span>');
+    row.firstChild.textContent = label;
+    if (sub) { var s = el('small'); s.textContent = sub; row.firstChild.appendChild(s); }
+    if (control) row.appendChild(control);
+    return row;
+  }
+  function seg(opts, cur, pick, small) {
+    var s = el('div', 'seg' + (small ? ' small' : ''));
+    opts.forEach(function (o) {
+      var b = el('button', String(o[0]) === String(cur) ? 'on' : '', esc(o[1]));
+      b.onclick = function () { buzz(); pick(o[0]); Array.prototype.forEach.call(s.children, function (x) { x.classList.remove('on'); }); b.classList.add('on'); };
+      s.appendChild(b);
+    });
+    return s;
+  }
+  function toggle(on, pick) {
+    var b = el('button', 'switch' + (on ? ' on' : ''));
+    b.onclick = function () { buzz(); on = !on; b.classList.toggle('on', on); pick(on); };
+    return b;
+  }
+  function select(opts, cur, pick) {
+    var s = el('select');
+    s.innerHTML = opts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('');
+    s.value = String(cur);
+    s.onchange = function () { pick(s.value); };
+    return s;
+  }
+  function renderMore() {
+    if (!snap || !snap.settings) { waiting($('setTv')); return; }
+    if (Date.now() < busyUntil) return;
+    var st = snap.settings, meta = snap.meta || {};
+    // TV
+    var tv = $('setTv'); tv.innerHTML = '';
+    tv.appendChild(item('Raum', 'Name oben am Fernseher und beim Wechseln', select((meta.rooms || []).map(function (r) { return [r, r]; }), st.room, function (v) { pref('room', v); })));
+    var ccb = el('button', 'btn', 'Öffnen'); ccb.onclick = function () { act({ a: 'cc' }); toast('Kontrollzentrum am Fernseher'); };
+    tv.appendChild(item('Kontrollzentrum', 'am Fernseher aufmachen', ccb));
+    tv.appendChild(item('Version', snap.version || ''));
+    // start page widgets
+    var wl = $('setWidgets'); wl.innerHTML = '';
+    var widgets = pendingWidgets || (st.widgets || []).map(function (w) { return { id: w.id, on: w.on, size: w.size }; });
+    var names = {}; (meta.widgets || []).forEach(function (w) { names[w.id] = w; });
+    function commit() { pendingWidgets = widgets; clearTimeout(wTimer); busy(3000); renderWidgetRows(); wTimer = setTimeout(function () { pref('widgets', widgets); pendingWidgets = null; }, 1400); }
+    function renderWidgetRows() {
+      wl.innerHTML = '';
+      widgets.forEach(function (w, i) {
+        var m = names[w.id] || { name: w.id, sizes: ['M'] };
+        var row = el('div', 'wrow', '<b></b>');
+        row.firstChild.textContent = m.name;
+        var up = el('button', 'mini up', '<svg viewBox="0 0 24 24" class="i"><path d="m18 15-6-6-6 6"/></svg>'); up.onclick = function () { if (i > 0) { widgets.splice(i - 1, 0, widgets.splice(i, 1)[0]); commit(); } };
+        var dn = el('button', 'mini dn', ic('chev')); dn.onclick = function () { if (i < widgets.length - 1) { widgets.splice(i + 1, 0, widgets.splice(i, 1)[0]); commit(); } };
+        row.appendChild(up); row.appendChild(dn);
+        if (m.sizes.length > 1) row.appendChild(seg(m.sizes.map(function (s) { return [s, s]; }), w.size, function (v) { w.size = v; commit(); }, true));
+        row.appendChild(toggle(w.on, function (v) { w.on = v; commit(); }));
+        wl.appendChild(row);
+      });
+    }
+    renderWidgetRows();
+    // look
+    var lk = $('setLook'); lk.innerHTML = '';
+    lk.appendChild(item('Karten', '', seg(meta.surfaces || [], st.surface, function (v) { pref('surface', v); }, true)));
+    var gl = slider(Math.max(1, st.glass || 50), function (v) { pref('glass', v); });
+    var glr = item('Durchsichtigkeit', 'bei Glas und Milchglas'); glr.classList.add('col'); glr.appendChild(gl); lk.appendChild(glr);
+    var fs = item('Favoriten', ''); fs.classList.add('col'); fs.appendChild(seg(meta.favStyles || [], st.favStyle, function (v) { pref('favStyle', v); }, true)); lk.appendChild(fs);
+    lk.appendChild(item('☰ in anderen Apps', 'öffnet das Kontrollzentrum über Netflix & Co.', toggle(st.ccMenu !== false, function (v) { pref('ccMenu', v); })));
+    // background
+    var bg = $('setBg'), b = st.background || {}; bg.innerHTML = '';
+    var srcRow = item('Quelle', ''); srcRow.classList.add('col'); srcRow.appendChild(seg(meta.bgSources || [], b.source, function (v) { pref('background', { source: v }); }, true)); bg.appendChild(srcRow);
+    bg.appendChild(item('Übergang', '', select(meta.bgFx || [], b.fx, function (v) { pref('background', { fx: v }); })));
+    bg.appendChild(item('Wechseln', '', select(meta.bgEvery || [], b.every, function (v) { pref('background', { every: +v }); })));
+    bg.appendChild(item('Hochformat-Fotos', '', seg([['cover', 'Füllen'], ['contain', 'Ganz']], b.portrait, function (v) { pref('background', { portrait: v }); }, true)));
+    bg.appendChild(item('Langsam schwenken', 'gefüllte Fotos gleiten von Rand zu Rand', toggle(b.pan !== false, function (v) { pref('background', { pan: v }); })));
+    var nb = el('button', 'btn', 'Nächstes'); nb.onclick = function () { act({ a: 'bg.next' }); };
+    var fb = el('button', 'btn', 'Fotos'); fb.onclick = function () { show('home'); };
+    var br = el('div', 'row'); br.appendChild(nb); br.appendChild(fb);
+    bg.appendChild(item('Bild', '', br));
+    // news
+    var nw = $('setNews'); nw.innerHTML = '';
+    var outs = (st.newsOutlets || []).slice(), tops = (st.newsTopics || []).slice();
+    function chipSet(list, chosen, key) {
+      var c = el('div', 'chips'); c.style.flexWrap = 'wrap';
+      list.forEach(function (o) {
+        var ch = el('button', 'chip' + (chosen.indexOf(o[0]) >= 0 ? ' on' : ''), esc(o[1]));
+        ch.onclick = function () {
+          var k = chosen.indexOf(o[0]);
+          if (k >= 0) { if (chosen.length > 1) chosen.splice(k, 1); } else chosen.push(o[0]);
+          ch.classList.toggle('on', chosen.indexOf(o[0]) >= 0);
+          pref(key, chosen.slice());
+        };
+        c.appendChild(ch);
+      });
+      return c;
+    }
+    var on = item('Quellen', ''); on.classList.add('col'); on.appendChild(chipSet(meta.outlets || [], outs, 'newsOutlets')); nw.appendChild(on);
+    var tp = item('tagesschau-Themen', ''); tp.classList.add('col'); tp.appendChild(chipSet(meta.topics || [], tops, 'newsTopics')); nw.appendChild(tp);
+    // calendar
+    var cal = $('setCal'); cal.innerHTML = '';
+    var ci = item(st.calendar ? st.calendar + ' Kalender verbunden' : 'Noch kein Kalender', 'iCloud: Kalender teilen → „Öffentlicher Kalender“ → Link kopieren. Mehrere Links: einer pro Zeile. Ersetzt die bisherigen.');
+    ci.classList.add('col');
+    var ta = el('textarea'); ta.placeholder = 'webcal://p…-caldav.icloud.com/published/2/…';
+    var cs = el('button', 'btn primary', 'Speichern'); cs.style.marginTop = '10px';
+    cs.onclick = function () { var links = ta.value.split(/\s+/).filter(Boolean); if (!links.length) return toast('Bitte einen Link einfügen'); pref('calendarLinks', links); ta.value = ''; toast('Kalender gespeichert'); };
+    ci.appendChild(ta); ci.appendChild(cs); cal.appendChild(ci);
+    // govee
+    var gv = $('setGovee'); gv.innerHTML = '';
+    var gi = item(snap.goveeKey ? 'Schlüssel ist eingetragen' : 'Noch kein Schlüssel', 'Govee-App → Profil → Einstellungen → „API-Schlüssel beantragen“ (kommt per Mail).');
+    gi.classList.add('col');
+    var key = el('input', 'field'); key.placeholder = 'API-Schlüssel einfügen'; key.autocomplete = 'off';
+    var ks = el('button', 'btn primary', 'Speichern'); ks.style.marginTop = '10px';
+    ks.onclick = function () { if (!key.value.trim()) return; pref('goveeKey', key.value.trim()); key.value = ''; toast('Gespeichert – der Fernseher sucht die Lichter'); };
+    gi.appendChild(key); gi.appendChild(ks); gv.appendChild(gi);
+    renderSt();
+  }
+  function renderSt() {
+    var box = $('setSt'), s = snap.st || { state: 'off' };
+    box.innerHTML = '';
+    if (s.state === 'connected') {
+      var names = (s.devices || []).map(function (d) { return d.name; }).join(', ') || 'keine Soundbar gefunden';
+      box.appendChild(item('Verbunden', names));
+      var off = el('button', 'btn danger', 'Trennen'); off.onclick = function () { if (confirm('SmartThings trennen?')) act({ a: 'st.disconnect' }); };
+      box.appendChild(item('Steuerung', 'Lautstärke, Ton an/aus, Eingang, Klangmodus – unter „Musik“ und im Kontrollzentrum', off));
+      return;
+    }
+    if (s.state === 'working') { box.appendChild(item(s.message || 'Einen Moment …', '')); return; }
+    if (s.state === 'authorize' && s.authUrl) {
+      var a = el('div', 'item col', '<span>Jetzt bei Samsung anmelden<small>Mit deinem Samsung-Konto anmelden und „Zulassen“. Danach geht es automatisch zurück – das Handy muss dafür im WLAN zu Hause sein.</small></span>');
+      var go = el('a', 'btn primary', 'Bei Samsung anmelden'); go.href = s.authUrl; go.style.textAlign = 'center'; go.style.marginTop = '10px'; go.style.textDecoration = 'none'; go.style.display = 'block';
+      a.appendChild(go); box.appendChild(a);
+      return;
+    }
+    var c = el('div', 'item col', '<span>Soundbars über SmartThings steuern<small>Einmalig, ohne Computer. Lautstärke, Ton an/aus, Eingang und Klangmodus – von jedem Fernseher aus.</small></span>');
+    c.appendChild(el('ol', 'steps', '<li><a href="https://account.smartthings.com/tokens" target="_blank" rel="noopener">account.smartthings.com/tokens</a> öffnen, mit dem Samsung-Konto anmelden, „Generate new token“.</li>' +
+      '<li>Name „Zuhause“, bei <b>Devices</b> und <b>Locations</b> alles ankreuzen, erstellen und den Token kopieren.</li>' +
+      '<li>Hier einfügen und „Verbinden“. Der Token wird nur einmal gebraucht.</li>'));
+    var inp = el('input', 'field'); inp.placeholder = 'Token einfügen'; inp.autocomplete = 'off'; inp.style.marginTop = '10px';
+    var go2 = el('button', 'btn primary', 'Verbinden'); go2.style.marginTop = '10px';
+    go2.onclick = function () { if (!inp.value.trim()) return; busy(1000); act({ a: 'st.setup', token: inp.value.trim() }); inp.value = ''; toast('Verbinde …'); };
+    c.appendChild(inp); c.appendChild(go2);
+    if (s.state === 'error' && s.message) c.appendChild(el('div', 'note err', esc(s.message)));
+    box.appendChild(c);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && (current === 'lights' || current === 'music' || current === 'more')) pollSnap(); });
 
   $('next').onclick = function () { api('POST', '/api/next').then(function () { toast('Nächstes Bild am Fernseher'); }); };
   $('pinGo').onclick = function () {
     localStorage.setItem('zuhause_pin', $('pin').value.trim());
-    load().then(function () { show(first); }).catch(function () { toast('PIN stimmt nicht'); });
+    load().then(function () { hello(); show(first); }).catch(function () { toast('PIN stimmt nicht'); });
   };
 
-  var first = /fotos/.test(location.hash) ? 'home' : /remote/.test(location.hash) || localStorage.getItem('zuhause_tab') !== 'home' ? 'remote' : 'home';
-  if (pin()) load().then(function () { show(first); }).catch(function () { show('login'); });
+  var wanted = /fotos/.test(startHash) ? 'home' : /einstellungen|more/.test(startHash) ? 'more' : /lights|licht/.test(startHash) ? 'lights' : /music|musik/.test(startHash) ? 'music' : /remote/.test(startHash) ? 'remote' : '';
+  var first = wanted || localStorage.getItem('zuhause_tab') || 'remote';
+  if (SECTIONS.indexOf(first) < 0) first = 'remote';
+  if (pin()) load().then(function () { hello(); show(first); }).catch(function () { show('login'); });
   else show('login');
 })();
 </script>
