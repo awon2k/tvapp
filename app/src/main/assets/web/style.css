@@ -655,3 +655,9 @@ body.dock-left .page:not(.settings) { padding-left: calc(var(--edge) + 6.8rem); 
 .bg-layer.contain { background-image: none !important; }
 .bg-layer.contain::before { content: ''; position: absolute; inset: -4%; background: var(--img) center / cover no-repeat; filter: blur(2.4rem) brightness(.55) saturate(1.15); }
 .bg-layer.contain::after { content: ''; position: absolute; inset: 0; background: var(--img) center / contain no-repeat; }
+
+/* pointer from the phone remote */
+.pointer { position: fixed; left: 0; top: 0; z-index: 100; width: 1.5rem; height: 1.5rem; margin: -.75rem 0 0 -.75rem; border-radius: 50%; pointer-events: none;
+  background: rgba(255, 255, 255, .85); box-shadow: 0 0 0 .2rem var(--accent), 0 .3rem 1rem rgba(0, 0, 0, .5); transition: transform .05s linear; }
+.pointer.press { animation: pointer-press .3s ease; }
+@keyframes pointer-press { 50% { box-shadow: 0 0 0 .6rem rgba(59, 114, 237, .45), 0 .3rem 1rem rgba(0, 0, 0, .5); } }

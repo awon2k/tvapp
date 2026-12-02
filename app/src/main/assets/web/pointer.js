@@ -1,0 +1,83 @@
+/* Zuhause – the phone as a remote while Zuhause is in front: a pointer that selects what it is over,
+ * taps, scrolling, and typing into the selected text field. (In other apps the same remote works through
+ * the accessibility switch, see HomeOverrideService.) Also the QR code for it under Einstellungen → System. */
+(function () {
+  'use strict';
+
+  var $ = Z.$;
+  var DEMO = !Z.isNative && /[?&]demo\b/.test(location.search);
+  var dot = document.createElement('div');
+  dot.className = 'pointer';
+  dot.hidden = true;
+  document.body.appendChild(dot);
+  var hideTimer = null, hovered = null;
+
+  function at(x, y) {
+    var px = x * window.innerWidth, py = y * window.innerHeight;
+    dot.hidden = false;
+    dot.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(function () { dot.hidden = true; }, 4000);
+    dot.hidden = true;                                       // look underneath the pointer, not at it
+    var el = document.elementFromPoint(px, py);
+    dot.hidden = false;
+    return el;
+  }
+  function target(el) { return el && el.closest ? el.closest('.focusable, button, input, textarea, select, a') : null; }
+  function scroller(el) {
+    for (var e = el; e && e !== document.body; e = e.parentElement) {
+      var s = getComputedStyle(e);
+      if (e.scrollHeight > e.clientHeight + 4 && /(auto|scroll)/.test(s.overflowY)) return e;
+    }
+    return document.querySelector('.page:not([hidden])');
+  }
+  function typeInto(text, mode) {
+    var f = document.activeElement;
+    if (!f || !/^(INPUT|TEXTAREA)$/.test(f.tagName)) { Z.toast('Kein Textfeld ausgewählt – mit dem Zeiger ein Feld anklicken'); return; }
+    if (mode === 'enter') {
+      f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      f.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    f.value = mode === 'backspace' ? f.value.slice(0, -1) : String(text || '').slice(0, 500);
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+    f.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  window.__remote = function (o) {
+    if (!o) return;
+    Z.state.lastKey = Date.now();                            // counts as activity (no screensaver)
+    if (Z.state.saverOn && o.t !== 'text') { if (window.tvBack) window.tvBack(); return; }
+    if (o.t === 'text') { typeInto(o.text, o.mode); return; }
+    var el = at(o.x, o.y), t = target(el);
+    if (o.t === 'move') {                                    // the pointer selects what it is over, like hovering
+      if (t && t !== hovered && t.classList.contains('focusable')) { hovered = t; Z.focusEl(t); }
+    } else if (o.t === 'click') {
+      dot.classList.remove('press'); void dot.offsetWidth; dot.classList.add('press');
+      if (!t) return;
+      if (t.classList.contains('focusable') || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) Z.focusEl(t);
+      if (!/^(INPUT|TEXTAREA)$/.test(t.tagName)) t.click();
+    } else if (o.t === 'scroll') {
+      var s = scroller(el);
+      if (s) s.scrollBy({ top: o.dy * 1.4, behavior: 'auto' });
+    }
+  };
+
+  // ------------------------------------------------------------ settings: QR code for the phone remote
+  function renderSettings() {
+    if (!$('remoteQr')) return;
+    var info = DEMO ? { url: 'http://192.168.1.23:8770', pin: '482915' } : window.Android && Android.phoneInfo ? JSON.parse(Android.phoneInfo()) : {};
+    if (!info.url) { $('remoteUrl').textContent = 'Kein WLAN gefunden'; $('remoteQr').textContent = ''; return; }
+    $('remoteUrl').innerHTML = '<span>' + info.url + '</span><span>PIN <b>' + info.pin + '</b></span>';
+    try {
+      var qr = qrcode(0, 'M');
+      qr.addData(info.url + '/#pin=' + info.pin + '&remote');
+      qr.make();
+      $('remoteQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    } catch (e) { $('remoteQr').textContent = ''; }
+    var all = Z.isNative && window.Android && Android.isOverrideServiceOn && Android.isOverrideServiceOn();
+    $('remoteMode').textContent = all ? 'Funktioniert in Zuhause und in allen anderen Apps.'
+      : 'Funktioniert in Zuhause. Für andere Apps (Netflix, YouTube …) einmalig „Einrichtung mit Computer“ (unten); Ton und Wiedergabe gehen überall.';
+  }
+  Z.hooks.settings.push(renderSettings);
+})();

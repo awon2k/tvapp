@@ -1,11 +1,27 @@
 package de.awon2k.tvapp;
 
 import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.GestureDescription;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Point;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+
+import org.json.JSONObject;
 
 /**
  * Optional replacement for the Amazon home screen.
@@ -15,6 +31,10 @@ import android.view.accessibility.AccessibilityEvent;
  * (settings, app details, search) are left alone. Nothing on screen is read or stored
  * except the name of the last screen, which the settings page shows for troubleshooting.
  * It can be paused from the launcher's settings.
+ *
+ * The same switch lets the phone remote work in other apps: a pointer drawn on top, taps and scrolling
+ * as touch gestures, Back/Home, arrows (moving the focus) and typing into the selected text field.
+ * Only the selected element is looked at, and only when a remote command arrives; nothing is stored.
  */
 public class HomeOverrideService extends AccessibilityService {
 
@@ -73,5 +93,177 @@ public class HomeOverrideService extends AccessibilityService {
 
     @Override
     public void onInterrupt() {
+    }
+
+    @Override
+    protected void onServiceConnected() {
+        super.onServiceConnected();
+        Remote.service = this;
+    }
+
+    @Override
+    public boolean onUnbind(Intent intent) {
+        if (Remote.service == this) Remote.service = null;
+        hideCursor();
+        return super.onUnbind(intent);
+    }
+
+    @Override
+    public void onDestroy() {
+        if (Remote.service == this) Remote.service = null;
+        hideCursor();
+        super.onDestroy();
+    }
+
+    // ------------------------------------------------------------------ phone remote (another app in front)
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private CursorView cursor;
+    private WindowManager.LayoutParams cursorParams;
+    private final Runnable hide = this::hideCursor;
+
+    void remote(String type, JSONObject c, float fx, float fy) {
+        Point size = screen();
+        float x = fx * size.x, y = fy * size.y;
+        switch (type) {
+            case "move":
+                showCursor(x, y);
+                break;
+            case "click":
+                showCursor(x, y);
+                gesture(x, y, x, y, 40);
+                break;
+            case "scroll": {
+                float dy = (float) Remote.clamp(c.optDouble("dy", 0), -3000, 3000) * 1.6f;
+                float from = Math.max(2, Math.min(size.y - 2, y)), to = Math.max(2, Math.min(size.y - 2, y - dy));
+                showCursor(x, y);
+                if (Math.abs(to - from) > 4) gesture(x, from, x, to, 180);
+                break;
+            }
+            case "key":
+                key(c.optString("key"));
+                break;
+            case "text":
+                type(c.optString("text", ""), c.optString("mode", "set"));
+                break;
+            default:
+        }
+    }
+
+    private void key(String key) {
+        switch (key) {
+            case "back": performGlobalAction(GLOBAL_ACTION_BACK); return;
+            case "home": {
+                Intent i = new Intent(this, MainActivity.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                startActivity(i);
+                return;
+            }
+            case "menu": return;                                // no Menu key for other apps
+            default:
+        }
+        // Arrows and OK: move the focus to the next element in that direction, or press the focused one.
+        AccessibilityNodeInfo focus = findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+        if (focus == null) focus = findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+        if (focus == null) return;
+        if ("ok".equals(key)) {
+            AccessibilityNodeInfo n = focus;
+            while (n != null && !n.isClickable()) n = n.getParent();
+            if (n != null) n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            return;
+        }
+        int dir = "up".equals(key) ? View.FOCUS_UP : "down".equals(key) ? View.FOCUS_DOWN
+                : "left".equals(key) ? View.FOCUS_LEFT : "right".equals(key) ? View.FOCUS_RIGHT : 0;
+        if (dir == 0) return;
+        AccessibilityNodeInfo next = focus.focusSearch(dir);
+        if (next != null) next.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+    }
+
+    /** Typing from the phone into the text field that is selected on the TV. */
+    private void type(String text, String mode) {
+        AccessibilityNodeInfo f = findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+        if (f == null || !f.isEditable()) return;
+        if ("enter".equals(mode)) {
+            if (Build.VERSION.SDK_INT >= 30) f.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId());
+            return;
+        }
+        CharSequence now = f.getText();
+        String value = text;
+        if ("backspace".equals(mode)) {
+            String cur = now == null || (Build.VERSION.SDK_INT >= 26 && f.isShowingHintText()) ? "" : now.toString();
+            value = cur.isEmpty() ? "" : cur.substring(0, cur.length() - 1);
+        }
+        if (value.length() > 500) value = value.substring(0, 500);
+        Bundle args = new Bundle();
+        args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value);
+        f.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+    }
+
+    private void gesture(float x1, float y1, float x2, float y2, long ms) {
+        Path p = new Path();
+        p.moveTo(x1, y1);
+        if (x1 != x2 || y1 != y2) p.lineTo(x2, y2);
+        try {
+            dispatchGesture(new GestureDescription.Builder()
+                    .addStroke(new GestureDescription.StrokeDescription(p, 0, ms)).build(), null, null);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private Point screen() {
+        Point p = new Point();
+        WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        //noinspection deprecation
+        wm.getDefaultDisplay().getRealSize(p);
+        return p;
+    }
+
+    /** A small ring drawn above every app; it fades away after a few seconds without movement. */
+    private void showCursor(float x, float y) {
+        WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        int d = Math.round(screen().y / 30f);
+        if (cursor == null) {
+            cursor = new CursorView(this);
+            cursorParams = new WindowManager.LayoutParams(d, d, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    PixelFormat.TRANSLUCENT);
+            cursorParams.gravity = Gravity.TOP | Gravity.START;
+            cursorParams.x = Math.round(x - d / 2f);
+            cursorParams.y = Math.round(y - d / 2f);
+            try { wm.addView(cursor, cursorParams); } catch (Exception e) { cursor = null; return; }
+        } else {
+            cursorParams.x = Math.round(x - d / 2f);
+            cursorParams.y = Math.round(y - d / 2f);
+            try { wm.updateViewLayout(cursor, cursorParams); } catch (Exception ignored) { }
+        }
+        main.removeCallbacks(hide);
+        main.postDelayed(hide, 5000);
+    }
+
+    private void hideCursor() {
+        main.removeCallbacks(hide);
+        if (cursor == null) return;
+        try { ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(cursor); } catch (Exception ignored) { }
+        cursor = null;
+    }
+
+    private static final class CursorView extends View {
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        CursorView(Context c) {
+            super(c);
+            fill.setColor(0xCCFFFFFF);
+            ring.setColor(0xFF3B72ED);
+            ring.setStyle(Paint.Style.STROKE);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float r = getWidth() / 2f;
+            ring.setStrokeWidth(r * .28f);
+            c.drawCircle(r, r, r * .62f, fill);
+            c.drawCircle(r, r, r * .7f, ring);
+        }
     }
 }
