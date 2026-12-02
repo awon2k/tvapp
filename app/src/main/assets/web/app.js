@@ -1138,6 +1138,7 @@ var Z = (function () {
     var el = holdEl; holdEl = null;
     if (!holdFired && el === document.activeElement) el.click();
   });
+  var moveQueued = false, lastRepeatMove = 0;
   document.addEventListener('keydown', function (e) {
     state.lastKey = Date.now();
     if (state.saverOn) { hideSaver(); e.preventDefault(); return; }
@@ -1178,7 +1179,15 @@ var Z = (function () {
         a.dispatchEvent(new CustomEvent('slide', { detail: dir === 'right' ? 1 : -1 }));
         return;
       }
-      e.preventDefault(); move(dir); return;
+      e.preventDefault();
+      if (e.repeat) {                                         // held arrow: at most one step per frame, never a backlog
+        var t = performance.now();
+        if (moveQueued || t - lastRepeatMove < 70) return;
+        lastRepeatMove = t; moveQueued = true;
+        requestAnimationFrame(function () { moveQueued = false; move(dir); });
+        return;
+      }
+      move(dir); return;
     }
     if (enter) {
       if (inInput) {                                                  // first OK: keyboard; after typing: its save button

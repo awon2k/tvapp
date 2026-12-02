@@ -45,6 +45,7 @@ final class PhoneServer {
     interface Listener { void changed(String what); }
 
     static final int PORT = 8770;
+    static final int SECURE_PORT = 8771;                                    // same pages over HTTPS (laser pointer)
     private static final String PREF_PIN = "phone_pin";
     private static final String PREF_PAGES = "web_bgPages";
     private static final String FOCUS_FILE = "focus.json";
@@ -56,7 +57,7 @@ final class PhoneServer {
 
     private final Context ctx;
     private final Listener listener;
-    private final ExecutorService pool = Executors.newFixedThreadPool(3);
+    private final ExecutorService pool = Executors.newFixedThreadPool(8);   // live remote connections hold one each
     private volatile ServerSocket socket;
     private volatile int failures;
     private volatile long lockedUntil;
@@ -84,13 +85,33 @@ final class PhoneServer {
         }, "phone-server");
         t.setDaemon(true);
         t.start();
+        Thread st = new Thread(() -> {                          // HTTPS with the TV's own certificate (see Cert)
+            try {
+                javax.net.ssl.SSLServerSocket s = (javax.net.ssl.SSLServerSocket)
+                        Cert.context(ctx).getServerSocketFactory().createServerSocket();
+                s.setReuseAddress(true);
+                s.bind(new InetSocketAddress(SECURE_PORT));
+                secure = s;
+                while (!s.isClosed()) {
+                    Socket c = s.accept();
+                    pool.execute(() -> handle(c));
+                }
+            } catch (Exception ignored) {
+                secure = null;
+            }
+        }, "phone-server-tls");
+        st.setDaemon(true);
+        st.start();
     }
+    private volatile ServerSocket secure;
 
     void stop() {
         try {
             if (socket != null) socket.close();
+            if (secure != null) secure.close();
         } catch (IOException ignored) {
         }
+        secure = null;
         socket = null;
         pool.shutdownNow();
     }
@@ -259,6 +280,68 @@ final class PhoneServer {
         return list;
     }
 
+    // ------------------------------------------------------------------ live remote (WebSocket)
+
+    private static final java.util.concurrent.atomic.AtomicInteger liveCount = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** Pointer moves at up to 60 per second over one open connection instead of one request each. */
+    private void webSocket(Socket sock, InputStream in, OutputStream out, String key) throws Exception {
+        if (key == null || !key.matches("^[A-Za-z0-9+/=]{16,40}$") || liveCount.get() >= 3) { bad(out, "Nein"); return; }
+        java.security.MessageDigest sha = java.security.MessageDigest.getInstance("SHA-1");
+        String accept = android.util.Base64.encodeToString(
+                sha.digest((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").getBytes(StandardCharsets.UTF_8)), android.util.Base64.NO_WRAP);
+        out.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: "
+                + accept + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        out.flush();
+        liveCount.incrementAndGet();
+        try {
+            sock.setSoTimeout(120_000);                         // the phone pings every 20 s
+            sock.setTcpNoDelay(true);
+            while (true) {
+                int b0 = in.read(), b1 = in.read();
+                if (b0 < 0 || b1 < 0) return;
+                int op = b0 & 0x0F;
+                long len = b1 & 0x7F;
+                if (len == 126) len = (in.read() << 8) | in.read();
+                else if (len == 127) { len = 0; for (int i = 0; i < 8; i++) len = (len << 8) | in.read(); }
+                if ((b1 & 0x80) == 0 || len > 4096) return;     // clients must mask; small messages only
+                byte[] mask = new byte[4];
+                readFully(in, mask);
+                byte[] data = new byte[(int) len];
+                readFully(in, data);
+                for (int i = 0; i < data.length; i++) data[i] ^= mask[i & 3];
+                if (op == 8) { frame(out, 8, new byte[0]); return; }
+                if (op == 9) { frame(out, 10, data); continue; }
+                if (op != 1) continue;
+                try {
+                    JSONObject c = new JSONObject(new String(data, StandardCharsets.UTF_8));
+                    if ("ping".equals(c.optString("type"))) { frame(out, 1, ("{\"mode\":\"" + Remote.mode() + "\"}").getBytes(StandardCharsets.UTF_8)); continue; }
+                    Remote.handle(ctx, c);
+                } catch (Exception ignored) {
+                }
+            }
+        } finally {
+            liveCount.decrementAndGet();
+        }
+    }
+
+    private static void frame(OutputStream out, int op, byte[] data) throws IOException {
+        out.write(0x80 | op);
+        if (data.length < 126) out.write(data.length);
+        else { out.write(126); out.write(data.length >> 8); out.write(data.length & 0xFF); }
+        out.write(data);
+        out.flush();
+    }
+
+    private static void readFully(InputStream in, byte[] b) throws IOException {
+        int off = 0;
+        while (off < b.length) {
+            int n = in.read(b, off, b.length - off);
+            if (n < 0) throw new IOException("closed");
+            off += n;
+        }
+    }
+
     // ------------------------------------------------------------------ HTTP
 
     private void handle(Socket s) {
@@ -293,6 +376,12 @@ final class PhoneServer {
 
             // Without PIN: who is this TV (for switching TVs on the phone) and the Samsung sign-in coming back.
             if ("GET".equals(method) && "/api/hello".equals(path)) { json(out, hello(ctx)); return; }
+            // The TV's own CA certificate, installed once on the phone for the secure page (public by nature).
+            if ("GET".equals(method) && "/zuhause.crt".equals(path)) {
+                byte[] der = Cert.caCertificate(ctx);
+                send(out, 200, "application/x-x509-ca-cert", der, "Content-Disposition: attachment; filename=\"Zuhause.crt\"\r\n");
+                return;
+            }
 
             boolean local = sock.getInetAddress().isLoopbackAddress();
             String given = headers.containsKey("x-pin") ? headers.get("x-pin") : params.get("pin");
@@ -300,6 +389,10 @@ final class PhoneServer {
 
             if ("GET".equals(method) && "/api/state".equals(path)) { json(out, state(ctx, true)); return; }
             if ("GET".equals(method) && "/api/remote".equals(path)) { json(out, new JSONObject().put("mode", Remote.mode())); return; }
+            if ("GET".equals(method) && "/api/ws".equals(path) && "websocket".equalsIgnoreCase(headers.get("upgrade"))) {
+                webSocket(sock, in, out, headers.get("sec-websocket-key"));
+                return;
+            }
             if ("POST".equals(method) && "/api/remote".equals(path)) {
                 if (body.length > 4096) { bad(out, "Zu lang"); return; }
                 String mode = Remote.handle(ctx, new JSONObject(new String(body, StandardCharsets.UTF_8)));

@@ -97,6 +97,12 @@ h1 { margin-top: 4px; }
 .swipe .flash { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; background: rgba(107,155,245,.28); pointer-events: none; opacity: 0; transition: opacity .25s; }
 .swipe .flash.on { opacity: 1; transition: none; }
 .swipe.pointer .ring, .swipe.pointer .chev { display: none; }
+.swipe.laser { background: radial-gradient(circle at 50% 45%, rgba(255, 45, 45, .16), transparent 60%), linear-gradient(160deg, #2a2030, #171a2c); }
+.swipe.laser::before { content: ''; position: absolute; left: 50%; top: 45%; width: 18px; height: 18px; margin: -9px; border-radius: 50%;
+  background: #ff2d2d; box-shadow: 0 0 24px 8px rgba(255, 45, 45, .45); opacity: .5; transition: opacity .15s, transform .15s; }
+.swipe.laser.on::before { opacity: 1; transform: scale(1.4); }
+.laser-setup { padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.laser-setup > b { font-weight: 500; font-size: 17px; }
 .rkeys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 380px; margin: 12px auto 0; }
 .rkeys.four { grid-template-columns: repeat(4, 1fr); }
 .rk { height: 54px; border-radius: 20px; display: grid; place-items: center; background: rgba(255,255,255,.07); border: 1px solid var(--border); touch-action: manipulation; }
@@ -193,13 +199,25 @@ textarea { min-height: 88px; resize: vertical; }
 </section>
 
 <section id="remote" hidden>
-  <div class="rmode"><div class="seg" id="rmodeSeg"><button data-v="swipe">Wischen</button><button data-v="pointer">Zeiger</button></div></div>
+  <div class="rmode"><div class="seg" id="rmodeSeg"><button data-v="swipe">Wischen</button><button data-v="pointer">Zeiger</button><button data-v="laser">Laser</button></div></div>
+  <div class="card laser-setup" id="laserSetup" hidden>
+    <b>Laser-Zeiger einrichten</b>
+    <div class="note">Das iPhone gibt die Bewegungssensoren nur sicheren Seiten. Dafür einmal das Zertifikat dieses Fernsehers installieren:</div>
+    <ol class="steps">
+      <li><a id="laserCert" href="/zuhause.crt">Zertifikat laden</a> → „Zulassen“.</li>
+      <li>iPhone-Einstellungen → oben <b>Profil geladen</b> → <b>Installieren</b>.</li>
+      <li>Einstellungen → Allgemein → Info → ganz unten <b>Zertifikatsvertrauens­einstellungen</b> → „Zuhause …“ einschalten.</li>
+    </ol>
+    <button class="btn primary" id="laserGo" style="width:100%;margin-top:12px">Sicher öffnen</button>
+    <div class="note">Danach öffnet sich die Fernbedienung über https – am besten von dort zum Home-Bildschirm hinzufügen. Jeder Fernseher hat sein eigenes Zertifikat.</div>
+  </div>
   <div class="swipe" id="swipe">
     <span class="chev u"><svg viewBox="0 0 24 24" class="i"><path d="m6 9 6 6 6-6"/></svg></span><span class="chev d"><svg viewBox="0 0 24 24" class="i"><path d="m6 9 6 6 6-6"/></svg></span><span class="chev l"><svg viewBox="0 0 24 24" class="i"><path d="m6 9 6 6 6-6"/></svg></span><span class="chev r"><svg viewBox="0 0 24 24" class="i"><path d="m6 9 6 6 6-6"/></svg></span>
     <div class="ring">OK</div>
     <div class="hint" id="swipeHint">Wischen: Pfeile · Tippen: OK</div>
     <div class="flash" id="flash"></div>
   </div>
+  <div class="rmode" id="laserOpts" hidden><div class="seg small" id="laserSpeed"><button data-v="22">Ruhig</button><button data-v="34">Normal</button><button data-v="50">Schnell</button></div></div>
   <div class="rkeys">
     <button class="rk" data-k="back" aria-label="Zurück"><svg viewBox="0 0 24 24" class="i"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button class="rk" data-k="home" aria-label="Home"><svg viewBox="0 0 24 24" class="i"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
@@ -526,7 +544,7 @@ textarea { min-height: 88px; resize: vertical; }
     $('tabbar').hidden = !logged; $('appbar').hidden = !logged;
     Array.prototype.forEach.call($('tabbar').children, function (b) { b.classList.toggle('on', b.dataset.t === TAB_OF[id]); });
     $('mode').hidden = id !== 'remote'; $('kbdBtn').hidden = id !== 'remote';
-    if (id === 'remote') pollMode(); else clearTimeout(modeTimer);
+    if (id === 'remote') { pollMode(); connectLive(); } else clearTimeout(modeTimer);
     if (id === 'lights' || id === 'music' || id === 'more') pollSnap(); else clearTimeout(snapTimer);
     renderTab();
   }
@@ -586,32 +604,96 @@ textarea { min-height: 88px; resize: vertical; }
     api('GET', '/api/remote').then(function (r) { setMode(r.mode); }).catch(function () { setMode(''); });
     modeTimer = setTimeout(pollMode, 4000);
   }
-  var chain = Promise.resolve(), pend = { dx: 0, dy: 0, sy: 0 }, flushing = false;
+  var chain = Promise.resolve(), pend = { dx: 0, dy: 0, sy: 0 }, flushing = false, frame = 0;
+  // live connection: moves go out up to 60 times a second without a request each
+  var live = null, liveRetry = 0, livePing = null;
+  function connectLive() {
+    if (live || !pin() || !window.WebSocket) return;
+    try { live = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws?pin=' + encodeURIComponent(pin())); }
+    catch (e) { live = null; return; }
+    live.onopen = function () { liveRetry = 0; clearInterval(livePing); livePing = setInterval(function () { if (live && live.readyState === 1) live.send('{"type":"ping"}'); }, 20000); live.send('{"type":"ping"}'); };
+    live.onmessage = function (m) { try { var r = JSON.parse(m.data); if (r.mode) setMode(r.mode); } catch (e) { /* ignore */ } };
+    live.onclose = live.onerror = function () {
+      clearInterval(livePing); live = null;
+      if (current === 'remote' && !document.hidden) setTimeout(connectLive, Math.min(8000, 500 * Math.pow(2, liveRetry++)));
+    };
+  }
+  function liveOpen() { return live && live.readyState === 1; }
   function send(cmd) {
+    if (liveOpen() && cmd.type !== 'text') { live.send(JSON.stringify(cmd)); return Promise.resolve(); }
     chain = chain.then(function () { return api('POST', '/api/remote', JSON.stringify(cmd), 'application/json').then(function (r) { setMode(r.mode); }); })
       .catch(function () {});
     return chain;
   }
   function key(k) { buzz(); return send({ type: 'key', key: k }); }
-  function flush() {                                          // one move/scroll on the way at a time; the rest adds up
+  function flush() {                                          // live: once per frame; otherwise one request on the way at a time
+    if (liveOpen()) { if (!frame) frame = requestAnimationFrame(function () { frame = 0; flushNow(); }); return; }
     if (flushing) return;
-    var c = null;
-    if (Math.abs(pend.dx) + Math.abs(pend.dy) >= 1) { c = { type: 'move', dx: Math.round(pend.dx), dy: Math.round(pend.dy) }; pend.dx = pend.dy = 0; }
-    else if (Math.abs(pend.sy) >= 2) { c = { type: 'scroll', dy: Math.round(pend.sy) }; pend.sy = 0; }
-    if (!c) return;
     flushing = true;
-    send(c).then(function () { flushing = false; flush(); });
+    var p = flushNow();
+    if (!p) { flushing = false; return; }
+    p.then(function () { flushing = false; flush(); });
+  }
+  function flushNow() {
+    var c = null;
+    if (Math.abs(pend.dx) + Math.abs(pend.dy) >= 1) { c = { type: 'move', dx: Math.round(pend.dx), dy: Math.round(pend.dy) }; pend.dx -= c.dx; pend.dy -= c.dy; if (rmode === 'laser') c.laser = true; }
+    else if (Math.abs(pend.sy) >= 2) { c = { type: 'scroll', dy: Math.round(pend.sy) }; pend.sy = 0; }
+    return c ? send(c) : null;
   }
   function buzz() { if (navigator.vibrate) navigator.vibrate(8); }
   var rmode = localStorage.getItem('zuhause_rmode') || 'swipe';
+  if (/laser/.test(startHash)) rmode = 'laser';
+  var secure = window.isSecureContext && location.protocol === 'https:';
   function renderRMode() {
-    $('swipe').classList.toggle('pointer', rmode === 'pointer');
-    $('swipeHint').textContent = rmode === 'pointer' ? 'Ziehen: Zeiger · Tippen: klicken · zwei Finger: scrollen' : 'Wischen: Pfeile · Tippen: OK';
+    var laser = rmode === 'laser';
+    $('swipe').classList.toggle('pointer', rmode === 'pointer' || laser);
+    $('swipe').classList.toggle('laser', laser);
+    $('swipe').hidden = laser && !secure;
+    $('laserSetup').hidden = !(laser && !secure);
+    $('laserOpts').hidden = !(laser && secure);
+    $('swipeHint').textContent = laser ? (motionOk ? 'Halten und auf den Fernseher zeigen · kurz tippen: klicken' : 'Einmal tippen, um Bewegung zu erlauben')
+      : rmode === 'pointer' ? 'Ziehen: Zeiger · Tippen: klicken · zwei Finger: scrollen' : 'Wischen: Pfeile · Tippen: OK';
     Array.prototype.forEach.call($('rmodeSeg').children, function (b) { b.classList.toggle('on', b.dataset.v === rmode); });
+    Array.prototype.forEach.call($('laserSpeed').children, function (b) { b.classList.toggle('on', +b.dataset.v === laserK); });
   }
   Array.prototype.forEach.call($('rmodeSeg').children, function (b) {
-    b.onclick = function () { rmode = b.dataset.v; localStorage.setItem('zuhause_rmode', rmode); renderRMode(); };
+    b.onclick = function () { rmode = b.dataset.v; localStorage.setItem('zuhause_rmode', rmode); if (rmode === 'laser') askMotion(); renderRMode(); };
   });
+  // ---- laser: the phone's gyroscope moves the pointer (needs the secure page, see #laserSetup)
+  var motionOk = false, laserOn = false, laserK = +localStorage.getItem('zuhause_laserK') || 34, up = [0, 0, 1], lastT = 0, turned = 0;
+  function askMotion() {
+    if (!secure || motionOk) return;
+    var D = window.DeviceMotionEvent;
+    if (D && typeof D.requestPermission === 'function') {
+      D.requestPermission().then(function (r) { motionOk = r === 'granted'; if (!motionOk) toast('Bewegung nicht erlaubt – in den Safari-Einstellungen „Bewegung & Ausrichtung“ zulassen'); renderRMode(); })
+        .catch(function () { renderRMode(); });
+    } else if (D) { motionOk = true; renderRMode(); }
+  }
+  window.addEventListener('devicemotion', function (e) {
+    var g = e.accelerationIncludingGravity;
+    if (g && g.x != null) {                                   // which way is up, in the phone's own axes
+      var n = Math.sqrt(g.x * g.x + g.y * g.y + g.z * g.z) || 1, sgn = (g.y + g.z) >= 0 ? 1 : -1;
+      up = [sgn * g.x / n, sgn * g.y / n, sgn * g.z / n];
+    }
+    if (!laserOn) { lastT = 0; return; }
+    var r = e.rotationRate;
+    if (!r) return;
+    var now = performance.now(), dt = lastT ? Math.min(.05, (now - lastT) / 1000) : 0;
+    lastT = now;
+    if (!dt) return;
+    var wx = r.beta || 0, wy = r.gamma || 0, wz = r.alpha || 0;            // °/s around the phone's x, y, z
+    var yaw = wx * up[0] + wy * up[1] + wz * up[2], pitch = wx;          // turning left/right, tilting up/down
+    if (Math.abs(yaw) < 1.5) yaw = 0;                                     // a steady hand stays put
+    if (Math.abs(pitch) < 1.5) pitch = 0;
+    turned += (Math.abs(yaw) + Math.abs(pitch)) * dt;
+    pend.dx -= yaw * dt * laserK; pend.dy -= pitch * dt * laserK;
+    flush();
+  });
+  Array.prototype.forEach.call($('laserSpeed').children, function (b) {
+    b.onclick = function () { laserK = +b.dataset.v; localStorage.setItem('zuhause_laserK', laserK); renderRMode(); };
+  });
+  $('laserCert').href = '/zuhause.crt';
+  $('laserGo').onclick = function () { location.href = 'https://' + location.hostname + ':8771/#pin=' + encodeURIComponent(pin()) + '&remote&laser'; };
   renderRMode();
   (function () {
     var pad = $('swipe'), pts = {}, start = null, moved = 0, origin = null;
@@ -622,6 +704,11 @@ textarea { min-height: 88px; resize: vertical; }
       f.classList.add('on'); setTimeout(function () { f.classList.remove('on'); }, 30);
     }
     pad.onpointerdown = function (e) {
+      if (rmode === 'laser') {
+        if (!motionOk) return;
+        laserOn = true; turned = 0; start = Date.now(); pad.classList.add('on'); buzz();
+        return;
+      }
       pad.setPointerCapture(e.pointerId);
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
       if (count() === 1) { start = Date.now(); moved = 0; origin = { x: e.clientX, y: e.clientY }; }
@@ -638,6 +725,13 @@ textarea { min-height: 88px; resize: vertical; }
       flush();
     };
     pad.onpointerup = pad.onpointercancel = function (e) {
+      if (rmode === 'laser') {
+        if (!motionOk) { askMotion(); return; }                // the permission needs a tap
+        var tap = laserOn && Date.now() - start < 280 && turned < 3;
+        laserOn = false; pad.classList.remove('on'); flushNow();
+        if (tap && e.type === 'pointerup') { buzz(); send({ type: 'click' }); }
+        return;
+      }
       var wasOne = count() === 1, quick = Date.now() - start < 320;
       delete pts[e.pointerId];
       if (e.type !== 'pointerup' || !wasOne) return;
@@ -906,6 +1000,7 @@ textarea { min-height: 88px; resize: vertical; }
     tv.appendChild(item('Raum', 'Name oben am Fernseher und beim Wechseln', select((meta.rooms || []).map(function (r) { return [r, r]; }), st.room, function (v) { pref('room', v); })));
     var ccb = el('button', 'btn', 'Öffnen'); ccb.onclick = function () { act({ a: 'cc' }); toast('Kontrollzentrum am Fernseher'); };
     tv.appendChild(item('Kontrollzentrum', 'am Fernseher aufmachen', ccb));
+    tv.appendChild(item('Leistung anzeigen', 'Bilder pro Sekunde in der Ecke des Fernsehers – zum Finden von Rucklern', toggle(!!st.perfMeter, function (v) { busy(2000); act({ a: 'perf', on: v }); })));
     tv.appendChild(item('Version', snap.version || ''));
     // start page widgets
     var wl = $('setWidgets'); wl.innerHTML = '';

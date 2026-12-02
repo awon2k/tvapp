@@ -29,7 +29,7 @@
       soundbar: Z.soundbar ? Z.soundbar.status() : null,
       settings: {
         widgets: Z.state.widgets, favStyle: Z.state.favStyle, surface: Z.state.surface, glass: Z.state.glass,
-        ccMenu: Z.load('ccMenu', true), newsOutlets: Z.load('newsOutlets', ['tagesschau']), newsTopics: Z.load('newsTopics', ['top', 'inland', 'ausland']),
+        ccMenu: Z.load('ccMenu', true), perfMeter: Z.load('perfMeter', false), newsOutlets: Z.load('newsOutlets', ['tagesschau']), newsTopics: Z.load('newsTopics', ['top', 'inland', 'ausland']),
         background: { source: bg.source, fx: bg.fx, every: bg.every, portrait: bg.portrait, pan: bg.pan !== false, dim: bg.dim },
         calendar: (Z.load('calendarLinks', []) || []).filter(function (l) { return l !== 'demo'; }).length, room: Z.state.room
       }
@@ -83,6 +83,7 @@
     'bg.next': function () { if (Z.bgNext) Z.bgNext(); },
     'cc': function () { if (Z.openControl) Z.openControl(); },
     'pref': function (a) { setPref(a.key, a.value); },
+    perf: function (a) { Z.save('perfMeter', !!a.on); if (Z.perfMeter) Z.perfMeter(!!a.on); },
     'sb.scan': function () { Z.soundbar.scan().then(publish); },
     'sb.ip': function (a) { Z.soundbar.useIp(String(a.ip || '')).then(publish); },
     'sb.act': function (a) { Z.soundbar.act('sb', a.what, a.value).then(publish); },
