@@ -688,14 +688,16 @@ var Z = (function () {
   function renderSettings() {
     var on = native ? native.isOverrideServiceOn() : false;
     var paused = native ? native.isOverridePaused() : false;
+    var running = native && native.isOverrideRunning ? native.isOverrideRunning() : on;
     $('overrideState').textContent = !on ? 'Aus – Fire TV zeigt diesen Schalter nicht an. Einmalig einschalten: System → Einrichtung ohne Computer.'
+      : !running ? 'Eingeschaltet, läuft aber nicht – Fire TV hat den Dienst gestoppt. Bedienungshilfen öffnen und Zuhause aus- und wieder einschalten, oder die Einrichtung wiederholen.'
       : paused ? 'Pausiert – die Home-Taste zeigt den Amazon-Startbildschirm' : 'Aktiv – die Home-Taste führt hierher';
     $('pauseOverride').textContent = paused ? 'Fortsetzen' : 'Pausieren';
     $('pauseOverride').hidden = !on;
     $('openA11y').textContent = on ? 'Bedienungshilfen' : 'Anleitung';
     $('version').textContent = 'Version ' + (native ? native.getVersion() : 'Browser-Vorschau');
     var last = native ? native.lastSeenWindow() : '';
-    $('lastWindow').textContent = last ? 'Zuletzt erkannt: ' + last : '';
+    $('lastWindow').textContent = last ? 'Zuletzt erkannt (neueste zuerst): ' + last : (on ? 'Noch nichts erkannt – Home drücken und zurückkommen.' : '');
     var ip = (native && native.localIp && native.localIp()) || '<IP des Fernsehers>';
     $('adbGuide').textContent = 'adb connect ' + ip + '\n' +
       'adb shell settings put secure enabled_accessibility_services de.awon2k.tvapp/de.awon2k.tvapp.HomeOverrideService\n' +

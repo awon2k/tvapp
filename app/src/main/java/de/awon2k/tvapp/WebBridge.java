@@ -528,6 +528,12 @@ public class WebBridge {
         return enabled.contains(me.flattenToString()) || enabled.contains(me.flattenToShortString());
     }
 
+    /** True when the service is not only switched on but actually running right now. */
+    @JavascriptInterface
+    public boolean isOverrideRunning() {
+        return Remote.service != null;
+    }
+
     @JavascriptInterface
     public boolean isOverridePaused() {
         return prefs().getBoolean(HomeOverrideService.PREF_PAUSED, false);
