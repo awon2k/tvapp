@@ -85,7 +85,8 @@ h2 { margin: 0; }
 
 /* App tiles */
 .app { position: relative; display: flex; flex-direction: column; gap: .45rem; flex: none; }
-.strip .app { width: 13.2rem; }
+.strip .app { width: 11.6rem; }
+#favorites .app .name { display: none; }          /* favourites: banners speak for themselves */
 .tile { width: 100%; aspect-ratio: 16 / 9; border-radius: 1rem; overflow: hidden; display: grid; place-items: center;
   background: var(--glass); border: .05rem solid var(--glass-border); }
 .tile img.banner { width: 100%; height: 100%; object-fit: cover; }

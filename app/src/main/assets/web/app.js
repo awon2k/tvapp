@@ -26,6 +26,8 @@ var Z = (function () {
     lastApp: load('lastApp', null),
     saverMinutes: load('saverMinutes', 5),
     room: load('room', 'Wohnzimmer'),
+    showAllApps: load('showAllApps', true),
+    allAppsOpen: false,
     lastKey: Date.now(),
     saverOn: false,
     settingsOpen: false,
@@ -154,6 +156,9 @@ var Z = (function () {
       var app = byPkg(pkg);
       if (app) favFrag.appendChild(appTile(app, 'fav:' + pkg));
     });
+    if (!state.showAllApps) {
+      favFrag.appendChild(appTile({ pkg: '', label: 'Alle Apps', icon: GRID }, 'allapps', { onClick: toggleAllApps }));
+    }
     favFrag.appendChild(appTile({ pkg: '', label: 'Einstellungen', icon: GEAR }, 'settings', { onClick: openSettings }));
     replace($('favorites'), favFrag);
 
@@ -162,6 +167,17 @@ var Z = (function () {
       allFrag.appendChild(appTile(app, "app:" + app.pkg, { star: (state.favorites || []).indexOf(app.pkg) >= 0 }));
     });
     replace($('allApps'), allFrag);
+  }
+  function applyAllAppsVisibility() {
+    $('allAppsRow').hidden = !state.showAllApps && !state.allAppsOpen;
+  }
+  function toggleAllApps() {
+    state.allAppsOpen = !state.allAppsOpen;
+    applyAllAppsVisibility();
+    if (state.allAppsOpen) {
+      var first = document.querySelector('#allApps .focusable');
+      if (first) focusEl(first);
+    }
   }
   function renderContinue() {
     var app = state.lastApp && byPkg(state.lastApp);
@@ -250,13 +266,29 @@ var Z = (function () {
     $('lastWindow').textContent = last ? 'Zuletzt erkannt: ' + last : '';
     renderSaverSeg();
     renderRoomSeg();
+    renderAllAppsSeg();
     hooks.settings.forEach(function (fn) { fn(); });
   }
   function closeSettings() {
     state.settingsOpen = false;
     $('settings').hidden = true;
-    var back = document.querySelector('[data-key="settings"]') || $('continue');
-    back.focus({ preventScroll: true });
+    focusEl(document.querySelector('[data-key="settings"]') || $('continue'));
+  }
+  function renderAllAppsSeg() {
+    var frag = document.createDocumentFragment();
+    [[true, 'An'], [false, 'Aus']].forEach(function (o) {
+      var b = el('button', 'seg-btn focusable' + (state.showAllApps === o[0] ? ' on' : ''), o[1]);
+      b.dataset.key = 'allapps:' + o[0];
+      b.addEventListener('click', function () {
+        state.showAllApps = o[0]; save('showAllApps', o[0]);
+        state.allAppsOpen = false;
+        applyAllAppsVisibility();
+        renderApps();
+        keepFocus(renderAllAppsSeg);
+      });
+      frag.appendChild(b);
+    });
+    replace($('allAppsSeg'), frag);
   }
   function renderRoomSeg() {
     var frag = document.createDocumentFragment();
@@ -395,6 +427,11 @@ var Z = (function () {
     if (state.saverOn) return hideSaver();
     if (state.sheetOpen) return Z.closeSheet && Z.closeSheet();
     if (state.settingsOpen) return closeSettings();
+    if (state.allAppsOpen) {
+      state.allAppsOpen = false; applyAllAppsVisibility();
+      var t = document.querySelector('[data-key="allapps"]');
+      if (t) return focusEl(t);
+    }
     $('home').scrollTo({ top: 0, behavior: 'smooth' });
     $('continue').focus({ preventScroll: true });
   };
@@ -428,6 +465,7 @@ var Z = (function () {
   }
   function replace(parent, frag) { parent.textContent = ''; parent.appendChild(frag); }
 
+  var GRID = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>');
   var GEAR = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>');
 
   function sampleApps() {
@@ -457,6 +495,7 @@ var Z = (function () {
     window.addEventListener('offline', renderStatus);
 
     $('roomName').textContent = state.room;
+    applyAllAppsVisibility();
     renderApps();
     renderContinue();
     renderStatus();

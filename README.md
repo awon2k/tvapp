@@ -12,6 +12,8 @@ Govee-Lichtern, Sonos und Ambilight.
   In den Einstellungen lassen sie sich wieder einblenden.
 - **Raum dieses Fernsehers** in den Einstellungen wählbar (Wohnzimmer, Schlafzimmer, Küche, Bad).
 - Seitwärts-Navigation bleibt in derselben Zeile, wenn dort etwas ist.
+- Favoriten ohne Namen darunter – nur die Banner.
+- Einstellung **„Alle Apps zeigen“**: Aus blendet die Liste aus; ein „Alle Apps“-Knopf bei den Favoriten klappt sie bei Bedarf auf.
 
 ## Was Version 2 neu kann
 
