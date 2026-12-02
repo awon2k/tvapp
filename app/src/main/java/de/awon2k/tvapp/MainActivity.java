@@ -2,6 +2,7 @@ package de.awon2k.tvapp;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.KeyEvent;
@@ -124,7 +125,7 @@ public class MainActivity extends Activity {
     void remote(String type, JSONObject c, float x, float y) {
         if ("key".equals(type)) {
             String key = c.optString("key");
-            if ("home".equals(key)) { js("window.Z && Z.showPage('start', true)"); return; }
+            if ("home".equals(key)) { js("window.tvHome && window.tvHome()"); return; }
             if ("back".equals(key)) { onBackPressed(); return; }
             int code = Remote.dpad(key);
             if (code != 0) remoteKey(code);
@@ -142,6 +143,16 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Set when we come back because of the Home button: then the start page, not the last page used. */
+    private boolean goHome;
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && (intent.getBooleanExtra(EXTRA_HOME, false) || intent.hasCategory(Intent.CATEGORY_HOME))) goHome = true;
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -150,9 +161,12 @@ public class MainActivity extends Activity {
             web.resumeTimers();
             web.onResume();
             web.requestFocus();
-            js("window.tvResume && window.tvResume()");
+            js("window.tvResume && window.tvResume(" + goHome + ")");
         }
+        goHome = false;
     }
+
+    static final String EXTRA_HOME = "de.awon2k.tvapp.HOME";
 
     @Override
     protected void onPause() {

@@ -953,31 +953,47 @@ var Z = (function () {
     e.style.transform = t; e.style.transition = tr;
     return r;
   }
+  /**
+   * The next element in a direction, the way Android TV's own focus search does it: something in line with
+   * the current element (overlapping it sideways) wins – unless something off to the side is entirely
+   * closer; otherwise the nearest by distance, where going straight counts much more than going sideways.
+   * So a whole settings card is never skipped just because something further down happens to line up.
+   */
   function pick(list, cur, dir, sameRow) {
     var a = restingRect(cur);
     var ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     var horizontal = dir === 'left' || dir === 'right';
-    var inShell = $('shell').contains(cur);
-    var best = null, bestScore = Infinity;
+    var inShell = $('shell').contains(cur), tabs = $('tabs');
+    var best = null;
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (e === cur) continue;
       if (horizontal && !sameRow && !inShell && $('shell').contains(e)) continue;
+      // settings: up/down stays in the column it is in (the tab list or the page next to it)
+      if (!horizontal && tabs.contains(cur) !== tabs.contains(e)) continue;
       var r = e.getBoundingClientRect();
-      var main, gap, off;
+      // sideways with nothing more in this row: only the row right next to it, never a jump far up or down
+      if (horizontal && !sameRow && !inShell && !tabs.contains(cur) && Math.max(r.top - a.bottom, a.top - r.bottom) > Math.max(a.height, 40)) continue;
+      var c = { e: e };
       // must lie beyond the current element's centre in that direction
-      if (dir === 'right') { if (r.left + r.width / 2 <= ax + 1 || r.left < a.left + 4) continue; main = Math.max(0, r.left - a.right); }
-      else if (dir === 'left') { if (r.left + r.width / 2 >= ax - 1 || r.right > a.right - 4) continue; main = Math.max(0, a.left - r.right); }
-      else if (dir === 'down') { if (r.top + r.height / 2 <= ay + 1 || r.top < a.top + 4) continue; main = Math.max(0, r.top - a.bottom); }
-      else { if (r.top + r.height / 2 >= ay - 1 || r.bottom > a.bottom - 4) continue; main = Math.max(0, a.top - r.bottom); }
-      // sideways distance: 0 when the two overlap (same row / same column), else the gap between them
-      if (horizontal) { gap = Math.max(0, Math.max(r.top, a.top) - Math.min(r.bottom, a.bottom)); off = Math.abs(r.top + r.height / 2 - ay); }
-      else { gap = Math.max(0, Math.max(r.left, a.left) - Math.min(r.right, a.right)); off = Math.abs(r.left + r.width / 2 - ax); }
-      if (horizontal && sameRow && gap > 0) continue;
-      var score = main + gap * 3 + off * 0.15;
-      if (score < bestScore) { bestScore = score; best = e; }
+      if (dir === 'right') { if (r.left + r.width / 2 <= ax + 1 || r.left < a.left + 4) continue; c.major = Math.max(0, r.left - a.right); c.far = Math.max(1, r.right - a.right); }
+      else if (dir === 'left') { if (r.left + r.width / 2 >= ax - 1 || r.right > a.right - 4) continue; c.major = Math.max(0, a.left - r.right); c.far = Math.max(1, a.left - r.left); }
+      else if (dir === 'down') { if (r.top + r.height / 2 <= ay + 1 || r.top < a.top + 4) continue; c.major = Math.max(0, r.top - a.bottom); c.far = Math.max(1, r.bottom - a.bottom); }
+      else { if (r.top + r.height / 2 >= ay - 1 || r.bottom > a.bottom - 4) continue; c.major = Math.max(0, a.top - r.bottom); c.far = Math.max(1, a.top - r.top); }
+      c.inBeam = horizontal ? r.bottom > a.top + 1 && r.top < a.bottom - 1 : r.right > a.left + 1 && r.left < a.right - 1;
+      c.minor = horizontal ? Math.abs(r.top + r.height / 2 - ay) : Math.abs(r.left + r.width / 2 - ax);
+      if (horizontal && sameRow && !c.inBeam) continue;
+      if (!best || better(c, best, horizontal)) best = c;
     }
-    return best;
+    return best ? best.e : null;
+  }
+  function better(c1, c2, horizontal) {
+    if (c1.inBeam !== c2.inBeam) {
+      var beam = c1.inBeam ? c1 : c2, side = c1.inBeam ? c2 : c1;
+      // in line wins sideways always; up/down only if it starts before the other one ends
+      if (horizontal || beam.major < side.far) return beam === c1;
+    }
+    return 13 * c1.major * c1.major + c1.minor * c1.minor < 13 * c2.major * c2.major + c2.minor * c2.minor;
   }
   function focusEl(e) {
     e.focus({ preventScroll: true });
@@ -1030,7 +1046,10 @@ var Z = (function () {
       return;
     }
     if (dir) {
-      if (inInput && (dir === 'left' || dir === 'right')) return;     // move the text cursor
+      if (inInput && (dir === 'left' || dir === 'right')) {            // inside the text: move the cursor; at its end: move on
+        var len = (a.value || '').length, st = a.selectionStart, en = a.selectionEnd;
+        if (st != null && !(dir === 'right' ? en >= len : st <= 0)) return;
+      }
       if (a && a.dataset && a.dataset.scroll && (dir === 'up' || dir === 'down')) {   // long text: scroll first, then move on
         var room = dir === 'down' ? a.scrollHeight - a.clientHeight - a.scrollTop : a.scrollTop;
         if (room > 2) { e.preventDefault(); a.scrollBy({ top: (dir === 'down' ? 1 : -1) * a.clientHeight * .7, behavior: 'smooth' }); return; }
@@ -1044,7 +1063,10 @@ var Z = (function () {
       e.preventDefault(); move(dir); return;
     }
     if (enter) {
-      if (inInput) return;                                            // opens the keyboard
+      if (inInput) {                                                  // first OK: keyboard; after typing: its save button
+        if (a.dataset.typed) { e.preventDefault(); var save = saveFor(a); if (save) save.click(); return; }
+        return;
+      }
       e.preventDefault();
       if (a && a.click) a.click();
       return;
@@ -1052,6 +1074,23 @@ var Z = (function () {
     if (e.key === 'ContextMenu' || e.keyCode === 93 || (!inInput && e.key === 'm')) { e.preventDefault(); window.tvKey('menu'); }
     if (e.key === 'Escape' || (!inInput && e.key === 'Backspace')) { e.preventDefault(); window.tvBack(); }
   });
+  /** The button that saves a text field: the next button in its settings row. */
+  function saveFor(input) {
+    var row = input.closest('.setting, .row, .input-row') || input.parentNode;
+    var b = row && row.querySelector('button.focusable');
+    return b && visible(b) ? b : null;
+  }
+  // Text fields: the cursor starts at the end (so ▶ goes straight on to the save button), and once something
+  // was typed, OK saves.
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'INPUT' && t.type !== 'range') {
+      delete t.dataset.typed;
+      try { var n = (t.value || '').length; t.setSelectionRange(n, n); } catch (err) { /* number fields */ }
+    }
+  });
+  document.addEventListener('input', function (e) { if (e.target && e.target.tagName === 'INPUT') e.target.dataset.typed = '1'; });
+
   // Pages switch when the remote rests on their entry in the shell (like Fire TV).
   document.addEventListener('focusin', function (e) {
     var b = e.target, from = e.relatedTarget;
@@ -1095,13 +1134,26 @@ var Z = (function () {
     if (state.sheetOpen) return Z.closeSheet && Z.closeSheet();
     menuFor(document.activeElement);
   };
-  window.tvResume = function () {
+  window.tvResume = function (home) {
     hideSaver();
     refreshApps();
     hooks.resume.forEach(function (fn) { fn(); });
     var a = document.activeElement;
     pollNowPlaying();
+    if (home) return window.tvHome();
     if (!activeRoot().contains(a) || a === document.body || !visible(a)) homeFirst().focus({ preventScroll: true });
+  };
+  /** Home button (or Home on the phone remote): always the start page, scrolled to the top, nothing open. */
+  window.tvHome = function () {
+    if (state.moving) endMove();
+    if (state.optionsOpen) closeOptions();
+    if (state.sheetOpen && Z.closeSheet) Z.closeSheet();
+    if (state.overlay) closeOverlay();
+    if (state.page === 'settings') closeSettings();
+    if (state.page !== 'start') showPage('start');
+    var sc = $('pageStart');
+    if (sc) sc.scrollTop = 0;
+    homeFirst().focus({ preventScroll: true });
   };
   window.tvPause = function () { if (state.moving) endMove(); hooks.pause.forEach(function (fn) { fn(); }); };
 

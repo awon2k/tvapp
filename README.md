@@ -4,6 +4,18 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 17 neu kann
+
+- **Home-Taste führt immer zur Start-Seite** (oben, nichts geöffnet) – nicht mehr zur zuletzt benutzten Seite.
+- **Navigation mit der Fernbedienung neu**: wählt das nächste Element wie Android TV selbst (in Linie zuerst, sonst das
+  nächstgelegene). Dadurch werden keine Karten mehr übersprungen (z. B. „Einrichtung ohne Computer“), ▲▼ bleiben in den
+  Einstellungen in ihrer Spalte, und ◀▶ springt am Zeilenende nicht mehr in eine weit entfernte Zeile.
+- **Textfelder**: Der Cursor steht beim Betreten am Ende – ▶ geht direkt zum Speichern-Knopf. Nach dem Tippen speichert OK.
+- Diagnose der Home-Taste steht jetzt direkt unter „Home-Taste öffnet Zuhause“ (Allgemein); unten in jeder
+  Einstellungsseite ist Platz, damit nichts am Bildschirmrand klebt.
+- Geprüft mit einem automatischen Durchlauf: jedes Element auf allen Seiten, Einstellungen, Licht-Fenster und
+  Kontrollzentrum ist mit den Pfeiltasten erreichbar, OK und Zurück verlieren nirgends die Markierung.
+
 ## Was Version 16.3 neu kann
 
 - **Home-Taste**: Zuhause reagiert jetzt auch direkt auf die Home-Taste (nicht nur auf den Amazon-Startbildschirm) und
