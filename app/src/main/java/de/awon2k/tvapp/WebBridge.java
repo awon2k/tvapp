@@ -475,6 +475,18 @@ public class WebBridge {
 
     // ------------------------------------------------------------------ setup without a computer (ADB on the TV itself)
 
+    /** Fire TVs in the home network with ADB debugging on, as JSON (see SelfSetup.scan). */
+    @JavascriptInterface
+    public void findAdbDevices(final int id) {
+        worker.execute(() -> {
+            try {
+                deliver(id, true, SelfSetup.scan());
+            } catch (Exception e) {
+                deliver(id, false, e.getMessage());
+            }
+        });
+    }
+
     /** Is ADB debugging switched on in the developer options? */
     @JavascriptInterface
     public boolean isAdbOn() {
@@ -491,10 +503,11 @@ public class WebBridge {
 
     /** Runs {@link SelfSetup}; progress arrives as window.__setupStep(text), the result through __nativeDone. */
     @JavascriptInterface
-    public void selfSetup(final int id, final boolean adbOffAfterwards) {
+    public void selfSetup(final int id, final String host, final boolean adbOffAfterwards) {
         worker.execute(() -> {
             try {
-                String report = new SelfSetup(activity).run(adbOffAfterwards, text -> {
+                if (!SelfSetup.isLan(host) || host.equals(SelfSetup.ownIp())) throw new IllegalArgumentException("Bitte den anderen Fire TV wählen.");
+                String report = new SelfSetup(activity, host).run(adbOffAfterwards, text -> {
                     String js = "window.__setupStep && window.__setupStep(" + JSONObject.quote(text) + ")";
                     web.post(() -> web.evaluateJavascript(js, null));
                 });
