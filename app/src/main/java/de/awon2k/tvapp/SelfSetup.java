@@ -59,27 +59,42 @@ final class SelfSetup {
     /** Runs the whole setup. Returns a short German report; throws with a message the TV can show. */
     String run(boolean adbOffAfterwards, Progress p) throws Exception {
         p.step("Verbinde mit dem Fire TV …");
-        connect(p);
+        IOException last = null;
+        for (int attempt = 1; attempt <= 4; attempt++) {     // adbd sometimes drops the first connection (e.g. right after "Zulassen")
+            try {
+                connect(p);
+                last = null;
+                break;
+            } catch (IOException e) {
+                last = e;
+                close();
+                if (e instanceof Refused) throw e;
+                log("Versuch " + attempt + ": " + e.getMessage());
+                p.step("Neuer Versuch (" + (attempt + 1) + "/4) …");
+                Thread.sleep(1500L * attempt);
+            }
+        }
+        if (last != null) throw new IOException("Verbinden: " + last.getMessage() + "\n" + trace());
         String pkg = ctx.getPackageName();
         String service = new ComponentName(ctx, HomeOverrideService.class).flattenToString();
         String listener = new ComponentName(ctx, MediaListener.class).flattenToString();
         StringBuilder report = new StringBuilder();
 
         p.step("Bedienungshilfe einschalten …");
-        String current = shell("settings get secure enabled_accessibility_services").trim();
+        String current = cmd("settings get secure enabled_accessibility_services").trim();
         if (!current.contains(service)) {
             String value = current.isEmpty() || "null".equals(current) ? service : current + ":" + service;
-            shell("settings put secure enabled_accessibility_services " + quote(value));
+            cmd("settings put secure enabled_accessibility_services " + quote(value));
         }
-        shell("settings put secure accessibility_enabled 1");
+        cmd("settings put secure accessibility_enabled 1");
         report.append("Home-Taste, Fernbedienung, Sleep-Timer: an\n");
 
         p.step("„Läuft gerade“ erlauben …");
-        shell("cmd notification allow_listener " + listener);
+        cmd("cmd notification allow_listener " + listener);
         report.append("Läuft gerade: an\n");
 
         p.step("Updates erlauben …");
-        shell("appops set " + pkg + " REQUEST_INSTALL_PACKAGES allow");
+        cmd("appops set " + pkg + " REQUEST_INSTALL_PACKAGES allow");
         report.append("Updates ohne Nachfrage: an\n");
 
         if (adbOffAfterwards) {
@@ -91,19 +106,38 @@ final class SelfSetup {
         return report.toString().trim();
     }
 
+    /** Exceptions say which command failed, with the last protocol steps, so a photo of the TV helps. */
+    private String cmd(String command) throws IOException {
+        try {
+            return shell(command);
+        } catch (IOException e) {
+            throw new IOException("Befehl „" + command.split(" ")[0] + " " + command.split(" ")[1] + "“: " + e.getMessage() + "\n" + trace());
+        }
+    }
+
+    static final class Refused extends IOException { Refused(String m) { super(m); } }
+
+    private final java.util.ArrayDeque<String> trace = new java.util.ArrayDeque<>();
+    private void log(String line) { if (trace.size() >= 14) trace.removeFirst(); trace.addLast(line); }
+    private String trace() { return "Ablauf: " + android.text.TextUtils.join(" · ", trace); }
+    private static String name(int cmd) {
+        switch (cmd) { case CNXN: return "CNXN"; case AUTH: return "AUTH"; case OPEN: return "OPEN"; case OKAY: return "OKAY"; case CLSE: return "CLSE"; case WRTE: return "WRTE"; default: return Integer.toHexString(cmd); }
+    }
+
     // ------------------------------------------------------------------ connection
 
     private void connect(Progress p) throws Exception {
         socket = new Socket();
+        socket.setTcpNoDelay(true);
         try {
             socket.connect(new InetSocketAddress("127.0.0.1", 5555), 3000);
         } catch (ConnectException e) {
-            throw new IOException("ADB-Debugging ist aus. Fire TV Einstellungen → Mein Fire TV → Entwickleroptionen → ADB-Debugging an.");
+            throw new Refused("ADB-Debugging ist aus (Port 5555 antwortet nicht). Fire TV Einstellungen → Mein Fire TV → Entwickleroptionen → ADB-Debugging an.");
         }
         socket.setSoTimeout(90_000);                       // waiting for "USB-Debugging zulassen?" on screen
         in = socket.getInputStream();
         out = socket.getOutputStream();
-        send(CNXN, VERSION, MAX_DATA, "host::zuhause\0".getBytes(StandardCharsets.UTF_8));
+        send(CNXN, VERSION, MAX_DATA, "host::features=shell_v2,cmd\0".getBytes(StandardCharsets.UTF_8));
         KeyPair keys = keys();
         boolean signed = false;
         while (true) {
@@ -113,7 +147,7 @@ final class SelfSetup {
             } catch (SocketTimeoutException e) {
                 throw new IOException("Keine Antwort – auf dem Fernseher „Zulassen“ wählen und es noch einmal versuchen.");
             } catch (IOException e) {
-                throw new IOException("Verbindung abgelehnt – auf dem Fernseher „Zulassen“ wählen (und „Immer von diesem Computer zulassen“).");
+                throw new IOException((signed ? "Verbindung beendet (am Fernseher „Zulassen“ gewählt?)" : "Verbindung beendet") + " – " + e.getMessage());
             }
             if (m.cmd == CNXN) return;
             if (m.cmd != AUTH || m.arg0 != AUTH_TOKEN) continue;
@@ -165,6 +199,7 @@ final class SelfSetup {
         for (byte b : data) sum += b & 0xff;
         ByteBuffer h = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN);
         h.putInt(cmd).putInt(arg0).putInt(arg1).putInt(data.length).putInt(sum).putInt(~cmd);
+        log("→" + name(cmd) + (cmd == AUTH ? arg0 : ""));
         out.write(h.array());
         out.write(data);
         out.flush();
@@ -181,6 +216,7 @@ final class SelfSetup {
         if (len < 0 || len > MAX_DATA) throw new IOException("ADB: ungültige Antwort");
         m.data = new byte[len];
         d.readFully(m.data);
+        log("←" + name(m.cmd) + (m.cmd == AUTH ? m.arg0 : m.cmd == CNXN ? " " + Integer.toHexString(m.arg0) : ""));
         return m;
     }
 
