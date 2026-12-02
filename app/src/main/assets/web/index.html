@@ -21,7 +21,6 @@
       <button class="nav-btn focusable" data-page="start" data-key="nav:start"><span data-icon="home"></span>Start</button>
       <button class="nav-btn focusable" data-page="licht" data-key="nav:licht"><span data-icon="bulb"></span>Licht</button>
       <button class="nav-btn focusable" data-page="musik" data-key="nav:musik"><span data-icon="speaker"></span>Musik</button>
-      <button class="nav-btn focusable" data-action="tiktok" data-key="nav:tiktok"><span data-icon="play"></span>TikTok</button>
     </nav>
     <div class="shell-right">
       <div class="shell-status">
@@ -78,6 +77,12 @@
           <div class="music-strip" id="speakersWrap"><div class="contents" id="speakers"></div><div class="contents" id="renderers"></div></div>
         </div>
         <div class="w card news focusable" data-w="news" id="newsCard" data-key="card:news" tabindex="0"></div>
+        <button class="w card quick focusable" data-w="sleep" id="sleepCard" data-key="card:sleep"></button>
+        <button class="w card quick focusable" data-w="timer" id="timerCard" data-key="card:timer"></button>
+        <button class="w card quick focusable" data-w="dim" id="dimCard" data-key="card:dim"></button>
+        <button class="w card quick focusable" data-w="saver" id="saverCard" data-key="card:saver"></button>
+        <button class="w card quick focusable" data-w="nextbg" id="nextBgCard" data-key="card:nextbg"></button>
+        <button class="w card album focusable" data-w="album" id="albumCard" data-key="card:album"></button>
         <div class="w w-strip" data-w="favorites" id="favWidget">
           <div class="fav-strip" id="favorites"></div>
         </div>
@@ -90,6 +95,7 @@
         <span class="hint" id="lightsHint"></span>
         <div class="label-actions" id="statusActions"></div>
       </div>
+      <div class="moods-wrap"><div class="moods" id="moods"></div></div>
       <div class="page-slot" id="slotLicht"></div>
     </section>
 
@@ -100,6 +106,10 @@
         <div class="label-actions"><button class="btn focusable" id="speakerScan" data-key="speaker:scan">Neu suchen</button></div>
       </div>
       <div class="page-slot" id="slotMusik"></div>
+      <div class="sec-head" id="sonosFavHead" hidden><h2 class="sec-title">Sonos-Favoriten</h2>
+        <span class="hint">Radio, Playlists und Alben aus „Meine Sonos“</span>
+        <button class="btn focusable" id="favTarget" data-key="sfav:target">Abspielen auf: –</button></div>
+      <div class="sfav-grid" id="sonosFavs"></div>
     </section>
 
     <section class="page scroller" data-page="apps" id="pageApps" hidden>
@@ -189,7 +199,8 @@
     <div class="setting"><div><div class="s-title">Wechseln</div></div><div class="seg" id="bgEverySeg"></div></div>
     <div class="setting"><div><div class="s-title">Reihenfolge</div></div><div class="seg" id="bgOrderSeg"></div></div>
     <div class="setting"><div><div class="s-title">Übergang</div></div><div class="seg" id="bgFxSeg"></div></div>
-    <div class="setting"><div><div class="s-title">Hochformat-Fotos</div><div class="sub">Ganz zeigen: ganzes Foto auf einer unscharfen Kopie. Füllen: Bildschirm voll, oberer Teil sichtbar. Pro Foto am Handy einstellbar (Foto antippen).</div></div><div class="seg" id="bgPortraitSeg"></div></div>
+    <div class="setting"><div><div class="s-title">Hochformat-Fotos</div><div class="sub">Füllen: Bildschirm voll. Ganz zeigen: ganzes Foto auf einer unscharfen Kopie. Pro Foto am Handy einstellbar (Foto antippen).</div></div><div class="seg" id="bgPortraitSeg"></div></div>
+    <div class="setting"><div><div class="s-title">Langsam schwenken</div><div class="sub">Gefüllte Fotos gleiten ganz langsam von Rand zu Rand – mit der Zeit sieht man das ganze Bild</div></div><div class="seg" id="bgPanSeg"></div></div>
     <div class="setting"><div><div class="s-title">Abdunkeln</div><div class="sub">Damit Schrift auf Fotos lesbar bleibt</div></div><div class="seg" id="bgDimSeg"></div></div>
     <div class="setting"><div><div class="s-title">Wetter-Effekt</div><div class="sub">Regen, Schnee, Nebel oder Sterne – passend zum Wetter in Kreuzberg</div></div><div class="seg" id="fxSeg"></div></div>
     <div class="setting"><div><div class="s-title">Im Bildschirmschoner</div><div class="sub">Fotos groß, nur Uhr darüber</div></div><div class="seg" id="bgSaverSeg"></div></div>
@@ -311,11 +322,25 @@
     </div>
     <div class="sheet-label" id="sheetColorLabel">Farbe</div>
     <div class="swatches" id="sheetSwatches"></div>
+    <div class="sheet-label" id="sheetSceneLabel" hidden>Szenen</div>
+    <div class="chips" id="sheetScenes" hidden></div>
+    <div class="sheet-label" id="sheetMusicLabel" hidden>Musik-Modus <span class="hint">Licht folgt der Musik im Raum (Mikrofon am Licht)</span></div>
+    <div class="chips" id="sheetMusic" hidden></div>
     <div class="sheet-actions">
       <button class="pill-btn focusable" id="sheetLeft">Nach links</button>
       <button class="pill-btn focusable" id="sheetRight">Nach rechts</button>
       <button class="pill-btn focusable" id="sheetHide">Ausblenden</button>
     </div>
+  </div>
+</div>
+
+<!-- Kitchen timer is done -->
+<div id="alarm" class="sheet center" hidden>
+  <div class="alarm-card">
+    <span class="alarm-ic" data-icon="timer"></span>
+    <div class="alarm-title">Timer abgelaufen</div>
+    <div class="row-btns"><button class="btn primary focusable" id="alarmOk" data-key="alarm:ok">OK</button>
+      <button class="btn focusable" id="alarmAgain" data-key="alarm:again">Noch 5 Min</button></div>
   </div>
 </div>
 
@@ -378,6 +403,7 @@
 <script src="news.js"></script>
 <script src="control.js"></script>
 <script src="pointer.js"></script>
+<script src="cards.js"></script>
 <script>Z.start();</script>
 </body>
 </html>

@@ -310,6 +310,26 @@ public class WebBridge {
         }
     }
 
+    // ------------------------------------------------------------------ sleep timer, kitchen timer
+
+    /** minutes > 0 sets, 0 cancels. Returns when it goes off (ms since 1970) or 0. */
+    @JavascriptInterface
+    public double setAlarm(String kind, int minutes) {
+        if (!AlarmReceiver.SLEEP.equals(kind) && !AlarmReceiver.TIMER.equals(kind)) return 0;
+        return AlarmReceiver.set(activity, kind, Math.max(0, Math.min(600, minutes)));
+    }
+
+    @JavascriptInterface
+    public double getAlarm(String kind) {
+        return AlarmReceiver.end(activity, kind);
+    }
+
+    /** "timer" if the kitchen timer went off while another app was in front (once), else "". */
+    @JavascriptInterface
+    public String takeAlarm() {
+        return AlarmReceiver.take(activity);
+    }
+
     // ------------------------------------------------------------------ phone page (photos)
 
     /** {"url": "http://192.168.1.23:8770", "pin": "123456"} – shown on the TV with a QR code. */

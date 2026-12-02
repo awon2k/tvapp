@@ -4,6 +4,22 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 15 neu kann
+
+- **Neue Karten für die Start-Seite** (an/aus und Größe unter Einstellungen → Start-Seite):
+  - *Sleep-Timer*: OK einmal 30 Min, zweimal 60, dann 90, 120, aus. Danach wird die Wiedergabe angehalten, das Licht
+    geht aus (☰ auf der Karte) und mit dem Bedienungshilfe-Schalter schläft der Fire TV ein – der Fernseher folgt über HDMI-CEC.
+  - *Timer*: 5 → 10 → 15 → 30 → 60 Min; läuft auch, wenn eine andere App offen ist, danach Hinweis mit Ton.
+  - *Dunkler*, *Bildschirmschoner*, *Nächstes Bild* (☰: Übergang wählen).
+  - *Album*: Fotos aus einem Handy-Ordner wechseln von selbst (☰: Ordner wählen).
+- **Neue Übergänge** für den Hintergrund: Zoom, Kreis, Wischen und *Gemischt* (jedes Mal ein anderer).
+- **Langsam schwenken**: Gefüllte Fotos gleiten ganz langsam von Rand zu Rand – mit der Zeit sieht man das ganze Bild.
+  *Füllen* ist jetzt auch für Hochformat-Fotos die Voreinstellung.
+- **Licht-Seite**: Stimmungen für alle Lichter auf einen Druck (Hell, Gemütlich, Lesen, Kino, Nachtlicht, Bunt, Alles aus);
+  im Licht-Fenster (☰) die **Govee-Szenen** des Lichts und der **Musik-Modus**.
+- **Musik-Seite**: **Sonos-Favoriten** (Radio, Playlists, Alben aus „Meine Sonos“) zum Abspielen auf einem wählbaren Lautsprecher.
+- TikTok ist nicht mehr in der oberen Leiste.
+
 ## Was Version 14 neu kann
 
 - **Handy als Fernbedienung** (Einstellungen → System → QR-Code scannen; auf der Handy-Seite unten „Fernbedienung“):
@@ -228,6 +244,7 @@ app/src/main/java/de/awon2k/tvapp/
   MainActivity.java        hostet die Oberfläche (WebView), leitet Fernbedienungs-Tasten weiter
   WebBridge.java           Funktionen für die Oberfläche: Apps, Netzwerk (nur erlaubte Adressen), Einstellungen, Speicher
   HomeOverrideService.java optionaler Home-Taste-Ersatz und Handy-Fernbedienung in anderen Apps (Bedienungshilfe)
+  AlarmReceiver.java       Sleep-Timer und Timer (System-Wecker, laufen auch in anderen Apps)
   Remote.java              Handy-Fernbedienung: verteilt Zeiger, Tasten und Text an Zuhause oder die laufende App
   MediaListener.java       Zugang zu „Läuft gerade“ (Medien-Sitzungen anderer Apps)
   LocalDevices.java        Gerätesuche im Heimnetz (SSDP)
@@ -244,6 +261,7 @@ app/src/main/assets/web/
   renderers.js                    weitere Lautsprecher/TVs im WLAN (DLNA/UPnP), Ton-Anzeige in der Leiste
   news.js                         Nachrichten (tagesschau-API und RSS-Quellen) und Leseansicht
   control.js                      Kontrollzentrum (▲ aus der oberen Leiste)
+  cards.js                        kleine Karten: Sleep-Timer, Timer, Dunkler, Bildschirmschoner, Nächstes Bild, Album
   pointer.js                      Zeiger und Texteingabe vom Handy in Zuhause, QR-Code für die Fernbedienung
   qrcode.js                       QR-Code-Generator (Kazuhiko Arase, MIT-Lizenz)
 assets/phone/index.html           Handy-Seite (Fotos, Ordner, Hintergrund pro Seite)

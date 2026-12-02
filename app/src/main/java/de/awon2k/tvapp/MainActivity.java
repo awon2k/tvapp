@@ -106,6 +106,11 @@ public class MainActivity extends Activity {
         js("window.tvBack && window.tvBack()");
     }
 
+    /** Sleep or kitchen timer went off while Zuhause is in front. */
+    void alarm(String kind) {
+        if (web != null) web.post(() -> js("window.__alarm && window.__alarm(" + JSONObject.quote(kind) + ")"));
+    }
+
     // ------------------------------------------------------------------ phone remote (Zuhause in front)
 
     /** A key from the phone, as if pressed on the TV remote. */

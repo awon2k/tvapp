@@ -147,10 +147,10 @@ final class PhoneServer {
         res.put("folders", folders);
         String pages = c.getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE).getString(PREF_PAGES, null);
         res.put("pages", pages != null ? new JSONObject(pages) : new JSONObject());
-        String portrait = "contain";                       // the TV's default for portrait photos
+        String portrait = "cover";                         // the TV's default for portrait photos
         try {
             String bg = c.getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE).getString("web_background", null);
-            if (bg != null && "cover".equals(new JSONObject(bg).optString("portrait"))) portrait = "cover";
+            if (bg != null && "contain".equals(new JSONObject(bg).optString("portrait"))) portrait = "contain";
         } catch (Exception ignored) { }
         res.put("portrait", portrait);
         return res;

@@ -208,7 +208,7 @@ body.has-tabs { padding-bottom: 110px; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   function load() {
-    return api('GET', '/api/state').then(function (s) { state = s; portraitContain = s.portrait !== 'cover'; render(); });
+    return api('GET', '/api/state').then(function (s) { state = s; portraitContain = s.portrait === 'contain'; render(); });
   }
   function render() {
     var html = state.folders.map(function (f, i) {
@@ -290,7 +290,7 @@ body.has-tabs { padding-bottom: 110px; }
     $('tvHint').textContent = contain ? 'Ganzes Foto – „Füllen“ zum Verschieben' : 'Ziehen zum Verschieben';
     Array.prototype.forEach.call($('fitSeg').children, function (b) { b.classList.toggle('on', b.dataset.v === ed.fit); });
   }
-  var portraitContain = true;   // the TV's default for portrait photos (Einstellungen → Hintergrund)
+  var portraitContain = false;   // the TV's default for portrait photos (Einstellungen → Hintergrund)
   function saveFocus() {
     api('POST', '/api/photo/focus?' + q({ folder: open, file: ed.file, x: ed.x != null ? ed.x : .5, y: ed.y != null ? ed.y : (portrait() ? .3 : .5), fit: ed.fit }))
       .then(load).catch(function (e) { toast(e.message); });

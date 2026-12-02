@@ -17,12 +17,13 @@
 
   var CONTROL = {
     AVTransport: '/MediaRenderer/AVTransport/Control',
-    RenderingControl: '/MediaRenderer/RenderingControl/Control'
+    RenderingControl: '/MediaRenderer/RenderingControl/Control',
+    ContentDirectory: '/MediaServer/ContentDirectory/Control'
   };
 
   // ------------------------------------------------------------ network
   function soap(ip, service, action, args) {
-    if (DEMO) return Promise.resolve(demoSoap(action));
+    if (DEMO) return Promise.resolve(demoSoap(action, args));
     var body = '<?xml version="1.0" encoding="utf-8"?>' +
       '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">' +
       '<s:Body><u:' + action + ' xmlns:u="urn:schemas-upnp-org:service:' + service + ':1">' + (args || '') +
@@ -252,7 +253,86 @@
 
   // ------------------------------------------------------------ browser demo (?demo)
   var demoState = 'PLAYING';
-  function demoSoap(action) {
+  // ------------------------------------------------------------ Sonos favourites (radio, playlists, albums – as in the Sonos app)
+  var favs = Z.load('sonosFavs', []), favTarget = Z.load('sonosFavTarget', '');
+  function esc(v) { return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function loadFavs() {
+    var sp = speakers.filter(function (x) { return !(info[x.ip] || {}).asleep; })[0];
+    if (!sp) return Promise.resolve();
+    return soap(sp.ip, 'ContentDirectory', 'Browse', '<ObjectID>FV:2</ObjectID><BrowseFlag>BrowseDirectChildren</BrowseFlag>' +
+      '<Filter>dc:title,res,upnp:albumArtURI,r:description,r:resMD,upnp:class</Filter><StartingIndex>0</StartingIndex><RequestedCount>60</RequestedCount><SortCriteria></SortCriteria>')
+      .then(function (d) {
+        var didl = xml(tag(d, 'Result'));
+        favs = Array.prototype.map.call(didl.getElementsByTagName('item'), function (it) {
+          var g = function (n) { var e = it.getElementsByTagName(n)[0]; return e ? e.textContent : ''; };
+          var art = g('upnp:albumArtURI') || g('albumArtURI');
+          if (art && art.charAt(0) === '/') art = 'http://' + sp.ip + ':1400' + art;
+          return { title: g('dc:title') || g('title'), uri: g('res'), meta: g('r:resMD') || g('resMD'), art: /^https?:/.test(art) ? art : '',
+            kind: g('r:description') || g('description') };
+        }).filter(function (f) { return f.uri; });
+        Z.save('sonosFavs', favs);
+        renderFavs();
+      }).catch(function () { renderFavs(); });
+  }
+  function target() {
+    return speakers.filter(function (x) { return x.room === favTarget; })[0]
+      || speakers.filter(function (x) { return (info[x.ip] || {}).state === 'PLAYING'; })[0] || speakers[0];
+  }
+  function playFav(f) {
+    var sp = target();
+    if (!sp) return;
+    var uuid = String(sp.uuid || '').replace(/^uuid:/, '');
+    var container = /^x-rincon-cpcontainer:/.test(f.uri) || /container/.test(f.meta || '');
+    var job = container
+      ? soap(sp.ip, 'AVTransport', 'RemoveAllTracksFromQueue', I0)
+        .then(function () { return soap(sp.ip, 'AVTransport', 'AddURIToQueue', I0 + '<EnqueuedURI>' + esc(f.uri) + '</EnqueuedURI><EnqueuedURIMetaData>' + esc(f.meta) + '</EnqueuedURIMetaData><DesiredFirstTrackNumberEnqueued>0</DesiredFirstTrackNumberEnqueued><EnqueueAsNext>0</EnqueueAsNext>'); })
+        .then(function () { return soap(sp.ip, 'AVTransport', 'SetAVTransportURI', I0 + '<CurrentURI>x-rincon-queue:' + esc(uuid) + '#0</CurrentURI><CurrentURIMetaData></CurrentURIMetaData>'); })
+      : soap(sp.ip, 'AVTransport', 'SetAVTransportURI', I0 + '<CurrentURI>' + esc(f.uri) + '</CurrentURI><CurrentURIMetaData>' + esc(f.meta) + '</CurrentURIMetaData>');
+    Z.toast(f.title + ' – ' + sp.room);
+    act(sp, function () { return job.then(function () { return soap(sp.ip, 'AVTransport', 'Play', I0 + '<Speed>1</Speed>'); }); });
+  }
+  function renderFavs() {
+    var box = $('sonosFavs');
+    if (!box) return;
+    $('sonosFavHead').hidden = !speakers.length;
+    var sp = target();
+    $('favTarget').textContent = 'Abspielen auf: ' + (sp ? sp.room : '–');
+    Z.keepFocus(function () {
+      var frag = document.createDocumentFragment();
+      if (!favs.length && speakers.length) frag.appendChild(Z.el('div', 'hint', 'Keine Sonos-Favoriten gefunden – in der Sonos-App unter „Meine Sonos“ welche anlegen.'));
+      favs.forEach(function (f, i) {
+        var b = Z.el('button', 'sfav focusable');
+        b.dataset.key = 'sfav:' + i;
+        b.innerHTML = '<span class="sfav-art">' + (f.art ? '<img alt="" src="' + esc(f.art) + '">' : icon(/radio|sender|station/i.test(f.kind) ? 'radio' : 'music')) + '</span>' +
+          '<span class="sfav-t">' + esc(f.title) + '</span><span class="sfav-k">' + esc(f.kind || '') + '</span>';
+        var img = b.querySelector('img');
+        if (img) img.onerror = function () { img.remove(); };
+        b.addEventListener('click', function () { playFav(f); });
+        frag.appendChild(b);
+      });
+      Z.replace(box, frag);
+    });
+  }
+  $('favTarget').addEventListener('click', function () {
+    if (!speakers.length) return;
+    var i = speakers.indexOf(target());
+    favTarget = speakers[(i + 1) % speakers.length].room;
+    Z.save('sonosFavTarget', favTarget);
+    renderFavs();
+  });
+  Z.hooks.page.push(function (name) { if (name === 'musik') { renderFavs(); loadFavs(); } });
+
+  function demoSoap(action, args) {
+    if (action === 'Browse') {
+      var item = function (t, k, h) {
+        return '<item><dc:title>' + t + '</dc:title><res>x-sonosapi-stream:demo' + h + '</res><r:description>' + k + '</r:description>' +
+          '<upnp:albumArtURI>data:x</upnp:albumArtURI></item>';
+      };
+      var didl = '<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:r="urn:schemas-rinconnetworks-com:metadata-1-0/">' +
+        item('radioeins', 'Radiosender', 1) + item('Deutschlandfunk Kultur', 'Radiosender', 2) + item('Chill Evening', 'Spotify-Playlist', 3) +
+        item('Jazz am Abend', 'Spotify-Playlist', 4) + item('FluxFM', 'Radiosender', 5) + item('Lieblingssongs', 'Spotify-Playlist', 6) + '</DIDL-Lite>';
+      return xml('<r><Result>' + esc(didl) + '</Result></r>');
+    }
     if (action === 'Play') demoState = 'PLAYING';
     if (action === 'Pause') demoState = 'PAUSED_PLAYBACK';
     var meta = '&lt;DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/"&gt;&lt;item&gt;&lt;dc:title&gt;Sunset Drive&lt;/dc:title&gt;&lt;dc:creator&gt;Beispiel-Interpret&lt;/dc:creator&gt;&lt;/item&gt;&lt;/DIDL-Lite&gt;';
