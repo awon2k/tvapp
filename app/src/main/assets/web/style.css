@@ -899,3 +899,40 @@ body.surface-frost .preview { background: linear-gradient(160deg, rgba(40, 44, 7
 html.overlay-mode, html.overlay-mode body { background: transparent !important; }
 html.overlay-mode .bg, html.overlay-mode #app > .shell, html.overlay-mode #pages, html.overlay-mode .side-dock { visibility: hidden; }
 html.overlay-mode .control { background: linear-gradient(90deg, transparent 30%, rgba(6, 7, 15, .55)); }
+
+/* v19.1: "all apps" grows the favourites' own container instead of opening a page */
+#favWidget.open { z-index: 12; }
+#favWidget.open .fav-strip { position: fixed; left: 50%; bottom: var(--pb); transform: translateX(-50%); z-index: 1;
+  width: min(80rem, calc(100vw - 2 * var(--edge))); max-height: var(--ph); display: grid; grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr));
+  grid-auto-rows: max-content; align-content: start; justify-items: stretch; gap: 1.1rem .5rem; padding: 1.4rem 1.6rem 1.6rem; overflow-y: auto; scrollbar-width: none;
+  border-radius: 2rem; background: rgba(20, 23, 38, .9); border: 1px solid rgba(255, 255, 255, .12);
+  -webkit-backdrop-filter: blur(36px) saturate(1.3); backdrop-filter: blur(36px) saturate(1.3);
+  box-shadow: 0 2.4rem 6rem rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08); animation: dockGrow .28s var(--ease) both; transform-origin: 50% 100%; }
+#favWidget.open .fav-strip::-webkit-scrollbar { display: none; }
+@keyframes dockGrow { from { opacity: 0; clip-path: inset(calc(100% - 7rem) 0 0 0 round 2rem); } to { opacity: 1; clip-path: inset(0 0 0 0 round 2rem); } }
+#favWidget.open.grow-down .fav-strip { animation-name: dockGrowDown; top: var(--pt); bottom: auto; }
+@keyframes dockGrowDown { from { opacity: 0; clip-path: inset(0 0 calc(100% - 7rem) 0 round 2rem); } to { opacity: 1; clip-path: inset(0 0 0 0 round 2rem); } }
+#favWidget.open .dock-app { display: flex; flex-direction: column; align-items: center; gap: .55rem; padding: .7rem .3rem .6rem; border-radius: 1.2rem; min-width: 0; }
+#favWidget.open .dock-name { position: static; transform: none; opacity: 1; background: none; box-shadow: none; padding: 0; max-width: 100%;
+  font-size: .82rem; font-weight: 500; color: var(--c2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#favWidget.open .dock-app.focusable:focus { transform: none; background: rgba(255, 255, 255, .14); }
+#favWidget.open .dock-app.focusable:focus .dock-name { color: #fff; }
+#favWidget.open .dock-sep, .side-dock.open .dock-sep { grid-column: 1 / -1; }
+#favWidget.open.banner .fav-strip { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.2rem; }
+#favWidget.open.banner .app .name { display: block; margin-top: .45rem; }
+#favWidget.banner .more .name { display: none; }
+#favWidget.open.banner .more .name { display: block; }
+/* the blur at the bottom: what scrolls underneath gets soft, it fades out at the last row */
+#favWidget.open::after, .side-dock.open::after { content: ''; position: absolute; z-index: 2; pointer-events: none; height: 5.5rem;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); background: linear-gradient(rgba(22, 25, 42, 0), rgba(22, 25, 42, .7));
+  -webkit-mask-image: linear-gradient(transparent, #000 65%); mask-image: linear-gradient(transparent, #000 65%); transition: opacity .25s; }
+#favWidget.open::after { position: fixed; left: 50%; bottom: calc(var(--pb) + 1px); transform: translateX(-50%); width: calc(min(80rem, calc(100vw - 2 * var(--edge))) - 2px); border-radius: 0 0 2rem 2rem; }
+.side-dock.open .fav-strip { height: 100%; padding-bottom: 4rem; }
+.side-dock.open::after { left: 1px; right: 1px; bottom: 1px; border-radius: 0 0 2rem 2rem; }
+#favWidget.open.at-end::after, .side-dock.open.at-end::after { opacity: 0; }
+/* side dock open: icon and name side by side (was stacked), soft highlight instead of a white block hiding the icon */
+.side-dock.open .dock-app { flex-direction: row; justify-content: flex-start; }
+.side-dock.open .dock-app.focusable:focus { background: rgba(255, 255, 255, .16); }
+.side-dock.open .dock-app.focusable:focus .dock-name { color: #fff; }
+.side-dock.open .fav-strip, body.surface-frost .side-dock.open .fav-strip { background: rgba(20, 23, 38, .9); -webkit-backdrop-filter: blur(36px) saturate(1.3); backdrop-filter: blur(36px) saturate(1.3); }
+.side-dock.open .dock-name, #favWidget.open .dock-name { background: none !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none; backdrop-filter: none; }

@@ -541,13 +541,26 @@ textarea { min-height: 88px; resize: vertical; }
     clearTimeout(snapTimer);
     if (document.hidden) { snapTimer = setTimeout(pollSnap, 2000); return; }
     api('GET', '/api/snap').then(function (s) {
-      if (s && s.at) { snap = s; if (Date.now() > busyUntil) renderTab(); }
+      if (s && s.at) { snap = s; if (Date.now() > busyUntil && !editing()) renderTab(); }
     }).catch(function () {});
     snapTimer = setTimeout(pollSnap, 2000);
   }
   function act(a) {
     return api('POST', '/api/act', JSON.stringify(a), 'application/json')
       .then(function () { setTimeout(pollSnap, 900); }).catch(function (e) { toast(e.message); });
+  }
+  /** While a text field is in use (typing, pasting) the tab is not redrawn – that would throw the cursor out. */
+  function editing() {
+    var a = document.activeElement;
+    return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'range' && !!current && $(current).contains(a);
+  }
+  var drafts = {};
+  /** A field that keeps what was typed when the tab is redrawn. */
+  function draft(e, id) {
+    e.value = drafts[id] || '';
+    e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); e.spellcheck = false;
+    e.addEventListener('input', function () { drafts[id] = e.value; });
+    return e;
   }
   function renderTab() {
     if (current === 'lights') renderLights();
@@ -951,17 +964,17 @@ textarea { min-height: 88px; resize: vertical; }
     var cal = $('setCal'); cal.innerHTML = '';
     var ci = item(st.calendar ? st.calendar + ' Kalender verbunden' : 'Noch kein Kalender', 'iCloud: Kalender teilen → „Öffentlicher Kalender“ → Link kopieren. Mehrere Links: einer pro Zeile. Ersetzt die bisherigen.');
     ci.classList.add('col');
-    var ta = el('textarea'); ta.placeholder = 'webcal://p…-caldav.icloud.com/published/2/…';
+    var ta = draft(el('textarea'), 'cal'); ta.placeholder = 'webcal://p…-caldav.icloud.com/published/2/…';
     var cs = el('button', 'btn primary', 'Speichern'); cs.style.marginTop = '10px';
-    cs.onclick = function () { var links = ta.value.split(/\s+/).filter(Boolean); if (!links.length) return toast('Bitte einen Link einfügen'); pref('calendarLinks', links); ta.value = ''; toast('Kalender gespeichert'); };
+    cs.onclick = function () { var links = ta.value.split(/\s+/).filter(Boolean); if (!links.length) return toast('Bitte einen Link einfügen'); pref('calendarLinks', links); ta.value = drafts.cal = ''; toast('Kalender gespeichert'); };
     ci.appendChild(ta); ci.appendChild(cs); cal.appendChild(ci);
     // govee
     var gv = $('setGovee'); gv.innerHTML = '';
     var gi = item(snap.goveeKey ? 'Schlüssel ist eingetragen' : 'Noch kein Schlüssel', 'Govee-App → Profil → Einstellungen → „API-Schlüssel beantragen“ (kommt per Mail).');
     gi.classList.add('col');
-    var key = el('input', 'field'); key.placeholder = 'API-Schlüssel einfügen'; key.autocomplete = 'off';
+    var key = draft(el('input', 'field'), 'govee'); key.placeholder = 'API-Schlüssel einfügen'; key.autocomplete = 'off';
     var ks = el('button', 'btn primary', 'Speichern'); ks.style.marginTop = '10px';
-    ks.onclick = function () { if (!key.value.trim()) return; pref('goveeKey', key.value.trim()); key.value = ''; toast('Gespeichert – der Fernseher sucht die Lichter'); };
+    ks.onclick = function () { if (!key.value.trim()) return; pref('goveeKey', key.value.trim()); key.value = drafts.govee = ''; toast('Gespeichert – der Fernseher sucht die Lichter'); };
     gi.appendChild(key); gi.appendChild(ks); gv.appendChild(gi);
     renderSt();
   }
@@ -986,9 +999,9 @@ textarea { min-height: 88px; resize: vertical; }
     c.appendChild(el('ol', 'steps', '<li><a href="https://account.smartthings.com/tokens" target="_blank" rel="noopener">account.smartthings.com/tokens</a> öffnen, mit dem Samsung-Konto anmelden, „Generate new token“.</li>' +
       '<li>Name „Zuhause“, bei <b>Devices</b> und <b>Locations</b> alles ankreuzen, erstellen und den Token kopieren.</li>' +
       '<li>Hier einfügen und „Verbinden“. Der Token wird nur einmal gebraucht.</li>'));
-    var inp = el('input', 'field'); inp.placeholder = 'Token einfügen'; inp.autocomplete = 'off'; inp.style.marginTop = '10px';
+    var inp = draft(el('input', 'field'), 'st'); inp.placeholder = 'Token einfügen'; inp.autocomplete = 'off'; inp.style.marginTop = '10px';
     var go2 = el('button', 'btn primary', 'Verbinden'); go2.style.marginTop = '10px';
-    go2.onclick = function () { if (!inp.value.trim()) return; busy(1000); act({ a: 'st.setup', token: inp.value.trim() }); inp.value = ''; toast('Verbinde …'); };
+    go2.onclick = function () { if (!inp.value.trim()) return; busy(1000); act({ a: 'st.setup', token: inp.value.trim() }); inp.value = drafts.st = ''; toast('Verbinde …'); };
     c.appendChild(inp); c.appendChild(go2);
     if (s.state === 'error' && s.message) c.appendChild(el('div', 'note err', esc(s.message)));
     box.appendChild(c);
