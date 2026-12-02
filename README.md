@@ -4,6 +4,24 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 6 neu kann
+
+- **Neues Design „Aeros“**: tiefes Mitternachtsblau, dünne große Zahlen (Outfit), technische Beschriftungen
+  (IBM Plex Mono), Blau für alles Aktive und Koralle nur für Hinweise. Kopfzeile ohne Karten: Raum, Status, Uhr.
+- **Obere Reihe**: Läuft gerade / Weiter mit · Wetter · Kalender.
+- **Kalender**: OK auf der Karte wechselt zwischen **Tag** (die nächsten Termine) und **Woche** (die nächsten 7 Tage).
+- **Wetter**: Regenwahrscheinlichkeit der nächsten 12 Stunden als Balken; Hinweis in Koralle, wenn Regen oder Schnee kommt.
+- **Lichter** mit Schalter, Licht-Detail mit großer Prozentanzeige und Balken-Regler.
+- **Einstellungen** bildschirmfüllend mit Tabs links.
+- **Hintergrund** (neuer Tab): eingebaute Aeros-Verläufe oder **Fotos aus einem geteilten iCloud-Album**;
+  einzelne Bilder aus dem Wechsel nehmen, wechseln beim Öffnen / jede 1, 5, 15 Min oder stündlich,
+  zufällig oder der Reihe nach, Übergang Überblenden / langsamer Zoom / Schieben / sofort, Abdunkeln
+  in drei Stufen, Wetter-Effekt darüber, Fotos auch im Bildschirmschoner.
+  Das Album braucht „Öffentliche Website“ (Fotos → geteiltes Album → Personen → Öffentliche Website) –
+  jeder mit dem Link kann es ansehen. Der Link bleibt auf dem Fernseher.
+- **Schneller**: kein Milchglas mehr (keine Unschärfe-Berechnung), nur Bewegung und Einblenden werden animiert,
+  Fotos werden fertig geladen, bevor sie erscheinen, und nur zwei Bilder liegen im Speicher.
+
 ## Was Version 5 neu kann
 
 - **☰ Menü-Taste = Optionen** für das, was gerade markiert ist:
@@ -125,7 +143,7 @@ app/src/main/java/de/awon2k/tvapp/
   MediaListener.java       Zugang zu „Läuft gerade“ (Medien-Sitzungen anderer Apps)
   LocalDevices.java        Gerätesuche im Heimnetz (SSDP)
 app/src/main/assets/web/
-  index.html, style.css           Oberfläche und Glas-Design
+  index.html, style.css           Oberfläche (Aeros-Design)
   app.js                          Kern: Apps, Fernbedienungs-Navigation, Einstellungen, Bildschirmschoner
   govee.js                        Govee-Lichter (Cloud-API v2)
   sonos.js                        Sonos im Heimnetz (UPnP)
@@ -133,7 +151,8 @@ app/src/main/assets/web/
   calendar.js                     Apple-/ICS-Kalender
   icons.js                        Lucide-Icons (ISC-Lizenz)
   update.js                       App-Update aus den GitHub-Releases
-  fonts/                          Inter Tight (SIL Open Font License)
+  background.js                   Hintergrund: Verläufe, iCloud-Album, Wechsel und Übergänge
+  fonts/                          Outfit, IBM Plex Mono (SIL Open Font License)
 .github/workflows/build.yml       baut die APK und veröffentlicht sie
 keystore/tvapp.jks                fester Signierschlüssel, damit Updates sich über die alte Version installieren
 ```

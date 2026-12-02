@@ -7,7 +7,7 @@
 
   var $ = Z.$;
   var REFRESH_MS = 15 * 60 * 1000;
-  var COLORS = ['#ff3b30', '#0a84ff', '#30d158', '#ff9f0a', '#bf5af2', '#64d2ff'];
+  var COLORS = ['#3B72ED', '#F18D74', '#3ba55d', '#9b7bff', '#f5a623', '#6B9BF5'];
   var MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
   var WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   var DEMO = !Z.isNative && /[?&]demo\b/.test(location.search);
@@ -153,53 +153,60 @@
   // ------------------------------------------------------------ card
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
+  var view = Z.load('calendarView', 'day');      // 'day' | 'week' – OK on the card switches
+  function dayLabel(d, today) {
+    var diff = Math.round((d - today) / 86400000);
+    return diff <= 0 ? 'Heute' : diff === 1 ? 'Morgen' : WD[d.getDay()] + ', ' + d.getDate() + '.';
+  }
+  function head(title, sub) {
+    return '<div class="cal-head"><div><div class="cal-h">' + title + '</div><div class="cal-sub">' + sub + '</div></div>' +
+      '<div class="cal-switch" aria-hidden="true"><span' + (view === 'day' ? ' class="on"' : '') + '>TAG</span>' +
+      '<span' + (view === 'week' ? ' class="on"' : '') + '>WOCHE</span></div></div>';
+  }
   function render() {
     var card = $('calendarCard');
     var now = new Date();
     var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    // month grid (weeks start on Monday)
-    var first = new Date(now.getFullYear(), now.getMonth(), 1);
-    var offset = (first.getDay() + 6) % 7;
-    var daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-    var withEvents = {};
-    events.forEach(function (e) {
-      var d = new Date(e.start.getFullYear(), e.start.getMonth(), e.start.getDate());
-      var last = new Date(e.end.getTime() - 1);
-      while (d <= last) { withEvents[dayKey(d)] = true; d.setDate(d.getDate() + 1); }
-    });
-    var grid = '<div class="cal-month"><div class="cal-head">' + MONTHS[now.getMonth()] + '</div><div class="cal-grid">';
-    ['M', 'D', 'M', 'D', 'F', 'S', 'S'].forEach(function (w) { grid += '<span class="cal-wd">' + w + '</span>'; });
-    for (var i = 0; i < offset; i++) grid += '<span></span>';
-    for (var day = 1; day <= daysInMonth; day++) {
-      var key = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + day;
-      var cls = 'cal-day' + (day === now.getDate() ? ' is-today' : '') + (withEvents[key] ? ' has' : '') +
-        (new Date(now.getFullYear(), now.getMonth(), day) < today ? ' past' : '');
-      grid += '<span class="' + cls + '">' + day + '</span>';
-    }
-    grid += '</div></div>';
-
-    var list = '<div class="cal-list">';
+    var html;
     if (!links.length) {
-      list += '<div class="cal-empty"><div class="cal-empty-title">Apple-Kalender verbinden</div>' +
-        '<div class="sub">OK drücken und den Abo-Link einfügen</div></div>';
+      html = '<div class="cal-head"><div><div class="cal-h">Kalender</div><div class="cal-sub">Apple-Kalender</div></div><span class="circ">' + icon('calendar') + '</span></div>' +
+        '<div class="cal-empty"><div class="cal-empty-title">Kalender verbinden</div><div class="sub">OK drücken und den Abo-Link einfügen</div></div>';
     } else if (lastError && !events.length) {
-      list += '<div class="cal-empty"><div class="cal-empty-title">Kalender nicht erreichbar</div><div class="sub">' + esc(lastError) + '</div></div>';
+      html = '<div class="cal-head"><div><div class="cal-h">Kalender</div><div class="cal-sub">nicht erreichbar</div></div><span class="circ coral">' + icon('calendar') + '</span></div>' +
+        '<div class="cal-empty"><div class="sub">' + esc(lastError) + '</div></div>';
+    } else if (view === 'week') {
+      var rows = '', end = new Date(today.getTime() + 7 * 86400000), count = 0;
+      for (var i = 0; i < 7; i++) {
+        var d0 = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+        var d1 = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i + 1);
+        var dayEvents = events.filter(function (e) { return e.start < d1 && e.end > d0; });
+        count += dayEvents.length;
+        var evs = dayEvents.length ? dayEvents.slice(0, 3).map(function (e) {
+          return '<span><i style="background:' + e.color + '"></i>' + (e.allDay ? '' : '<b>' + pad(e.start.getHours()) + ':' + pad(e.start.getMinutes()) + '</b>') + esc(e.title) + '</span>';
+        }).join('') + (dayEvents.length > 3 ? '<b>+' + (dayEvents.length - 3) + '</b>' : '') : '<span class="cal-none">–</span>';
+        rows += '<div class="cal-day' + (i === 0 ? ' today' : '') + '"><span class="cal-wd">' + WD[d0.getDay()].toUpperCase() + '</span>' +
+          '<span class="cal-dn">' + d0.getDate() + '</span><div class="cal-evs">' + evs + '</div></div>';
+      }
+      var last = new Date(end.getTime() - 86400000);
+      html = head('Nächste 7 Tage', count + (count === 1 ? ' Termin' : ' Termine') + ' · bis ' + last.getDate() + '. ' + MONTHS[last.getMonth()].slice(0, 3) + '.') +
+        '<div class="cal-week">' + rows + '</div>';
     } else {
-      var upcoming = events.filter(function (e) { return e.end > now; }).slice(0, 4);
-      if (!upcoming.length) list += '<div class="cal-empty"><div class="cal-empty-title">Keine Termine</div><div class="sub">in den nächsten drei Wochen</div></div>';
-      var lastLabel = '';
-      upcoming.forEach(function (e) {
+      var upcoming = events.filter(function (e) { return e.end > now; }).slice(0, 3);
+      var soon = events.filter(function (e) { return e.end > now && e.start < new Date(today.getTime() + 2 * 86400000); }).length;
+      var list = upcoming.map(function (e, i) {
         var d = new Date(e.start.getFullYear(), e.start.getMonth(), e.start.getDate());
-        var diff = Math.round((d - today) / 86400000);
-        var label = diff <= 0 ? 'Heute' : diff === 1 ? 'Morgen' : WD[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()].slice(0, 3) + '.';
-        if (label !== lastLabel) { list += '<div class="cal-daylabel' + (diff <= 0 ? ' is-today' : '') + '">' + label + '</div>'; lastLabel = label; }
-        var time = e.allDay ? 'Ganztägig' : pad(e.start.getHours()) + ':' + pad(e.start.getMinutes());
-        list += '<div class="cal-event"><span class="cal-bar" style="background:' + e.color + '"></span>' +
-          '<span class="cal-time">' + time + '</span><span class="cal-title">' + esc(e.title) + '</span></div>';
-      });
+        var mins = Math.round((e.start - now) / 60000);
+        var tag = e.start <= now ? 'JETZT' : mins < 60 ? 'IN ' + mins + ' MIN' : d.getTime() === today.getTime() && mins < 600 ? 'IN ' + Math.round(mins / 60) + ' STD' : dayLabel(d, today).toUpperCase();
+        return '<div class="cal-ev' + (i === 0 ? ' next' : '') + '"><span class="cal-bar" style="background:' + e.color + '"></span>' +
+          '<span class="cal-t">' + (e.allDay ? 'GANZ' : pad(e.start.getHours()) + ':' + pad(e.start.getMinutes())) + '</span>' +
+          '<span class="cal-title">' + esc(e.title) + '</span><span class="cal-tag">' + tag + '</span></div>';
+      }).join('');
+      html = head('Kalender', soon ? soon + (soon === 1 ? ' Termin' : ' Termine') + ' heute & morgen' : 'Heute & morgen frei') +
+        (list ? '<div class="cal-list">' + list + '</div>' : '<div class="cal-empty"><div class="cal-empty-title">Keine Termine</div><div class="sub">in den nächsten drei Wochen</div></div>');
     }
-    card.innerHTML = grid + list + '</div>';
-    card.setAttribute('aria-label', 'Kalender');
+    card.innerHTML = html;
+    card.classList.toggle('week', view === 'week' && !!links.length);
+    card.setAttribute('aria-label', 'Kalender, ' + (view === 'week' ? 'Wochenansicht' : 'Tagesansicht') + ' – OK wechselt');
   }
 
   // ------------------------------------------------------------ settings & wiring
@@ -216,13 +223,16 @@
     load().then(function () { renderSettings(); if (links.length && !lastError) Z.toast('Kalender verbunden'); });
   });
   $('calendarCard').addEventListener('click', function () {
-    if (!links.length) Z.openSettings('calLinks');
-    else load();
+    if (!links.length) return Z.openSettings('calLinks');
+    view = view === 'day' ? 'week' : 'day';
+    Z.save('calendarView', view);
+    render();
   });
   Z.hooks.settings.push(renderSettings);
   var weatherOptions = Z.hooks.cardOptions.today;
   Z.hooks.cardOptions.today = function (a) {
     if (a && a.id === 'calendarCard') return [
+      { label: view === 'day' ? 'Wochenansicht' : 'Tagesansicht', icon: 'calendarDays', run: function () { $('calendarCard').click(); } },
       { label: 'Kalender aktualisieren', icon: 'refresh', run: load },
       { label: 'Kalender-Einstellungen', icon: 'calendar', run: function () { Z.openSettings('calLinks'); } }
     ];

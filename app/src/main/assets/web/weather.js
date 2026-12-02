@@ -5,7 +5,7 @@
   'use strict';
 
   var $ = Z.$;
-  var PLACE = { name: 'Berlin', lat: 52.4986, lon: 13.4030 };   // 10965 Kreuzberg
+  var PLACE = { name: 'Kreuzberg', lat: 52.4986, lon: 13.4030 };   // 10965 Kreuzberg
   var REFRESH_MS = 30 * 60 * 1000;
   var API_URL = 'https://api.open-meteo.com/v1/forecast?latitude=' + PLACE.lat + '&longitude=' + PLACE.lon +
     '&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m' +
@@ -52,33 +52,48 @@
   function render() {
     var card = $('weatherCard');
     if (!data || !data.current) {
-      card.innerHTML = '<div class="wx-empty">' + icon('cloudSun', 'wx-icon') + '<span class="sub">Wetter wird geladen …</span></div>';
+      card.innerHTML = '<div class="wx-empty">' + icon('cloudSun', 'wx-icon') + '<span>Wetter wird geladen …</span></div>';
       setFx(null);
       return;
     }
     var cur = data.current;
     var d = describe(cur.weather_code, cur.is_day);
     var hi = Math.round(data.daily.temperature_2m_max[0]), lo = Math.round(data.daily.temperature_2m_min[0]);
-    var html = '<div class="wx-top">' +
-      '<div class="wx-now"><div class="wx-place">' + PLACE.name + '</div>' +
-      '<div class="wx-temp">' + Math.round(cur.temperature_2m) + '°</div>' +
-      '<div class="wx-text">' + d.text + '</div>' +
-      '<div class="wx-range">H ' + hi + '° · T ' + lo + '° · gefühlt ' + Math.round(cur.apparent_temperature) + '°</div></div>' +
-      icon(d.icon, 'wx-icon wx-' + d.fx) + '</div><div class="wx-hours">';
-    // next 6 hours
-    var now = new Date();
-    var times = data.hourly.time;
-    var start = 0;
-    for (var i = 0; i < times.length; i++) { if (new Date(times[i]) > now) { start = i; break; } }
-    for (var h = start; h < Math.min(start + 6, times.length); h++) {
-      var dh = describe(data.hourly.weather_code[h], data.hourly.is_day[h]);
-      var p = data.hourly.precipitation_probability ? data.hourly.precipitation_probability[h] : null;
-      html += '<div class="wx-hour"><span class="sub">' + new Date(times[h]).getHours() + ' Uhr</span>' + icon(dh.icon, 'wx-small') +
-        '<span>' + Math.round(data.hourly.temperature_2m[h]) + '°</span>' +
-        '<span class="wx-rain">' + (p != null && p >= 20 ? p + ' %' : '&nbsp;') + '</span></div>';
+    // the next 12 hours
+    var now = new Date(), times = data.hourly.time, start = 0;
+    for (var i = 0; i < times.length; i++) { if (new Date(times[i]) > now) { start = Math.max(0, i - 1); break; } }
+    var end = Math.min(start + 12, times.length);
+    var prob = data.hourly.precipitation_probability || [];
+    var maxP = 0, rainAt = -1;
+    for (var h = start; h < end; h++) {
+      var p = prob[h] || 0;
+      if (p > maxP) maxP = p;
+      if (rainAt < 0 && p >= 60) rainAt = h;
     }
-    card.innerHTML = html + '</div>';
-    card.setAttribute('aria-label', 'Wetter ' + PLACE.name + ': ' + Math.round(cur.temperature_2m) + ' Grad, ' + d.text);
+    var wet = /rain|drizzle|heavy|storm|snow/.test(d.fx);
+    var sub = d.text, warn = false;
+    if (!wet && rainAt > start) {
+      var snowy = data.hourly.weather_code[rainAt] >= 71 && data.hourly.weather_code[rainAt] <= 86;
+      sub = (snowy ? 'Schnee' : 'Regen') + ' ab ' + new Date(times[rainAt]).getHours() + ' Uhr';
+      warn = true;
+    }
+    // bars: chance of rain, or temperature when it stays dry
+    var useTemp = maxP < 15, temps = data.hourly.temperature_2m.slice(start, end);
+    var tMin = Math.min.apply(null, temps), tMax = Math.max.apply(null, temps);
+    var bars = '';
+    for (h = start; h < end; h++) {
+      var v = useTemp ? 20 + 80 * (data.hourly.temperature_2m[h] - tMin) / ((tMax - tMin) || 1) : Math.max(6, prob[h] || 0);
+      bars += '<span class="wx-bar' + (h === start ? ' now' : !useTemp && (prob[h] || 0) >= 70 ? ' warn' : '') + '" style="height:' + Math.round(v) + '%"></span>';
+    }
+    card.innerHTML =
+      '<div class="wx-head"><div><div class="wx-place">' + PLACE.name + '</div>' +
+        '<div class="wx-sub' + (warn ? ' warn' : '') + '">' + sub + '</div></div>' +
+        '<span class="circ' + (warn ? ' coral' : '') + '">' + icon(d.icon) + '</span></div>' +
+      '<div class="wx-main"><span class="wx-temp">' + Math.round(cur.temperature_2m) + '</span><span class="wx-unit">°C</span>' +
+        '<span class="wx-range">H ' + hi + '° · T ' + lo + '°<br>gefühlt ' + Math.round(cur.apparent_temperature) + '°</span></div>' +
+      '<div class="wx-bars">' + bars + '</div>' +
+      '<div class="wx-axis"><span>JETZT</span><span>' + (useTemp ? 'TEMPERATUR' : 'REGEN BIS ' + maxP + ' %') + '</span><span>+12 H</span></div>';
+    card.setAttribute('aria-label', 'Wetter ' + PLACE.name + ': ' + Math.round(cur.temperature_2m) + ' Grad, ' + sub);
     setFx(DEMO_FX || d.fx);
   }
 
@@ -94,7 +109,7 @@
     if (kind === fx) { if (kind) start(); return; }
     fx = kind;
     parts = [];
-    var n = { rain: 90, drizzle: 45, heavy: 150, storm: 140, snow: 70, stars: 80, clouds: 5, overcast: 7, fog: 5, sun: 22 }[kind] || 0;
+    var n = { rain: 70, drizzle: 36, heavy: 110, storm: 100, snow: 55, stars: 70, clouds: 4, overcast: 5, fog: 4, sun: 18 }[kind] || 0;
     for (var i = 0; i < n; i++) parts.push(spawn(true));
     ctx.clearRect(0, 0, W, H);
     if (kind) start(); else stop();
