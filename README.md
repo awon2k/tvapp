@@ -4,6 +4,29 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 19 neu kann
+
+- **Neue Handy-App** (QR-Code unter Einstellungen → System, dann „Zum Home-Bildschirm“): unten fünf Tabs wie in einer
+  richtigen App – *Fernbedienung*, *Licht*, *Musik*, *Fotos*, *Mehr*.
+  - *Fernbedienung* wie in Amazons Fire-TV-App: großes Wischfeld (wischen = Pfeiltasten, tippen = OK, langer Wisch
+    springt weiter), umschaltbar auf *Zeiger* (Touchpad wie bisher). Darunter Zurück, Home, ☰, Spulen, Wiedergabe,
+    Leiser/Stumm/Lauter und das Kontrollzentrum. Tastatur oben rechts.
+  - **Fernseher wechseln**: oben auf den Raumnamen tippen – Zuhause sucht die anderen Fernseher im WLAN.
+    Beim ersten Wechsel fragt der andere Fernseher einmal nach seiner PIN.
+  - *Licht*: Stimmungen, alle an/aus, jedes Licht schalten, dimmen, Farbe und Timer („Aus in 30 Min“).
+  - *Musik*: was auf dem Fernseher läuft, jeder Sonos mit Lautstärke, Sonos-Favoriten auf einem Lautsprecher
+    starten, Ton-Gerät wählen, Samsung-Soundbar (Ein/Aus, Lautstärke, Stumm, Eingang, Klangmodus).
+  - *Mehr*: fast alle Einstellungen vom Sofa aus – Raum, Karten auf der Start-Seite (an/aus, Größe, Reihenfolge),
+    Aussehen, Hintergrund, Nachrichtenquellen und -themen, Kalender-Links, Govee-Schlüssel, SmartThings.
+    Der Fernseher übernimmt Änderungen sofort (er lädt dafür kurz neu).
+- **Samsung-Soundbar über SmartThings – ohne Computer**: Handy → *Mehr* → *Samsung SmartThings*. Einmal unter
+  account.smartthings.com/tokens einen Token erstellen (Devices und Locations ankreuzen), einfügen, „Verbinden“, dann
+  „Bei Samsung anmelden“ und „Zulassen“. Zuhause legt dafür eine eigene SmartThings-App an; der Token wird danach nicht
+  mehr gebraucht, die Verbindung erneuert sich selbst. Die Soundbar erscheint dann als Ton-Gerät in der Leiste, im
+  Kontrollzentrum und auf dem Handy. Die Anmeldung läuft über `awon2k.github.io/tvapp/st.html` (Samsung verlangt eine
+  https-Adresse); die Seite leitet nur an den Fernseher im eigenen WLAN weiter.
+- Die Handy-Seite antwortet jetzt auch, während Netflix & Co. laufen.
+
 ## Was Version 18 neu kann
 
 - **Kontrollzentrum überall**: ☰ in Netflix, YouTube & Co. öffnet das Kontrollzentrum *über* der App (sie läuft dahinter
@@ -321,10 +344,13 @@ app/src/main/assets/web/
   control.js                      Kontrollzentrum (▲ aus der oberen Leiste)
   cards.js                        kleine Karten: Sleep-Timer, Timer, Dunkler, Bildschirmschoner, Nächstes Bild, Album
   setup.js                        Einstellungen → System → Einrichtung ohne Computer
+  smartthings.js                  Samsung-Soundbars über SmartThings (eigene OAuth-App, ohne Computer eingerichtet)
+  phoneapi.js                     Handy-App: Zustand des Fernsehers fürs Handy, Aktionen und Einstellungen vom Handy
   pointer.js                      Zeiger und Texteingabe vom Handy in Zuhause, QR-Code für die Fernbedienung
   qrcode.js                       QR-Code-Generator (Kazuhiko Arase, MIT-Lizenz)
-assets/phone/index.html           Handy-Seite (Fotos, Ordner, Hintergrund pro Seite)
-PhoneServer.java                  kleiner Webserver für die Handy-Seite (Port 8770, PIN)
+assets/phone/index.html           Handy-App: Fernbedienung, Licht, Musik, Fotos, Einstellungen, Fernseher wechseln
+PhoneServer.java                  kleiner Webserver für die Handy-App (Port 8770, PIN; findet andere Fernseher)
+docs/st.html                      Rücksprung-Seite für die Samsung-Anmeldung (GitHub Pages)
   fonts/                          Outfit, IBM Plex Mono (SIL Open Font License)
 .github/workflows/build.yml       baut die APK und veröffentlicht sie
 keystore/tvapp.jks                fester Signierschlüssel, damit Updates sich über die alte Version installieren
@@ -335,9 +361,7 @@ und Beispiel-Lichtern, Pfeiltasten zum Navigieren, Enter = OK, `m` = Menü-Taste
 
 ## Nächste Schritte
 
-1. Steuerleiste über laufenden Apps
-2. Soundbars über SmartThings. SmartThings-Zugangsschlüssel (PAT) laufen seit 2025 nach 24 Stunden ab; für
-   eine dauerhafte Verbindung braucht es eine einmalig angelegte OAuth-App.
-3. Govee-Szenen und Lichtgruppen pro Raum
-4. Philips/WiZ Sync Box
-5. Steuerleiste über laufenden Apps, Handy-App, Gast-Fernbedienung
+1. Govee-Lichter über Bluetooth (NEON, Schrank) mit dem Fire TV als Bluetooth-Steuerung
+2. Govee-Szenen und Lichtgruppen pro Raum
+3. Philips/WiZ Sync Box, Xbox einschalten
+4. Musik folgt von Raum zu Raum

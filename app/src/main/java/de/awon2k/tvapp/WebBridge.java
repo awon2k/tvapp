@@ -482,6 +482,12 @@ public class WebBridge {
 
     // ------------------------------------------------------------------ setup without a computer (ADB on the TV itself)
 
+    /** The phone app's view of this TV (lights, music, settings …), served at /api/snap. */
+    @JavascriptInterface
+    public void setPhoneSnapshot(String json) {
+        if (json != null && json.length() < 256 * 1024) PhoneServer.snapshot = json;
+    }
+
     /** Closes the control center that was opened on top of another app. */
     @JavascriptInterface
     public void finishOverlay() {

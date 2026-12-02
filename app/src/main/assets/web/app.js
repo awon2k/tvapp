@@ -1304,8 +1304,13 @@ var Z = (function () {
   if (OVERLAY) document.documentElement.classList.add('overlay-mode');
 
   var tvMedia = { get: function () { return state.nowPlaying; }, action: function (a) { media(a); } };
+  /** Option lists for the phone app (names as shown on the TV). Other modules add theirs. */
+  var meta = {
+    rooms: ROOMS, surfaces: SURFACES, favStyles: [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']],
+    widgets: Object.keys(WIDGETS).map(function (id) { return { id: id, name: WIDGETS[id].name, sizes: Object.keys(WIDGETS[id].sizes) }; })
+  };
   return {
-    tvMedia: tvMedia, isOverlay: OVERLAY,
+    tvMedia: tvMedia, isOverlay: OVERLAY, meta: meta,
     start: start, http: http, load: load, save: save, toast: toast, hooks: hooks, state: state,
     el: el, replace: replace, keepFocus: keepFocus, focusEl: focusEl, renderStatus: renderStatus,
     openSettings: openSettings, isNative: !!native, $: $, nativeAsync: nativeAsync,

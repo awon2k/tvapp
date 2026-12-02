@@ -29,6 +29,8 @@
   var MIX = ['fade', 'zoom', 'iris', 'wipe', 'slide'];
   var DIM = [[.18, 'Leicht'], [.36, 'Mittel'], [.55, 'Stark']];
   var SOURCES = [['aeros', 'Aeros-Verläufe'], ['phone', 'Handy-Fotos'], ['icloud', 'iCloud-Album']];
+  Z.bgCfg = function () { return cfg; };
+  Z.meta.bgSources = SOURCES; Z.meta.bgFx = FX; Z.meta.bgEvery = EVERY; Z.meta.bgDim = DIM;
 
   var cfg = Z.load('background', null) || {};
   cfg = { source: cfg.source || 'aeros', album: cfg.album || '', every: cfg.every != null ? cfg.every : 15, order: cfg.order || 'random',

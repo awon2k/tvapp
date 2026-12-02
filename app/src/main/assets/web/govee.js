@@ -618,7 +618,16 @@
     toggle: function (id) { var d = byId(id); if (d && !isOffline(id)) return setPower(d, !isOn(id)); },
     dim: function (id, dir) { return slide(dir, id); },
     moods: function () { return MOODS.map(function (m) { return { id: m.id, name: m.name, icon: m.icon, active: mood === m.id }; }); },
-    applyMood: function (id) { var m = moodById(id); if (m) applyMood(m); }
+    applyMood: function (id) { var m = moodById(id); if (m) applyMood(m); },
+    setBrightness: function (id, b) {
+      var d = byId(id); if (!d || !d.caps.brightness) return;
+      var s = states[id] || (states[id] = {});
+      s.brightness = clampB(d, Math.round(b)); s.on = true; render();
+      control(d, 'devices.capabilities.range', 'brightness', s.brightness).catch(function (e) { Z.toast(d.name + ': ' + e.message); });
+    },
+    setColor: function (id, o) { var d = byId(id); if (d) setColor(d, o); },
+    colors: function () { return COLORS.map(function (o) { return { label: o.label, rgb: o.rgb || 0, ct: o.ct || 0, css: o.css || '#' + ('000000' + (o.rgb || 0).toString(16)).slice(-6) }; }); },
+    setTimer: function (id, minutes, on) { var d = byId(id); if (d) setTimer(d, minutes, on); }
   };
 
   // ------------------------------------------------------------ scenes and music mode of one light (in its sheet)

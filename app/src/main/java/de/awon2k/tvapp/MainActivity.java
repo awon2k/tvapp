@@ -182,7 +182,8 @@ public class MainActivity extends Activity {
             js("window.tvPause && window.tvPause()");
             web.onPause();
             // No clocks, polling or screensaver timers while another app is in front.
-            web.pauseTimers();
+            // No pauseTimers(): the page must still answer the phone (lights, music) while Netflix is open.
+            // Zuhause's own polling stops through tvPause.
         }
         super.onPause();
     }

@@ -16,6 +16,8 @@
     ['faz', 'FAZ', 'https://www.faz.net/rss/aktuell/'], ['tsp', 'Tagesspiegel', 'https://www.tagesspiegel.de/contentexport/feed/home'],
     ['rbb', 'rbb24', 'https://www.rbb24.de/aktuell/index.xml/feed=rss.xml'], ['heise', 'heise', 'https://www.heise.de/rss/heise-top-atom.xml'],
     ['bbc', 'BBC', 'https://feeds.bbci.co.uk/news/rss.xml'], ['guardian', 'Guardian', 'https://www.theguardian.com/world/rss']];
+  Z.meta.outlets = OUTLETS.map(function (o) { return [o[0], o[1]]; });
+  Z.meta.topics = TOPICS;
   var outlets = Z.load('newsOutlets', ['tagesschau']);
   var topics = Z.load('newsTopics', ['top', 'inland', 'ausland']);
   var items = [], index = 0, lastLoad = 0, error = '';
