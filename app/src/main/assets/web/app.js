@@ -688,7 +688,7 @@ var Z = (function () {
   function renderSettings() {
     var on = native ? native.isOverrideServiceOn() : false;
     var paused = native ? native.isOverridePaused() : false;
-    $('overrideState').textContent = !on ? 'Aus – Fire TV zeigt diesen Schalter nicht an. Einmalig per Computer einschalten (System → Einrichtung mit Computer).'
+    $('overrideState').textContent = !on ? 'Aus – Fire TV zeigt diesen Schalter nicht an. Einmalig einschalten: System → Einrichtung ohne Computer.'
       : paused ? 'Pausiert – die Home-Taste zeigt den Amazon-Startbildschirm' : 'Aktiv – die Home-Taste führt hierher';
     $('pauseOverride').textContent = paused ? 'Fortsetzen' : 'Pausieren';
     $('pauseOverride').hidden = !on;
@@ -746,7 +746,7 @@ var Z = (function () {
   function renderMediaSetting() {
     var ok = native && native.hasMediaAccess();
     $('mediaState').textContent = ok ? 'Erlaubt – Titel und Cover erscheinen oben, wenn eine App sie meldet (z. B. Spotify, YouTube).'
-      : 'Noch nicht erlaubt. Fire TV hat dafür meist keinen Schalter – dann einmalig per Computer (System → Einrichtung mit Computer).';
+      : 'Noch nicht erlaubt. Fire TV hat dafür meist keinen Schalter – dann einmalig: System → Einrichtung ohne Computer.';
     $('mediaAccess').hidden = !!ok;
   }
   /** Opens a system screen; when Fire TV has none, shows the computer guide instead. */

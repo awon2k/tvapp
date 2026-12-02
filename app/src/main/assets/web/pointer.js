@@ -77,7 +77,7 @@
     } catch (e) { $('remoteQr').textContent = ''; }
     var all = Z.isNative && window.Android && Android.isOverrideServiceOn && Android.isOverrideServiceOn();
     $('remoteMode').textContent = all ? 'Funktioniert in Zuhause und in allen anderen Apps.'
-      : 'Funktioniert in Zuhause. Für andere Apps (Netflix, YouTube …) einmalig „Einrichtung mit Computer“ (unten); Ton und Wiedergabe gehen überall.';
+      : 'Funktioniert in Zuhause. Für andere Apps (Netflix, YouTube …) einmalig „Einrichtung ohne Computer“ (unten); Ton und Wiedergabe gehen überall.';
   }
   Z.hooks.settings.push(renderSettings);
 })();

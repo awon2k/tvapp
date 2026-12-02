@@ -728,3 +728,16 @@ body.dock-left .page:not(.settings) { padding-left: calc(var(--edge) + 6.8rem); 
 .sfav-art .ic { width: 2.6rem; height: 2.6rem; stroke-width: 1.2; }
 .sfav-t { font-size: 1rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sfav-k { font-family: var(--mono); font-size: .6rem; letter-spacing: .06rem; text-transform: uppercase; color: var(--c3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* setup without a computer */
+.setup-checks { display: flex; flex-wrap: wrap; gap: .7rem; margin: .4rem 0 .2rem; }
+.chk { display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .9rem; border-radius: 100rem; border: 1px solid var(--border);
+  font-family: var(--mono); font-size: .68rem; letter-spacing: .05rem; color: var(--c2); }
+.chk i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--c3); }
+.chk.ok i { background: var(--green); } .chk.warn i { background: var(--coral); }
+.setup-steps { margin: .4rem 0 .2rem 1.2rem; padding: 0; display: flex; flex-direction: column; gap: .45rem; color: var(--c2); font-size: .95rem; line-height: 1.4; }
+.setup-steps b { color: #fff; font-weight: 500; }
+.setup-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.setup-row .sub { margin-left: .6rem; }
+.setup-state { min-height: 1.4rem; font-size: .95rem; color: var(--c2); }
+.setup-state.ok { color: #7fdc9a; } .setup-state.err { color: var(--coral); }
