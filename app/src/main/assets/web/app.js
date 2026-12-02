@@ -219,12 +219,44 @@ var Z = (function () {
   }
   /** Side dock: open shows every app under the favourites (a thin line between); closing returns to the favourites. */
   function toggleDock(open) {
+    if (open && !state.dockOpen) closedBox = $('favorites').getBoundingClientRect();   // the dock as it is now
     state.dockOpen = open;
     keepFocus(renderApps, 'fav:more');
   }
   document.addEventListener('focusin', function (e) {
-    if (state.dockOpen && !$('sideDock').contains(e.target)) toggleDock(false);
+    if (state.dockOpen && !$('favorites').contains(e.target)) toggleDock(false);
   });
+  /** The blur at the bottom of an open dock disappears once the last row is in view. */
+  $('favorites').addEventListener('scroll', fadeEnd, { passive: true });
+  function fadeEnd() {
+    var f = $('favorites'), end = f.scrollTop + f.clientHeight >= f.scrollHeight - 4;
+    f.parentNode.classList.toggle('at-end', end);
+  }
+  /** The open dock keeps its width and place; it grows from its edge towards the free side of the screen. */
+  var closedBox = null;
+  function placePanel(fw) {
+    var r = closedBox || $('favorites').getBoundingClientRect(), vh = window.innerHeight, rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    var want = Math.min(28 * rem, vh * .6), top = 6.4 * rem, margin = 1.2 * rem, up = r.top + r.height / 2 > vh / 2, pt, pb, ph;
+    if (up) { pb = Math.max(vh - r.bottom, margin); ph = Math.min(want, vh - pb - top); pt = vh - pb - ph; }
+    else { pt = Math.max(r.top, top); ph = Math.min(want, vh - pt - margin); pb = vh - pt - ph; }
+    fw.classList.toggle('grow-down', !up);
+    [['--pt', pt], ['--pb', pb], ['--ph', ph], ['--pl', r.left], ['--pw', r.width]].forEach(function (v) { fw.style.setProperty(v[0], v[1] + 'px'); });
+  }
+  /** Name of the selected app while the dock is open, floating beside it like the closed dock's label. */
+  var floatName = null;
+  function showFloat(e) {
+    if (!floatName) { floatName = el('span', 'dock-name dock-float'); document.body.appendChild(floatName); }
+    var nm = e && state.dockOpen && $('favorites').contains(e) && e.querySelector('.dock-name');
+    if (!nm) { floatName.hidden = true; return; }
+    floatName.textContent = nm.textContent; floatName.hidden = false;
+    var r = e.getBoundingClientRect(), f = floatName.getBoundingClientRect(), gap = 12, x, y;
+    if (state.favStyle === 'right') { x = r.left - f.width - gap; y = r.top + r.height / 2 - f.height / 2; }
+    else if (state.favStyle === 'left') { x = r.right + gap; y = r.top + r.height / 2 - f.height / 2; }
+    else { x = r.left + r.width / 2 - f.width / 2; y = r.top - f.height - gap; }
+    floatName.style.left = Math.max(8, x) + 'px'; floatName.style.top = Math.max(8, y) + 'px';
+  }
+  document.addEventListener('focusin', function (e) { showFloat(e.target); setTimeout(function () { showFloat(document.activeElement); }, 260); });
+  $('favorites').addEventListener('scroll', function () { showFloat(document.activeElement); }, { passive: true });
   function renderApps() {
     var favFrag = document.createDocumentFragment();
     var side = isSideDock(), dock = state.favStyle !== 'banner';
@@ -238,21 +270,31 @@ var Z = (function () {
     more.setAttribute('aria-label', 'Alle Apps');
     more.innerHTML = dock ? '<span class="dock-ic glyph">' + icon('grid') + '</span><span class="dock-name">Alle Apps</span>' : '<span class="tile">' + icon('grid') + '</span>';
     $('favWidget').classList.toggle('dock', dock && !side);
-    if (side) {                                   // side dock: "all apps" opens the bar itself, favourites stay on top
-      more.innerHTML = '<span class="dock-ic glyph">' + icon(state.dockOpen ? 'close' : 'grid') + '</span><span class="dock-name">' + (state.dockOpen ? 'Weniger' : 'Alle Apps') + '</span>';
-      more.addEventListener('click', function () { toggleDock(!state.dockOpen); });
-    } else more.addEventListener('click', function () { showPage('apps', true); });
+    // "all apps" opens the favourites' own container – it grows and lists every app under the favourites
+    var open = !!state.dockOpen;
+    if (dock) more.innerHTML = '<span class="dock-ic glyph">' + icon(open ? 'close' : 'grid') + '</span><span class="dock-name">' + (open ? 'Weniger' : 'Alle Apps') + '</span>';
+    else more.innerHTML = '<span class="tile">' + icon(open ? 'close' : 'grid') + '</span><span class="name">' + (open ? 'Weniger' : 'Alle Apps') + '</span>';
+    more.addEventListener('click', function () { toggleDock(!state.dockOpen); });
     favFrag.appendChild(more);
-    if (side && state.dockOpen) {
+    if (open) {
       favFrag.appendChild(el('i', 'dock-sep'));
       state.apps.forEach(function (app) {
         if ((state.favorites || []).indexOf(app.pkg) >= 0 || state.hiddenApps.indexOf(app.pkg) >= 0) return;
-        favFrag.appendChild(dockIcon(app, 'dock:' + app.pkg));
+        favFrag.appendChild(dock ? dockIcon(app, 'dock:' + app.pkg) : appTile(app, 'dock:' + app.pkg));
       });
     }
-    $('sideDock').classList.toggle('open', side && !!state.dockOpen);
-    $('favorites').style.setProperty('--n', favFrag.childNodes.length);
+    $('sideDock').classList.toggle('open', side && open);
+    document.body.classList.toggle('dock-open', open);
+    var fw = $('favWidget');
+    fw.classList.toggle('open', !side && open);
+    fw.classList.toggle('banner', !dock);
+    if (!side && open) placePanel(fw);
+    var shown = (state.favorites || []).filter(byPkg).length + 1;        // icons keep the size of the closed dock
+    $('favorites').style.setProperty('--n', shown);
+    $('favorites').style.setProperty('--cols', shown);
     replace($('favorites'), favFrag);
+    $('favorites').scrollTop = 0;
+    fadeEnd();
 
     var allFrag = document.createDocumentFragment();
     state.apps.forEach(function (app) {
@@ -980,6 +1022,19 @@ var Z = (function () {
     // direction – but never up into the top bar (that is what ▲ is for).
     // ▲ in the top bar: nothing is above it – pull down the control center
     if (dir === 'up' && $('shell').contains(cur) && !state.overlay) { if (Z.openControl) Z.openControl(); return; }
+    if (state.dockOpen && $('favorites').contains(cur)) {   // open dock: stay inside; leaving skips what it covers
+      var box = $('favorites'), inside = list.filter(function (e) { return box.contains(e); });
+      var b = pick(inside, cur, dir, true) || (dir === 'left' || dir === 'right' ? pick(inside, cur, dir, false) : null);
+      if (b) return focusEl(b);
+      if (dir !== 'up') return;                            // only ▲ from the top row leaves the open dock (◀ closes it)
+      var pr = box.getBoundingClientRect();
+      list = list.filter(function (e) {
+        if (box.contains(e)) return false;
+        var r = e.getBoundingClientRect();
+        return r.bottom <= pr.top || r.top >= pr.bottom || r.right <= pr.left || r.left >= pr.right;
+      });
+      list.push(cur);
+    }
     var best = pick(list, cur, dir, true);
     if (!best && horizontal) best = pick(list, cur, dir, false);
     if (best) focusEl(entryPoint(best, cur));
@@ -1046,7 +1101,7 @@ var Z = (function () {
     if (strip && strip.scrollHeight > strip.clientHeight + 4) {   // side dock: scroll up/down with the focus
       var sv = strip.getBoundingClientRect(), rv = e.getBoundingClientRect();
       if (rv.top < sv.top + 8) strip.scrollBy({ top: rv.top - sv.top - 24, behavior: 'smooth' });
-      else if (rv.bottom > sv.bottom - 8) strip.scrollBy({ top: rv.bottom - sv.bottom + 24, behavior: 'smooth' });
+      else if (rv.bottom > sv.bottom - 70) strip.scrollBy({ top: rv.bottom - sv.bottom + 90, behavior: 'smooth' });   // clear of the blur
     }
     var w = e.closest('.w') || e.closest('.setting');
     scrollIntoPage(w && w.getBoundingClientRect().height < window.innerHeight * .55 ? w : e);
@@ -1236,7 +1291,11 @@ var Z = (function () {
     return [['com.netflix.ninja', 'Netflix'], ['com.amazon.avod', 'Prime Video'], ['com.amazon.firetv.youtube', 'YouTube'],
       ['com.disney.disneyplus', 'Disney+'], ['com.spotify.tv.android', 'Spotify'], ['com.zdf.android.mediathek', 'ZDFmediathek'],
       ['de.ard.mediathek.tv', 'ARD Mediathek'], ['com.esaba.downloader', 'Downloader'], ['com.apple.atve.amazon.appletv', 'Apple TV'],
-      ['tv.twitch.android.app', 'Twitch'], ['com.amazon.tv.music', 'Amazon Music']]
+      ['tv.twitch.android.app', 'Twitch'], ['com.amazon.tv.music', 'Amazon Music'], ['de.prosiebensat1digital.joyn', 'Joyn'],
+      ['de.cbc.vp2gen.rtlplus', 'RTL+'], ['de.sky.online', 'WOW'], ['com.dazn', 'DAZN'], ['com.plexapp.android', 'Plex'],
+      ['org.videolan.vlc', 'VLC'], ['org.xbmc.kodi', 'Kodi'], ['tv.arte.plus7', 'ARTE'], ['de.telekom.magentatv.firetv', 'MagentaTV'],
+      ['com.cbs.ott', 'Paramount+'], ['com.crunchyroll.crunchyroid', 'Crunchyroll'], ['de.exaring.waipu.firetv.live', 'waipu.tv'],
+      ['com.amazon.cloud9', 'Silk Browser'], ['com.zhiliaoapp.musically.go', 'TikTok']]
       .map(function (n) { return { pkg: n[0], label: n[1], banner: '', icon: '' }; });
   }
 

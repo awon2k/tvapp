@@ -4,6 +4,15 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 19.1 neu kann
+
+- **Alle Apps** öffnet keine eigene Seite mehr: das Dock bleibt, wie es ist (gleiche Symbole, gleiche Größe), wird nur
+  höher und lässt sich darin scrollen – Favoriten oben, darunter nach einer feinen Linie alle anderen Apps. Am unteren
+  Rand wird es weich unscharf, bis die letzte Reihe erreicht ist. Der Name der markierten App schwebt daneben.
+  Zurück oder ▲ aus der obersten Reihe schließt es wieder. Gilt für die Leiste links/rechts, das Dock unten und Banner.
+- Handy-App, *Mehr*: Textfelder (SmartThings-Token, Govee-Schlüssel, Kalender) bleiben beim Tippen und Einfügen
+  aktiv; Getipptes geht beim Aktualisieren nicht mehr verloren.
+
 ## Was Version 19 neu kann
 
 - **Neue Handy-App** (QR-Code unter Einstellungen → System, dann „Zum Home-Bildschirm“): unten fünf Tabs wie in einer
