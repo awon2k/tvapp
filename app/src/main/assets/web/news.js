@@ -10,6 +10,13 @@
   var REFRESH_MS = 15 * 60 * 1000, ROTATE_MS = 15000;
   var DEMO = !Z.isNative && /[?&]demo\b/.test(location.search);
 
+  /** More outlets via their public RSS/Atom feeds (headline, teaser, picture; the full text opens on the phone). */
+  var OUTLETS = [['tagesschau', 'tagesschau', ''], ['spiegel', 'SPIEGEL', 'https://www.spiegel.de/schlagzeilen/index.rss'],
+    ['zeit', 'ZEIT', 'https://newsfeed.zeit.de/index'], ['sz', 'Süddeutsche', 'https://rss.sueddeutsche.de/rss/Topthemen'],
+    ['faz', 'FAZ', 'https://www.faz.net/rss/aktuell/'], ['tsp', 'Tagesspiegel', 'https://www.tagesspiegel.de/contentexport/feed/home'],
+    ['rbb', 'rbb24', 'https://www.rbb24.de/aktuell/index.xml/feed=rss.xml'], ['heise', 'heise', 'https://www.heise.de/rss/heise-top-atom.xml'],
+    ['bbc', 'BBC', 'https://feeds.bbci.co.uk/news/rss.xml'], ['guardian', 'Guardian', 'https://www.theguardian.com/world/rss']];
+  var outlets = Z.load('newsOutlets', ['tagesschau']);
   var topics = Z.load('newsTopics', ['top', 'inland', 'ausland']);
   var items = [], index = 0, lastLoad = 0, error = '';
   var timer = null, rotate = null, readerAt = -1;
@@ -18,30 +25,76 @@
     return t === 'top' ? BASE + 'homepage/' : t === 'berlin' ? BASE + 'news/?regions=3' : BASE + 'news/?ressort=' + t;
   }
   function image(it, wide) {
+    if (it._image) return it._image;
     var v = it.teaserImage && it.teaserImage.imageVariants;
     if (!v) return '';
     return wide ? v['16x9-960'] || v['16x9-640'] || v['16x9-1280'] || '' : v['16x9-640'] || v['16x9-512'] || v['16x9-960'] || '';
+  }
+  function text(node, names) {
+    for (var i = 0; i < names.length; i++) {
+      var n = node.getElementsByTagName(names[i])[0];
+      if (n && n.textContent.trim()) return n.textContent.trim();
+    }
+    return '';
+  }
+  /** RSS 2.0 or Atom → our item shape. */
+  function parseFeed(xmlText, name) {
+    var xml = new DOMParser().parseFromString(xmlText || '', 'text/xml');
+    var nodes = xml.getElementsByTagName('item');
+    if (!nodes.length) nodes = xml.getElementsByTagName('entry');
+    return Array.prototype.slice.call(nodes, 0, 25).map(function (n) {
+      var link = text(n, ['link']);
+      var ln = n.getElementsByTagName('link')[0];
+      if (!link && ln) link = ln.getAttribute('href') || '';
+      var desc = text(n, ['description', 'summary', 'content:encoded', 'content']);
+      var img = '';
+      var enc = n.getElementsByTagName('enclosure')[0];
+      if (enc && /image/.test(enc.getAttribute('type') || 'image')) img = enc.getAttribute('url') || '';
+      ['content', 'thumbnail'].forEach(function (t) {
+        var m = n.getElementsByTagNameNS('*', t)[0];
+        if (!img && m && m.getAttribute('url')) img = m.getAttribute('url');
+      });
+      if (!img) { var mm = /<img[^>]+src="([^"]+)"/i.exec(desc); if (mm) img = mm[1]; }
+      var date = text(n, ['pubDate', 'published', 'updated', 'dc:date']);
+      var d = new Date(date);
+      return { title: clean(text(n, ['title'])), firstSentence: clean(desc).slice(0, 280), date: isNaN(d) ? '' : d.toISOString(),
+        link: link.trim(), _image: /^https:/.test(img) ? img : '', _topic: name, source: name, details: '' };
+    }).filter(function (it) { return it.title; });
   }
   function load() {
     lastLoad = Date.now();
     if (DEMO) { items = demo(); error = ''; render(); return Promise.resolve(); }
     var names = {};
     TOPICS.forEach(function (t) { names[t[0]] = t[1]; });
-    return Promise.all(topics.map(function (t) {
-      return Z.http('GET', urlFor(t), { Accept: 'application/json' }, null).then(function (r) {
-        if (r.status >= 400 || !r.json) throw new Error('Nachrichten ' + r.status);
-        return (r.json.news || []).map(function (it) { it._topic = names[t]; return it; });
-      }).catch(function () { return []; });
-    })).then(function (lists) {
-      var seen = {}, all = [];
-      [].concat.apply([], lists).forEach(function (it) {
-        var id = it.sophoraId || it.title;
-        if (!it.title || !it.details || it.type === 'video' || seen[id]) return;
-        seen[id] = true;
-        all.push(it);
+    var jobs = [];
+    if (outlets.indexOf('tagesschau') >= 0) {
+      topics.forEach(function (t) {
+        jobs.push(Z.http('GET', urlFor(t), { Accept: 'application/json' }, null).then(function (r) {
+          if (r.status >= 400 || !r.json) throw new Error('Nachrichten ' + r.status);
+          return (r.json.news || []).filter(function (it) { return it.details && it.type !== 'video'; })
+            .map(function (it) { it._topic = names[t]; it.source = 'tagesschau'; return it; });
+        }).catch(function () { return []; }));
       });
-      all.sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
-      if (all.length) { items = all.slice(0, 24); error = ''; } else if (!items.length) error = 'Keine Nachrichten erreichbar';
+    }
+    OUTLETS.forEach(function (o) {
+      if (!o[2] || outlets.indexOf(o[0]) < 0) return;
+      jobs.push(Z.http('GET', o[2], { Accept: 'application/rss+xml, application/atom+xml, text/xml' }, null)
+        .then(function (r) { return r.status < 400 ? parseFeed(r.text, o[1]) : []; }).catch(function () { return []; }));
+    });
+    return Promise.all(jobs).then(function (lists) {
+      // newest first, but mix the outlets so one feed does not take every place
+      var seen = {}, all = [];
+      lists.forEach(function (list) { list.sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); }); });
+      for (var round = 0; round < 25; round++) {
+        lists.forEach(function (list) {
+          var it = list[round];
+          var id = it && (it.sophoraId || it.title);
+          if (!it || seen[id]) return;
+          seen[id] = true;
+          all.push(it);
+        });
+      }
+      if (all.length) { items = all.slice(0, 30); error = ''; } else if (!items.length) error = 'Keine Nachrichten erreichbar';
       index = 0;
       render();
     });
@@ -60,18 +113,28 @@
       card.innerHTML = '<div class="news-head"><span class="eyebrow">Nachrichten</span></div><div class="news-empty">' + (error || 'Wird geladen …') + '</div>';
       return;
     }
+    if (card.dataset.size === 'L') {                      // tall: a list with pictures, like the iOS news widget
+      card.innerHTML = '<div class="news-list-head"><span class="eyebrow">Nachrichten</span><span class="news-ago">OK lesen</span></div>' +
+        items.slice(0, 6).map(function (it, k) {
+          var img = image(it, false);
+          return '<div class="news-row' + (k === index % 6 ? ' on' : '') + '"><span class="news-thumb"' + (img ? ' style="background-image:url(&quot;' + esc(img) + '&quot;)"' : '') + '></span>' +
+            '<span class="news-row-text"><span class="news-src">' + esc(it.source || it._topic) + ' · ' + ago(it.date) + '</span><span class="news-row-title">' + esc(it.title) + '</span></span></div>';
+        }).join('');
+      card.setAttribute('aria-label', 'Nachrichten: ' + items[index % items.length].title + ' – OK zum Lesen');
+      return;
+    }
     var top = items[index % items.length], more = [];
     for (var i = 1; i <= 3; i++) more.push(items[(index + i) % items.length]);
     var img = image(top, card.dataset.size === 'L');
     card.innerHTML =
       (img && card.dataset.size !== 'S' ? '<div class="news-img" style="background-image:url(&quot;' + esc(img) + '&quot;)"></div>' : '') +
       '<div class="news-body">' +
-        '<div class="news-meta"><span class="eyebrow accent">' + esc(top.topline || top._topic) + '</span><span class="news-ago">' + ago(top.date) + '</span></div>' +
+        '<div class="news-meta"><span class="eyebrow accent">' + esc((top.source && top.source !== 'tagesschau' ? top.source + ' · ' : '') + (top.topline || top._topic || '')) + '</span><span class="news-ago">' + ago(top.date) + '</span></div>' +
         '<div class="news-title">' + esc(top.title) + '</div>' +
         '<div class="news-first">' + esc(top.firstSentence || '') + '</div>' +
         '<div class="news-more">' + more.map(function (m) { return '<span>' + esc(m.title) + '</span>'; }).join('') + '</div>' +
         '<div class="news-dots">' + items.slice(0, 6).map(function (_, k) { return '<i' + (k === index % 6 ? ' class="on"' : '') + '></i>'; }).join('') +
-        '<span>tagesschau.de · OK lesen</span></div>' +
+        '<span>OK lesen</span></div>' +
       '</div>';
     card.setAttribute('aria-label', 'Nachrichten: ' + top.title + ' – OK zum Lesen');
   }
@@ -109,6 +172,16 @@
       }).join('');
       $('readerText').innerHTML = html || '<p>' + esc(it.firstSentence || '') + '</p>';
     };
+    $('readerQr').hidden = true;
+    if (!it.details) {
+      $('readerText').innerHTML = '<p class="lead">' + esc(it.firstSentence || '') + '</p><p class="sub">Den ganzen Artikel auf dem Handy lesen: QR-Code scannen.</p>';
+      if (it.link && window.qrcode) {
+        var qr = qrcode(0, 'M'); qr.addData(it.link); qr.make();
+        $('readerQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+        $('readerQr').hidden = false;
+      }
+      return;
+    }
     if (DEMO) return fill(it.content);
     Z.http('GET', it.details, { Accept: 'application/json' }, null).then(function (r) { fill(r.json && r.json.content); })
       .catch(function () { fill(null); });
@@ -132,6 +205,22 @@
       frag.appendChild(b);
     });
     Z.replace($('newsTopics'), frag);
+    var of = document.createDocumentFragment();
+    OUTLETS.forEach(function (o) {
+      var on = outlets.indexOf(o[0]) >= 0;
+      var b = Z.el('button', 'seg-btn focusable' + (on ? ' on' : ''), o[1]);
+      b.dataset.key = 'outlet:' + o[0];
+      b.addEventListener('click', function () {
+        var i = outlets.indexOf(o[0]);
+        if (i >= 0) { if (outlets.length > 1) outlets.splice(i, 1); } else outlets.push(o[0]);
+        Z.save('newsOutlets', outlets);
+        Z.keepFocus(renderSettings);
+        load();
+      });
+      of.appendChild(b);
+    });
+    Z.replace($('newsOutlets'), of);
+    $('newsTopicsRow').hidden = outlets.indexOf('tagesschau') < 0;
     $('newsState').textContent = items.length ? items.length + ' Meldungen · zuletzt ' + new Date(lastLoad).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : error || '–';
   }
 

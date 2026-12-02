@@ -4,6 +4,17 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 11 neu kann
+
+- **Kontrollzentrum** wie am iPhone: in der oberen Leiste ▲ drücken. Licht (alle an/aus), Ton mit Gerätewahl
+  (dieser Fernseher oder z. B. Soundbar/TV im Wohnzimmer) und − / + / stumm, Sonos, „Dunkler“ (Bildschirm abdunkeln),
+  Bildschirmschoner, nächster Hintergrund, Einstellungen. Zurück schließt.
+- **Favoriten als Dock**: nur die App-Symbole in einer Glasleiste, das markierte wird größer und zeigt den Namen
+  (Einstellungen → Allgemein → Favoriten: Dock oder Banner).
+- **Apps** nicht mehr in der Leiste (über das Raster-Symbol am Ende der Favoriten); Apps lassen sich mit ☰ ausblenden.
+- **Nachrichten aus mehreren Quellen**: tagesschau, SPIEGEL, ZEIT, Süddeutsche, FAZ, Tagesspiegel, rbb24, heise, BBC,
+  Guardian. Große Nachrichten-Karte als hohe Liste mit Vorschaubildern; bei RSS-Quellen QR-Code zum Weiterlesen am Handy.
+
 ## Was Version 10 neu kann
 
 - **Nachrichten-Karte** (tagesschau.de): Themen unter Einstellungen → Nachrichten (Startseite, Inland, Ausland,
@@ -198,7 +209,8 @@ app/src/main/assets/web/
   update.js                       App-Update aus den GitHub-Releases
   background.js                   Hintergrund: Verläufe, iCloud-Album, Wechsel und Übergänge
   renderers.js                    weitere Lautsprecher/TVs im WLAN (DLNA/UPnP), Ton-Anzeige in der Leiste
-  news.js                         Nachrichten (tagesschau.de) und Leseansicht
+  news.js                         Nachrichten (tagesschau-API und RSS-Quellen) und Leseansicht
+  control.js                      Kontrollzentrum (▲ aus der oberen Leiste)
   qrcode.js                       QR-Code-Generator (Kazuhiko Arase, MIT-Lizenz)
 assets/phone/index.html           Handy-Seite (Fotos, Ordner, Hintergrund pro Seite)
 PhoneServer.java                  kleiner Webserver für die Handy-Seite (Port 8770, PIN)

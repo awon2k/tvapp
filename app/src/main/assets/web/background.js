@@ -335,6 +335,7 @@
   $('bgAlbumSave').addEventListener('click', function () { cfg.album = $('bgAlbum').value.trim(); save(); connectAlbum(); });
   $('bgNext').addEventListener('click', function () { next().then(renderSettings); });
   $('bgNewPin').addEventListener('click', function () { if (native && native.newPhonePin) native.newPhonePin(); renderQr(); Z.toast('Neue PIN – alte Verbindungen müssen sie neu eingeben'); });
+  Z.bgNext = function () { return next(); };
   Z.hooks.settings.push(renderSettings);
   Z.hooks.page.push(pageChanged);
   Z.hooks.saver.push(pageChanged);

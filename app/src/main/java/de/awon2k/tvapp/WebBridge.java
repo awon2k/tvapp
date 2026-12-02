@@ -57,6 +57,8 @@ public class WebBridge {
             "api.smartthings.com",
             "api.open-meteo.com",
             "www.tagesschau.de",
+            "www.spiegel.de", "newsfeed.zeit.de", "rss.sueddeutsche.de", "www.faz.net", "www.tagesspiegel.de",
+            "www.rbb24.de", "www.heise.de", "feeds.bbci.co.uk", "www.theguardian.com",
     };
     /** Host suffixes, e.g. published iCloud calendars (pXX-caldav.icloud.com). */
     private static final String[] ALLOWED_SUFFIXES = {
@@ -294,6 +296,17 @@ public class WebBridge {
             return o.toString();
         } catch (Exception e) {
             return "{}";
+        }
+    }
+
+    /** Volume of this Fire TV: +1 / -1 step, 0 = mute on/off. With HDMI-CEC the TV or soundbar follows. */
+    @JavascriptInterface
+    public void volumeStep(int dir) {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
+            int adj = dir > 0 ? android.media.AudioManager.ADJUST_RAISE : dir < 0 ? android.media.AudioManager.ADJUST_LOWER : android.media.AudioManager.ADJUST_TOGGLE_MUTE;
+            am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, adj, android.media.AudioManager.FLAG_SHOW_UI);
+        } catch (Exception ignored) {
         }
     }
 
