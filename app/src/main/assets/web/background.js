@@ -188,7 +188,7 @@
     $('bgPhoneUrl').innerHTML = '<span>' + info.url + '</span><span>PIN <b>' + info.pin + '</b></span>';
     try {
       var qr = qrcode(0, 'M');
-      qr.addData(info.url + '/#pin=' + info.pin);
+      qr.addData(info.url + '/#pin=' + info.pin + '&fotos');
       qr.make();
       $('bgQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
     } catch (e) { $('bgQr').textContent = ''; }

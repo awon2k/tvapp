@@ -4,6 +4,18 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 14 neu kann
+
+- **Handy als Fernbedienung** (Einstellungen → System → QR-Code scannen; auf der Handy-Seite unten „Fernbedienung“):
+  Touchpad mit Zeiger (ziehen bewegt, tippen klickt, zwei Finger oder der Streifen rechts scrollen), Pfeile und OK
+  (gedrückt halten wiederholt), Zurück, Home, ☰, Wiedergabe, Lauter/Leiser/Stumm und ein Textfeld, das live in das
+  markierte Feld am Fernseher tippt (z. B. Govee-Schlüssel oder Kalender-Link einfügen).
+- **In Zuhause** funktioniert alles ohne Computer; der Zeiger markiert, worüber er fährt.
+- **In anderen Apps** (Netflix, YouTube, Einstellungen) über denselben Bedienungshilfe-Schalter wie „Home-Taste öffnet
+  Zuhause“ (einmalig „Einrichtung mit Computer“): Zeiger über allem, Tippen und Scrollen als Touch-Gesten, Zurück/Home,
+  Pfeile bewegen die Markierung, Text ins markierte Feld. Ohne den Schalter gehen dort nur Ton und Wiedergabe –
+  die Handy-Seite zeigt oben, was gerade geht.
+
 ## Was Version 13 neu kann
 
 - **Bildausschnitt für Hintergrund-Fotos**: Auf der Handy-Seite ein Foto antippen – es erscheint sofort auf dem
@@ -215,7 +227,8 @@ den Startbildschirm in einem Update umbenennt.
 app/src/main/java/de/awon2k/tvapp/
   MainActivity.java        hostet die Oberfläche (WebView), leitet Fernbedienungs-Tasten weiter
   WebBridge.java           Funktionen für die Oberfläche: Apps, Netzwerk (nur erlaubte Adressen), Einstellungen, Speicher
-  HomeOverrideService.java optionaler Home-Taste-Ersatz (Bedienungshilfe)
+  HomeOverrideService.java optionaler Home-Taste-Ersatz und Handy-Fernbedienung in anderen Apps (Bedienungshilfe)
+  Remote.java              Handy-Fernbedienung: verteilt Zeiger, Tasten und Text an Zuhause oder die laufende App
   MediaListener.java       Zugang zu „Läuft gerade“ (Medien-Sitzungen anderer Apps)
   LocalDevices.java        Gerätesuche im Heimnetz (SSDP)
 app/src/main/assets/web/
@@ -231,6 +244,7 @@ app/src/main/assets/web/
   renderers.js                    weitere Lautsprecher/TVs im WLAN (DLNA/UPnP), Ton-Anzeige in der Leiste
   news.js                         Nachrichten (tagesschau-API und RSS-Quellen) und Leseansicht
   control.js                      Kontrollzentrum (▲ aus der oberen Leiste)
+  pointer.js                      Zeiger und Texteingabe vom Handy in Zuhause, QR-Code für die Fernbedienung
   qrcode.js                       QR-Code-Generator (Kazuhiko Arase, MIT-Lizenz)
 assets/phone/index.html           Handy-Seite (Fotos, Ordner, Hintergrund pro Seite)
 PhoneServer.java                  kleiner Webserver für die Handy-Seite (Port 8770, PIN)

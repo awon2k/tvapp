@@ -3,12 +3,15 @@ package de.awon2k.tvapp;
 import android.app.Activity;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import org.json.JSONObject;
 
 /**
  * The launcher screen. The whole interface is HTML in assets/web; this class only hosts it
@@ -103,9 +106,41 @@ public class MainActivity extends Activity {
         js("window.tvBack && window.tvBack()");
     }
 
+    // ------------------------------------------------------------------ phone remote (Zuhause in front)
+
+    /** A key from the phone, as if pressed on the TV remote. */
+    void remoteKey(int code) {
+        long now = SystemClock.uptimeMillis();
+        dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
+        dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
+    }
+
+    /** Pointer, taps, scrolling and typing are drawn and carried out by the page. */
+    void remote(String type, JSONObject c, float x, float y) {
+        if ("key".equals(type)) {
+            String key = c.optString("key");
+            if ("home".equals(key)) { js("window.Z && Z.showPage('start', true)"); return; }
+            if ("back".equals(key)) { onBackPressed(); return; }
+            int code = Remote.dpad(key);
+            if (code != 0) remoteKey(code);
+            return;
+        }
+        try {
+            JSONObject o = new JSONObject();
+            o.put("t", type);
+            o.put("x", x);
+            o.put("y", y);
+            if ("scroll".equals(type)) o.put("dy", Remote.clamp(c.optDouble("dy", 0), -3000, 3000));
+            if ("text".equals(type)) { o.put("text", c.optString("text", "")); o.put("mode", c.optString("mode", "set")); }
+            js("window.__remote && window.__remote(" + o + ")");
+        } catch (Exception ignored) {
+        }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        Remote.front = this;
         if (web != null) {
             web.resumeTimers();
             web.onResume();
@@ -116,6 +151,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        if (Remote.front == this) Remote.front = null;
         if (web != null) {
             js("window.tvPause && window.tvPause()");
             web.onPause();

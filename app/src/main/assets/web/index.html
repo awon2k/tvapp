@@ -268,12 +268,17 @@
       <div><div class="s-title">Fire TV Einstellungen</div><div class="sub">Netzwerk, Updates, Fernbedienung</div></div>
       <button class="btn focusable" id="openSystem">Öffnen</button>
     </div>
+    <div class="setting phone-connect">
+      <div class="qr" id="remoteQr"></div>
+      <div><div class="s-title">Handy als Fernbedienung</div><div class="sub">QR-Code mit der iPhone-Kamera scannen: Touchpad mit Zeiger, Pfeile, Zurück/Home, Ton, Wiedergabe und eine Tastatur zum Tippen. <span id="remoteMode"></span></div>
+        <div class="phone-url" id="remoteUrl"></div></div>
+    </div>
     <div class="setting">
       <div><div class="s-title">App aktualisieren</div><div class="sub" id="updateState">–</div></div>
       <button class="btn focusable" id="updateBtn">Suchen</button>
     </div>
     <div class="setting col">
-      <div><div class="s-title">Einrichtung mit Computer</div><div class="sub">Für „Home-Taste öffnet Zuhause“ und „Läuft gerade“: Fire TV zeigt diese Schalter nicht an. Einmalig an einem Mac oder PC im selben WLAN (Fire TV Einstellungen → Mein Fire TV → Entwickleroptionen → ADB-Debugging an):</div></div>
+      <div><div class="s-title">Einrichtung mit Computer</div><div class="sub">Für „Home-Taste öffnet Zuhause“, „Läuft gerade“ und die Handy-Fernbedienung in allen Apps: Fire TV zeigt diese Schalter nicht an. Einmalig an einem Mac oder PC im selben WLAN (Fire TV Einstellungen → Mein Fire TV → Entwickleroptionen → ADB-Debugging an):</div></div>
       <pre class="code" id="adbGuide"></pre>
     </div>
     <div class="setting">
@@ -372,6 +377,7 @@
 <script src="renderers.js"></script>
 <script src="news.js"></script>
 <script src="control.js"></script>
+<script src="pointer.js"></script>
 <script>Z.start();</script>
 </body>
 </html>

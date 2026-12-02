@@ -215,6 +215,13 @@ final class PhoneServer {
             if (!local && !checkPin(given)) { send(out, 401, "application/json", "{\"error\":\"pin\"}".getBytes(StandardCharsets.UTF_8)); return; }
 
             if ("GET".equals(method) && "/api/state".equals(path)) { json(out, state(ctx, true)); return; }
+            if ("GET".equals(method) && "/api/remote".equals(path)) { json(out, new JSONObject().put("mode", Remote.mode())); return; }
+            if ("POST".equals(method) && "/api/remote".equals(path)) {
+                if (body.length > 4096) { bad(out, "Zu lang"); return; }
+                String mode = Remote.handle(ctx, new JSONObject(new String(body, StandardCharsets.UTF_8)));
+                json(out, new JSONObject().put("mode", mode));
+                return;
+            }
             if ("GET".equals(method) && path.startsWith("/photos/")) { photo(out, path); return; }
             if (!"POST".equals(method)) { send(out, 404, "text/plain", new byte[0]); return; }
             switch (path) {
