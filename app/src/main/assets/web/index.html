@@ -7,11 +7,12 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="bg" aria-hidden="true"></div>
+<div class="bg" aria-hidden="true"><img id="ambient" class="ambient" alt="" hidden></div>
 
-<main id="home" class="scroller">
+<main id="home">
+ <div id="fixedTop">
   <header class="top">
-    <div class="pill room">Wohnzimmer</div>
+    <div class="pill room" id="roomName">Wohnzimmer</div>
     <div class="chips" id="chips"></div>
     <div class="clock">
       <div class="time" id="time">--:--</div>
@@ -20,7 +21,24 @@
   </header>
 
   <section class="hero">
-    <button class="card continue focusable" id="continue" data-pkg="">
+    <div class="card playing" id="nowPlaying" hidden>
+      <span class="continue-art" id="npArt"></span>
+      <div class="continue-text">
+        <span class="eyebrow" id="npEyebrow">Läuft gerade</span>
+        <span class="continue-title np-title" id="npTitle"></span>
+        <span class="sub" id="npArtist"></span>
+        <div class="np-controls">
+          <button class="round focusable" id="npPrev" data-key="np:prev" aria-label="Zurück">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+          <button class="round big focusable" id="npToggle" data-key="np:toggle" aria-label="Wiedergabe">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="npToggleIcon" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+          <button class="round focusable" id="npNext" data-key="np:next" aria-label="Weiter">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+          <button class="btn focusable" id="npOpen" data-key="np:open">App öffnen</button>
+        </div>
+      </div>
+    </div>
+    <button class="card continue focusable" id="continue" data-pkg="" data-key="continue">
       <span class="continue-art" id="continueArt"></span>
       <span class="continue-text">
         <span class="eyebrow" id="continueEyebrow">Willkommen</span>
@@ -35,6 +53,13 @@
       <div class="status-actions" id="statusActions"></div>
     </div>
   </section>
+ </div>
+
+ <div id="scrollArea" class="scroller">
+  <section class="row" id="musicRow" hidden>
+    <h2 class="label">Musik</h2>
+    <div class="strip" id="speakers"></div>
+  </section>
 
   <section class="row" id="lightsRow">
     <h2 class="label">Licht <span class="hint" id="lightsHint"></span></h2>
@@ -46,10 +71,11 @@
     <div class="strip" id="favorites"></div>
   </section>
 
-  <section class="row">
+  <section class="row" id="allAppsRow">
     <h2 class="label">Alle Apps <span class="hint">☰ Menü-Taste: Favorit an/aus</span></h2>
     <div class="grid" id="allApps"></div>
   </section>
+ </div>
 </main>
 
 <!-- Light detail: brightness and colour -->
@@ -61,6 +87,7 @@
         <div class="sheet-title" id="sheetTitle">Licht</div>
         <div class="sub" id="sheetSub"></div>
       </div>
+      <button class="btn focusable" id="sheetHide">Ausblenden</button>
       <button class="btn focusable" id="sheetPower">Ausschalten</button>
     </div>
     <div class="sheet-label">Helligkeit <span class="hint">◀ ▶</span></div>
@@ -86,6 +113,25 @@
       <button class="btn primary focusable" id="goveeSave">Speichern</button>
     </div>
     <div class="sub" id="goveeState"></div>
+    <button class="btn focusable" id="goveeUnhide" hidden>Ausgeblendete zeigen</button>
+  </div>
+
+  <div class="group-label">Musik · Sonos</div>
+  <div class="setting col">
+    <div><div class="s-title">Sonos-Lautsprecher</div><div class="sub" id="sonosState">Noch nicht gesucht</div></div>
+    <button class="btn focusable" id="sonosScan">Im WLAN suchen</button>
+  </div>
+
+  <div class="group-label">Läuft gerade</div>
+  <div class="setting">
+    <div><div class="s-title">Titel und Cover anzeigen</div><div class="sub" id="mediaState">–</div></div>
+    <button class="btn focusable" id="mediaAccess">Zugriff erlauben</button>
+  </div>
+
+  <div class="group-label">Dieser Fernseher</div>
+  <div class="setting col">
+    <div><div class="s-title">Raum</div><div class="sub">Steht oben links auf dem Startbildschirm</div></div>
+    <div class="seg" id="roomSeg"></div>
   </div>
 
   <div class="group-label">Startbildschirm</div>
@@ -95,6 +141,14 @@
       <button class="btn focusable" id="pauseOverride">Pausieren</button>
       <button class="btn focusable" id="openA11y">Bedienungshilfen</button>
     </div>
+  </div>
+  <div class="setting">
+    <div><div class="s-title">Glas-Effekt</div><div class="sub">Milchglas und Farben aus dem Cover im Hintergrund. Braucht etwas mehr Leistung.</div></div>
+    <div class="seg" id="glassSeg"></div>
+  </div>
+  <div class="setting">
+    <div><div class="s-title">Alle Apps zeigen</div><div class="sub">Liste unter den Favoriten. Aus: ein „Alle Apps“-Knopf klappt sie bei Bedarf auf.</div></div>
+    <div class="seg" id="allAppsSeg"></div>
   </div>
   <div class="setting">
     <div><div class="s-title">Bildschirmschoner</div><div class="sub">Uhr statt Werbung. Den Amazon-Bildschirmschoner unter Fire TV Einstellungen → Display auf „Nie“ stellen.</div></div>
@@ -124,6 +178,7 @@
 
 <script src="app.js"></script>
 <script src="govee.js"></script>
+<script src="sonos.js"></script>
 <script>Z.start();</script>
 </body>
 </html>

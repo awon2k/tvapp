@@ -4,6 +4,32 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 4 neu kann
+
+- **Sicherer Bildrand**: alles bleibt 5 % vom Rand entfernt – Fernseher schneiden die Ränder ab.
+- **Oben fest**: Kopfzeile und die beiden großen Karten bleiben stehen, darunter scrollt der Rest.
+- **Läuft gerade**: Titel, Interpret und Cover der App, die gerade spielt (z. B. Spotify, YouTube), mit
+  Zurück / Pause / Weiter und „App öffnen“. Einmalig in den Einstellungen → „Zugriff erlauben“.
+  Fehlt „Zuhause“ in der Liste, geht es per ADB:
+  `adb shell cmd notification allow_listener de.awon2k.tvapp/de.awon2k.tvapp.MediaListener`
+- **Sonos** (direkt im WLAN, ohne Konto): Einstellungen → „Im WLAN suchen“. Karte mit Cover, Titel,
+  Zurück / Pause / Weiter, Lautstärke und – bei Roam/Move – Akkustand. Unter 10 % erscheint eine Erinnerung
+  (höchstens einmal pro Stunde), und oben ein roter Hinweis. Ein Roam im Akkubetrieb schläft nach einer Weile
+  und ist dann nicht erreichbar.
+- **Glas-Effekt** (Einstellungen, standardmäßig aus): echtes Milchglas und ein unscharfer Hintergrund aus dem
+  aktuellen Cover. Kostet etwas Leistung – auf beiden Fernsehern ausprobieren.
+
+## Was Version 3 neu kann
+
+- Nicht erreichbare Lichter (z. B. am Wandschalter aus) werden gedimmt am Ende gezeigt und nicht mehr als „an“ gezählt.
+- Govee-Gruppen aus der App („Basic Group Control“) werden ausgeblendet – sie haben keinen eigenen Zustand.
+- ☰ auf einem Licht → **Ausblenden**: Lichter, die auf diesem TV nicht gebraucht werden, verschwinden.
+  In den Einstellungen lassen sie sich wieder einblenden.
+- **Raum dieses Fernsehers** in den Einstellungen wählbar (Wohnzimmer, Schlafzimmer, Küche, Bad).
+- Seitwärts-Navigation bleibt in derselben Zeile, wenn dort etwas ist.
+- Favoriten ohne Namen darunter – nur die Banner.
+- Einstellung **„Alle Apps zeigen“**: Aus blendet die Liste aus; ein „Alle Apps“-Knopf bei den Favoriten klappt sie bei Bedarf auf.
+
 ## Was Version 2 neu kann
 
 - **Govee-Licht**: alle Govee-Lichter als Kacheln (an = hell, aus = dunkles Glas). **OK** schaltet, **☰** öffnet
@@ -74,10 +100,13 @@ app/src/main/java/de/awon2k/tvapp/
   MainActivity.java        hostet die Oberfläche (WebView), leitet Fernbedienungs-Tasten weiter
   WebBridge.java           Funktionen für die Oberfläche: Apps, Netzwerk (nur erlaubte Adressen), Einstellungen, Speicher
   HomeOverrideService.java optionaler Home-Taste-Ersatz (Bedienungshilfe)
+  MediaListener.java       Zugang zu „Läuft gerade“ (Medien-Sitzungen anderer Apps)
+  LocalDevices.java        Gerätesuche im Heimnetz (SSDP)
 app/src/main/assets/web/
   index.html, style.css           Oberfläche und Glas-Design
   app.js                          Kern: Apps, Fernbedienungs-Navigation, Einstellungen, Bildschirmschoner
   govee.js                        Govee-Lichter (Cloud-API v2)
+  sonos.js                        Sonos im Heimnetz (UPnP)
   fonts/                          Inter Tight (SIL Open Font License)
 .github/workflows/build.yml       baut die APK und veröffentlicht sie
 keystore/tvapp.jks                fester Signierschlüssel, damit Updates sich über die alte Version installieren
@@ -88,7 +117,7 @@ und Beispiel-Lichtern, Pfeiltasten zum Navigieren, Enter = OK, `m` = Menü-Taste
 
 ## Nächste Schritte
 
-1. Sonos Roam (Wiedergabe, Akku, Erinnerung unter 10 %) – läuft direkt im Heimnetz
+1. Steuerleiste über laufenden Apps
 2. Soundbars über SmartThings. SmartThings-Zugangsschlüssel (PAT) laufen seit 2025 nach 24 Stunden ab; für
    eine dauerhafte Verbindung braucht es eine einmalig angelegte OAuth-App.
 3. Govee-Szenen und Lichtgruppen pro Raum
