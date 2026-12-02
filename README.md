@@ -4,6 +4,24 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 5 neu kann
+
+- **☰ Menü-Taste = Optionen** für das, was gerade markiert ist:
+  - Favorit: öffnen, nach links/rechts verschieben, entfernen
+  - App in „Alle Apps“: öffnen, zu Favoriten
+  - Licht: Helligkeit, Farbe, **nach links/rechts verschieben**, ausblenden
+  - jede andere Karte: Bereich nach oben/unten, ausblenden, Aktualisieren
+- **Lautstärketasten je nach Auswahl**: Licht markiert → Helligkeit, Sonos-Karte markiert → Sonos-Lautstärke,
+  sonst wie immer TV/Soundbar. Geht die Fernbedienung per IR/HDMI direkt an TV oder Soundbar, kommen die Tasten
+  nicht bei der App an – dann tun es ◀◀ / ▶▶ genauso.
+- **Einstellungen mit Tabs**: Allgemein · Karten · Licht · Musik · Kalender · System.
+  Im Tab **Karten** lassen sich Bereiche ein-/ausblenden und umsortieren; ausgeblendete Lichter kommen hier zurück.
+- **Wetter-Karte** für Berlin-Kreuzberg (Open-Meteo, ohne Konto) mit den nächsten Stunden –
+  und das **Wetter im Hintergrund**: Sonne, Wolken, Nebel, Regen, Schnee, Gewitter oder Sterne (abschaltbar).
+- **Kalender-Karte im iOS-Stil**: Monat mit heutigem Tag und Terminpunkten, daneben die nächsten Termine.
+  Apple-Kalender per Abo-Link (Einstellungen → Kalender), auch wiederkehrende Termine.
+- **Neue Icons**: einheitlich aus dem Lucide-Icon-Set.
+
 ## Was Version 4 neu kann
 
 - **Sicherer Bildrand**: alles bleibt 5 % vom Rand entfernt – Fernseher schneiden die Ränder ab.
@@ -107,6 +125,9 @@ app/src/main/assets/web/
   app.js                          Kern: Apps, Fernbedienungs-Navigation, Einstellungen, Bildschirmschoner
   govee.js                        Govee-Lichter (Cloud-API v2)
   sonos.js                        Sonos im Heimnetz (UPnP)
+  weather.js                      Wetter (Open-Meteo) und Wetter-Hintergrund
+  calendar.js                     Apple-/ICS-Kalender
+  icons.js                        Lucide-Icons (ISC-Lizenz)
   fonts/                          Inter Tight (SIL Open Font License)
 .github/workflows/build.yml       baut die APK und veröffentlicht sie
 keystore/tvapp.jks                fester Signierschlüssel, damit Updates sich über die alte Version installieren

@@ -138,22 +138,18 @@
   }
 
   // ------------------------------------------------------------ UI
-  var ICON = {
-    prev: 'M6 5h2v14H6zM20 5v14L9 12z', next: 'M16 5h2v14h-2zM4 5v14l11-7z',
-    play: 'M7 4v16l13-8z', pause: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z',
-    minus: 'M5 11h14v2H5z', plus: 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z'
-  };
-  function roundBtn(key, icon, label, big, run) {
+  function roundBtn(key, name, label, big, run) {
     var b = Z.el('button', 'round focusable' + (big ? ' big' : ''));
     b.dataset.key = key;
     b.setAttribute('aria-label', label);
-    b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="' + icon + '"/></svg>';
+    b.innerHTML = icon(name);
     b.addEventListener('click', run);
     return b;
   }
   function card(sp) {
     var i = info[sp.ip] || {};
     var c = Z.el('div', 'speaker' + (i.asleep ? ' asleep' : ''));
+    c.dataset.ip = sp.ip;
     var art = Z.el('img', 'sp-art');
     art.alt = '';
     if (i.art && !i.asleep) art.src = i.art;
@@ -165,7 +161,10 @@
     room.appendChild(document.createTextNode(sp.room + (sp.model ? ' · ' + sp.model : '')));
     if (i.battery != null && !i.asleep) {
       var low = i.battery < LOW && !i.charging;
-      room.appendChild(Z.el('span', 'bat' + (low ? ' low' : i.charging ? ' charging' : ''), (i.charging ? '⚡ ' : '') + i.battery + ' %'));
+      var bat = Z.el('span', 'bat' + (low ? ' low' : i.charging ? ' charging' : ''));
+      bat.innerHTML = icon(i.charging ? 'batteryCharging' : low ? 'batteryLow' : 'battery');
+      bat.appendChild(document.createTextNode(i.battery + ' %'));
+      room.appendChild(bat);
     }
     text.appendChild(room);
     var playing = i.state === 'PLAYING';
@@ -175,18 +174,19 @@
 
     if (!i.asleep) {
       var ctr = Z.el('div', 'sp-controls');
-      ctr.appendChild(roundBtn('sp:' + sp.ip + ':prev', ICON.prev, 'Zurück', false, function () { skip(sp, -1); }));
-      ctr.appendChild(roundBtn('sp:' + sp.ip + ':toggle', playing ? ICON.pause : ICON.play, playing ? 'Pause' : 'Abspielen', true, function () { toggle(sp); }));
-      ctr.appendChild(roundBtn('sp:' + sp.ip + ':next', ICON.next, 'Weiter', false, function () { skip(sp, 1); }));
-      ctr.appendChild(roundBtn('sp:' + sp.ip + ':vdown', ICON.minus, 'Leiser', false, function () { volume(sp, -3); }));
+      ctr.appendChild(roundBtn('sp:' + sp.ip + ':prev', 'prev', 'Zurück', false, function () { skip(sp, -1); }));
+      ctr.appendChild(roundBtn('sp:' + sp.ip + ':toggle', playing ? 'pause' : 'play', playing ? 'Pause' : 'Abspielen', true, function () { toggle(sp); }));
+      ctr.appendChild(roundBtn('sp:' + sp.ip + ':next', 'next', 'Weiter', false, function () { skip(sp, 1); }));
+      ctr.appendChild(roundBtn('sp:' + sp.ip + ':vdown', 'minus', 'Leiser', false, function () { volume(sp, -3); }));
       ctr.appendChild(Z.el('span', 'vol', i.volume != null ? String(i.volume) : '–'));
-      ctr.appendChild(roundBtn('sp:' + sp.ip + ':vup', ICON.plus, 'Lauter', false, function () { volume(sp, 3); }));
+      ctr.appendChild(roundBtn('sp:' + sp.ip + ':vup', 'plus', 'Lauter', false, function () { volume(sp, 3); }));
       c.appendChild(ctr);
     }
     return c;
   }
   function render() {
-    $('musicRow').hidden = !speakers.length;
+    $('musicRow').dataset.empty = speakers.length ? '0' : '1';
+    Z.applySections();
     Z.keepFocus(function () {
       var frag = document.createDocumentFragment();
       speakers.forEach(function (sp) { frag.appendChild(card(sp)); });
@@ -219,6 +219,22 @@
   });
 
   $('sonosScan').addEventListener('click', scan);
+
+  // Volume keys on a speaker card change that speaker's volume
+  Z.hooks.volume.push(function (a, dir) {
+    var card = a && a.closest ? a.closest('.speaker') : null;
+    if (!card) return false;
+    var sp = speakers.filter(function (x) { return x.ip === card.dataset.ip; })[0];
+    if (!sp || (info[sp.ip] || {}).asleep) return false;
+    volume(sp, dir * 2);
+    return true;
+  });
+  Z.hooks.cardOptions.music = function (a) {
+    var card = a && a.closest ? a.closest('.speaker') : null;
+    var sp = card && speakers.filter(function (x) { return x.ip === card.dataset.ip; })[0];
+    return [{ label: 'Aktualisieren', icon: 'refresh', run: function () { refresh(); } }]
+      .concat(sp ? [] : []);
+  };
   Z.hooks.settings.push(renderSettings);
   Z.hooks.resume.push(function () {
     render();

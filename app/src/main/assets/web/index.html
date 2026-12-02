@@ -7,7 +7,10 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="bg" aria-hidden="true"><img id="ambient" class="ambient" alt="" hidden></div>
+<div class="bg" aria-hidden="true">
+  <img id="ambient" class="ambient" alt="" hidden>
+  <canvas id="weatherFx" class="weather-fx" width="640" height="360"></canvas>
+</div>
 
 <main id="home">
  <div id="fixedTop">
@@ -28,12 +31,9 @@
         <span class="continue-title np-title" id="npTitle"></span>
         <span class="sub" id="npArtist"></span>
         <div class="np-controls">
-          <button class="round focusable" id="npPrev" data-key="np:prev" aria-label="Zurück">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-          <button class="round big focusable" id="npToggle" data-key="np:toggle" aria-label="Wiedergabe">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="npToggleIcon" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
-          <button class="round focusable" id="npNext" data-key="np:next" aria-label="Weiter">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+          <button class="round focusable" id="npPrev" data-key="np:prev" aria-label="Zurück" data-icon="prev"></button>
+          <button class="round big focusable" id="npToggle" data-key="np:toggle" aria-label="Wiedergabe" data-icon="pause"></button>
+          <button class="round focusable" id="npNext" data-key="np:next" aria-label="Weiter" data-icon="next"></button>
           <button class="btn focusable" id="npOpen" data-key="np:open">App öffnen</button>
         </div>
       </div>
@@ -55,30 +55,39 @@
   </section>
  </div>
 
+ <!-- Sections: order and visibility come from the settings (tab „Karten“) -->
  <div id="scrollArea" class="scroller">
-  <section class="row" id="musicRow" hidden>
+  <section class="row section" data-section="today" id="todayRow">
+    <h2 class="label">Heute</h2>
+    <div class="today">
+      <div class="card weather focusable" id="weatherCard" data-key="card:weather" tabindex="0"></div>
+      <div class="card calendar focusable" id="calendarCard" data-key="card:calendar" tabindex="0"></div>
+    </div>
+  </section>
+
+  <section class="row section" data-section="music" id="musicRow" hidden>
     <h2 class="label">Musik</h2>
     <div class="strip" id="speakers"></div>
   </section>
 
-  <section class="row" id="lightsRow">
+  <section class="row section" data-section="lights" id="lightsRow">
     <h2 class="label">Licht <span class="hint" id="lightsHint"></span></h2>
     <div class="strip" id="lights"></div>
   </section>
 
-  <section class="row">
+  <section class="row section" data-section="favorites" id="favoritesRow">
     <h2 class="label">Favoriten</h2>
     <div class="strip" id="favorites"></div>
   </section>
 
-  <section class="row" id="allAppsRow">
-    <h2 class="label">Alle Apps <span class="hint">☰ Menü-Taste: Favorit an/aus</span></h2>
+  <section class="row section" data-section="apps" id="allAppsRow">
+    <h2 class="label">Alle Apps</h2>
     <div class="grid" id="allApps"></div>
   </section>
  </div>
 </main>
 
-<!-- Light detail: brightness and colour -->
+<!-- Light detail: brightness, colour, position -->
 <div id="sheet" class="sheet" hidden>
   <div class="sheet-card">
     <div class="sheet-head">
@@ -87,84 +96,123 @@
         <div class="sheet-title" id="sheetTitle">Licht</div>
         <div class="sub" id="sheetSub"></div>
       </div>
-      <button class="btn focusable" id="sheetHide">Ausblenden</button>
       <button class="btn focusable" id="sheetPower">Ausschalten</button>
     </div>
-    <div class="sheet-label">Helligkeit <span class="hint">◀ ▶</span></div>
+    <div class="sheet-label">Helligkeit <span class="hint">◀ ▶ oder Lautstärketasten</span></div>
     <div class="slider focusable" id="sheetBrightness" tabindex="0" data-slider="brightness" role="slider" aria-label="Helligkeit">
       <div class="slider-fill" id="sheetFill"></div>
       <span class="slider-value" id="sheetValue">50 %</span>
     </div>
     <div class="sheet-label" id="sheetColorLabel">Farbe</div>
     <div class="swatches" id="sheetSwatches"></div>
-    <div class="sub small">Zurück-Taste schließt</div>
+    <div class="sheet-actions">
+      <button class="btn focusable" id="sheetLeft">Nach links</button>
+      <button class="btn focusable" id="sheetRight">Nach rechts</button>
+      <button class="btn focusable" id="sheetHide">Ausblenden</button>
+    </div>
+  </div>
+</div>
+
+<!-- Generic options menu (☰ on a card, app or section) -->
+<div id="options" class="sheet center" hidden>
+  <div class="options-card">
+    <div class="options-title" id="optionsTitle">Optionen</div>
+    <div class="options-list" id="optionsList"></div>
   </div>
 </div>
 
 <aside id="settings" class="panel" hidden>
   <h2>Einstellungen</h2>
+  <nav class="tabs" id="tabs" aria-label="Bereiche">
+    <button class="tab focusable" data-tab="general" data-key="tab:general">Allgemein</button>
+    <button class="tab focusable" data-tab="cards" data-key="tab:cards">Karten</button>
+    <button class="tab focusable" data-tab="light" data-key="tab:light">Licht</button>
+    <button class="tab focusable" data-tab="music" data-key="tab:music">Musik</button>
+    <button class="tab focusable" data-tab="calendar" data-key="tab:calendar">Kalender</button>
+    <button class="tab focusable" data-tab="system" data-key="tab:system">System</button>
+  </nav>
 
-  <div class="group-label">Licht · Govee</div>
-  <div class="setting col">
-    <label class="s-title" for="goveeKey">API-Schlüssel</label>
-    <div class="sub">Govee Home App → Profil → Einstellungen → „API-Schlüssel beantragen“. Er kommt per E-Mail. Tipp: Mit der Fire-TV-App am iPhone lässt er sich bequem einfügen.</div>
-    <div class="input-row">
-      <input id="goveeKey" class="input focusable" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
-      <button class="btn primary focusable" id="goveeSave">Speichern</button>
+  <div class="pane" data-pane="general">
+    <div class="setting col">
+      <div><div class="s-title">Raum dieses Fernsehers</div><div class="sub">Steht oben links</div></div>
+      <div class="seg" id="roomSeg"></div>
     </div>
-    <div class="sub" id="goveeState"></div>
-    <button class="btn focusable" id="goveeUnhide" hidden>Ausgeblendete zeigen</button>
-  </div>
-
-  <div class="group-label">Musik · Sonos</div>
-  <div class="setting col">
-    <div><div class="s-title">Sonos-Lautsprecher</div><div class="sub" id="sonosState">Noch nicht gesucht</div></div>
-    <button class="btn focusable" id="sonosScan">Im WLAN suchen</button>
-  </div>
-
-  <div class="group-label">Läuft gerade</div>
-  <div class="setting">
-    <div><div class="s-title">Titel und Cover anzeigen</div><div class="sub" id="mediaState">–</div></div>
-    <button class="btn focusable" id="mediaAccess">Zugriff erlauben</button>
-  </div>
-
-  <div class="group-label">Dieser Fernseher</div>
-  <div class="setting col">
-    <div><div class="s-title">Raum</div><div class="sub">Steht oben links auf dem Startbildschirm</div></div>
-    <div class="seg" id="roomSeg"></div>
-  </div>
-
-  <div class="group-label">Startbildschirm</div>
-  <div class="setting">
-    <div><div class="s-title">Home-Taste öffnet Zuhause</div><div class="sub" id="overrideState">–</div></div>
-    <div class="btns">
-      <button class="btn focusable" id="pauseOverride">Pausieren</button>
-      <button class="btn focusable" id="openA11y">Bedienungshilfen</button>
+    <div class="setting">
+      <div><div class="s-title">Glas-Effekt</div><div class="sub">Milchglas und Farben aus dem Cover. Braucht etwas mehr Leistung.</div></div>
+      <div class="seg" id="glassSeg"></div>
+    </div>
+    <div class="setting">
+      <div><div class="s-title">Wetter im Hintergrund</div><div class="sub">Regen, Schnee, Wolken oder Sterne – passend zum Wetter in Berlin.</div></div>
+      <div class="seg" id="fxSeg"></div>
+    </div>
+    <div class="setting">
+      <div><div class="s-title">Bildschirmschoner</div><div class="sub">Uhr statt Werbung. Den Amazon-Bildschirmschoner unter Fire TV Einstellungen → Display auf „Nie“ stellen.</div></div>
+      <div class="seg" id="saverSeg"></div>
+    </div>
+    <div class="setting">
+      <div><div class="s-title">Home-Taste öffnet Zuhause</div><div class="sub" id="overrideState">–</div></div>
+      <div class="btns">
+        <button class="btn focusable" id="pauseOverride">Pausieren</button>
+        <button class="btn focusable" id="openA11y">Bedienungshilfen</button>
+      </div>
     </div>
   </div>
-  <div class="setting">
-    <div><div class="s-title">Glas-Effekt</div><div class="sub">Milchglas und Farben aus dem Cover im Hintergrund. Braucht etwas mehr Leistung.</div></div>
-    <div class="seg" id="glassSeg"></div>
-  </div>
-  <div class="setting">
-    <div><div class="s-title">Alle Apps zeigen</div><div class="sub">Liste unter den Favoriten. Aus: ein „Alle Apps“-Knopf klappt sie bei Bedarf auf.</div></div>
-    <div class="seg" id="allAppsSeg"></div>
-  </div>
-  <div class="setting">
-    <div><div class="s-title">Bildschirmschoner</div><div class="sub">Uhr statt Werbung. Den Amazon-Bildschirmschoner unter Fire TV Einstellungen → Display auf „Nie“ stellen.</div></div>
-    <div class="seg" id="saverSeg"></div>
+
+  <div class="pane" data-pane="cards" hidden>
+    <div class="sub pane-intro">Reihenfolge und Sichtbarkeit der Bereiche unter den großen Karten. ☰ auf einer Karte geht auch.</div>
+    <div id="sectionList"></div>
+    <div class="setting">
+      <div><div class="s-title">Ausgeblendete Lichter</div><div class="sub" id="hiddenLightsState">Keine</div></div>
+      <button class="btn focusable" id="goveeUnhide" hidden>Alle zeigen</button>
+    </div>
   </div>
 
-  <div class="group-label">System</div>
-  <div class="setting">
-    <div><div class="s-title">Fire TV Einstellungen</div><div class="sub">Netzwerk, Updates, Fernbedienung</div></div>
-    <button class="btn focusable" id="openSystem">Öffnen</button>
+  <div class="pane" data-pane="light" hidden>
+    <div class="setting col">
+      <label class="s-title" for="goveeKey">Govee API-Schlüssel</label>
+      <div class="sub">Govee Home App → Profil → Einstellungen → „API-Schlüssel beantragen“. Am bequemsten mit der Fire-TV-App am iPhone einfügen.</div>
+      <div class="input-row">
+        <input id="goveeKey" class="input focusable" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+        <button class="btn primary focusable" id="goveeSave">Speichern</button>
+      </div>
+      <div class="sub" id="goveeState"></div>
+    </div>
   </div>
-  <div class="setting">
-    <div><div class="s-title">Zuhause</div><div class="sub" id="version">–</div></div>
-    <button class="btn focusable" id="closeSettings">Schließen</button>
+
+  <div class="pane" data-pane="music" hidden>
+    <div class="setting col">
+      <div><div class="s-title">Sonos-Lautsprecher</div><div class="sub" id="sonosState">Noch nicht gesucht</div></div>
+      <button class="btn focusable" id="sonosScan">Im WLAN suchen</button>
+    </div>
+    <div class="setting">
+      <div><div class="s-title">Läuft gerade</div><div class="sub" id="mediaState">–</div></div>
+      <button class="btn focusable" id="mediaAccess">Zugriff erlauben</button>
+    </div>
   </div>
-  <div class="sub small" id="lastWindow"></div>
+
+  <div class="pane" data-pane="calendar" hidden>
+    <div class="setting col">
+      <label class="s-title" for="calLinks">Apple-Kalender (Abo-Link)</label>
+      <div class="sub">iPhone: Kalender → Kalender → ⓘ beim gewünschten Kalender → „Öffentlicher Kalender“ → Link teilen. Mehrere Links mit Leerzeichen trennen.</div>
+      <div class="input-row">
+        <input id="calLinks" class="input focusable" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="webcal://p…-caldav.icloud.com/published/2/…">
+        <button class="btn primary focusable" id="calSave">Speichern</button>
+      </div>
+      <div class="sub" id="calState"></div>
+    </div>
+  </div>
+
+  <div class="pane" data-pane="system" hidden>
+    <div class="setting">
+      <div><div class="s-title">Fire TV Einstellungen</div><div class="sub">Netzwerk, Updates, Fernbedienung</div></div>
+      <button class="btn focusable" id="openSystem">Öffnen</button>
+    </div>
+    <div class="setting">
+      <div><div class="s-title">Zuhause</div><div class="sub" id="version">–</div></div>
+      <button class="btn focusable" id="closeSettings">Schließen</button>
+    </div>
+    <div class="sub small" id="lastWindow"></div>
+  </div>
 </aside>
 
 <div id="saver" class="saver" hidden>
@@ -176,9 +224,12 @@
 
 <div id="toast" class="toast" hidden></div>
 
+<script src="icons.js"></script>
 <script src="app.js"></script>
 <script src="govee.js"></script>
 <script src="sonos.js"></script>
+<script src="weather.js"></script>
+<script src="calendar.js"></script>
 <script>Z.start();</script>
 </body>
 </html>
