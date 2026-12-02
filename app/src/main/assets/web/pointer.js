@@ -44,14 +44,38 @@
     f.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
+  // ------------------------------------------------------------ resting near the top/bottom edge scrolls
+  var edgeY = 0, edgeX = .5, edgeRaf = 0, edgeSince = 0;
+  function depth(y) { var z = .08; return y < z ? -(z - y) / z : y > 1 - z ? (y - (1 - z)) / z : 0; }
+  function edge(x, y) {
+    edgeX = x; edgeY = y;
+    if (!depth(y)) { edgeSince = 0; return; }
+    if (!edgeSince) edgeSince = performance.now();
+    if (!edgeRaf) edgeRaf = requestAnimationFrame(edgeStep);
+  }
+  function edgeStep(now) {
+    var d = depth(edgeY);
+    if (!d || dot.hidden || now - edgeSince > 30000) { edgeRaf = 0; return; }
+    if (now - edgeSince > 300) {                             // a short rest first, so passing by does not scroll
+      dot.hidden = true;
+      var el = document.elementFromPoint(edgeX * window.innerWidth, Math.min(.9, Math.max(.1, edgeY)) * window.innerHeight);
+      dot.hidden = false;
+      var sc = scroller(el);
+      if (sc) sc.scrollTop += (d < 0 ? -1 : 1) * (3 + 22 * Math.abs(d));
+    }
+    edgeRaf = requestAnimationFrame(edgeStep);
+  }
+
   window.__remote = function (o) {
     if (!o) return;
     Z.state.lastKey = Date.now();                            // counts as activity (no screensaver)
     if (Z.state.saverOn && o.t !== 'text') { if (window.tvBack) window.tvBack(); return; }
     if (o.t === 'text') { typeInto(o.text, o.mode); return; }
+    dot.classList.toggle('laser', !!o.laser);
     var el = at(o.x, o.y), t = target(el);
     if (o.t === 'move') {                                    // the pointer selects what it is over, like hovering
       if (t && t !== hovered && t.classList.contains('focusable')) { hovered = t; Z.focusEl(t); }
+      edge(o.x, o.y);
     } else if (o.t === 'click') {
       dot.classList.remove('press'); void dot.offsetWidth; dot.classList.add('press');
       if (!t) return;

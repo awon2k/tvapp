@@ -928,3 +928,9 @@ body.dock-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 /* v19.3: the control center hides what is behind it – no page text shining through on bright wallpapers */
 body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .control { background: linear-gradient(180deg, rgba(8, 9, 18, .82), rgba(8, 9, 18, .55)); }
+/* v20: laser pointer from the phone – a red dot with a soft glow */
+.pointer.laser { width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; background: radial-gradient(circle, #fff4f2 0 11%, #ff2d2d 12% 26%, rgba(255, 45, 45, .4) 34%, rgba(255, 45, 45, 0) 70%);
+  border: 0; box-shadow: none; mix-blend-mode: screen; }
+.perf-meter { position: fixed; left: .6rem; top: .5rem; z-index: 200; padding: .25rem .6rem; border-radius: .5rem; font: 500 .7rem var(--mono);
+  background: rgba(0, 0, 0, .7); color: #7fdc9a; pointer-events: none; }
+.perf-meter.meh { color: #ffd27a; } .perf-meter.bad { color: var(--coral); }

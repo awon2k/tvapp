@@ -4,6 +4,23 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 20 neu kann
+
+- **Laser-Zeiger**: Handy-App → Fernbedienung → **Laser**. Daumen auf die Fläche halten und mit dem Handy auf den
+  Fernseher zeigen – ein roter Punkt folgt der Bewegung (wie bei einer Wii-Fernbedienung). Loslassen hält ihn an,
+  kurz tippen klickt. Drei Stufen: Ruhig, Normal, Schnell. Funktioniert in Zuhause und – mit der Einrichtung ohne
+  Computer – in allen anderen Apps.
+  - Einmalig nötig: das iPhone gibt Bewegungssensoren nur sicheren Seiten. Die Handy-App zeigt die drei Schritte
+    (Zertifikat des Fernsehers laden, Profil installieren, unter Allgemein → Info → Zertifikatsvertrauens­einstellungen
+    einschalten) und öffnet dann `https://<Fernseher>:8771`. Jeder Fernseher hat sein eigenes Zertifikat; der
+    Schlüssel bleibt auf dem Fernseher.
+- **Rand-Scrollen**: Bleibt der Zeiger (Zeiger oder Laser) kurz am oberen oder unteren Rand, scrollt die Seite –
+  je näher am Rand, desto schneller. In Zuhause und in anderen Apps.
+- **Flüssiger**: Zeiger-Bewegungen laufen über eine offene Verbindung (bis zu 60 pro Sekunde statt einer Anfrage je
+  Bewegung). Gedrückt gehaltene Pfeiltasten springen höchstens einmal pro Bild weiter, statt sich zu stauen.
+- **Leistung anzeigen** (Handy → Mehr → Fernseher): Bilder pro Sekunde und längster Frame in der Ecke des Fernsehers –
+  damit lassen sich Ruckler auf dem Stick messen.
+
 ## Was Version 19.3 behebt
 
 - Samsung-Soundbar: „SSLHandshakeException: connection closed“ behoben – Zuhause hält jetzt eine Verbindung offen,
@@ -366,10 +383,12 @@ app/src/main/assets/web/
   setup.js                        Einstellungen → System → Einrichtung ohne Computer
   soundbar.js                     Samsung-Soundbar im WLAN (IP-Steuerung, Port 1516)
   phoneapi.js                     Handy-App: Zustand des Fernsehers fürs Handy, Aktionen und Einstellungen vom Handy
+  perf.js                         Bildrate-Anzeige (zum Messen von Rucklern)
   pointer.js                      Zeiger und Texteingabe vom Handy in Zuhause, QR-Code für die Fernbedienung
   qrcode.js                       QR-Code-Generator (Kazuhiko Arase, MIT-Lizenz)
 assets/phone/index.html           Handy-App: Fernbedienung, Licht, Musik, Fotos, Einstellungen, Fernseher wechseln
 PhoneServer.java                  kleiner Webserver für die Handy-App (Port 8770, PIN; findet andere Fernseher)
+Cert.java                         eigenes Zertifikat des Fernsehers für die sichere Handy-Seite (Laser)
 Soundbar.java                     Samsung-Soundbar: Suche im WLAN und JSON-RPC über HTTPS (nur Port 1516, nur eigenes Netz)
   fonts/                          Outfit, IBM Plex Mono (SIL Open Font License)
 .github/workflows/build.yml       baut die APK und veröffentlicht sie

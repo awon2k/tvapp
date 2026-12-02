@@ -140,6 +140,7 @@ public class MainActivity extends Activity {
             o.put("t", type);
             o.put("x", x);
             o.put("y", y);
+            if (c.optBoolean("laser")) o.put("laser", true);
             if ("scroll".equals(type)) o.put("dy", Remote.clamp(c.optDouble("dy", 0), -3000, 3000));
             if ("text".equals(type)) { o.put("text", c.optString("text", "")); o.put("mode", c.optString("mode", "set")); }
             js("window.__remote && window.__remote(" + o + ")");

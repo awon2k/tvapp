@@ -176,7 +176,9 @@ public class HomeOverrideService extends AccessibilityService {
         float x = fx * size.x, y = fy * size.y;
         switch (type) {
             case "move":
+                laser = c.optBoolean("laser");
                 showCursor(x, y);
+                edgeScroll();
                 break;
             case "click":
                 showCursor(x, y);
@@ -268,12 +270,45 @@ public class HomeOverrideService extends AccessibilityService {
         return p;
     }
 
+    // ------------------------------------------------------------------ edge scrolling
+    /** Resting near the top or bottom edge scrolls the app below – faster the closer to the edge. */
+    private boolean laser, edgeRunning;
+    private long edgeSince;
+    private final Runnable edgeTick = this::edgeTick;
+
+    private void edgeScroll() {
+        float depth = edgeDepth();
+        if (depth == 0) { edgeSince = 0; return; }
+        if (edgeSince == 0) edgeSince = SystemClock.elapsedRealtime();
+        if (!edgeRunning) { edgeRunning = true; main.postDelayed(edgeTick, 350); }
+    }
+
+    /** -1 … 1: how deep the pointer sits in the top (negative) or bottom (positive) edge zone; 0 outside. */
+    private float edgeDepth() {
+        float zone = .08f, y = Remote.py;
+        if (y < zone) return -(zone - y) / zone;
+        if (y > 1 - zone) return (y - (1 - zone)) / zone;
+        return 0;
+    }
+
+    private void edgeTick() {
+        float depth = edgeDepth();
+        if (depth == 0 || cursor == null || SystemClock.elapsedRealtime() - edgeSince > 30_000) { edgeRunning = false; return; }
+        Point size = screen();
+        float x = Remote.px * size.x, cy = size.y / 2f;
+        float dist = size.y * (.12f + .28f * Math.abs(depth));              // swipe length: closer = further
+        if (depth > 0) gesture(x, cy + dist / 2, x, cy - dist / 2, 220);    // finger up = content moves up = scroll down
+        else gesture(x, cy - dist / 2, x, cy + dist / 2, 220);
+        main.postDelayed(edgeTick, 520);
+    }
+
     /** A small ring drawn above every app; it fades away after a few seconds without movement. */
     private void showCursor(float x, float y) {
         WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        int d = Math.round(screen().y / 30f);
+        int d = Math.round(screen().y / (laser ? 22f : 30f));
+        if (cursor != null && cursor.laser != laser) hideCursor();    // style changed: draw it new
         if (cursor == null) {
-            cursor = new CursorView(this);
+            cursor = new CursorView(this, laser);
             cursorParams = new WindowManager.LayoutParams(d, d, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                             | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
@@ -299,18 +334,28 @@ public class HomeOverrideService extends AccessibilityService {
     }
 
     private static final class CursorView extends View {
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final boolean laser;
 
-        CursorView(Context c) {
+        CursorView(Context c, boolean laser) {
             super(c);
-            fill.setColor(0xCCFFFFFF);
-            ring.setColor(0xFF3B72ED);
-            ring.setStyle(Paint.Style.STROKE);
+            this.laser = laser;
+            fill.setColor(laser ? 0xFFFFF4F2 : 0xCCFFFFFF);
+            ring.setColor(laser ? 0xFFFF2D2D : 0xFF3B72ED);
+            ring.setStyle(laser ? Paint.Style.FILL : Paint.Style.STROKE);
         }
 
         @Override
         protected void onDraw(Canvas c) {
             float r = getWidth() / 2f;
+            if (laser) {                                                    // red laser dot with a soft glow
+                glow.setShader(new android.graphics.RadialGradient(r, r, r, new int[] { 0xAAFF2D2D, 0x44FF2D2D, 0x00FF2D2D },
+                        new float[] { 0f, .45f, 1f }, android.graphics.Shader.TileMode.CLAMP));
+                c.drawCircle(r, r, r, glow);
+                c.drawCircle(r, r, r * .26f, ring);
+                c.drawCircle(r, r, r * .11f, fill);
+                return;
+            }
             ring.setStrokeWidth(r * .28f);
             c.drawCircle(r, r, r * .62f, fill);
             c.drawCircle(r, r, r * .7f, ring);
