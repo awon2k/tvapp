@@ -684,18 +684,19 @@ textarea { min-height: 88px; resize: vertical; }
 
   // ---------------------------------------------------------------- switching between the TVs
   function hello() {
-    return fetch('/api/hello').then(function (r) { return r.json(); }).then(function (h) { $('tvName').textContent = h.room || 'Fernseher'; return h; }).catch(function () {});
+    return fetch('/api/hello').then(function (r) { return r.json(); }).then(function (h) { $('tvName').textContent = h.name || h.room || 'Fernseher'; return h; }).catch(function () {});
   }
   $('tvPick').onclick = function () {
     $('tvSheet').hidden = false;
     var list = $('tvList');
     list.innerHTML = '<div class="note">Suche Fernseher mit Zuhause …</div>';
     Promise.all([hello(), api('GET', '/api/peers')]).then(function (r) {
-      var me = r[0] || {}, tvs = [{ ip: location.hostname, room: me.room || 'Dieser Fernseher', me: true }].concat((r[1] && r[1].tvs) || []);
+      var me = r[0] || {}, tvs = [{ ip: location.hostname, name: me.name, room: me.room, me: true }].concat((r[1] && r[1].tvs) || []);
       list.innerHTML = '';
       tvs.forEach(function (t) {
-        var b = el('button', 'item' + (t.me ? ' on' : ''), ic('tv') + '<span style="flex:1"><b style="font-weight:500"></b><br><span class="sub">' + esc(t.ip) + (t.me ? ' · verbunden' : '') + '</span></span>');
-        b.querySelector('b').textContent = t.room;
+        var b = el('button', 'item' + (t.me ? ' on' : ''), ic('tv') + '<span style="flex:1"><b style="font-weight:500"></b><br><span class="sub"></span></span>');
+        b.querySelector('b').textContent = t.name || t.room || t.ip;
+        b.querySelector('.sub').textContent = [t.name && t.room ? t.room : '', t.ip, t.me ? 'verbunden' : ''].filter(Boolean).join(' · ');
         b.onclick = function () { if (t.me) { $('tvSheet').hidden = true; return; } location.href = 'http://' + t.ip + ':8770/#' + (TAB_OF[current] || 'remote'); };
         list.appendChild(b);
       });

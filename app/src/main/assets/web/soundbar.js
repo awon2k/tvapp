@@ -101,25 +101,41 @@
   }
 
   // ------------------------------------------------------------ state
+  var reading = null, detailsAt = 0;
+  /** Power, volume and mute every time; input and sound mode only every half minute (fewer requests). */
   function read() {
     if (!cfg.ip) return Promise.resolve();
-    return call('powerControl').then(function (r) {
+    if (reading) return reading;
+    var details = Date.now() - detailsAt > 30000;
+    reading = call('powerControl').then(function (r) {
       s.on = r.power !== 'powerOff';
       if (!s.on) return;
       return call('getVolume').then(function (r) { s.volume = parseInt(r.volume, 10); })
         .then(function () { return call('getMute'); }).then(function (r) { s.muted = !!r.mute; })
-        .then(function () { return call('inputSelectControl'); }).then(function (r) { s.input = r.inputSource; })
-        .then(function () { return call('soundModeControl'); }).then(function (r) { s.mode = r.soundMode; });
+        .then(function () {
+          if (!details) return;
+          detailsAt = Date.now();
+          return call('inputSelectControl').then(function (r) { s.input = r.inputSource; })
+            .then(function () { return call('soundModeControl'); }).then(function (r) { s.mode = r.soundMode; });
+        });
     }).then(function () {
       s.offline = false;
       if (status.state !== 'found') set('found');
     }, function () {
       s.offline = true; s.on = false;                 // in standby the soundbar closes port 1516
     }).then(function () {
+      reading = null;
       var i = Z.audioInfo('sb');
       i.volume = s.on ? s.volume : null; i.muted = !!s.muted; i.offline = !!s.offline;
       if (Z.phoneSnap) Z.phoneSnap();
     });
+    return reading;
+  }
+  /** Something short and German instead of Java exception names. */
+  function why(e) {
+    var m = String(e && e.message || e);
+    if (/SSL|Connect|Socket|closed|refused|timeout|reset|Unreachable/i.test(m)) return 'gerade nicht erreichbar – ist sie an?';
+    return m;
   }
   function later() { clearTimeout(timer); timer = setTimeout(read, 700); }
   function act(what, value) {
@@ -129,12 +145,12 @@
     else if (what === 'step') { s.volume = Math.max(0, Math.min(100, (s.volume || 0) + (value > 0 ? 1 : -1))); job = call('volumeControl', { volume: s.volume }); }
     else if (what === 'mute') { s.muted = !s.muted; job = call('muteControl', { mute: s.muted }); }
     else if (what === 'power') { s.on = !s.on; job = call('powerControl', { power: s.on ? 'powerOn' : 'powerOff' }); }
-    else if (what === 'input' && INPUTS.some(function (x) { return x[0] === value; })) { s.input = value; job = call('inputSelectControl', { inputSource: value }); }
-    else if (what === 'mode' && MODES.some(function (x) { return x[0] === value; })) { s.mode = value; job = call('soundModeControl', { soundMode: value }); }
+    else if (what === 'input' && INPUTS.some(function (x) { return x[0] === value; })) { s.input = value; detailsAt = Date.now(); job = call('inputSelectControl', { inputSource: value }); }
+    else if (what === 'mode' && MODES.some(function (x) { return x[0] === value; })) { s.mode = value; detailsAt = Date.now(); job = call('soundModeControl', { soundMode: value }); }
     var i = Z.audioInfo('sb'); i.volume = s.on ? s.volume : null; i.muted = !!s.muted;
     return Promise.resolve(job).then(function (r) {
       if (r && r.success === false) Z.toast('Die Soundbar hat das abgelehnt');
-    }, function (e) { Z.toast((cfg.name || 'Soundbar') + ': ' + e.message); }).then(later);
+    }, function (e) { Z.toast((cfg.name || 'Soundbar') + ': ' + why(e)); }).then(later);
   }
 
   /** The soundbar joins the sound sources (top bar, control center, phone). */

@@ -63,8 +63,27 @@ final class Soundbar {
         }
     }
 
-    /** One JSON-RPC call. Result: {"status": 200, "body": "..."} (the soundbar answers a stale token with 400). */
-    static String rpc(String ip, String body) throws Exception {
+    /**
+     * One JSON-RPC call. Result: {"status": 200, "body": "..."} (the soundbar answers a stale token with 400).
+     * One call at a time over one kept-alive connection: the soundbar drops new TLS handshakes that come
+     * too quickly ("connection closed"), so a dropped handshake is retried once after a short pause.
+     */
+    static synchronized String rpc(String ip, String body) throws Exception {
+        long gap = 150 - (android.os.SystemClock.elapsedRealtime() - lastCall);
+        if (gap > 0) Thread.sleep(gap);
+        try {
+            return once(ip, body);
+        } catch (IOException e) {
+            if (e instanceof java.net.ConnectException || e instanceof java.net.SocketTimeoutException) throw e;   // off or gone
+            Thread.sleep(900);
+            return once(ip, body);
+        } finally {
+            lastCall = android.os.SystemClock.elapsedRealtime();
+        }
+    }
+    private static long lastCall;
+
+    private static String once(String ip, String body) throws Exception {
         if (ip == null || !ip.matches("\\d{1,3}(\\.\\d{1,3}){3}") || !InetAddress.getByName(ip).isSiteLocalAddress())
             throw new SecurityException("Nur Soundbars im eigenen WLAN");
         if (body == null || body.length() > 4096) throw new IllegalArgumentException("Anfrage zu groß");
@@ -80,6 +99,7 @@ final class Soundbar {
             c.setRequestMethod("POST");
             c.setRequestProperty("Content-Type", "application/json");
             c.setRequestProperty("Accept", "application/json");
+            c.setRequestProperty("Connection", "keep-alive");
             byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
             c.setDoOutput(true);
             c.setFixedLengthStreamingMode(bytes.length);
@@ -100,8 +120,9 @@ final class Soundbar {
                 text = bos.toString("UTF-8");
             }
             return new JSONObject().put("status", status).put("body", text).toString();
-        } finally {
-            c.disconnect();
+        } catch (IOException e) {
+            c.disconnect();                                         // a broken connection is not reused
+            throw e;
         }
     }
 

@@ -4,6 +4,16 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 19.3 behebt
+
+- Samsung-Soundbar: „SSLHandshakeException: connection closed“ behoben – Zuhause hält jetzt eine Verbindung offen,
+  schickt einen Befehl nach dem anderen und versucht es bei einem verworfenen Verbindungsaufbau noch einmal. Weniger
+  Abfragen im Hintergrund; ist die Soundbar aus, steht das da statt einer Fehlermeldung.
+- Kontrollzentrum: deckt den Hintergrund jetzt richtig ab (kein Durchscheinen bei hellen Bildern) und öffnet sich
+  nie doppelt, wenn Zuhause schon vorne ist.
+- Handy-App: Fernseher heißen wie der Fire TV selbst (Einstellungen → Mein Fire TV → Info → Gerätename), mit Raum
+  und Adresse darunter. Fernseher mit einer älteren Zuhause-Version erscheinen mit „bitte aktualisieren“.
+
 ## Was Version 19.1 neu kann
 
 - **Samsung-Soundbar direkt im WLAN** – ohne Samsung-Konto, ohne Token, ohne Cloud. Einmal in der SmartThings-App

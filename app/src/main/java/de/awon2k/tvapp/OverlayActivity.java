@@ -23,6 +23,11 @@ public class OverlayActivity extends Activity {
     private WebView web;
 
     static void open(Context c) {
+        MainActivity front = Remote.front;
+        if (front != null) {                                    // Zuhause is in front: its own control center, never a second one on top
+            front.runOnUiThread(() -> front.openControl());
+            return;
+        }
         Intent i = new Intent(c, OverlayActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         try { c.startActivity(i); } catch (Exception ignored) { }

@@ -190,7 +190,7 @@
     select: function (id) { audioSrc = id; Z.save('audioSource', id); pollAudio(); },
     level: function () {
       var d = mainDevice();
-      if (d) { var i = info[d.id] || {}; return { volume: i.volume, muted: !!i.muted, name: d.name }; }
+      if (d) { var i = info[d.id] || {}; return { volume: i.volume, muted: !!i.muted, name: i.offline ? d.name + ' · aus oder nicht erreichbar' : d.name }; }
       var a = audioInfo();
       return { volume: a.max && !a.fixed ? Math.round(a.volume / a.max * 100) : null, muted: !!a.muted, name: 'Dieser Fernseher' };
     },
