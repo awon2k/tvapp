@@ -13,6 +13,8 @@
   var devices = Z.load('renderers', []);      // [{id, name, model, maker, tv, control}]
   var info = {};                                // id → {volume, muted, offline}
   var lastScan = 0;
+  var audioSrc = Z.load('audioSource', 'auto');  // which device the top bar shows: auto | firetv | device id
+  var audioTimer = null;
 
   // ------------------------------------------------------------ discovery
   function scan() {
@@ -74,12 +76,14 @@
     var v = Math.max(0, Math.min(100, (i.volume || 0) + delta));
     i.volume = v; i.muted = false;
     Z.keepFocus(render);
+    renderAudio();
     soap(dev, 'SetVolume', '<DesiredVolume>' + v + '</DesiredVolume>').catch(function () { Z.toast(dev.name + ': Lautstärke ging nicht'); });
   }
   function toggleMute(dev) {
     var i = info[dev.id] || (info[dev.id] = {});
     i.muted = !i.muted;
     Z.keepFocus(render);
+    renderAudio();
     soap(dev, 'SetMute', '<DesiredMute>' + (i.muted ? 1 : 0) + '</DesiredMute>').catch(function () { Z.toast(dev.name + ': Stummschalten ging nicht'); });
   }
 
@@ -122,6 +126,54 @@
     Z.setWidgetEmpty('music', !(Z.music.sonos + Z.music.upnp));
   }
 
+  // ------------------------------------------------------------ volume and output in the top bar
+  var OUTPUTS = { 'hdmi-earc': 'HDMI eARC', 'hdmi-arc': 'HDMI ARC', hdmi: 'HDMI', bluetooth: 'Bluetooth', usb: 'USB', speaker: 'Lautsprecher' };
+  function audioInfo() {
+    if (DEMO) return { output: 'hdmi-arc', name: 'Samsung', fixed: true, volume: 0, max: 15 };
+    try { return JSON.parse(window.Android.audioInfo()); } catch (e) { return {}; }
+  }
+  /** The soundbar (or chosen device) whose volume is the one you hear; null = the Fire TV itself. */
+  function mainDevice() {
+    if (audioSrc === 'firetv') return null;
+    if (audioSrc !== 'auto') return devices.filter(function (d) { return d.id === audioSrc; })[0] || null;
+    return devices.filter(function (d) { return !d.tv && !(info[d.id] || {}).offline; })[0] || null;
+  }
+  function renderAudio() {
+    var a = audioInfo(), dev = mainDevice(), vol = '–', muted = false, title = 'Fire TV';
+    if (dev) {
+      var i = info[dev.id] || {};
+      title = dev.name;
+      if (i.volume != null && !i.offline) vol = String(i.volume);
+      muted = !!i.muted;
+    } else if (a.max) {
+      muted = !!a.muted;
+      if (a.fixed) title = 'Lautstärke am TV';
+      else vol = String(Math.round(a.volume / a.max * 100));
+    }
+    $('saVol').textContent = muted ? '' : vol;
+    $('saVol').hidden = muted;
+    $('saIc').innerHTML = icon(muted ? 'volumeOff' : 'volume');
+    $('saName').textContent = muted ? title + ' · stumm' : title;
+    $('saOut').textContent = [OUTPUTS[a.output], a.name && a.name !== title ? a.name : ''].filter(Boolean).join(' · ');
+    $('shellAudio').classList.toggle('muted', muted);
+  }
+  function pollAudio() {
+    var dev = mainDevice();
+    (dev ? read(dev) : Promise.resolve()).then(renderAudio);
+  }
+  function renderAudioSetting() {
+    var opts = [['auto', 'Automatisch'], ['firetv', 'Fire TV']].concat(devices.map(function (d) { return [d.id, d.name]; }));
+    var frag = document.createDocumentFragment();
+    opts.forEach(function (o) {
+      var b = Z.el('button', 'seg-btn focusable' + (audioSrc === o[0] ? ' on' : ''), o[1]);
+      b.dataset.key = 'audioSrc:' + o[0];
+      b.addEventListener('click', function () { audioSrc = o[0]; Z.save('audioSource', o[0]); pollAudio(); Z.keepFocus(renderAudioSetting); });
+      frag.appendChild(b);
+    });
+    Z.replace($('audioSrcSeg'), frag);
+  }
+  Z.hooks.settings.push(renderAudioSetting);
+
   // ------------------------------------------------------------ wiring
   Z.hooks.volume.push(function (a, dir) {
     var c = a && a.closest && a.closest('.renderer');
@@ -132,8 +184,11 @@
   });
   Z.hooks.resume.push(function () {
     render();
-    if (Date.now() - lastScan > 10 * 60 * 1000) scan(); else refresh();
+    (Date.now() - lastScan > 10 * 60 * 1000 ? scan() : refresh()).then(renderAudio);
+    clearInterval(audioTimer);
+    audioTimer = setInterval(function () { if (!Z.state.saverOn) pollAudio(); }, 4000);   // tiny LAN request, only while Zuhause is in front
   });
+  Z.hooks.pause.push(function () { clearInterval(audioTimer); audioTimer = null; });
   $('speakerScan').addEventListener('click', function () {
     Z.toast('Suche Lautsprecher im WLAN …');
     var s = $('sonosScan');

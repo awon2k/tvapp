@@ -254,6 +254,48 @@ public class WebBridge {
         return startNow(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
     }
 
+    // ------------------------------------------------------------------ audio output (top bar)
+
+    /**
+     * Where the sound goes and the Fire TV's own volume:
+     * {"output":"hdmi-arc","name":"SAMSUNG","fixed":true,"volume":7,"max":15,"muted":false}.
+     * With HDMI the real volume is usually on the TV or soundbar ("fixed": true).
+     */
+    @JavascriptInterface
+    public String audioInfo() {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
+            JSONObject o = new JSONObject();
+            o.put("fixed", am.isVolumeFixed());
+            o.put("volume", am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC));
+            o.put("max", am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC));
+            o.put("muted", Build.VERSION.SDK_INT >= 23 && am.isStreamMute(android.media.AudioManager.STREAM_MUSIC));
+            String output = "", name = "";
+            int best = -1;
+            for (android.media.AudioDeviceInfo d : am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) {
+                int t = d.getType(), rank;
+                String kind;
+                if (t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) { rank = 6; kind = "bluetooth"; }
+                else if (t == 29 /* TYPE_HDMI_EARC */) { rank = 5; kind = "hdmi-earc"; }
+                else if (t == android.media.AudioDeviceInfo.TYPE_HDMI_ARC) { rank = 4; kind = "hdmi-arc"; }
+                else if (t == android.media.AudioDeviceInfo.TYPE_HDMI) { rank = 3; kind = "hdmi"; }
+                else if (t == android.media.AudioDeviceInfo.TYPE_USB_DEVICE || t == android.media.AudioDeviceInfo.TYPE_USB_HEADSET) { rank = 2; kind = "usb"; }
+                else if (t == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { rank = 1; kind = "speaker"; }
+                else continue;
+                if (rank > best) {
+                    best = rank;
+                    output = kind;
+                    name = d.getProductName() != null ? d.getProductName().toString() : "";
+                }
+            }
+            o.put("output", output);
+            o.put("name", name);
+            return o.toString();
+        } catch (Exception e) {
+            return "{}";
+        }
+    }
+
     // ------------------------------------------------------------------ phone page (photos)
 
     /** {"url": "http://192.168.1.23:8770", "pin": "123456"} – shown on the TV with a QR code. */

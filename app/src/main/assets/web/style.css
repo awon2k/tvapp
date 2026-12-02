@@ -437,3 +437,19 @@ body.surface-frost .page.scroller { -webkit-mask-image: none; mask-image: none; 
 .pf-folder { font-size: 1rem; font-weight: 500; }
 .page-folder.focusable:focus { background: #fff; color: var(--page); transform: scale(1.04); }
 .page-folder.focusable:focus .pf-page { color: rgba(18, 20, 32, .6); }
+
+/* the remote's focus always shows – also on lights that are off (beats the glass surface rules) */
+.light.focusable:focus { border-color: transparent !important; box-shadow: var(--ring), 0 1.2rem 3rem rgba(59, 114, 237, .25) !important; }
+.light.focusable:focus:not(.on) { background: rgba(255, 255, 255, .14) !important; }
+.light.focusable:focus:not(.on) .ldot { background: rgba(255, 255, 255, .14); color: #fff; }
+.light.offline.focusable:focus { opacity: .85; }
+
+/* volume and audio output in the top bar */
+.shell-audio { display: flex; align-items: center; gap: .7rem; padding: .45rem 1rem .45rem .6rem; border-radius: 100rem;
+  background: rgba(255, 255, 255, .05); border: 1px solid var(--border-hi); }
+.shell-audio .sa-ic { width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent-dim); color: var(--accent-text); }
+.shell-audio .sa-ic .ic { width: 1.1rem; height: 1.1rem; }
+.shell-audio.muted .sa-ic { background: var(--coral-dim); color: var(--coral); }
+.sa-vol { font-size: 1.7rem; font-weight: 200; min-width: 2.2rem; text-align: center; font-variant-numeric: tabular-nums; }
+.sa-out { display: flex; flex-direction: column; font-family: var(--mono); font-size: .58rem; letter-spacing: .08rem; text-transform: uppercase; color: var(--c3); line-height: 1.5; max-width: 12rem; }
+.sa-out b { color: var(--c2); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

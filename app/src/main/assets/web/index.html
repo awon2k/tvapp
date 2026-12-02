@@ -28,6 +28,11 @@
         <div class="room" id="roomName">Wohnzimmer</div>
         <div class="status-line" id="chips"></div>
       </div>
+      <div class="shell-audio" id="shellAudio" aria-live="polite">
+        <span class="sa-ic" id="saIc" data-icon="volume"></span>
+        <span class="sa-vol" id="saVol">–</span>
+        <span class="sa-out"><b id="saName">Ton</b><span id="saOut"></span></span>
+      </div>
       <div class="clock">
         <div class="time" id="time">--:--</div>
         <div class="date" id="date"></div>
@@ -206,6 +211,10 @@
     <div class="setting col">
       <div><div class="s-title">Sonos-Lautsprecher</div><div class="sub" id="sonosState">Noch nicht gesucht</div></div>
       <button class="btn focusable" id="sonosScan">Im WLAN suchen</button>
+    </div>
+    <div class="setting col">
+      <div><div class="s-title">Lautstärke oben in der Leiste</div><div class="sub">Von welchem Gerät die Lautstärke oben angezeigt wird. „Automatisch“ nimmt die Soundbar, wenn sie im WLAN gefunden wurde, sonst den Fire TV.</div></div>
+      <div class="seg" id="audioSrcSeg"></div>
     </div>
     <div class="setting">
       <div><div class="s-title">Läuft gerade</div><div class="sub" id="mediaState">–</div></div>
