@@ -4,6 +4,16 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 8 neu kann
+
+- **Handy-Fotos statt iCloud**: Einstellungen → Hintergrund → Quelle „Handy-Fotos“ → QR-Code mit dem iPhone scannen.
+  Auf der Handy-Seite Ordner anlegen, Fotos hochladen (werden auf 2560 px verkleinert), löschen und für jede Seite
+  (Start, Licht, Musik, Apps, Einstellungen, Bildschirmschoner) einen Ordner wählen. Die Fotos bleiben auf dem Fernseher.
+  Die Seite läuft im WLAN unter `http://<IP des Fernsehers>:8770` und ist mit einer 6-stelligen PIN geschützt.
+- **Keine abgeschnittenen Reihen mehr**: Licht, Favoriten und Musik bekommen so viele Zeilen, wie sie brauchen.
+- **Fernbedienung zuverlässiger**: seitwärts nur innerhalb derselben Zeile; nach oben in die Leiste landet man auf der
+  aktuellen Seite (bzw. ⚙), in die Tabs auf dem aktuellen Tab. In den Einstellungen wechselt die Leiste die Seite erst mit OK.
+
 ## Was Version 7 neu kann
 
 - **Leiste oben wie bei Fire TV**: Start · Licht · Musik · Apps, rechts Raum, Status, Uhr und ⚙ Einstellungen.
@@ -171,6 +181,9 @@ app/src/main/assets/web/
   update.js                       App-Update aus den GitHub-Releases
   background.js                   Hintergrund: Verläufe, iCloud-Album, Wechsel und Übergänge
   renderers.js                    weitere Lautsprecher/TVs im WLAN (DLNA/UPnP): Lautstärke, Stumm
+  qrcode.js                       QR-Code-Generator (Kazuhiko Arase, MIT-Lizenz)
+assets/phone/index.html           Handy-Seite (Fotos, Ordner, Hintergrund pro Seite)
+PhoneServer.java                  kleiner Webserver für die Handy-Seite (Port 8770, PIN)
   fonts/                          Outfit, IBM Plex Mono (SIL Open Font License)
 .github/workflows/build.yml       baut die APK und veröffentlicht sie
 keystore/tvapp.jks                fester Signierschlüssel, damit Updates sich über die alte Version installieren

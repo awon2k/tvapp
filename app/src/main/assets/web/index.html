@@ -139,8 +139,21 @@
   <div class="pane" data-pane="background" hidden>
     <h3 class="pane-title">Hintergrund</h3>
     <div class="setting">
-      <div><div class="s-title">Quelle</div><div class="sub" id="bgSourceSub">Aeros-Verläufe sind eingebaut, iCloud-Fotos kommen aus einem geteilten Album.</div></div>
+      <div><div class="s-title">Quelle</div><div class="sub" id="bgSourceSub">Aeros-Verläufe sind eingebaut. Handy-Fotos schickst du vom iPhone in Ordner auf dem Fernseher.</div></div>
       <div class="seg" id="bgSourceSeg"></div>
+    </div>
+    <div class="setting phone-connect" id="bgPhoneRow">
+      <div class="qr" id="bgQr" aria-hidden="true"></div>
+      <div class="phone-text">
+        <div class="s-title">Handy verbinden</div>
+        <div class="sub">QR-Code mit der iPhone-Kamera scannen – oder in Safari öffnen und die PIN eingeben. Fernseher und Handy müssen im selben WLAN sein.</div>
+        <div class="phone-url" id="bgPhoneUrl"></div>
+        <div class="btns"><button class="btn focusable" id="bgNewPin">Neue PIN</button></div>
+      </div>
+    </div>
+    <div class="setting col" id="bgPagesRow">
+      <div><div class="s-title">Ordner pro Seite</div><div class="sub">OK wechselt den Ordner. Geht auch bequem am Handy.</div></div>
+      <div class="page-folders" id="bgPages"></div>
     </div>
     <div class="setting col" id="bgAlbumRow">
       <label class="s-title" for="bgAlbum">Geteiltes iCloud-Album</label>
@@ -285,6 +298,7 @@
 <div id="toast" class="toast" hidden></div>
 
 <script src="icons.js"></script>
+<script src="qrcode.js"></script>
 <script src="app.js"></script>
 <script src="govee.js"></script>
 <script src="sonos.js"></script>

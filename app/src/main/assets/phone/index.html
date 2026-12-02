@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#121420">
+<title>Zuhause</title>
+<style>
+@font-face { font-family: 'Outfit'; font-weight: 200; src: url(/fonts/outfit-latin-200-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Outfit'; font-weight: 400; src: url(/fonts/outfit-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Outfit'; font-weight: 500; src: url(/fonts/outfit-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Plex Mono'; font-weight: 500; src: url(/fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2'); }
+:root { --page: #121420; --card: #1c1f34; --border: rgba(255,255,255,.08); --accent: #3B72ED; --accent-text: #6B9BF5; --coral: #F18D74;
+  --c2: rgba(255,255,255,.72); --c3: rgba(255,255,255,.55); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(40rem 30rem at 0 0, rgba(59,114,237,.22), transparent 70%), var(--page);
+  color: #fff; font-family: 'Outfit', -apple-system, sans-serif; padding: max(20px, env(safe-area-inset-top)) 18px 40px; }
+button, input, select { font: inherit; color: inherit; }
+button { border: 0; cursor: pointer; }
+[hidden] { display: none !important; }
+h1 { font-size: 34px; font-weight: 200; letter-spacing: -1px; margin: 8px 0 2px; }
+.lbl { font-family: 'Plex Mono', monospace; font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--c3); margin: 26px 4px 10px; }
+.sub { color: var(--c3); font-size: 14px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; }
+.btn { padding: 11px 18px; border-radius: 100px; background: rgba(255,255,255,.07); border: 1px solid var(--border); font-size: 15px; font-weight: 500; }
+.btn.primary { background: var(--accent); border-color: var(--accent); }
+.btn.danger { color: var(--coral); }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.folders { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.folder { position: relative; aspect-ratio: 4 / 3; overflow: hidden; padding: 0; text-align: left; background-size: cover; background-position: center; }
+.folder .meta { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 14px 12px; background: linear-gradient(transparent, rgba(10,11,20,.85)); }
+.folder b { display: block; font-weight: 500; font-size: 17px; }
+.folder.add { display: grid; place-items: center; color: var(--c2); border-style: dashed; background: transparent; font-size: 15px; }
+.photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.photo { aspect-ratio: 1; border-radius: 10px; background: var(--card) center / cover; border: 2px solid transparent; padding: 0; }
+.photo.sel { border-color: var(--coral); opacity: .7; }
+.pages .item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+.pages .item:last-child { border-bottom: 0; }
+select { background: rgba(255,255,255,.07); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; max-width: 55%; }
+.bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; margin-top: 10px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.pin { display: flex; flex-direction: column; gap: 14px; padding: 22px; margin-top: 30px; }
+.pin input { font-family: 'Plex Mono', monospace; font-size: 28px; letter-spacing: 10px; text-align: center; padding: 14px; border-radius: 14px;
+  background: rgba(0,0,0,.25); border: 1px solid var(--border); }
+.toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 12px 18px; border-radius: 100px;
+  background: #191c2e; border: 1px solid var(--border); font-size: 14px; white-space: nowrap; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+</style>
+</head>
+<body>
+
+<section id="login" hidden>
+  <h1>Zuhause</h1>
+  <div class="sub">Mit dem Fernseher verbinden</div>
+  <div class="card pin">
+    <div class="sub">PIN vom Fernseher (Einstellungen → Hintergrund → Handy verbinden)</div>
+    <input id="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••">
+    <button class="btn primary" id="pinGo">Verbinden</button>
+  </div>
+</section>
+
+<section id="home" hidden>
+  <div class="top"><h1>Zuhause</h1><button class="btn" id="next">Nächstes Bild</button></div>
+  <div class="sub">Fotos für die Hintergründe auf dem Fernseher</div>
+  <div class="lbl">Ordner</div>
+  <div class="folders" id="folders"></div>
+  <div class="lbl">Hintergrund pro Seite</div>
+  <div class="card pages" id="pages"></div>
+</section>
+
+<section id="folder" hidden>
+  <div class="top"><button class="btn" id="back">‹ Ordner</button><button class="btn danger" id="delFolder">Ordner löschen</button></div>
+  <h1 id="folderName"></h1>
+  <div class="sub" id="folderCount"></div>
+  <div class="row" style="margin: 16px 0">
+    <label class="btn primary" for="files">Fotos hinzufügen</label>
+    <input id="files" type="file" accept="image/*" multiple hidden>
+    <button class="btn danger" id="delPhotos" hidden>Auswahl löschen</button>
+  </div>
+  <div id="progress" hidden><div class="sub" id="progressText"></div><div class="bar"><i id="progressBar"></i></div></div>
+  <div class="photos" id="photos" style="margin-top:14px"></div>
+</section>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var PAGES = [['start', 'Start'], ['licht', 'Licht'], ['musik', 'Musik'], ['apps', 'Apps'], ['settings', 'Einstellungen'], ['saver', 'Bildschirmschoner']];
+  var MAX = 2560;            // long edge sent to the TV – plenty for 4K backgrounds, quick to decode
+  var state = { folders: [], pages: {} }, open = null, selected = {};
+
+  var hashPin = /pin=(\d{6})/.exec(location.hash);
+  if (hashPin) { localStorage.setItem('zuhause_pin', hashPin[1]); history.replaceState(null, '', '/'); }
+  function pin() { return localStorage.getItem('zuhause_pin') || ''; }
+
+  function api(method, path, body, type) {
+    return fetch(path, { method: method, headers: Object.assign({ 'X-Pin': pin() }, type ? { 'Content-Type': type } : {}), body: body })
+      .then(function (r) {
+        if (r.status === 401) { localStorage.removeItem('zuhause_pin'); show('login'); throw new Error('PIN falsch'); }
+        return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; });
+      });
+  }
+  function q(o) { return Object.keys(o).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&'); }
+  function img(url) { return url + '?pin=' + pin(); }
+  var toastT;
+  function toast(t) { var e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, 2400); }
+  function show(id) { ['login', 'home', 'folder'].forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function load() {
+    return api('GET', '/api/state').then(function (s) { state = s; render(); });
+  }
+  function render() {
+    var html = state.folders.map(function (f, i) {
+      var cover = f.photos[0] ? 'background-image:url(' + img(f.photos[0].url) + ')' : '';
+      return '<button class="card folder" data-i="' + i + '" style="' + cover + '"><span class="meta"><b>' + esc(f.name) + '</b><span class="sub">' +
+        f.photos.length + (f.photos.length === 1 ? ' Foto' : ' Fotos') + '</span></span></button>';
+    }).join('') + '<button class="card folder add" id="addFolder">+ Neuer Ordner</button>';
+    $('folders').innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll('.folder[data-i]'), function (b) {
+      b.onclick = function () { openFolder(state.folders[+b.dataset.i].name); };
+    });
+    $('addFolder').onclick = function () {
+      var name = (prompt('Name des Ordners (z. B. Urlaub, Familie, Natur)') || '').trim();
+      if (!name) return;
+      api('POST', '/api/folder?' + q({ name: name })).then(load).then(function () { openFolder(name); }).catch(function (e) { toast(e.message); });
+    };
+    var opts = '<option value="">Alle Fotos</option><option value="-">Aeros-Verlauf</option>' +
+      state.folders.map(function (f) { return '<option>' + esc(f.name) + '</option>'; }).join('');
+    $('pages').innerHTML = PAGES.map(function (p) {
+      return '<div class="item"><span>' + p[1] + '</span><select data-p="' + p[0] + '">' + opts + '</select></div>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('select[data-p]'), function (s) {
+      s.value = state.pages[s.dataset.p] || '';
+      s.onchange = function () {
+        state.pages[s.dataset.p] = s.value;
+        api('POST', '/api/pages', JSON.stringify(state.pages), 'application/json').then(function () { toast('Gespeichert'); }).catch(function (e) { toast(e.message); });
+      };
+    });
+    if (open) renderFolder();
+  }
+  function folderData() { return state.folders.filter(function (f) { return f.name === open; })[0]; }
+  function openFolder(name) { open = name; selected = {}; renderFolder(); show('folder'); }
+  function renderFolder() {
+    var f = folderData();
+    if (!f) { open = null; show('home'); return; }
+    $('folderName').textContent = f.name;
+    $('folderCount').textContent = f.photos.length + (f.photos.length === 1 ? ' Foto' : ' Fotos') + ' · antippen zum Auswählen';
+    $('photos').innerHTML = f.photos.map(function (p) {
+      return '<button class="photo' + (selected[p.file] ? ' sel' : '') + '" data-f="' + p.file + '" style="background-image:url(' + img(p.url) + ')"></button>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.photo'), function (b) {
+      b.onclick = function () { selected[b.dataset.f] = !selected[b.dataset.f]; b.classList.toggle('sel'); updateSel(); };
+    });
+    updateSel();
+  }
+  function updateSel() { var n = Object.keys(selected).filter(function (k) { return selected[k]; }).length; $('delPhotos').hidden = !n; $('delPhotos').textContent = n + ' löschen'; }
+
+  /** Shrinks a photo to 2560 px (long edge) as JPEG in the browser before sending it. */
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var s = Math.min(1, MAX / Math.max(im.naturalWidth, im.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { b ? resolve(b) : reject(new Error('Bild nicht lesbar')); }, 'image/jpeg', .86);
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Bild nicht lesbar')); };
+      im.src = url;
+    });
+  }
+  $('files').onchange = function () {
+    var files = Array.prototype.slice.call($('files').files);
+    $('files').value = '';
+    if (!files.length) return;
+    var done = 0, failed = 0;
+    $('progress').hidden = false;
+    var step = function () {
+      $('progressText').textContent = 'Lade ' + Math.min(done + 1, files.length) + ' von ' + files.length + ' …';
+      $('progressBar').style.width = (done / files.length * 100) + '%';
+    };
+    step();
+    files.reduce(function (chain, f) {
+      return chain.then(function () {
+        return shrink(f).then(function (blob) { return api('POST', '/api/upload?' + q({ folder: open }), blob, 'image/jpeg'); })
+          .catch(function () { failed++; }).then(function () { done++; step(); });
+      });
+    }, Promise.resolve()).then(function () {
+      $('progress').hidden = true;
+      toast(files.length - failed + ' Fotos hinzugefügt' + (failed ? ' · ' + failed + ' fehlgeschlagen' : ''));
+      return load();
+    });
+  };
+  $('delPhotos').onclick = function () {
+    var files = Object.keys(selected).filter(function (k) { return selected[k]; });
+    if (!confirm(files.length + ' Fotos vom Fernseher löschen?')) return;
+    files.reduce(function (c, file) { return c.then(function () { return api('POST', '/api/photo/delete?' + q({ folder: open, file: file })); }); }, Promise.resolve())
+      .then(function () { selected = {}; return load(); }).catch(function (e) { toast(e.message); });
+  };
+  $('delFolder').onclick = function () {
+    if (!confirm('Ordner „' + open + '“ mit allen Fotos löschen?')) return;
+    api('POST', '/api/folder/delete?' + q({ name: open })).then(function () { open = null; show('home'); return load(); }).catch(function (e) { toast(e.message); });
+  };
+  $('back').onclick = function () { open = null; show('home'); };
+  $('next').onclick = function () { api('POST', '/api/next').then(function () { toast('Nächstes Bild am Fernseher'); }); };
+  $('pinGo').onclick = function () {
+    localStorage.setItem('zuhause_pin', $('pin').value.trim());
+    load().then(function () { show('home'); }).catch(function () { toast('PIN stimmt nicht'); });
+  };
+
+  if (pin()) load().then(function () { show('home'); }).catch(function () { show('login'); });
+  else show('login');
+})();
+</script>
+</body>
+</html>
