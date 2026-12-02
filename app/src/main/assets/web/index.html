@@ -8,107 +8,103 @@
 </head>
 <body>
 <div class="bg" aria-hidden="true">
-  <img id="ambient" class="ambient" alt="" hidden>
+  <div class="bg-layer" id="bgA"></div>
+  <div class="bg-layer" id="bgB"></div>
+  <div class="bg-dim" id="bgDim"></div>
   <canvas id="weatherFx" class="weather-fx" width="640" height="360"></canvas>
 </div>
 
 <main id="home">
- <div id="fixedTop">
-  <header class="top">
-    <div class="pill room" id="roomName">Wohnzimmer</div>
-    <div class="chips" id="chips"></div>
+  <!-- Stays put while the rows below scroll -->
+  <header class="top" id="top">
+    <div class="who">
+      <div class="room" id="roomName">Wohnzimmer</div>
+      <div class="status-line" id="chips"></div>
+    </div>
     <div class="clock">
       <div class="time" id="time">--:--</div>
       <div class="date" id="date"></div>
     </div>
   </header>
 
-  <section class="hero">
-    <div class="card playing" id="nowPlaying" hidden>
-      <span class="continue-art" id="npArt"></span>
-      <div class="continue-text">
-        <span class="eyebrow" id="npEyebrow">Läuft gerade</span>
-        <span class="continue-title np-title" id="npTitle"></span>
-        <span class="sub" id="npArtist"></span>
-        <div class="np-controls">
-          <button class="round focusable" id="npPrev" data-key="np:prev" aria-label="Zurück" data-icon="prev"></button>
-          <button class="round big focusable" id="npToggle" data-key="np:toggle" aria-label="Wiedergabe" data-icon="pause"></button>
-          <button class="round focusable" id="npNext" data-key="np:next" aria-label="Weiter" data-icon="next"></button>
-          <button class="btn focusable" id="npOpen" data-key="np:open">App öffnen</button>
+  <div id="scrollArea" class="scroller">
+    <!-- Hero: what is playing, weather, calendar -->
+    <section class="hero row" id="hero">
+      <div class="card glow playing" id="nowPlaying" hidden>
+        <span class="art" id="npArt"></span>
+        <div class="hero-text">
+          <span class="eyebrow accent" id="npEyebrow">Läuft gerade</span>
+          <span class="hero-title" id="npTitle"></span>
+          <span class="hero-sub" id="npArtist"></span>
+          <div class="np-controls">
+            <button class="pill-btn primary focusable" id="npOpen" data-key="np:open">App öffnen</button>
+            <button class="icon-btn focusable" id="npPrev" data-key="np:prev" aria-label="Zurück" data-icon="prev"></button>
+            <button class="icon-btn focusable" id="npToggle" data-key="np:toggle" aria-label="Wiedergabe" data-icon="pause"></button>
+            <button class="icon-btn focusable" id="npNext" data-key="np:next" aria-label="Weiter" data-icon="next"></button>
+          </div>
         </div>
       </div>
-    </div>
-    <button class="card continue focusable" id="continue" data-pkg="" data-key="continue">
-      <span class="continue-art" id="continueArt"></span>
-      <span class="continue-text">
-        <span class="eyebrow" id="continueEyebrow">Willkommen</span>
-        <span class="continue-title" id="continueTitle">Zuhause</span>
-        <span class="sub" id="continueSub">Wähle unten eine App</span>
-      </span>
-    </button>
-    <div class="card status" id="statusCard">
-      <div class="eyebrow">Gerade an</div>
-      <div class="status-big" id="statusBig">–</div>
-      <div class="sub" id="statusSub"></div>
-      <div class="status-actions" id="statusActions"></div>
-    </div>
-  </section>
- </div>
+      <button class="card glow continue focusable" id="continue" data-pkg="" data-key="continue">
+        <span class="art" id="continueArt"></span>
+        <span class="hero-text">
+          <span class="eyebrow accent" id="continueEyebrow">Willkommen</span>
+          <span class="hero-title" id="continueTitle">Zuhause</span>
+          <span class="hero-sub" id="continueSub">Wähle unten eine App</span>
+        </span>
+      </button>
+      <div class="card weather focusable" id="weatherCard" data-key="card:weather" data-section="today" tabindex="0"></div>
+      <div class="card calendar focusable" id="calendarCard" data-key="card:calendar" data-section="today" tabindex="0"></div>
+    </section>
 
- <!-- Sections: order and visibility come from the settings (tab „Karten“) -->
- <div id="scrollArea" class="scroller">
-  <section class="row section" data-section="today" id="todayRow">
-    <h2 class="label">Heute</h2>
-    <div class="today">
-      <div class="card weather focusable" id="weatherCard" data-key="card:weather" tabindex="0"></div>
-      <div class="card calendar focusable" id="calendarCard" data-key="card:calendar" tabindex="0"></div>
-    </div>
-  </section>
+    <!-- Sections: order and visibility come from the settings (tab „Karten“) -->
+    <section class="row section" data-section="music" id="musicRow" hidden>
+      <h2 class="label">Musik</h2>
+      <div class="strip" id="speakers"></div>
+    </section>
 
-  <section class="row section" data-section="music" id="musicRow" hidden>
-    <h2 class="label">Musik</h2>
-    <div class="strip" id="speakers"></div>
-  </section>
+    <section class="row section" data-section="lights" id="lightsRow">
+      <div class="label-row">
+        <h2 class="label">Licht <span class="hint" id="lightsHint"></span></h2>
+        <div class="label-actions" id="statusActions"></div>
+      </div>
+      <div class="strip" id="lights"></div>
+    </section>
 
-  <section class="row section" data-section="lights" id="lightsRow">
-    <h2 class="label">Licht <span class="hint" id="lightsHint"></span></h2>
-    <div class="strip" id="lights"></div>
-  </section>
+    <section class="row section" data-section="favorites" id="favoritesRow">
+      <h2 class="label">Favoriten</h2>
+      <div class="strip" id="favorites"></div>
+    </section>
 
-  <section class="row section" data-section="favorites" id="favoritesRow">
-    <h2 class="label">Favoriten</h2>
-    <div class="strip" id="favorites"></div>
-  </section>
-
-  <section class="row section" data-section="apps" id="allAppsRow">
-    <h2 class="label">Alle Apps</h2>
-    <div class="grid" id="allApps"></div>
-  </section>
- </div>
+    <section class="row section" data-section="apps" id="allAppsRow">
+      <h2 class="label">Alle Apps</h2>
+      <div class="grid" id="allApps"></div>
+    </section>
+  </div>
 </main>
 
 <!-- Light detail: brightness, colour, position -->
 <div id="sheet" class="sheet" hidden>
   <div class="sheet-card">
     <div class="sheet-head">
-      <span class="sheet-dot" id="sheetDot"></span>
+      <span class="sheet-dot" id="sheetDot" data-icon="bulb"></span>
       <div>
         <div class="sheet-title" id="sheetTitle">Licht</div>
-        <div class="sub" id="sheetSub"></div>
+        <div class="mono-sub" id="sheetSub"></div>
       </div>
-      <button class="btn focusable" id="sheetPower">Ausschalten</button>
+      <button class="pill-btn focusable" id="sheetPower">Ausschalten</button>
     </div>
-    <div class="sheet-label">Helligkeit <span class="hint">◀ ▶ oder Lautstärketasten</span></div>
-    <div class="slider focusable" id="sheetBrightness" tabindex="0" data-slider="brightness" role="slider" aria-label="Helligkeit">
-      <div class="slider-fill" id="sheetFill"></div>
-      <span class="slider-value" id="sheetValue">50 %</span>
+    <div class="sheet-bri">
+      <div class="sheet-label">Helligkeit <span class="hint">◀ ▶ oder Lautstärketasten</span><span class="sheet-value" id="sheetValue">50 %</span></div>
+      <div class="slider focusable" id="sheetBrightness" tabindex="0" data-slider="brightness" role="slider" aria-label="Helligkeit">
+        <div class="slider-fill" id="sheetFill"></div>
+      </div>
     </div>
     <div class="sheet-label" id="sheetColorLabel">Farbe</div>
     <div class="swatches" id="sheetSwatches"></div>
     <div class="sheet-actions">
-      <button class="btn focusable" id="sheetLeft">Nach links</button>
-      <button class="btn focusable" id="sheetRight">Nach rechts</button>
-      <button class="btn focusable" id="sheetHide">Ausblenden</button>
+      <button class="pill-btn focusable" id="sheetLeft">Nach links</button>
+      <button class="pill-btn focusable" id="sheetRight">Nach rechts</button>
+      <button class="pill-btn focusable" id="sheetHide">Ausblenden</button>
     </div>
   </div>
 </div>
@@ -122,28 +118,23 @@
 </div>
 
 <aside id="settings" class="panel" hidden>
+ <nav class="tabs" id="tabs" aria-label="Bereiche">
   <h2>Einstellungen</h2>
-  <nav class="tabs" id="tabs" aria-label="Bereiche">
-    <button class="tab focusable" data-tab="general" data-key="tab:general">Allgemein</button>
-    <button class="tab focusable" data-tab="cards" data-key="tab:cards">Karten</button>
-    <button class="tab focusable" data-tab="light" data-key="tab:light">Licht</button>
-    <button class="tab focusable" data-tab="music" data-key="tab:music">Musik</button>
-    <button class="tab focusable" data-tab="calendar" data-key="tab:calendar">Kalender</button>
-    <button class="tab focusable" data-tab="system" data-key="tab:system">System</button>
-  </nav>
-
+  <button class="tab focusable" data-tab="general" data-key="tab:general"><span class="tab-ic" data-icon="sliders"></span>Allgemein</button>
+  <button class="tab focusable" data-tab="cards" data-key="tab:cards"><span class="tab-ic" data-icon="grid"></span>Karten</button>
+  <button class="tab focusable" data-tab="background" data-key="tab:background"><span class="tab-ic" data-icon="image"></span>Hintergrund</button>
+  <button class="tab focusable" data-tab="light" data-key="tab:light"><span class="tab-ic" data-icon="bulb"></span>Licht</button>
+  <button class="tab focusable" data-tab="music" data-key="tab:music"><span class="tab-ic" data-icon="music"></span>Musik</button>
+  <button class="tab focusable" data-tab="calendar" data-key="tab:calendar"><span class="tab-ic" data-icon="calendar"></span>Kalender</button>
+  <button class="tab focusable" data-tab="system" data-key="tab:system"><span class="tab-ic" data-icon="monitor"></span>System<span class="tab-dot"></span></button>
+  <div class="tabs-foot">Zurück schließt</div>
+ </nav>
+ <div class="panes">
   <div class="pane" data-pane="general">
+    <h3 class="pane-title">Allgemein</h3>
     <div class="setting col">
       <div><div class="s-title">Raum dieses Fernsehers</div><div class="sub">Steht oben links</div></div>
       <div class="seg" id="roomSeg"></div>
-    </div>
-    <div class="setting">
-      <div><div class="s-title">Glas-Effekt</div><div class="sub">Milchglas und Farben aus dem Cover. Braucht etwas mehr Leistung.</div></div>
-      <div class="seg" id="glassSeg"></div>
-    </div>
-    <div class="setting">
-      <div><div class="s-title">Wetter im Hintergrund</div><div class="sub">Regen, Schnee, Wolken oder Sterne – passend zum Wetter in Berlin.</div></div>
-      <div class="seg" id="fxSeg"></div>
     </div>
     <div class="setting">
       <div><div class="s-title">Bildschirmschoner</div><div class="sub">Uhr statt Werbung. Den Amazon-Bildschirmschoner unter Fire TV Einstellungen → Display auf „Nie“ stellen.</div></div>
@@ -158,8 +149,37 @@
     </div>
   </div>
 
+  <div class="pane" data-pane="background" hidden>
+    <h3 class="pane-title">Hintergrund</h3>
+    <div class="setting">
+      <div><div class="s-title">Quelle</div><div class="sub" id="bgSourceSub">Aeros-Verläufe sind eingebaut, iCloud-Fotos kommen aus einem geteilten Album.</div></div>
+      <div class="seg" id="bgSourceSeg"></div>
+    </div>
+    <div class="setting col" id="bgAlbumRow">
+      <label class="s-title" for="bgAlbum">Geteiltes iCloud-Album</label>
+      <div class="sub">iPhone: Fotos → Alben → geteiltes Album → Personen-Symbol → „Öffentliche Website“ einschalten → Link teilen. Jeder mit dem Link kann die Fotos sehen.</div>
+      <div class="input-row">
+        <input id="bgAlbum" class="input focusable" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.icloud.com/sharedalbum/#B0…">
+        <button class="btn primary focusable" id="bgAlbumSave">Laden</button>
+      </div>
+      <div class="sub" id="bgAlbumState"></div>
+    </div>
+    <div class="setting col">
+      <div><div class="s-title">Bilder im Wechsel</div><div class="sub">OK nimmt ein Bild heraus oder wieder hinein</div></div>
+      <div class="thumbs" id="bgThumbs"></div>
+    </div>
+    <div class="setting"><div><div class="s-title">Wechseln</div></div><div class="seg" id="bgEverySeg"></div></div>
+    <div class="setting"><div><div class="s-title">Reihenfolge</div></div><div class="seg" id="bgOrderSeg"></div></div>
+    <div class="setting"><div><div class="s-title">Übergang</div></div><div class="seg" id="bgFxSeg"></div></div>
+    <div class="setting"><div><div class="s-title">Abdunkeln</div><div class="sub">Damit Schrift auf Fotos lesbar bleibt</div></div><div class="seg" id="bgDimSeg"></div></div>
+    <div class="setting"><div><div class="s-title">Wetter-Effekt</div><div class="sub">Regen, Schnee, Nebel oder Sterne – passend zum Wetter in Kreuzberg</div></div><div class="seg" id="fxSeg"></div></div>
+    <div class="setting"><div><div class="s-title">Im Bildschirmschoner</div><div class="sub">Fotos groß, nur Uhr darüber</div></div><div class="seg" id="bgSaverSeg"></div></div>
+    <div class="setting"><div><div class="s-title">Nächstes Bild</div><div class="sub" id="bgNowState"></div></div><button class="btn focusable" id="bgNext">Jetzt wechseln</button></div>
+  </div>
+
   <div class="pane" data-pane="cards" hidden>
-    <div class="sub pane-intro">Reihenfolge und Sichtbarkeit der Bereiche unter den großen Karten. ☰ auf einer Karte geht auch.</div>
+    <h3 class="pane-title">Karten</h3>
+    <div class="sub pane-intro">Reihenfolge und Sichtbarkeit der Bereiche. ☰ auf einer Karte geht auch.</div>
     <div id="sectionList"></div>
     <div class="setting">
       <div><div class="s-title">Ausgeblendete Lichter</div><div class="sub" id="hiddenLightsState">Keine</div></div>
@@ -168,6 +188,7 @@
   </div>
 
   <div class="pane" data-pane="light" hidden>
+    <h3 class="pane-title">Licht</h3>
     <div class="setting col">
       <label class="s-title" for="goveeKey">Govee API-Schlüssel</label>
       <div class="sub">Govee Home App → Profil → Einstellungen → „API-Schlüssel beantragen“. Am bequemsten mit der Fire-TV-App am iPhone einfügen.</div>
@@ -180,6 +201,7 @@
   </div>
 
   <div class="pane" data-pane="music" hidden>
+    <h3 class="pane-title">Musik</h3>
     <div class="setting col">
       <div><div class="s-title">Sonos-Lautsprecher</div><div class="sub" id="sonosState">Noch nicht gesucht</div></div>
       <button class="btn focusable" id="sonosScan">Im WLAN suchen</button>
@@ -191,6 +213,7 @@
   </div>
 
   <div class="pane" data-pane="calendar" hidden>
+    <h3 class="pane-title">Kalender</h3>
     <div class="setting col">
       <label class="s-title" for="calLinks">Apple-Kalender (Abo-Link)</label>
       <div class="sub">iPhone: Kalender → Kalender → ⓘ beim gewünschten Kalender → „Öffentlicher Kalender“ → Link teilen. Mehrere Links mit Leerzeichen trennen.</div>
@@ -203,6 +226,7 @@
   </div>
 
   <div class="pane" data-pane="system" hidden>
+    <h3 class="pane-title">System</h3>
     <div class="setting">
       <div><div class="s-title">Fire TV Einstellungen</div><div class="sub">Netzwerk, Updates, Fernbedienung</div></div>
       <button class="btn focusable" id="openSystem">Öffnen</button>
@@ -217,13 +241,14 @@
     </div>
     <div class="sub small" id="lastWindow"></div>
   </div>
+ </div>
 </aside>
 
 <div id="saver" class="saver" hidden>
-  <div class="saver-time" id="saverTime">--:--</div>
   <div class="saver-date" id="saverDate"></div>
+  <div class="saver-time" id="saverTime">--:--</div>
   <div class="saver-status" id="saverStatus"></div>
-  <div class="saver-hint">Beliebige Taste drücken</div>
+  <div class="saver-hint">Beliebige Taste weckt</div>
 </div>
 
 <div id="toast" class="toast" hidden></div>
@@ -235,6 +260,7 @@
 <script src="weather.js"></script>
 <script src="calendar.js"></script>
 <script src="update.js"></script>
+<script src="background.js"></script>
 <script>Z.start();</script>
 </body>
 </html>

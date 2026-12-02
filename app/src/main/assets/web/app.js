@@ -20,7 +20,7 @@ var Z = (function () {
   var SECTION_NAMES = { today: 'Heute · Wetter & Kalender', music: 'Musik', lights: 'Licht', favorites: 'Favoriten', apps: 'Alle Apps' };
   var DEFAULT_SECTIONS = ['today', 'music', 'lights', 'favorites', 'apps'];
 
-  var hooks = { resume: [], pause: [], status: [], settings: [], volume: [], cardOptions: {}, fx: [] };
+  var hooks = { resume: [], pause: [], status: [], settings: [], volume: [], cardOptions: {}, fx: [], saver: [] };
   var state = {
     apps: [],
     appsSignature: '',
@@ -29,7 +29,6 @@ var Z = (function () {
     saverMinutes: load('saverMinutes', 5),
     room: load('room', 'Wohnzimmer'),
     showAllApps: load('showAllApps', true),
-    liveGlass: load('liveGlass', false),
     weatherFx: load('weatherFx', true),
     sections: loadSections(),
     tab: 'general',
@@ -50,6 +49,8 @@ var Z = (function () {
     DEFAULT_SECTIONS.forEach(function (id) {
       if (!list.some(function (s) { return s.id === id; })) list.push({ id: id, on: !(id === 'apps' && load('showAllApps', true) === false) });
     });
+    // "Heute" (weather & calendar) sits in the top row next to "Läuft gerade": always first, only on/off.
+    list.sort(function (a, b) { return (b.id === 'today') - (a.id === 'today'); });
     return list;
   }
 
@@ -133,7 +134,6 @@ var Z = (function () {
     if (native) { if (!native.launch(pkg)) toast('App konnte nicht gestartet werden'); }
     else toast('Starte ' + (app ? app.label : pkg));
     renderContinue();
-    renderAmbient();
   }
   function toggleFavorite(pkg) {
     var app = byPkg(pkg);
@@ -206,7 +206,8 @@ var Z = (function () {
   function applySections() {
     var area = $('scrollArea');
     state.sections.forEach(function (s) {
-      var sec = area.querySelector('[data-section="' + s.id + '"]');
+      if (s.id === 'today') { $('hero').classList.toggle('solo', !s.on); return; }
+      var sec = area.querySelector('.section[data-section="' + s.id + '"]');
       if (!sec) return;
       area.appendChild(sec);
       var on = s.on || (s.id === 'apps' && state.allAppsOpen);
@@ -216,7 +217,7 @@ var Z = (function () {
   function moveSection(id, dir) {
     var i = state.sections.map(function (s) { return s.id; }).indexOf(id);
     var j = i + dir;
-    if (i < 0 || j < 0 || j >= state.sections.length) return;
+    if (i < 0 || j < 0 || j >= state.sections.length || id === 'today' || state.sections[j].id === 'today') return;
     var t = state.sections[i]; state.sections[i] = state.sections[j]; state.sections[j] = t;
     save('sections', state.sections);
     keepFocus(function () { applySections(); if (state.settingsOpen) renderSectionList(); });
@@ -234,11 +235,13 @@ var Z = (function () {
       var row = el('div', 'setting');
       var left = el('div');
       left.appendChild(el('div', 's-title', SECTION_NAMES[s.id]));
-      left.appendChild(el('div', 'sub', s.on ? 'Sichtbar' : 'Ausgeblendet'));
+      left.appendChild(el('div', 'sub', s.id === 'today' ? (s.on ? 'Oben neben „Läuft gerade“' : 'Ausgeblendet') : s.on ? 'Sichtbar' : 'Ausgeblendet'));
       row.appendChild(left);
       var btns = el('div', 'btns');
-      btns.appendChild(iconBtn('sec:' + s.id + ':up', 'moveUp', 'Nach oben', function () { moveSection(s.id, -1); }, i === 0));
-      btns.appendChild(iconBtn('sec:' + s.id + ':down', 'moveDown', 'Nach unten', function () { moveSection(s.id, 1); }, i === state.sections.length - 1));
+      if (s.id !== 'today') {
+        btns.appendChild(iconBtn('sec:' + s.id + ':up', 'moveUp', 'Nach oben', function () { moveSection(s.id, -1); }, i <= 1));
+        btns.appendChild(iconBtn('sec:' + s.id + ':down', 'moveDown', 'Nach unten', function () { moveSection(s.id, 1); }, i === state.sections.length - 1));
+      }
       var t = el('button', 'seg-btn focusable' + (s.on ? ' on' : ''), s.on ? 'An' : 'Aus');
       t.dataset.key = 'sec:' + s.id + ':toggle';
       t.addEventListener('click', function () { setSection(s.id, !s.on); });
@@ -278,6 +281,7 @@ var Z = (function () {
       $('continueSub').textContent = 'Zuletzt geöffnet · OK drücken';
       art.appendChild(appImage(app));
     } else {
+      art.innerHTML = icon('home');
       $('continueEyebrow').textContent = 'Willkommen';
       $('continueTitle').textContent = 'Zuhause';
       $('continueSub').textContent = 'Wähle unten eine App';
@@ -294,22 +298,19 @@ var Z = (function () {
     parts.forEach(function (s) { if (s.chip) chips.appendChild(chip(s.chipDot || 'warm', s.chip)); });
     replace($('chips'), chips);
 
-    var main = parts.filter(function (p) { return p.big; })[0];
-    $('statusBig').textContent = main ? main.big : 'Bereit';
-    $('statusSub').textContent = main ? main.sub : 'Noch keine Geräte verbunden';
+    var main = parts.filter(function (p) { return p.actions; })[0];
     var actions = document.createDocumentFragment();
-    (main && main.actions ? main.actions : [{ key: 'status:setup', label: 'Geräte verbinden', run: function () { openSettings('goveeKey'); } }])
-      .forEach(function (a) {
-        var b = el('button', 'btn focusable' + (a.primary ? ' primary' : ''), a.label);
-        b.dataset.key = a.key;
-        b.addEventListener('click', a.run);
-        actions.appendChild(b);
-      });
+    (main ? main.actions : []).forEach(function (a) {
+      var b = el('button', 'btn focusable' + (a.primary ? ' primary' : ''), a.label);
+      b.dataset.key = a.key;
+      b.addEventListener('click', a.run);
+      actions.appendChild(b);
+    });
     keepFocus(function () { replace($('statusActions'), actions); });
     $('saverStatus').textContent = parts.map(function (s) { return s.saver; }).filter(Boolean).join(' · ');
   }
   function chip(dot, text) {
-    var c = el('span', 'chip');
+    var c = el('span', 'chip' + (dot === 'warn' || dot === 'off' ? ' warn' : ''));
     c.appendChild(el('span', 'dot' + (dot ? ' ' + dot : '')));
     c.appendChild(document.createTextNode(text));
     return c;
@@ -323,7 +324,7 @@ var Z = (function () {
     var t = pad(d.getHours()) + ':' + pad(d.getMinutes());
     if (t !== state.lastMinute) {                       // touch the DOM once a minute, not every second
       state.lastMinute = t;
-      var date = DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()];
+      var date = DAYS[d.getDay()] + ' · ' + d.getDate() + '. ' + MONTHS[d.getMonth()];
       $('time').textContent = t; $('saverTime').textContent = t;
       $('date').textContent = date; $('saverDate').textContent = date;
     }
@@ -331,11 +332,19 @@ var Z = (function () {
         Date.now() - state.lastKey > state.saverMinutes * 60000) showSaver();
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function showSaver() { state.saverOn = true; $('saver').hidden = false; }
-  function hideSaver() { state.saverOn = false; $('saver').hidden = true; state.lastKey = Date.now(); }
+  function showSaver() {
+    state.saverOn = true; $('saver').hidden = false; document.body.classList.add('saver-on');
+    hooks.saver.forEach(function (fn) { fn(true); });
+  }
+  function hideSaver() {
+    state.lastKey = Date.now();
+    if (!state.saverOn) return;
+    state.saverOn = false; $('saver').hidden = true; document.body.classList.remove('saver-on');
+    hooks.saver.forEach(function (fn) { fn(false); });
+  }
 
   // ------------------------------------------------------------ settings
-  var PANE_OF = { updateBtn: 'system', goveeKey: 'light', goveeSave: 'light', sonosScan: 'music', mediaAccess: 'music', calLinks: 'calendar', glassSeg: 'general', fxSeg: 'general' };
+  var PANE_OF = { updateBtn: 'system', goveeKey: 'light', goveeSave: 'light', sonosScan: 'music', mediaAccess: 'music', calLinks: 'calendar', fxSeg: 'background', bgAlbum: 'background', bgSourceSeg: 'background' };
   function openSettings(focusId, tab) {
     state.settingsOpen = true;
     $('settings').hidden = false;
@@ -349,7 +358,7 @@ var Z = (function () {
     state.tab = name;
     Array.prototype.forEach.call(document.querySelectorAll('.pane'), function (p) { p.hidden = p.dataset.pane !== name; });
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('on', t.dataset.tab === name); });
-    $('settings').scrollTop = 0;
+    $('settings').querySelector('.panes').scrollTop = 0;
   }
   function renderSettings() {
     var on = native ? native.isOverrideServiceOn() : false;
@@ -364,7 +373,6 @@ var Z = (function () {
     renderSaverSeg();
     renderRoomSeg();
     renderSectionList();
-    renderGlassSeg();
     renderFxSeg();
     renderMediaSetting();
     hooks.settings.forEach(function (fn) { fn(); });
@@ -433,34 +441,11 @@ var Z = (function () {
       if (src) { var img = document.createElement('img'); img.alt = ''; img.src = src; art.appendChild(img); }
     }
     if (hadFocus && (document.activeElement === document.body || document.activeElement.offsetParent === null)) homeFirst().focus({ preventScroll: true });
-    renderAmbient();
-  }
-  function renderAmbient() {
-    var img = $('ambient');
-    var np = state.nowPlaying, last = state.lastApp && byPkg(state.lastApp);
-    var src = state.liveGlass ? ((np && np.art) || (last && last.banner) || '') : '';
-    if (!src) { img.hidden = true; img.removeAttribute('src'); return; }
-    if (img.getAttribute('src') !== src) img.src = src;
-    img.hidden = false;
   }
   function media(action) {
     if (!native) return toast('Nur auf dem Fire TV');
     if (!native.mediaAction(action)) return toast('Keine Wiedergabe gefunden');
     setTimeout(pollNowPlaying, 500);
-  }
-  function applyGlass() { document.body.classList.toggle('live-glass', !!state.liveGlass); renderAmbient(); }
-  function renderGlassSeg() {
-    var frag = document.createDocumentFragment();
-    [[true, 'An'], [false, 'Aus']].forEach(function (o) {
-      var b = el('button', 'seg-btn focusable' + (state.liveGlass === o[0] ? ' on' : ''), o[1]);
-      b.dataset.key = 'glass:' + o[0];
-      b.addEventListener('click', function () {
-        state.liveGlass = o[0]; save('liveGlass', o[0]); applyGlass();
-        keepFocus(renderGlassSeg);
-      });
-      frag.appendChild(b);
-    });
-    replace($('glassSeg'), frag);
   }
   function renderFxSeg() {
     var frag = document.createDocumentFragment();
@@ -536,6 +521,14 @@ var Z = (function () {
     var sec = sectionOf(a);
     if (sec) {
       var extra = (hooks.cardOptions[sec] || function () { return []; })(a) || [];
+      if (sec === 'today') {
+        return options(SECTION_NAMES[sec], extra.concat([
+          { label: 'Wetter & Kalender ausblenden', icon: 'eyeOff', run: function () {
+            setSection(sec, false); toast('Ausgeblendet – unter Einstellungen → Karten wieder einblendbar'); homeFirst().focus({ preventScroll: true });
+          } },
+          { label: 'Alle Einstellungen', icon: 'settings', run: function () { openSettings(null, 'cards'); } }
+        ]));
+      }
       return options(SECTION_NAMES[sec], extra.concat([
         { label: 'Bereich nach oben', icon: 'moveUp', run: function () { moveSection(sec, -1); } },
         { label: 'Bereich nach unten', icon: 'moveDown', run: function () { moveSection(sec, 1); } },
@@ -763,7 +756,6 @@ var Z = (function () {
 
     $('roomName').textContent = state.room;
     applySections();
-    applyGlass();
     renderApps();
     renderContinue();
     renderStatus();
@@ -780,6 +772,6 @@ var Z = (function () {
     start: start, http: http, load: load, save: save, toast: toast, hooks: hooks, state: state,
     el: el, replace: replace, keepFocus: keepFocus, focusEl: focusEl, renderStatus: renderStatus,
     openSettings: openSettings, isNative: !!native, $: $, nativeAsync: nativeAsync,
-    options: options, applySections: applySections, sectionOn: sectionOn
+    options: options, applySections: applySections, sectionOn: sectionOn, homeFirst: homeFirst
   };
 })();

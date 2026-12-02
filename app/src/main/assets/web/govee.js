@@ -171,7 +171,7 @@
       Z.replace(row, frag);
     });
     var on = visible().filter(function (d) { return isOn(d.id); }).length;
-    $('lightsHint').textContent = key && devices.length ? '· OK schaltet · ☰ Helligkeit, Farbe, Position · Lautstärketasten dimmen' : '';
+    $('lightsHint').textContent = key && devices.length ? 'OK schaltet · ☰ Helligkeit, Farbe, Position · Lautstärke dimmt' : '';
     Z.renderStatus();
     if (sheetId) fillSheet();
     return on;
@@ -185,6 +185,7 @@
     dot.innerHTML = icon(iconFor(dev));
     if (isOn(dev.id)) { var c = colorOf(s); dot.style.background = c; dot.style.boxShadow = '0 0 1.2rem ' + c; }
     b.appendChild(dot);
+    b.appendChild(Z.el('span', 'tgl'));
     var text = Z.el('span', 'ltext');
     text.appendChild(Z.el('span', 'lname', dev.name));
     text.appendChild(Z.el('span', 'lstate', stateText(dev, s)));
@@ -261,6 +262,8 @@
     $('sheetSub').textContent = stateText(dev, s);
     $('sheetDot').style.background = s.on ? c : 'rgba(255,255,255,.15)';
     $('sheetDot').style.boxShadow = s.on ? '0 0 1.4rem ' + c : 'none';
+    $('sheetDot').style.color = s.on ? '#121420' : 'rgba(255,255,255,.55)';
+    $('sheetDot').innerHTML = icon(iconFor(dev));
     $('sheetPower').textContent = isOn(dev.id) ? 'Ausschalten' : 'Einschalten';
     var hasB = !!dev.caps.brightness;
     $('sheetBrightness').hidden = !hasB;
