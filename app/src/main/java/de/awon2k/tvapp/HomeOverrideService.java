@@ -87,7 +87,7 @@ public class HomeOverrideService extends AccessibilityService {
             long now = SystemClock.elapsedRealtime();
             if (now - lastStart < 900) return;
             lastStart = now;
-            Intent i = new Intent(this, MainActivity.class);
+            Intent i = new Intent(this, MainActivity.class).putExtra(MainActivity.EXTRA_HOME, true);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
             try { startActivity(i); } catch (Exception ignored) { }
         }, delay);
@@ -183,7 +183,7 @@ public class HomeOverrideService extends AccessibilityService {
         switch (key) {
             case "back": performGlobalAction(GLOBAL_ACTION_BACK); return;
             case "home": {
-                Intent i = new Intent(this, MainActivity.class);
+                Intent i = new Intent(this, MainActivity.class).putExtra(MainActivity.EXTRA_HOME, true);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
                 startActivity(i);
                 return;

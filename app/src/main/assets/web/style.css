@@ -742,3 +742,7 @@ body.dock-left .page:not(.settings) { padding-left: calc(var(--edge) + 6.8rem); 
 .setup-state { white-space: pre-line; min-height: 1.4rem; font-size: .95rem; color: var(--c2); }
 .setup-state.ok { color: #7fdc9a; } .setup-state.err { color: var(--coral); }
 .setup-found { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; }
+
+/* settings: the last row can always be scrolled clear of the screen edge */
+.pane { padding-bottom: 6rem; }
+.diag { margin-top: .5rem; font-family: var(--mono); font-size: .62rem; letter-spacing: .02rem; color: var(--c3); word-break: break-all; }
