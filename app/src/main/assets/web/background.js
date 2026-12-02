@@ -25,14 +25,17 @@
   ].map(function (p) { return { id: 'p:' + p[0], name: p[1], css: p[2] }; });
 
   var EVERY = [[0, 'Beim Öffnen'], [1, '1 Min'], [5, '5 Min'], [15, '15 Min'], [60, '1 Std']];
-  var FX = [['fade', 'Überblenden'], ['kenburns', 'Langsamer Zoom'], ['slide', 'Schieben'], ['none', 'Sofort']];
+  var FX = [['fade', 'Überblenden'], ['zoom', 'Zoom'], ['iris', 'Kreis'], ['wipe', 'Wischen'], ['slide', 'Schieben'], ['kenburns', 'Langsamer Zoom'], ['mix', 'Gemischt'], ['none', 'Sofort']];
+  var MIX = ['fade', 'zoom', 'iris', 'wipe', 'slide'];
   var DIM = [[.18, 'Leicht'], [.36, 'Mittel'], [.55, 'Stark']];
   var SOURCES = [['aeros', 'Aeros-Verläufe'], ['phone', 'Handy-Fotos'], ['icloud', 'iCloud-Album']];
 
   var cfg = Z.load('background', null) || {};
   cfg = { source: cfg.source || 'aeros', album: cfg.album || '', every: cfg.every != null ? cfg.every : 15, order: cfg.order || 'random',
     fx: cfg.fx || 'fade', dim: cfg.dim != null ? cfg.dim : .36, saver: cfg.saver !== false, off: cfg.off || [],
-    portrait: cfg.portrait || 'contain' };   // portrait photos: contain (whole picture on a blurred copy) | cover
+    portrait: cfg.portrait || 'cover',         // portrait photos: cover (fill, slowly panned) | contain (whole, on a blurred copy)
+    pan: cfg.pan !== false, v: cfg.v || 0 };     // pan: filled photos drift slowly so over time you see all of them
+  if (cfg.v < 15) { cfg.portrait = 'cover'; cfg.v = 15; Z.save('background', cfg); }   // "Füllen" with slow panning is the new default
   var phone = { folders: [], pages: {} };   // from the phone page (photos stored on the TV)
   var album = Z.load('bgPhotos', []);       // iCloud: [{id, big, thumb}]
   var urls = {}, urlsAt = 0;
@@ -92,8 +95,9 @@
   function isPhoto(item) { return item && !item.css; }
 
   // ------------------------------------------------------------ drawing
+  var fxNow = cfg.fx === 'mix' ? 'fade' : cfg.fx;
   function applyLook() {
-    document.body.dataset.bgfx = cfg.fx;
+    document.body.dataset.bgfx = fxNow;
     var photo = isPhoto(find(current));
     var saverPhotos = photo && cfg.saver && Z.state.saverOn;
     document.body.classList.toggle('saver-photos', !!saverPhotos);
@@ -111,14 +115,20 @@
     });
     return ready.then(function (img) {
       var back = layers[1 - front], old = layers[front];
+      if (cfg.fx === 'mix' && !instant) {                       // a different transition every time
+        var pick = MIX.filter(function (f) { return f !== fxNow; });
+        fxNow = pick[Math.floor(Math.random() * pick.length)];
+      } else if (cfg.fx !== 'mix') fxNow = cfg.fx;
+      document.body.dataset.bgfx = fxNow;
+      back.style.zIndex = 2; old.style.zIndex = 1;               // the new picture always comes in on top
       if (item.css) { back.style.backgroundImage = ''; back.style.background = item.css; place(back, null); }
       else { back.style.background = ''; back.style.backgroundImage = 'url("' + src + '")'; place(back, item, img, src); }
-      if (instant || cfg.fx === 'none') { back.style.transition = 'none'; old.style.transition = 'none'; }
+      if (instant || fxNow === 'none') { back.style.transition = 'none'; old.style.transition = 'none'; }
       back.classList.remove('leave');
       void back.offsetWidth;                                   // start the transition from the hidden state
       back.classList.add('show');
       old.classList.remove('show');
-      if (cfg.fx === 'slide') old.classList.add('leave');
+      if (fxNow === 'slide') old.classList.add('leave');
       front = 1 - front;
       current = item.id;
       changedAt = Date.now();
@@ -152,6 +162,22 @@
     layer.classList.toggle('contain', fit === 'contain');
     layer.style.setProperty('--img', 'url("' + (src || layer.style.backgroundImage.replace(/^url\("?|"?\)$/g, '')) + '")');
     layer.style.backgroundPosition = (x * 100).toFixed(1) + '% ' + (y * 100).toFixed(1) + '%';
+    // Slow pan: the picture is drawn at its fill size and glides from one edge to the other and back
+    // (transform only, so the TV's graphics chip does the work). It starts at the chosen spot.
+    var pan = cfg.pan && fit === 'cover';
+    layer.classList.toggle('pan', pan);
+    if (!pan) return;
+    var W = window.innerWidth, H = window.innerHeight, sc = Math.max(W / d[0], H / d[1]);
+    if (Math.max(d[0] * sc - W, d[1] * sc - H) < W * .03) sc *= 1.08;   // same shape as the screen: drift a little
+    var rw = d[0] * sc, rh = d[1] * sc, ox = rw - W, oy = rh - H;
+    var dur = Math.max(30, Math.min(240, Math.max(ox, oy) / 10));
+    var along = ox > oy ? x : y;
+    layer.style.setProperty('--pw', rw.toFixed(0) + 'px');
+    layer.style.setProperty('--ph', rh.toFixed(0) + 'px');
+    layer.style.setProperty('--px', (-ox).toFixed(0) + 'px');
+    layer.style.setProperty('--py', (-oy).toFixed(0) + 'px');
+    layer.style.setProperty('--pd', dur.toFixed(0) + 's');
+    layer.style.setProperty('--pdelay', (-along * dur).toFixed(1) + 's');
   }
   /** After a change on the phone: move the picture on screen right away, without a new transition. */
   function replaceCurrent() {
@@ -336,9 +362,10 @@
     $('bgAlbumState').textContent = albumError ? 'Fehler: ' + albumError : album.length ? album.length + ' Fotos' : 'Noch kein Album verbunden';
     seg('bgEverySeg', EVERY, cfg.every, function (v) { cfg.every = v; save(); applyLook(); schedule(); });
     seg('bgOrderSeg', [['random', 'Zufällig'], ['sequence', 'Der Reihe nach']], cfg.order, function (v) { cfg.order = v; save(); });
-    seg('bgFxSeg', FX, cfg.fx, function (v) { cfg.fx = v; save(); applyLook(); next(); });
+    seg('bgFxSeg', FX, cfg.fx, function (v) { cfg.fx = v; if (v !== 'mix') fxNow = v; save(); applyLook(); next(); });
     seg('bgDimSeg', DIM, cfg.dim, function (v) { cfg.dim = v; save(); applyLook(); });
-    seg('bgPortraitSeg', [['contain', 'Ganz zeigen'], ['cover', 'Füllen']], cfg.portrait, function (v) { cfg.portrait = v; save(); replaceCurrent(); });
+    seg('bgPortraitSeg', [['cover', 'Füllen'], ['contain', 'Ganz zeigen']], cfg.portrait, function (v) { cfg.portrait = v; save(); replaceCurrent(); });
+    seg('bgPanSeg', [[true, 'An'], [false, 'Aus']], cfg.pan, function (v) { cfg.pan = v; save(); replaceCurrent(); });
     seg('bgSaverSeg', [[true, 'An'], [false, 'Aus']], cfg.saver, function (v) { cfg.saver = v; save(); applyLook(); });
     var cur = find(current);
     $('bgNowState').textContent = cur ? 'Jetzt: ' + (cur.name || cur.folder || 'Foto') + (cfg.every ? ' · wechselt alle ' + cfg.every + ' Min' : ' · wechselt beim Öffnen') : '';
@@ -370,6 +397,21 @@
   $('bgNext').addEventListener('click', function () { next().then(renderSettings); });
   $('bgNewPin').addEventListener('click', function () { if (native && native.newPhonePin) native.newPhonePin(); renderQr(); Z.toast('Neue PIN – alte Verbindungen müssen sie neu eingeben'); });
   Z.bgNext = function () { return next(); };
+  /** For the album card and the "Nächstes Bild" card. */
+  Z.phone = {
+    folders: function () { return phone.folders.map(function (f) { return f.name; }); },
+    photos: function (folder) { return phonePhotos(folder || ''); }
+  };
+  Z.bgFx = {
+    name: function () { for (var i = 0; i < FX.length; i++) if (FX[i][0] === cfg.fx) return FX[i][1]; return ''; },
+    cycle: function () {
+      var i = FX.map(function (f) { return f[0]; }).indexOf(cfg.fx);
+      cfg.fx = FX[(i + 1) % FX.length][0];
+      if (cfg.fx !== 'mix') fxNow = cfg.fx;
+      save(); applyLook();
+      return cfg.fx;
+    }
+  };
   Z.hooks.settings.push(renderSettings);
   Z.hooks.page.push(pageChanged);
   Z.hooks.saver.push(pageChanged);

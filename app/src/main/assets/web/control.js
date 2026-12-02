@@ -59,7 +59,7 @@
     // screen dimming – handy in bed (inside Zuhause)
     grid.appendChild(tile('dim', dim ? 'active' : '',
       '<span class="cc-ic">' + icon('moon') + '</span><span class="cc-txt"><b>Dunkler</b><span>' + (dim ? Math.round(DIM[dim] * 100) + ' % abgedunkelt' : 'Aus') + '</span></span>',
-      function () { dim = (dim + 1) % DIM.length; applyDim(); Z.keepFocus(render); }));
+      function () { Z.dim.cycle(); Z.keepFocus(render); }));
     grid.appendChild(tile('saver', '', '<span class="cc-ic">' + icon('monitor') + '</span><span class="cc-txt"><b>Bildschirmschoner</b><span>Jetzt starten</span></span>',
       function () { Z.closeOverlay(); setTimeout(Z.showSaver, 150); }));
     if (Z.bgNext) grid.appendChild(tile('bg', '', '<span class="cc-ic">' + icon('image') + '</span><span class="cc-txt"><b>Hintergrund</b><span>Nächstes Bild</span></span>', function () { Z.bgNext(); }));
@@ -72,6 +72,12 @@
     $('dimmer').style.opacity = DIM[dim];
   }
 
+  /** Shared with the "Dunkler" card on the start page. */
+  Z.dim = {
+    level: function () { return dim; },
+    text: function () { return dim ? Math.round(DIM[dim] * 100) + ' % dunkler' : 'Aus'; },
+    cycle: function () { dim = (dim + 1) % DIM.length; applyDim(); if (Z.hooks.dim) Z.hooks.dim.forEach(function (f) { f(); }); }
+  };
   Z.openControl = function () {
     render();
     Z.overlay($('control'));

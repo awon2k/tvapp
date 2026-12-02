@@ -51,6 +51,7 @@
     return request('GET', '/user/devices').then(function (json) {
       devices = (json.data || []).map(parseDevice).filter(function (d) { return d.caps.power && !d.group; });
       Z.save('goveeDevices', devices);
+      Z.save('goveeDevicesV', 2);                // version 15: scenes and music mode are read too
       return devices;
     });
   }
@@ -62,6 +63,11 @@
       else if (c.instance === 'brightness') caps.brightness = range ? [range.min, range.max] : [1, 100];
       else if (c.instance === 'colorRgb') caps.rgb = true;
       else if (c.instance === 'colorTemperatureK') caps.ct = range ? [range.min, range.max] : [2700, 6500];
+      else if (c.instance === 'lightScene') caps.scenes = true;
+      else if (c.instance === 'musicMode') {
+        var f = ((c.parameters && c.parameters.fields) || []).filter(function (x) { return x.fieldName === 'musicMode'; })[0];
+        caps.music = f && f.options ? f.options.map(function (o) { return { name: o.name, value: o.value }; }) : [];
+      }
     });
     // Groups from the Govee app ("Basic Group Control") have no state of their own and always look
     // unreachable. They show up with a group SKU/type, or with a plain number as id instead of a MAC-style one.
@@ -158,6 +164,7 @@
   }
 
   function render() {
+    renderMoods();
     var row = $('lights');
     Z.keepFocus(function () {
       var frag = document.createDocumentFragment();
@@ -240,6 +247,8 @@
     Z.state.sheetOpen = true;
     $('sheet').hidden = false;
     fillSheet();
+    fillExtras(dev);
+    loadScenes(dev).then(function () { if (sheetId === dev.id) Z.keepFocus(function () { fillExtras(dev); }); });
     $(dev.caps.brightness ? 'sheetBrightness' : 'sheetPower').focus({ preventScroll: true });
   };
   Z.closeSheet = function () {
@@ -373,6 +382,101 @@
     if (dev) setPower(dev, !(states[dev.id] || {}).on);
   });
 
+  // ------------------------------------------------------------ moods: one press sets all lights
+  var MOODS = [
+    { id: 'hell', name: 'Hell', icon: 'sun', b: 100, ct: 4500 },
+    { id: 'gemuetlich', name: 'Gemütlich', icon: 'flame', b: 35, ct: 2700 },
+    { id: 'lesen', name: 'Lesen', icon: 'book', b: 80, ct: 4000 },
+    { id: 'kino', name: 'Kino', icon: 'film', kino: true },
+    { id: 'nacht', name: 'Nachtlicht', icon: 'moon', b: 5, rgb: 0xff4a1c },
+    { id: 'bunt', name: 'Bunt', icon: 'sparkles', b: 70, party: [0xff375f, 0x0a84ff, 0xbf5af2, 0x30d158, 0xff8a00, 0x40e0d0] },
+    { id: 'aus', name: 'Alles aus', icon: 'power', off: true }
+  ];
+  var mood = Z.load('goveeMood', '');
+  function isBacklight(d) { return /backlight|tv|fernseh/i.test(d.name); }
+  function applyMood(m) {
+    var list = visible().filter(function (d) { return !isOffline(d.id); });
+    mood = m.id; Z.save('goveeMood', mood); renderMoods();
+    Z.toast(m.name);
+    var jobs = list.map(function (d, i) {
+      return function () {
+        var s = states[d.id] || (states[d.id] = {});
+        if (m.off || (m.kino && !isBacklight(d))) {
+          if (!s.on) return Promise.resolve();
+          s.on = false; render();
+          return control(d, 'devices.capabilities.on_off', 'powerSwitch', 0);
+        }
+        var b = m.kino ? 20 : m.b, steps = [];
+        if (!s.on) steps.push(function () { return control(d, 'devices.capabilities.on_off', 'powerSwitch', 1); });
+        if (d.caps.brightness) steps.push(function () { return control(d, 'devices.capabilities.range', 'brightness', Math.max(d.caps.brightness[0] || 1, Math.min(d.caps.brightness[1] || 100, b))); });
+        var rgb = m.party ? m.party[i % m.party.length] : m.rgb, ct = m.kino ? 2700 : m.ct;
+        if (rgb && d.caps.rgb) steps.push(function () { return control(d, 'devices.capabilities.color_setting', 'colorRgb', rgb); });
+        else if (ct && d.caps.ct) steps.push(function () { return control(d, 'devices.capabilities.color_setting', 'colorTemperatureK', Math.max(d.caps.ct[0], Math.min(d.caps.ct[1], ct))); });
+        s.on = true; s.brightness = b; if (rgb && d.caps.rgb) { s.rgb = rgb; } else if (ct) { s.ct = ct; s.rgb = 0; }
+        render();
+        return steps.reduce(function (p, f) { return p.then(f); }, Promise.resolve());
+      };
+    });
+    // one light after the other – gentle on Govee's limits
+    jobs.reduce(function (p, job) { return p.then(job).catch(function (e) { Z.toast(e.message); }); }, Promise.resolve())
+      .then(function () { setTimeout(refreshStates, 4000); });
+  }
+  function renderMoods() {
+    var box = $('moods');
+    if (!box) return;
+    box.parentNode.hidden = !key || !devices.length;
+    Z.keepFocus(function () {
+      var frag = document.createDocumentFragment();
+      MOODS.forEach(function (m) {
+        var b = Z.el('button', 'mood focusable' + (mood === m.id ? ' active' : '') + ' mood-' + m.id);
+        b.dataset.key = 'mood:' + m.id;
+        b.innerHTML = '<span class="mood-ic">' + icon(m.icon) + '</span><span>' + m.name + '</span>';
+        b.addEventListener('click', function () { applyMood(m); });
+        frag.appendChild(b);
+      });
+      Z.replace(box, frag);
+    });
+  }
+
+  // ------------------------------------------------------------ scenes and music mode of one light (in its sheet)
+  var scenes = {};                                   // id -> [{name, value}]
+  function loadScenes(dev) {
+    if (!dev.caps.scenes || scenes[dev.id]) return Promise.resolve();
+    return request('POST', '/device/scenes', { sku: dev.sku, device: dev.id }).then(function (json) {
+      var caps = (json.payload && json.payload.capabilities) || [];
+      var c = caps.filter(function (x) { return x.instance === 'lightScene'; })[0];
+      scenes[dev.id] = c && c.parameters && c.parameters.options ? c.parameters.options : [];
+    }).catch(function () { scenes[dev.id] = []; });
+  }
+  function chips(boxId, labelId, list, active, run) {
+    $(labelId).hidden = !list.length;
+    $(boxId).hidden = !list.length;
+    var frag = document.createDocumentFragment();
+    list.forEach(function (o, i) {
+      var b = Z.el('button', 'chip focusable' + (active === o.name ? ' on' : ''), o.name);
+      b.dataset.key = boxId + ':' + i;
+      b.addEventListener('click', function () { run(o); });
+      frag.appendChild(b);
+    });
+    Z.replace($(boxId), frag);
+  }
+  var lastScene = {};
+  function fillExtras(dev) {
+    chips('sheetScenes', 'sheetSceneLabel', scenes[dev.id] || [], lastScene[dev.id], function (o) {
+      lastScene[dev.id] = o.name;
+      var s = states[dev.id] || (states[dev.id] = {}); s.on = true; render();
+      control(dev, 'devices.capabilities.dynamic_scene', 'lightScene', o.value).then(function () { Z.toast(dev.name + ': ' + o.name); })
+        .catch(function (e) { Z.toast(dev.name + ': ' + e.message); });
+      Z.keepFocus(function () { fillExtras(dev); });
+    });
+    chips('sheetMusic', 'sheetMusicLabel', dev.caps.music || [], lastScene[dev.id], function (o) {
+      lastScene[dev.id] = o.name;
+      control(dev, 'devices.capabilities.music_setting', 'musicMode', { musicMode: o.value, sensitivity: 80 })
+        .then(function () { Z.toast(dev.name + ': Musik ' + o.name); }).catch(function (e) { Z.toast(dev.name + ': ' + e.message); });
+      Z.keepFocus(function () { fillExtras(dev); });
+    });
+  }
+
   // ------------------------------------------------------------ settings
   function renderSettingsState(msg) {
     $('goveeState').textContent = msg || (key
@@ -406,7 +510,7 @@
   // ------------------------------------------------------------ lifecycle
   Z.hooks.resume.push(function () {
     if (!key) return render();
-    var ready = devices.length ? Promise.resolve() : loadDevices();
+    var ready = devices.length && Z.load('goveeDevicesV', 0) >= 2 ? Promise.resolve() : loadDevices();
     render();
     ready.then(function () {
       if (Date.now() - lastRefresh > 60000) return refreshStates();
@@ -423,7 +527,10 @@
       var mk = function (id, name, sku) {
         return { device: id, sku: sku, deviceName: name, capabilities: [
           { instance: 'powerSwitch' }, { instance: 'brightness', parameters: { range: { min: 1, max: 100 } } },
-          { instance: 'colorRgb' }, { instance: 'colorTemperatureK', parameters: { range: { min: 2000, max: 9000 } } }] };
+          { instance: 'colorRgb' }, { instance: 'colorTemperatureK', parameters: { range: { min: 2000, max: 9000 } } },
+          { type: 'devices.capabilities.dynamic_scene', instance: 'lightScene' },
+          { type: 'devices.capabilities.music_setting', instance: 'musicMode', parameters: { fields: [{ fieldName: 'musicMode',
+            options: [{ name: 'Energisch', value: 1 }, { name: 'Rhythmus', value: 2 }, { name: 'Spektrum', value: 3 }, { name: 'Rolling', value: 4 }] }] } }] };
       };
       return { code: 200, data: [mk('a', 'Neon Rope', 'H61A0'), mk('b', 'LED-Streifen 1', 'H6159'), mk('c', 'LED-Streifen 2', 'H6159'),
         mk('d', 'Glühbirne Schlafzimmer', 'H6008'), mk('e', 'Glühbirne Küche', 'H6008'), mk('f', 'TV Backlight', 'H6199'),
@@ -435,6 +542,11 @@
         { instance: 'online', state: { value: payload.device !== 'e' } }, { instance: 'powerSwitch', state: { value: payload.device === 'e' ? 1 : on[0] } },
         { instance: 'brightness', state: { value: on[1] } }, { instance: 'colorRgb', state: { value: on[2] } },
         { instance: 'colorTemperatureK', state: { value: on[2] ? 0 : 2700 } }] } };
+    }
+    if (path === '/device/scenes') {
+      return { code: 200, payload: { capabilities: [{ instance: 'lightScene', parameters: { options:
+        ['Sonnenuntergang', 'Polarlicht', 'Kerzenlicht', 'Ozean', 'Wald', 'Feuerwerk', 'Romantik', 'Kino', 'Lesen', 'Party', 'Regenbogen', 'Schlafen']
+          .map(function (n, i) { return { name: n, value: { id: 100 + i, paramId: 200 + i } }; }) } }] } };
     }
     return { code: 200 };
   }

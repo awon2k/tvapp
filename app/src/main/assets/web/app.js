@@ -20,9 +20,15 @@ var Z = (function () {
     lights: { name: 'Licht', icon: 'bulb', sizes: { S: [6, 1], M: [12, 1] }, fit: ['lights', '.light'] },
     news: { name: 'Nachrichten', icon: 'newspaper', sizes: { S: [4, 1], M: [6, 1], L: [4, 4] } },
     favorites: { name: 'Favoriten', icon: 'star', sizes: { S: [6, 1], M: [12, 1] }, fit: ['favorites', '.app'] },
-    music: { name: 'Musik', icon: 'speaker', sizes: { S: [6, 1], M: [12, 1] }, fit: ['speakersWrap', '.speaker, .renderer'] }
+    music: { name: 'Musik', icon: 'speaker', sizes: { S: [6, 1], M: [12, 1] }, fit: ['speakersWrap', '.speaker, .renderer'] },
+    album: { name: 'Album', icon: 'image', sizes: { S: [3, 2], M: [4, 2], L: [6, 3] }, def: 'M' },
+    sleep: { name: 'Sleep-Timer', icon: 'moon', sizes: { S: [2, 1], M: [3, 1] }, def: 'S' },
+    timer: { name: 'Timer', icon: 'timer', sizes: { S: [2, 1], M: [3, 1] }, def: 'S' },
+    dim: { name: 'Dunkler', icon: 'moon', sizes: { S: [2, 1], M: [3, 1] }, def: 'S' },
+    saver: { name: 'Bildschirmschoner', icon: 'monitor', sizes: { S: [2, 1], M: [3, 1] }, def: 'S' },
+    nextbg: { name: 'Nächstes Bild', icon: 'image', sizes: { S: [2, 1], M: [3, 1] }, def: 'S' }
   };
-  var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'lights', 'news', 'favorites', 'music'];
+  var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'lights', 'news', 'sleep', 'timer', 'dim', 'saver', 'nextbg', 'album', 'favorites', 'music'];
   var SURFACES = [['solid', 'Deckend'], ['glass', 'Glas'], ['frost', 'Milchglas']];
 
   var hooks = { resume: [], pause: [], status: [], settings: [], volume: [], cardOptions: {}, fx: [], saver: [], page: [] };
@@ -54,9 +60,9 @@ var Z = (function () {
     if (!saved) {                                           // carry over "Heute aus" from version 6
       var old = load('sections', []) || [];
       var todayOff = old.some(function (s) { return s.id === 'today' && !s.on; });
-      DEFAULT_WIDGETS.forEach(function (id) { list.push({ id: id, on: !(todayOff && (id === 'weather' || id === 'calendar')), size: 'M' }); });
+      DEFAULT_WIDGETS.forEach(function (id) { list.push({ id: id, on: !(todayOff && (id === 'weather' || id === 'calendar')), size: WIDGETS[id].def || 'M' }); });
     }
-    DEFAULT_WIDGETS.forEach(function (id) { if (!list.some(function (w) { return w.id === id; })) list.push({ id: id, on: true, size: 'M' }); });
+    DEFAULT_WIDGETS.forEach(function (id) { if (!list.some(function (w) { return w.id === id; })) list.push({ id: id, on: true, size: WIDGETS[id].def || 'M' }); });
     list.forEach(function (w) { if (!WIDGETS[w.id].sizes[w.size]) w.size = 'M'; });
     return list;
   }
@@ -329,8 +335,19 @@ var Z = (function () {
       var e = widgetEl(w.id);
       if (e && !e.hidden) visibleList.push(w);
     });
-    var best = pack(visibleList, false);
-    if (best.holes) { var full = pack(visibleList, true); if (full.holes < best.holes) best = full; }
+    // Try the chosen order, and the same order with the small one-row cards last (they then fill the gaps
+    // the big ones leave); also with the strips at full width. The arrangement with the fewest gaps and the
+    // least stretching wins.
+    var small = function (w) { var sz = WIDGETS[w.id].sizes[w.size] || WIDGETS[w.id].sizes.M; return !WIDGETS[w.id].fit && sz[1] === 1 && sz[0] <= 3; };
+    var orders = [visibleList, visibleList.filter(function (w) { return !small(w); }).concat(visibleList.filter(small))];
+    var best = null;
+    orders.forEach(function (list) {
+      [false, true].forEach(function (full) {
+        var r = pack(list, full);
+        r.score = r.holes * 100 + r.stretch;
+        if (!best || r.score < best.score) best = r;
+      });
+    });
     best.items.forEach(function (it) {
       var c = (it.x + 1) + ' / span ' + it.w, r = (it.y + 1) + ' / span ' + it.h;
       if (it.e.style.gridColumn !== c) it.e.style.gridColumn = c;
@@ -347,6 +364,7 @@ var Z = (function () {
       var def = WIDGETS[w.id], span = def.sizes[w.size] || def.sizes.M;
       var width = Math.min(COLS, def.fit && stripsFull ? COLS : span[0]);
       items.push({ id: w.id, e: widgetEl(w.id), w: width, h: def.fit ? stripRows(w.id, width) : span[1], fixed: !!def.fit, x: 0, y: 0, w0: width, h0: def.fit ? 0 : span[1] });
+      items[items.length - 1].a0 = items[items.length - 1].w * items[items.length - 1].h;
     });
     function at(y, x) { return grid[y] ? grid[y][x] : null; }
     function free(y, x, w, h) { for (var j = y; j < y + h; j++) for (var i = x; i < x + w; i++) if (at(j, i)) return false; return true; }
@@ -407,9 +425,10 @@ var Z = (function () {
         if (!at(y, x)) grew = growRow(y, x) || growCol(y, x);
       }
     }
-    var holes = 0;
+    var holes = 0, stretch = 0;
     for (var hy = 0; hy < bottom; hy++) for (var hx = 0; hx < COLS; hx++) if (!at(hy, hx)) holes++;
-    return { items: items, holes: holes };
+    items.forEach(function (it) { stretch += it.w * it.h - it.a0; });
+    return { items: items, holes: holes, stretch: stretch };
   }
   var layoutDirty = false;
   function fitWidgets() { if (state.page === 'start') layoutWidgets(); }
@@ -808,7 +827,7 @@ var Z = (function () {
     if (optionsReturn && document.body.contains(optionsReturn) && visible(optionsReturn)) optionsReturn.focus({ preventScroll: true });
     else if (!silent) homeFirst().focus({ preventScroll: true });
   }
-  var CARD_OPTIONS = { weather: 'today', calendar: 'today', music: 'music', favorites: 'favorites', news: 'news' };
+  var CARD_OPTIONS = { weather: 'today', calendar: 'today', music: 'music', favorites: 'favorites', news: 'news', album: 'album', nextbg: 'nextbg', sleep: 'sleep', timer: 'timer' };
   function menuFor(a) {
     var key = a && a.dataset ? a.dataset.key || '' : '';
     var pkg = a && a.dataset ? a.dataset.pkg : '';
@@ -960,7 +979,7 @@ var Z = (function () {
   }
   function focusEl(e) {
     e.focus({ preventScroll: true });
-    var strip = e.closest('.lights-strip, .music-strip, .fav-strip');
+    var strip = e.closest('.lights-strip, .music-strip, .fav-strip, .chips');
     if (strip && strip.scrollWidth > strip.clientWidth) {   // keep the focused tile inside its strip
       var s = strip.getBoundingClientRect(), r = e.getBoundingClientRect();
       if (r.left < s.left + 8) strip.scrollBy({ left: r.left - s.left - 24, behavior: 'smooth' });
