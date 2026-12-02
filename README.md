@@ -4,6 +4,10 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 16.1 neu kann
+
+- Einrichtung ohne Computer: verbindet sich bis zu viermal neu, wenn der Fire TV die Verbindung trennt (z. B. „Broken pipe“ direkt nach „Zulassen“), und zeigt bei Fehlern, in welchem Schritt es hing, samt Ablauf.
+
 ## Was Version 16 neu kann
 
 - **Einrichtung ohne Computer** (Einstellungen → System): Zuhause verbindet sich mit dem eigenen ADB-Anschluss des
