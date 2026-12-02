@@ -37,7 +37,7 @@ jobs:
           path: zuhause.apk
 
       - name: Als neueste Version veröffentlichen (nur main)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
