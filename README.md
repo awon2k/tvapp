@@ -4,6 +4,13 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 9 neu kann
+
+- **Lautstärke und Tonausgabe oben in der Leiste**: Zahl, Gerät (z. B. Soundbar Wohnzimmer) und Ausgang (HDMI ARC/eARC,
+  Bluetooth …); stumm in Koralle. Quelle wählbar unter Einstellungen → Musik (Automatisch nimmt die Soundbar aus dem WLAN).
+- Ausgeschaltete Lichter zeigen die Markierung jetzt genauso deutlich.
+- Einstellungen: ▶ aus der Tab-Liste springt immer an den Anfang der Seite; seitwärts findet immer ein Ziel.
+
 ## Was Version 8 neu kann
 
 - **Handy-Fotos statt iCloud**: Einstellungen → Hintergrund → Quelle „Handy-Fotos“ → QR-Code mit dem iPhone scannen.

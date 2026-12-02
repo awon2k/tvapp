@@ -723,6 +723,9 @@ var Z = (function () {
   /** Groups that are entered at their active item, not at whatever happens to be nearest:
    * the shell (current page, or ⚙ in the settings) and the settings tabs (current tab). */
   function entryPoint(target, cur) {
+    // from the tabs into a settings page: start at its top, not wherever the tab happens to be level with
+    var pane = target.closest && target.closest('.pane');
+    if (pane && $('tabs').contains(cur)) { var top = firstIn(pane); if (top) return top; }
     var groups = [$('shell'), $('tabs')];
     for (var i = 0; i < groups.length; i++) {
       var g = groups[i];
@@ -736,13 +739,23 @@ var Z = (function () {
     var list = focusables();
     var cur = document.activeElement;
     if (list.indexOf(cur) < 0) { if (list[0]) focusEl(list[0]); return; }
+    var horizontal = dir === 'left' || dir === 'right';
+    // Sideways: first within the same row; if that row has nothing more, the nearest element in that
+    // direction – but never up into the top bar (that is what ▲ is for).
+    var best = pick(list, cur, dir, true);
+    if (!best && horizontal) best = pick(list, cur, dir, false);
+    if (best) focusEl(entryPoint(best, cur));
+  }
+  function pick(list, cur, dir, sameRow) {
     var a = cur.getBoundingClientRect();
     var ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     var horizontal = dir === 'left' || dir === 'right';
+    var inShell = $('shell').contains(cur);
     var best = null, bestScore = Infinity;
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (e === cur) continue;
+      if (horizontal && !sameRow && !inShell && $('shell').contains(e)) continue;
       var r = e.getBoundingClientRect();
       var main, gap, off;
       // must lie beyond the current element's centre in that direction
@@ -753,11 +766,11 @@ var Z = (function () {
       // sideways distance: 0 when the two overlap (same row / same column), else the gap between them
       if (horizontal) { gap = Math.max(0, Math.max(r.top, a.top) - Math.min(r.bottom, a.bottom)); off = Math.abs(r.top + r.height / 2 - ay); }
       else { gap = Math.max(0, Math.max(r.left, a.left) - Math.min(r.right, a.right)); off = Math.abs(r.left + r.width / 2 - ax); }
-      if (horizontal && gap > 0) continue;              // sideways only within the same row – no jumps to other rows
+      if (horizontal && sameRow && gap > 0) continue;
       var score = main + gap * 3 + off * 0.15;
       if (score < bestScore) { bestScore = score; best = e; }
     }
-    if (best) focusEl(entryPoint(best, cur));
+    return best;
   }
   function focusEl(e) {
     e.focus({ preventScroll: true });
