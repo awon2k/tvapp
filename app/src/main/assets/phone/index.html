@@ -290,7 +290,7 @@ textarea { min-height: 88px; resize: vertical; }
   <div class="card set" id="setCal"></div>
   <div class="lbl">Govee-Lichter</div>
   <div class="card set" id="setGovee"></div>
-  <div class="lbl">Samsung SmartThings (Soundbars)</div>
+  <div class="lbl">Samsung-Soundbar</div>
   <div class="card set" id="setSt"></div>
 </section>
 </main>
@@ -834,28 +834,31 @@ textarea { min-height: 88px; resize: vertical; }
       });
       sc.appendChild(row);
     }
-    // Samsung soundbars
+    // Samsung soundbar (straight over the WLAN)
     var stBox = $('stCards'); stBox.innerHTML = '';
-    ((snap.st && snap.st.devices) || []).forEach(function (d) {
+    ((snap.soundbar && snap.soundbar.devices) || []).forEach(function (d) {
+      var L = function (x) { return (d.labels || {})[x] || x; };
+      var sb = function (what, value) { return act({ a: 'sb.act', what: what, value: value }); };
       var c = el('div', 'card mcard');
       var h = el('div', 'lhead', '<span class="ldot">' + ic('vol') + '</span><span class="lname"><b></b><span></span></span>');
       h.querySelector('b').textContent = d.name;
-      h.querySelector('span span').textContent = d.on === false ? 'Aus' : (d.muted ? 'Stumm' : 'Lautstärke ' + (d.volume != null ? d.volume : '–'));
-      var sw = el('button', 'switch' + (d.on !== false ? ' on' : '')); sw.onclick = function () { buzz(); d.on = d.on === false; busy(); renderMusic(); act({ a: 'st.act', id: d.id, what: 'power' }); };
-      h.appendChild(sw);
+      h.querySelector('span span').textContent = d.offline ? 'Aus – geht mit dem Fernseher an' : !d.on ? 'Aus' : (d.muted ? 'Stumm' : 'Lautstärke ' + (d.volume != null ? d.volume : '–'));
+      if (!d.offline) {
+        var sw = el('button', 'switch' + (d.on ? ' on' : '')); sw.onclick = function () { buzz(); d.on = !d.on; busy(); renderMusic(); sb('power'); };
+        h.appendChild(sw);
+      }
       c.appendChild(h);
-      if (d.on !== false) {
-        c.appendChild(slider(d.volume || 0, function (v) { d.volume = v; act({ a: 'st.act', id: d.id, what: 'volume', value: v }); }));
+      if (d.on && !d.offline) {
+        c.appendChild(slider(d.volume || 0, function (v) { d.volume = v; sb('volume', v); }));
         var r = el('div', 'selrow');
-        var mute = el('button', 'btn', d.muted ? 'Ton an' : 'Stumm'); mute.onclick = function () { buzz(); act({ a: 'st.act', id: d.id, what: 'mute' }); };
+        var mute = el('button', 'btn', d.muted ? 'Ton an' : 'Stumm'); mute.onclick = function () { buzz(); sb('mute'); };
         r.appendChild(mute);
-        if (d.inputs.length) { var si = el('select'); si.innerHTML = d.inputs.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join(''); si.value = d.input; si.onchange = function () { act({ a: 'st.act', id: d.id, what: 'input', value: si.value }); }; r.appendChild(si); }
+        var si = el('select'); si.innerHTML = d.inputs.map(function (x) { return '<option value="' + esc(x) + '">' + esc(L(x)) + '</option>'; }).join('');
+        si.value = d.input || ''; si.onchange = function () { sb('input', si.value); }; r.appendChild(si);
         c.appendChild(r);
-        if (d.modes.length) {
-          var mr = el('div', 'chips'); mr.style.marginTop = '10px';
-          d.modes.forEach(function (m) { var ch = el('button', 'chip' + (m === d.mode ? ' on' : ''), esc(m)); ch.onclick = function () { buzz(); d.mode = m; renderMusic(); act({ a: 'st.act', id: d.id, what: 'mode', value: m }); }; mr.appendChild(ch); });
-          c.appendChild(mr);
-        }
+        var mr = el('div', 'chips'); mr.style.marginTop = '10px';
+        d.modes.forEach(function (m) { var ch = el('button', 'chip' + (m === d.mode ? ' on' : ''), esc(L(m))); ch.onclick = function () { buzz(); d.mode = m; renderMusic(); sb('mode', m); }; mr.appendChild(ch); });
+        c.appendChild(mr);
       }
       stBox.appendChild(c);
     });
@@ -979,31 +982,30 @@ textarea { min-height: 88px; resize: vertical; }
     renderSt();
   }
   function renderSt() {
-    var box = $('setSt'), s = snap.st || { state: 'off' };
+    var box = $('setSt'), s = snap.soundbar || { state: 'none', devices: [] };
     box.innerHTML = '';
-    if (s.state === 'connected') {
-      var names = (s.devices || []).map(function (d) { return d.name; }).join(', ') || 'keine Soundbar gefunden';
-      box.appendChild(item('Verbunden', names));
-      var off = el('button', 'btn danger', 'Trennen'); off.onclick = function () { if (confirm('SmartThings trennen?')) act({ a: 'st.disconnect' }); };
-      box.appendChild(item('Steuerung', 'Lautstärke, Ton an/aus, Eingang, Klangmodus – unter „Musik“ und im Kontrollzentrum', off));
+    if (s.state === 'searching') { box.appendChild(item(s.message || 'Suche …', '')); return; }
+    if (s.state === 'found' && s.devices.length) {
+      var d = s.devices[0];
+      box.appendChild(item(d.name, 'im WLAN unter ' + s.ip + ' · Lautstärke, Ton an/aus, Eingang, Klangmodus unter „Musik“ und im Kontrollzentrum'));
+      var again = el('button', 'btn', 'Neu suchen'); again.onclick = function () { busy(800); act({ a: 'sb.scan' }); };
+      var off = el('button', 'btn danger', 'Entfernen'); off.onclick = function () { if (confirm('Soundbar aus Zuhause entfernen?')) act({ a: 'sb.forget' }); };
+      var row = el('div', 'row'); row.appendChild(again); row.appendChild(off);
+      box.appendChild(item('', '', row));
       return;
     }
-    if (s.state === 'working') { box.appendChild(item(s.message || 'Einen Moment …', '')); return; }
-    if (s.state === 'authorize' && s.authUrl) {
-      var a = el('div', 'item col', '<span>Jetzt bei Samsung anmelden<small>Mit deinem Samsung-Konto anmelden und „Zulassen“. Danach geht es automatisch zurück – das Handy muss dafür im WLAN zu Hause sein.</small></span>');
-      var go = el('a', 'btn primary', 'Bei Samsung anmelden'); go.href = s.authUrl; go.style.textAlign = 'center'; go.style.marginTop = '10px'; go.style.textDecoration = 'none'; go.style.display = 'block';
-      a.appendChild(go); box.appendChild(a);
-      return;
-    }
-    var c = el('div', 'item col', '<span>Soundbars über SmartThings steuern<small>Einmalig, ohne Computer. Lautstärke, Ton an/aus, Eingang und Klangmodus – von jedem Fernseher aus.</small></span>');
-    c.appendChild(el('ol', 'steps', '<li><a href="https://account.smartthings.com/tokens" target="_blank" rel="noopener">account.smartthings.com/tokens</a> öffnen, mit dem Samsung-Konto anmelden, „Generate new token“.</li>' +
-      '<li>Name „Zuhause“, bei <b>Devices</b> und <b>Locations</b> alles ankreuzen, erstellen und den Token kopieren.</li>' +
-      '<li>Hier einfügen und „Verbinden“. Der Token wird nur einmal gebraucht.</li>'));
-    var inp = draft(el('input', 'field'), 'st'); inp.placeholder = 'Token einfügen'; inp.autocomplete = 'off'; inp.style.marginTop = '10px';
-    var go2 = el('button', 'btn primary', 'Verbinden'); go2.style.marginTop = '10px';
-    go2.onclick = function () { if (!inp.value.trim()) return; busy(1000); act({ a: 'st.setup', token: inp.value.trim() }); inp.value = drafts.st = ''; toast('Verbinde …'); };
-    c.appendChild(inp); c.appendChild(go2);
-    if (s.state === 'error' && s.message) c.appendChild(el('div', 'note err', esc(s.message)));
+    var c = el('div', 'item col', '<span>Samsung-Soundbar direkt im WLAN<small>Ohne Samsung-Konto und ohne Token. Geht mit Soundbars ab 2024.</small></span>');
+    c.appendChild(el('ol', 'steps', '<li>In der <b>SmartThings-App</b> die Soundbar öffnen, oben rechts <b>⋮</b> → <b>Einstellungen</b> und <b>IP-Steuerung</b> (IP control) einschalten. Die Soundbar muss dafür an sein.</li>' +
+      '<li>Hier <b>Suchen</b> tippen.</li>'));
+    var go = el('button', 'btn primary', 'Suchen'); go.style.marginTop = '10px';
+    go.onclick = function () { busy(800); act({ a: 'sb.scan' }); toast('Suche im WLAN …'); };
+    c.appendChild(go);
+    var ipRow = el('div', 'typerow'); ipRow.style.marginTop = '12px';
+    var ip = draft(el('input', 'field'), 'sbip'); ip.placeholder = 'oder IP-Adresse'; ip.inputMode = 'decimal';
+    var use = el('button', 'btn', 'Verbinden');
+    use.onclick = function () { if (!ip.value.trim()) return; busy(800); act({ a: 'sb.ip', ip: ip.value.trim() }); ip.value = drafts.sbip = ''; };
+    ipRow.appendChild(ip); ipRow.appendChild(use); c.appendChild(ipRow);
+    if (s.message) c.appendChild(el('div', 'note err', esc(s.message)));
     box.appendChild(c);
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && (current === 'lights' || current === 'music' || current === 'more')) pollSnap(); });

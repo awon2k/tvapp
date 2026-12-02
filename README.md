@@ -6,11 +6,18 @@ Govee-Lichtern, Sonos und Ambilight.
 
 ## Was Version 19.1 neu kann
 
+- **Samsung-Soundbar direkt im WLAN** – ohne Samsung-Konto, ohne Token, ohne Cloud. Einmal in der SmartThings-App
+  bei der Soundbar in den Einstellungen **IP-Steuerung** (IP control) einschalten, dann am Handy unter *Mehr →
+  Samsung-Soundbar* auf **Suchen** tippen (oder die IP-Adresse eintragen). Danach: Lautstärke, Ton an/aus, Ein/Aus,
+  Eingang (TV, HDMI, Optisch, Bluetooth) und Klangmodus – unter *Musik*, in der Leiste oben und im Kontrollzentrum.
+  Geht mit Samsung-Soundbars ab 2024. Im Standby ist die Soundbar nicht erreichbar; sie geht mit dem Fernseher an.
+  (Der Weg über das SmartThings-Konto ist entfernt: Samsung verlangt dafür inzwischen ein kostenpflichtiges
+  Entwickler-Abo.)
 - **Alle Apps** öffnet keine eigene Seite mehr: das Dock bleibt, wie es ist (gleiche Symbole, gleiche Größe), wird nur
   höher und lässt sich darin scrollen – Favoriten oben, darunter nach einer feinen Linie alle anderen Apps. Am unteren
   Rand wird es weich unscharf, bis die letzte Reihe erreicht ist. Der Name der markierten App schwebt daneben.
   Zurück oder ▲ aus der obersten Reihe schließt es wieder. Gilt für die Leiste links/rechts, das Dock unten und Banner.
-- Handy-App, *Mehr*: Textfelder (SmartThings-Token, Govee-Schlüssel, Kalender) bleiben beim Tippen und Einfügen
+- Handy-App, *Mehr*: Textfelder (Soundbar-Adresse, Govee-Schlüssel, Kalender) bleiben beim Tippen und Einfügen
   aktiv; Getipptes geht beim Aktualisieren nicht mehr verloren.
 
 ## Was Version 19 neu kann
@@ -26,14 +33,8 @@ Govee-Lichtern, Sonos und Ambilight.
   - *Musik*: was auf dem Fernseher läuft, jeder Sonos mit Lautstärke, Sonos-Favoriten auf einem Lautsprecher
     starten, Ton-Gerät wählen, Samsung-Soundbar (Ein/Aus, Lautstärke, Stumm, Eingang, Klangmodus).
   - *Mehr*: fast alle Einstellungen vom Sofa aus – Raum, Karten auf der Start-Seite (an/aus, Größe, Reihenfolge),
-    Aussehen, Hintergrund, Nachrichtenquellen und -themen, Kalender-Links, Govee-Schlüssel, SmartThings.
+    Aussehen, Hintergrund, Nachrichtenquellen und -themen, Kalender-Links, Govee-Schlüssel, Samsung-Soundbar.
     Der Fernseher übernimmt Änderungen sofort (er lädt dafür kurz neu).
-- **Samsung-Soundbar über SmartThings – ohne Computer**: Handy → *Mehr* → *Samsung SmartThings*. Einmal unter
-  account.smartthings.com/tokens einen Token erstellen (Devices und Locations ankreuzen), einfügen, „Verbinden“, dann
-  „Bei Samsung anmelden“ und „Zulassen“. Zuhause legt dafür eine eigene SmartThings-App an; der Token wird danach nicht
-  mehr gebraucht, die Verbindung erneuert sich selbst. Die Soundbar erscheint dann als Ton-Gerät in der Leiste, im
-  Kontrollzentrum und auf dem Handy. Die Anmeldung läuft über `awon2k.github.io/tvapp/st.html` (Samsung verlangt eine
-  https-Adresse); die Seite leitet nur an den Fernseher im eigenen WLAN weiter.
 - Die Handy-Seite antwortet jetzt auch, während Netflix & Co. laufen.
 
 ## Was Version 18 neu kann
@@ -353,13 +354,13 @@ app/src/main/assets/web/
   control.js                      Kontrollzentrum (▲ aus der oberen Leiste)
   cards.js                        kleine Karten: Sleep-Timer, Timer, Dunkler, Bildschirmschoner, Nächstes Bild, Album
   setup.js                        Einstellungen → System → Einrichtung ohne Computer
-  smartthings.js                  Samsung-Soundbars über SmartThings (eigene OAuth-App, ohne Computer eingerichtet)
+  soundbar.js                     Samsung-Soundbar im WLAN (IP-Steuerung, Port 1516)
   phoneapi.js                     Handy-App: Zustand des Fernsehers fürs Handy, Aktionen und Einstellungen vom Handy
   pointer.js                      Zeiger und Texteingabe vom Handy in Zuhause, QR-Code für die Fernbedienung
   qrcode.js                       QR-Code-Generator (Kazuhiko Arase, MIT-Lizenz)
 assets/phone/index.html           Handy-App: Fernbedienung, Licht, Musik, Fotos, Einstellungen, Fernseher wechseln
 PhoneServer.java                  kleiner Webserver für die Handy-App (Port 8770, PIN; findet andere Fernseher)
-docs/st.html                      Rücksprung-Seite für die Samsung-Anmeldung (GitHub Pages)
+Soundbar.java                     Samsung-Soundbar: Suche im WLAN und JSON-RPC über HTTPS (nur Port 1516, nur eigenes Netz)
   fonts/                          Outfit, IBM Plex Mono (SIL Open Font License)
 .github/workflows/build.yml       baut die APK und veröffentlicht sie
 keystore/tvapp.jks                fester Signierschlüssel, damit Updates sich über die alte Version installieren

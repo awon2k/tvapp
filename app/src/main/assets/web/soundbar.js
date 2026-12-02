@@ -1,0 +1,181 @@
+/* Zuhause – Samsung soundbar straight over the home network: volume, mute, on/off, input, sound mode.
+ *
+ * No Samsung account, no token, no cloud. Samsung soundbars from 2024 on answer on port 1516 once
+ * "IP control" is switched on for them in the SmartThings app. Zuhause looks for them in the WLAN,
+ * asks the soundbar for its own local key (createAccessToken) and keeps it in memory.
+ * Protocol: JSON-RPC 2.0 over HTTPS (self-signed certificate) – the TV side is Soundbar.java. */
+(function () {
+  'use strict';
+
+  var DEMO = !Z.isNative && /[?&]demo\b/.test(location.search);
+  var INPUTS = [['E_ARC', 'TV (HDMI eARC)'], ['HDMI_IN1', 'HDMI 1'], ['HDMI_IN2', 'HDMI 2'], ['D_IN', 'Optisch'], ['BT', 'Bluetooth']];
+  var MODES = [['STANDARD', 'Standard'], ['SURROUND', 'Surround'], ['GAME', 'Spiel'], ['ADAPTIVE', 'Adaptiv']];
+  var cfg = Z.load('soundbar', {});                 // {ip, name}
+  var status = { state: cfg.ip ? 'found' : 'none', message: '' };
+  var s = {};                                       // {on, volume, muted, input, mode}
+  var token = '', tokenAt = 0, queue = Promise.resolve(), timer = null;
+
+  function save() { Z.save('soundbar', cfg); }
+  function set(state, message) { status.state = state; status.message = message || ''; if (Z.phoneSnap) Z.phoneSnap(); }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  // ------------------------------------------------------------ talking to the soundbar (one request at a time)
+  function raw(ip, method, params) {
+    var body = { jsonrpc: '2.0', method: method, id: 1 };
+    if (params && Object.keys(params).length) body.params = params;
+    if (DEMO) return Promise.resolve(demo(method, params || {}));
+    return Z.nativeAsync('soundbarRpc', ip, JSON.stringify(body)).then(JSON.parse).then(function (r) {
+      if (r.status === 400) { var e = new Error('token'); e.token = true; throw e; }
+      if (r.status !== 200 || !r.body) throw new Error('Soundbar antwortet nicht (' + r.status + ')');
+      var j = JSON.parse(r.body);
+      if (j.error) throw new Error(j.error.message || 'Fehler');
+      return j.result || {};
+    });
+  }
+  function enqueue(fn) {
+    var run = function () { return fn().then(function (v) { return wait(120).then(function () { return v; }); },
+      function (e) { return wait(120).then(function () { throw e; }); }); };
+    var p = queue.then(run, run);
+    queue = p.catch(function () {});
+    return p;
+  }
+  function newToken(ip) {                            // the soundbar hands out a key at most every ~4 s
+    var gap = 4200 - (Date.now() - tokenAt);
+    return wait(Math.max(0, gap)).then(function () {
+      tokenAt = Date.now();
+      return raw(ip, 'createAccessToken');
+    }).then(function (r) {
+      if (!r.AccessToken) throw new Error('Keine IP-Steuerung');
+      token = r.AccessToken;
+      return token;
+    });
+  }
+  function call(method, params) {
+    var ip = cfg.ip;
+    if (!ip) return Promise.reject(new Error('Keine Soundbar'));
+    return enqueue(function () {
+      var go = function () { return raw(ip, method, Object.assign({}, params || {}, { AccessToken: token })); };
+      return (token ? Promise.resolve() : newToken(ip)).then(go).catch(function (e) {
+        if (!e.token) throw e;
+        token = '';
+        return newToken(ip).then(go);
+      });
+    });
+  }
+
+  // ------------------------------------------------------------ finding it
+  function scan() {
+    if (!DEMO && !Z.isNative) return Promise.resolve();
+    set('searching', 'Suche im WLAN …');
+    var found = DEMO ? Promise.resolve(['192.168.1.60']) : Z.nativeAsync('soundbarScan').then(JSON.parse);
+    return found.then(function (ips) {
+      var tryNext = function (i) {
+        if (i >= ips.length) throw new Error('none');
+        return probe(ips[i]).catch(function () { return tryNext(i + 1); });
+      };
+      return tryNext(0);
+    }).then(function (sb) {
+      cfg = sb; save(); set('found'); publishAudio(); return read();
+    }).catch(function (e) {
+      set('none', e.message === 'none' ? 'Keine Soundbar mit IP-Steuerung gefunden.' : e.message);
+    });
+  }
+  /** Is there a soundbar at this address? It must hand out a key and name itself. */
+  function probe(ip) {
+    tokenAt = 0;
+    return raw(ip, 'createAccessToken').then(function (r) {
+      if (!r.AccessToken) throw new Error('no');
+      token = r.AccessToken; tokenAt = Date.now();
+      return raw(ip, 'getIdentifier', { AccessToken: token });
+    }).then(function (r) {
+      var model = String(r.identifier || '').replace(/^.*_(HW-[\w-]+)$/, '$1');
+      return { ip: ip, name: 'Soundbar' + (/^HW-/.test(model) ? ' ' + model : '') };
+    });
+  }
+  function useIp(ip) {
+    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip || '')) { set('none', 'Bitte eine Adresse wie 192.168.1.60 eingeben.'); return Promise.resolve(); }
+    set('searching', 'Verbinde mit ' + ip + ' …');
+    token = '';
+    return probe(ip).then(function (sb) { cfg = sb; save(); set('found'); publishAudio(); return read(); })
+      .catch(function () { set('none', 'Unter ' + ip + ' antwortet keine Soundbar – ist die IP-Steuerung an?'); });
+  }
+
+  // ------------------------------------------------------------ state
+  function read() {
+    if (!cfg.ip) return Promise.resolve();
+    return call('powerControl').then(function (r) {
+      s.on = r.power !== 'powerOff';
+      if (!s.on) return;
+      return call('getVolume').then(function (r) { s.volume = parseInt(r.volume, 10); })
+        .then(function () { return call('getMute'); }).then(function (r) { s.muted = !!r.mute; })
+        .then(function () { return call('inputSelectControl'); }).then(function (r) { s.input = r.inputSource; })
+        .then(function () { return call('soundModeControl'); }).then(function (r) { s.mode = r.soundMode; });
+    }).then(function () {
+      s.offline = false;
+      if (status.state !== 'found') set('found');
+    }, function () {
+      s.offline = true; s.on = false;                 // in standby the soundbar closes port 1516
+    }).then(function () {
+      var i = Z.audioInfo('sb');
+      i.volume = s.on ? s.volume : null; i.muted = !!s.muted; i.offline = !!s.offline;
+      if (Z.phoneSnap) Z.phoneSnap();
+    });
+  }
+  function later() { clearTimeout(timer); timer = setTimeout(read, 700); }
+  function act(what, value) {
+    if (!cfg.ip) return Promise.resolve();
+    var job;
+    if (what === 'volume') { s.volume = Math.max(0, Math.min(100, Math.round(+value))); job = call('volumeControl', { volume: s.volume }); }
+    else if (what === 'step') { s.volume = Math.max(0, Math.min(100, (s.volume || 0) + (value > 0 ? 1 : -1))); job = call('volumeControl', { volume: s.volume }); }
+    else if (what === 'mute') { s.muted = !s.muted; job = call('muteControl', { mute: s.muted }); }
+    else if (what === 'power') { s.on = !s.on; job = call('powerControl', { power: s.on ? 'powerOn' : 'powerOff' }); }
+    else if (what === 'input' && INPUTS.some(function (x) { return x[0] === value; })) { s.input = value; job = call('inputSelectControl', { inputSource: value }); }
+    else if (what === 'mode' && MODES.some(function (x) { return x[0] === value; })) { s.mode = value; job = call('soundModeControl', { soundMode: value }); }
+    var i = Z.audioInfo('sb'); i.volume = s.on ? s.volume : null; i.muted = !!s.muted;
+    return Promise.resolve(job).then(function (r) {
+      if (r && r.success === false) Z.toast('Die Soundbar hat das abgelehnt');
+    }, function (e) { Z.toast((cfg.name || 'Soundbar') + ': ' + e.message); }).then(later);
+  }
+
+  /** The soundbar joins the sound sources (top bar, control center, phone). */
+  function publishAudio() {
+    if (!Z.audioExtra) return;
+    Z.audioExtra(cfg.ip ? [{
+      id: 'sb', name: cfg.name || 'Soundbar',
+      read: read,
+      setVolume: function (delta) { return act('step', delta); },
+      toggleMute: function () { return act('mute'); }
+    }] : []);
+  }
+
+  // ------------------------------------------------------------ for the phone and the TV settings
+  Z.soundbar = {
+    status: function () {
+      return { state: status.state, message: status.message, ip: cfg.ip || '',
+        devices: cfg.ip ? [{ id: 'sb', name: cfg.name || 'Soundbar', on: !!s.on, offline: !!s.offline, volume: s.volume, muted: !!s.muted,
+          input: s.input, inputs: INPUTS.map(function (x) { return x[0]; }), mode: s.mode, modes: MODES.map(function (x) { return x[0]; }),
+          labels: INPUTS.concat(MODES).reduce(function (o, x) { o[x[0]] = x[1]; return o; }, {}) }] : [] };
+    },
+    scan: scan,
+    useIp: useIp,
+    forget: function () { cfg = {}; token = ''; save(); s = {}; publishAudio(); set('none'); },
+    act: function (id, what, value) { return act(what, value); }
+  };
+  Z.hooks.resume.push(function () { if (cfg.ip) read(); });
+  if (cfg.ip) { publishAudio(); read(); }
+  else if (Z.isNative || DEMO && Z.load('sbDemo', false)) setTimeout(scan, 6000);   // look once after start
+
+  var fake = { power: 'powerOn', volume: 14, mute: false, inputSource: 'E_ARC', soundMode: 'ADAPTIVE' };
+  function demo(method, p) {
+    if (method === 'createAccessToken') return { AccessToken: 'demo' };
+    if (method === 'getIdentifier') return { identifier: '22_AV_HW-Q935GH' };
+    if (method === 'powerControl') { if (p.power) fake.power = p.power; return p.power ? { success: true } : { power: fake.power }; }
+    if (method === 'getVolume') return { volume: String(fake.volume) };
+    if (method === 'volumeControl') { fake.volume = p.volume; return { success: true }; }
+    if (method === 'getMute') return { mute: fake.mute };
+    if (method === 'muteControl') { fake.mute = p.mute; return { success: true }; }
+    if (method === 'inputSelectControl') { if (p.inputSource) fake.inputSource = p.inputSource; return p.inputSource ? { success: true } : { inputSource: fake.inputSource }; }
+    if (method === 'soundModeControl') { if (p.soundMode) fake.soundMode = p.soundMode; return p.soundMode ? { success: true } : { soundMode: fake.soundMode }; }
+    return {};
+  }
+})();
