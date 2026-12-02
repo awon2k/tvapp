@@ -63,7 +63,7 @@
         return new DOMParser().parseFromString(r.text || '', 'text/xml');
       });
   }
-  // Sound devices from elsewhere (SmartThings soundbars): {id, name, read(), setVolume(delta), toggleMute()}; they keep info[id] up to date.
+  // Sound devices from elsewhere (Samsung soundbar in the WLAN): {id, name, read(), setVolume(delta), toggleMute()}; they keep info[id] up to date.
   var extras = [];
   Z.audioExtra = function (list) { extras = list || []; renderAudioSetting(); pollAudio(); };
   Z.audioInfo = function (id) { return info[id] || (info[id] = {}); };

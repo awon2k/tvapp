@@ -26,7 +26,7 @@
       sleep: Z.sleep ? { on: Z.sleep.on(), text: Z.sleep.text() } : null,
       timer: Z.kitchenTimer ? { on: Z.kitchenTimer.on(), text: Z.kitchenTimer.text() } : null,
       dim: Z.dim ? Z.dim.text() : '',
-      st: Z.smartthings ? Z.smartthings.status() : null,
+      soundbar: Z.soundbar ? Z.soundbar.status() : null,
       settings: {
         widgets: Z.state.widgets, favStyle: Z.state.favStyle, surface: Z.state.surface, glass: Z.state.glass,
         ccMenu: Z.load('ccMenu', true), newsOutlets: Z.load('newsOutlets', ['tagesschau']), newsTopics: Z.load('newsTopics', ['top', 'inland', 'ausland']),
@@ -83,10 +83,10 @@
     'bg.next': function () { if (Z.bgNext) Z.bgNext(); },
     'cc': function () { if (Z.openControl) Z.openControl(); },
     'pref': function (a) { setPref(a.key, a.value); },
-    'st.setup': function (a) { Z.smartthings.setup(a.token).then(publish); },
-    'st.act': function (a) { Z.smartthings.act(a.id, a.what, a.value).then(publish); },
-    'st.disconnect': function () { Z.smartthings.disconnect(); },
-    'st.reauth': function () { Z.save('st', Object.assign(Z.load('st', {}), { nonce: '' })); }
+    'sb.scan': function () { Z.soundbar.scan().then(publish); },
+    'sb.ip': function (a) { Z.soundbar.useIp(String(a.ip || '')).then(publish); },
+    'sb.act': function (a) { Z.soundbar.act('sb', a.what, a.value).then(publish); },
+    'sb.forget': function () { Z.soundbar.forget(); }
   };
 
   // Messages from the phone server (MainActivity → __phoneChanged). Photos and pages stay with background.js.
@@ -101,11 +101,6 @@
       if (fn) { try { fn(a); } catch (e) { Z.toast('Vom Handy: ' + e.message); } }
       watch();
       setTimeout(publish, 700);
-      return;
-    }
-    if (what.indexOf('st:') === 0) {
-      try { var c = JSON.parse(what.slice(3)); Z.smartthings.callback(c.code, c.state); } catch (e) { /* ignore */ }
-      watch();
       return;
     }
     if (before) before(what);

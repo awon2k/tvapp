@@ -247,20 +247,6 @@ final class PhoneServer {
         return list;
     }
 
-    /** Samsung → GitHub page → here: hand the sign-in code to the TV page, show a short note on the phone. */
-    private void smartThingsReturn(OutputStream out, Map<String, String> params) throws Exception {
-        String code = params.get("code"), state = params.get("state");
-        boolean okay = code != null && state != null && code.matches("^[A-Za-z0-9._~-]{4,200}$") && state.matches("^[a-z0-9]{6,40}$");
-        if (okay && listener != null) listener.changed("st:" + new JSONObject().put("code", code).put("state", state));
-        String html = "<!DOCTYPE html><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\">"
-                + "<body style=\"margin:0;min-height:100vh;display:grid;place-items:center;background:#121420;color:#fff;font:17px/1.5 -apple-system,system-ui,sans-serif\">"
-                + "<div style=\"max-width:24rem;margin:1.5rem;padding:1.6rem;border-radius:1.4rem;background:#1c1f34\"><h2 style=\"font-weight:400;margin:0 0 .6rem\">"
-                + (okay ? "Fast fertig" : "Das hat nicht geklappt") + "</h2><p style=\"color:rgba(255,255,255,.72)\">"
-                + (okay ? "Der Fernseher übernimmt die Samsung-Anmeldung. Du kannst zurück zur Zuhause-Seite: <a style=\"color:#6B9BF5\" href=\"/#einstellungen\">öffnen</a>."
-                        : "Bitte die Anmeldung aus der Zuhause-Seite noch einmal starten.") + "</p></div>";
-        send(out, 200, "text/html; charset=utf-8", html.getBytes(StandardCharsets.UTF_8));
-    }
-
     // ------------------------------------------------------------------ HTTP
 
     private void handle(Socket s) {
@@ -295,7 +281,6 @@ final class PhoneServer {
 
             // Without PIN: who is this TV (for switching TVs on the phone) and the Samsung sign-in coming back.
             if ("GET".equals(method) && "/api/hello".equals(path)) { json(out, hello(ctx)); return; }
-            if ("GET".equals(method) && "/api/st".equals(path)) { smartThingsReturn(out, params); return; }
 
             boolean local = sock.getInetAddress().isLoopbackAddress();
             String given = headers.containsKey("x-pin") ? headers.get("x-pin") : params.get("pin");

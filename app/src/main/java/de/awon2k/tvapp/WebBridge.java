@@ -519,6 +519,23 @@ public class WebBridge {
         return false;
     }
 
+    /** Samsung soundbars with IP control on: addresses in the home network with port 1516 open (JSON array). */
+    @JavascriptInterface
+    public void soundbarScan(final int id) {
+        worker.execute(() -> {
+            try { deliver(id, true, Soundbar.scan()); } catch (Exception e) { deliver(id, false, e.getMessage()); }
+        });
+    }
+
+    /** One JSON-RPC call to a soundbar in the home network; result {"status":…, "body":…}. */
+    @JavascriptInterface
+    public void soundbarRpc(final int id, final String ip, final String body) {
+        worker.execute(() -> {
+            try { deliver(id, true, Soundbar.rpc(ip, body)); }
+            catch (Exception e) { deliver(id, false, e.getClass().getSimpleName() + ": " + e.getMessage()); }
+        });
+    }
+
     /** Fire TVs in the home network with ADB debugging on, as JSON (see SelfSetup.scan). */
     @JavascriptInterface
     public void findAdbDevices(final int id) {
