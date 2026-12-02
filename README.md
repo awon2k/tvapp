@@ -4,6 +4,15 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 3 neu kann
+
+- Nicht erreichbare Lichter (z. B. am Wandschalter aus) werden gedimmt am Ende gezeigt und nicht mehr als „an“ gezählt.
+- Govee-Gruppen aus der App („Basic Group Control“) werden ausgeblendet – sie haben keinen eigenen Zustand.
+- ☰ auf einem Licht → **Ausblenden**: Lichter, die auf diesem TV nicht gebraucht werden, verschwinden.
+  In den Einstellungen lassen sie sich wieder einblenden.
+- **Raum dieses Fernsehers** in den Einstellungen wählbar (Wohnzimmer, Schlafzimmer, Küche, Bad).
+- Seitwärts-Navigation bleibt in derselben Zeile, wenn dort etwas ist.
+
 ## Was Version 2 neu kann
 
 - **Govee-Licht**: alle Govee-Lichter als Kacheln (an = hell, aus = dunkles Glas). **OK** schaltet, **☰** öffnet

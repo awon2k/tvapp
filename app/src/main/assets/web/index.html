@@ -11,7 +11,7 @@
 
 <main id="home" class="scroller">
   <header class="top">
-    <div class="pill room">Wohnzimmer</div>
+    <div class="pill room" id="roomName">Wohnzimmer</div>
     <div class="chips" id="chips"></div>
     <div class="clock">
       <div class="time" id="time">--:--</div>
@@ -61,6 +61,7 @@
         <div class="sheet-title" id="sheetTitle">Licht</div>
         <div class="sub" id="sheetSub"></div>
       </div>
+      <button class="btn focusable" id="sheetHide">Ausblenden</button>
       <button class="btn focusable" id="sheetPower">Ausschalten</button>
     </div>
     <div class="sheet-label">Helligkeit <span class="hint">◀ ▶</span></div>
@@ -86,6 +87,13 @@
       <button class="btn primary focusable" id="goveeSave">Speichern</button>
     </div>
     <div class="sub" id="goveeState"></div>
+    <button class="btn focusable" id="goveeUnhide" hidden>Ausgeblendete zeigen</button>
+  </div>
+
+  <div class="group-label">Dieser Fernseher</div>
+  <div class="setting col">
+    <div><div class="s-title">Raum</div><div class="sub">Steht oben links auf dem Startbildschirm</div></div>
+    <div class="seg" id="roomSeg"></div>
   </div>
 
   <div class="group-label">Startbildschirm</div>

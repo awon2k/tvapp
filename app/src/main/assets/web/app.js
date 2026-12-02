@@ -16,6 +16,7 @@ var Z = (function () {
     'com.spotify.tv.android'        // Spotify
   ];
   var SAVER_OPTIONS = [[0, 'Aus'], [2, '2 Min'], [5, '5 Min'], [10, '10 Min']];
+  var ROOMS = ['Wohnzimmer', 'Schlafzimmer', 'Küche', 'Bad'];
 
   var hooks = { resume: [], pause: [], status: [], settings: [] };
   var state = {
@@ -24,6 +25,7 @@ var Z = (function () {
     favorites: load('favorites', null),
     lastApp: load('lastApp', null),
     saverMinutes: load('saverMinutes', 5),
+    room: load('room', 'Wohnzimmer'),
     lastKey: Date.now(),
     saverOn: false,
     settingsOpen: false,
@@ -247,6 +249,7 @@ var Z = (function () {
     var last = native ? native.lastSeenWindow() : '';
     $('lastWindow').textContent = last ? 'Zuletzt erkannt: ' + last : '';
     renderSaverSeg();
+    renderRoomSeg();
     hooks.settings.forEach(function (fn) { fn(); });
   }
   function closeSettings() {
@@ -254,6 +257,20 @@ var Z = (function () {
     $('settings').hidden = true;
     var back = document.querySelector('[data-key="settings"]') || $('continue');
     back.focus({ preventScroll: true });
+  }
+  function renderRoomSeg() {
+    var frag = document.createDocumentFragment();
+    ROOMS.forEach(function (name) {
+      var b = el('button', 'seg-btn focusable' + (state.room === name ? ' on' : ''), name);
+      b.dataset.key = 'room:' + name;
+      b.addEventListener('click', function () {
+        state.room = name; save('room', name);
+        $('roomName').textContent = name;
+        keepFocus(renderRoomSeg);
+      });
+      frag.appendChild(b);
+    });
+    replace($('roomSeg'), frag);
   }
   function renderSaverSeg() {
     var frag = document.createDocumentFragment();
@@ -293,11 +310,19 @@ var Z = (function () {
     if (list.indexOf(cur) < 0) { if (list[0]) focusEl(list[0]); return; }
     var a = cur.getBoundingClientRect();
     var ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    var horizontal = dir === 'left' || dir === 'right';
+    // Sideways, stay on the same line if anything is there (e.g. buttons in a panel header).
+    var sameLine = horizontal && list.some(function (e) {
+      if (e === cur) return false;
+      var r = e.getBoundingClientRect();
+      return r.top < a.bottom && r.bottom > a.top && (dir === 'right' ? r.left > ax : r.right < ax);
+    });
     var best = null, bestScore = Infinity;
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (e === cur) continue;
       var r = e.getBoundingClientRect();
+      if (sameLine && !(r.top < a.bottom && r.bottom > a.top)) continue;
       var dx = r.left + r.width / 2 - ax, dy = r.top + r.height / 2 - ay, main, cross;
       // Only elements that lie beyond the current one's centre in that direction.
       if (dir === 'right') { if (r.left <= ax) continue; main = dx; cross = Math.abs(dy); }
@@ -431,6 +456,7 @@ var Z = (function () {
     window.addEventListener('online', renderStatus);
     window.addEventListener('offline', renderStatus);
 
+    $('roomName').textContent = state.room;
     renderApps();
     renderContinue();
     renderStatus();

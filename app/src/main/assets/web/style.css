@@ -105,7 +105,8 @@ h2 { margin: 0; }
 .light.on { background: rgba(255, 255, 255, .93); color: #000; border-color: transparent; }
 .light.on .ldot { color: #000; }
 .light.on .lstate { color: rgba(0, 0, 0, .55); }
-.light.busy { opacity: .6; }
+.light.offline { opacity: .5; }
+.light.offline .ldot { background: rgba(255, 255, 255, .06); }
 .light.setup { width: 28rem; background: linear-gradient(135deg, rgba(10, 132, 255, .38), rgba(10, 132, 255, .12)); }
 .light.setup .ldot { background: rgba(255, 255, 255, .2); color: #fff; }
 
@@ -149,6 +150,7 @@ h2 { margin: 0; }
 .group-label { font-size: .65rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin-top: .9rem; }
 .setting { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 0; border-bottom: .05rem solid var(--line); }
 .setting.col { flex-direction: column; align-items: stretch; gap: .5rem; }
+.setting.col > .btn { align-self: flex-start; }
 .s-title { font-size: .9rem; font-weight: 600; margin-bottom: .15rem; display: block; }
 .setting .sub { font-size: .7rem; line-height: 1.4; }
 .btns { display: flex; gap: .4rem; }
