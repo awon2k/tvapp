@@ -31,7 +31,8 @@
 
   var cfg = Z.load('background', null) || {};
   cfg = { source: cfg.source || 'aeros', album: cfg.album || '', every: cfg.every != null ? cfg.every : 15, order: cfg.order || 'random',
-    fx: cfg.fx || 'fade', dim: cfg.dim != null ? cfg.dim : .36, saver: cfg.saver !== false, off: cfg.off || [] };
+    fx: cfg.fx || 'fade', dim: cfg.dim != null ? cfg.dim : .36, saver: cfg.saver !== false, off: cfg.off || [],
+    portrait: cfg.portrait || 'contain' };   // portrait photos: contain (whole picture on a blurred copy) | cover
   var phone = { folders: [], pages: {} };   // from the phone page (photos stored on the TV)
   var album = Z.load('bgPhotos', []);       // iCloud: [{id, big, thumb}]
   var urls = {}, urlsAt = 0;
@@ -48,7 +49,7 @@
     var list = [];
     phone.folders.forEach(function (f) {
       if (folder && f.name !== folder) return;
-      f.photos.forEach(function (p) { list.push({ id: f.name + '/' + p.file, url: p.url, folder: f.name }); });
+      f.photos.forEach(function (p) { list.push({ id: f.name + '/' + p.file, url: p.url, folder: f.name, x: p.x, y: p.y, fit: p.fit }); });
     });
     return list;
   }
@@ -108,10 +109,10 @@
       if (!src) throw new Error('Kein Link');
       return decode(src);
     });
-    return ready.then(function () {
+    return ready.then(function (img) {
       var back = layers[1 - front], old = layers[front];
-      if (item.css) { back.style.backgroundImage = ''; back.style.background = item.css; }
-      else { back.style.background = ''; back.style.backgroundImage = 'url("' + src + '")'; }
+      if (item.css) { back.style.backgroundImage = ''; back.style.background = item.css; place(back, null); }
+      else { back.style.background = ''; back.style.backgroundImage = 'url("' + src + '")'; place(back, item, img, src); }
       if (instant || cfg.fx === 'none') { back.style.transition = 'none'; old.style.transition = 'none'; }
       back.classList.remove('leave');
       void back.offsetWidth;                                   // start the transition from the hidden state
@@ -134,7 +135,30 @@
     var img = new Image();
     img.decoding = 'async';
     img.src = src;
-    return img.decode ? img.decode() : new Promise(function (ok, fail) { img.onload = ok; img.onerror = fail; });
+    return (img.decode ? img.decode() : new Promise(function (ok, fail) { img.onload = ok; img.onerror = fail; })).then(function () { return img; });
+  }
+  /**
+   * Which part of a photo fills the screen. Set on the phone per photo (drag the picture in the TV frame);
+   * otherwise portrait photos are shown whole on a blurred copy of themselves (or filled with the upper
+   * part in view, where faces usually are), landscape photos fill the screen from the middle.
+   */
+  var dims = {};
+  function place(layer, item, img, src) {
+    if (!item) { layer.classList.remove('contain'); layer.style.backgroundPosition = ''; layer.style.removeProperty('--img'); return; }
+    if (img && img.naturalWidth) dims[item.id] = [img.naturalWidth, img.naturalHeight];
+    var d = dims[item.id] || [16, 9], portrait = d[1] > d[0] * .9;
+    var fit = item.fit || (portrait ? cfg.portrait : 'cover');
+    var x = item.x != null ? item.x : .5, y = item.y != null ? item.y : portrait ? .3 : .5;
+    layer.classList.toggle('contain', fit === 'contain');
+    layer.style.setProperty('--img', 'url("' + (src || layer.style.backgroundImage.replace(/^url\("?|"?\)$/g, '')) + '")');
+    layer.style.backgroundPosition = (x * 100).toFixed(1) + '% ' + (y * 100).toFixed(1) + '%';
+  }
+  /** After a change on the phone: move the picture on screen right away, without a new transition. */
+  function replaceCurrent() {
+    var it = null;
+    phonePhotos('').forEach(function (p) { if (p.id === current) it = p; });
+    it = it || find(current);
+    if (it && isPhoto(it) && layers[front].classList.contains('show')) place(layers[front], it, null, it.url);
   }
   function next() { poolKey = keyOf(pageNow()); schedule(); return show(pickNext()); }
   function schedule() {
@@ -314,6 +338,7 @@
     seg('bgOrderSeg', [['random', 'Zufällig'], ['sequence', 'Der Reihe nach']], cfg.order, function (v) { cfg.order = v; save(); });
     seg('bgFxSeg', FX, cfg.fx, function (v) { cfg.fx = v; save(); applyLook(); next(); });
     seg('bgDimSeg', DIM, cfg.dim, function (v) { cfg.dim = v; save(); applyLook(); });
+    seg('bgPortraitSeg', [['contain', 'Ganz zeigen'], ['cover', 'Füllen']], cfg.portrait, function (v) { cfg.portrait = v; save(); replaceCurrent(); });
     seg('bgSaverSeg', [[true, 'An'], [false, 'Aus']], cfg.saver, function (v) { cfg.saver = v; save(); applyLook(); });
     var cur = find(current);
     $('bgNowState').textContent = cur ? 'Jetzt: ' + (cur.name || cur.folder || 'Foto') + (cfg.every ? ' · wechselt alle ' + cfg.every + ' Min' : ' · wechselt beim Öffnen') : '';
@@ -325,6 +350,15 @@
   window.__phoneChanged = function (what) {
     loadPhone();
     if (what === 'next') { next(); return; }
+    var m = /^(focus|show):(.+)$/.exec(what || '');
+    if (m) {                                                  // the phone is framing a photo: show it on the TV
+      var it = null;
+      phonePhotos('').forEach(function (p) { if (p.id === m[2]) it = p; });
+      if (!it) return;
+      if (current === it.id) replaceCurrent();
+      else { show(it); schedule(); }
+      return;
+    }
     if (what === 'photos' && cfg.source !== 'phone') Z.toast('Neue Fotos vom Handy – unter Einstellungen → Hintergrund → Handy-Fotos');
     if (cfg.source === 'phone' && (what === 'pages' || what === 'photos' || what === 'folders')) {
       if (!find(current)) next(); else pageChanged();
@@ -361,7 +395,9 @@
       return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
         '<stop offset="0" stop-color="hsl(' + h[0] + ',45%,34%)"/><stop offset="1" stop-color="hsl(' + h[1] + ',50%,16%)"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/></svg>');
     };
-    return { folders: [{ name: 'Urlaub', photos: hues.slice(0, 3).map(function (h, i) { return { file: 'u' + i + '.jpg', url: svg(h) }; }) },
+    var tall = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1400"><rect width="900" height="1400" fill="hsl(225,40%,40%)"/>' +
+      '<circle cx="450" cy="400" r="150" fill="hsl(25,60%,78%)"/><rect x="250" y="600" width="400" height="800" fill="hsl(5,50%,55%)"/></svg>');
+    return { folders: [{ name: 'Hochformat', photos: [{ file: 'p0.jpg', url: tall }] }, { name: 'Urlaub', photos: hues.slice(0, 3).map(function (h, i) { return { file: 'u' + i + '.jpg', url: svg(h) }; }) },
       { name: 'Natur', photos: hues.slice(3).map(function (h, i) { return { file: 'n' + i + '.jpg', url: svg(h) }; }) }],
       pages: Z.load('bgPages', { start: 'Urlaub', saver: 'Natur' }) };
   }
