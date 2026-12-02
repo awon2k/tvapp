@@ -335,7 +335,7 @@ var Z = (function () {
   function hideSaver() { state.saverOn = false; $('saver').hidden = true; state.lastKey = Date.now(); }
 
   // ------------------------------------------------------------ settings
-  var PANE_OF = { goveeKey: 'light', goveeSave: 'light', sonosScan: 'music', mediaAccess: 'music', calLinks: 'calendar', glassSeg: 'general', fxSeg: 'general' };
+  var PANE_OF = { updateBtn: 'system', goveeKey: 'light', goveeSave: 'light', sonosScan: 'music', mediaAccess: 'music', calLinks: 'calendar', glassSeg: 'general', fxSeg: 'general' };
   function openSettings(focusId, tab) {
     state.settingsOpen = true;
     $('settings').hidden = false;
@@ -619,9 +619,12 @@ var Z = (function () {
     e.focus({ preventScroll: true });
     var strip = e.closest('.strip');
     if (strip) {                                        // keep the focused tile inside its row
+      // The row runs to the screen edge; keep the focused tile inside the safe margin.
       var s = strip.getBoundingClientRect(), r = e.getBoundingClientRect();
-      if (r.left < s.left + 20) strip.scrollBy({ left: r.left - s.left - 40, behavior: 'smooth' });
-      else if (r.right > s.right - 20) strip.scrollBy({ left: r.right - s.right + 40, behavior: 'smooth' });
+      var pad = parseFloat(getComputedStyle(strip).paddingLeft) || 0;
+      var left = s.left + pad, right = s.right - pad;
+      if (r.left < left) strip.scrollBy({ left: r.left - left, behavior: 'smooth' });
+      else if (r.right > right) strip.scrollBy({ left: r.right - right, behavior: 'smooth' });
     }
     var area = $('scrollArea');
     if (area.contains(e)) {

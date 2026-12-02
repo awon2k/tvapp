@@ -21,6 +21,10 @@ Govee-Lichtern, Sonos und Ambilight.
 - **Kalender-Karte im iOS-Stil**: Monat mit heutigem Tag und Terminpunkten, daneben die nächsten Termine.
   Apple-Kalender per Abo-Link (Einstellungen → Kalender), auch wiederkehrende Termine.
 - **Neue Icons**: einheitlich aus dem Lucide-Icon-Set.
+- **Reihen bis an den Bildschirmrand**: Lichter und Favoriten laufen randlos aus dem Bild statt abgeschnitten zu werden.
+- **App aktualisieren** (Einstellungen → System, oder ☰ auf der Zahnrad-Kachel): lädt die neueste Version von GitHub
+  und installiert sie – kein Downloader mehr nötig. Ein roter Punkt auf dem Zahnrad zeigt ein verfügbares Update.
+  Beim ersten Mal fragt Fire OS, ob „Zuhause“ Apps installieren darf → einschalten, zurück, nochmal drücken.
 
 ## Was Version 4 neu kann
 
@@ -128,6 +132,7 @@ app/src/main/assets/web/
   weather.js                      Wetter (Open-Meteo) und Wetter-Hintergrund
   calendar.js                     Apple-/ICS-Kalender
   icons.js                        Lucide-Icons (ISC-Lizenz)
+  update.js                       App-Update aus den GitHub-Releases
   fonts/                          Inter Tight (SIL Open Font License)
 .github/workflows/build.yml       baut die APK und veröffentlicht sie
 keystore/tvapp.jks                fester Signierschlüssel, damit Updates sich über die alte Version installieren

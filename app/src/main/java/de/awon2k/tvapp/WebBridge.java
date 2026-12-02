@@ -376,6 +376,50 @@ public class WebBridge {
         return prefs().getString(HomeOverrideService.PREF_LAST_WINDOW, "");
     }
 
+    // ------------------------------------------------------------------ app update
+
+    /** Asks GitHub for the newest release. Payload: {"current","latest","available","name"}. */
+    @JavascriptInterface
+    public void checkUpdate(final int id) {
+        worker.execute(() -> {
+            try {
+                deliver(id, true, Updater.check(activity).toString());
+            } catch (Exception e) {
+                deliver(id, false, e.getMessage());
+            }
+        });
+    }
+
+    /**
+     * Downloads and installs the newest release. Payload "permission" means Android first needs
+     * "Unbekannte Apps installieren" for Zuhause – the setting has been opened.
+     */
+    @JavascriptInterface
+    public void installUpdate(final int id) {
+        if (!Updater.ensureInstallPermission(activity)) {
+            deliver(id, false, "permission");
+            return;
+        }
+        if (Updater.progress >= 0) {
+            deliver(id, false, "läuft schon");
+            return;
+        }
+        worker.execute(() -> {
+            try {
+                Updater.downloadAndInstall(activity);
+                deliver(id, true, "");
+            } catch (Exception e) {
+                deliver(id, false, e.getMessage());
+            }
+        });
+    }
+
+    /** Download progress 0–100, or -1 when no update is running. */
+    @JavascriptInterface
+    public int updateProgress() {
+        return Updater.progress;
+    }
+
     @JavascriptInterface
     public String getVersion() {
         try {

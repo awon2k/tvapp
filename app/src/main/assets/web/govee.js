@@ -63,7 +63,10 @@
       else if (c.instance === 'colorRgb') caps.rgb = true;
       else if (c.instance === 'colorTemperatureK') caps.ct = range ? [range.min, range.max] : [2700, 6500];
     });
-    var group = d.sku === 'BaseGroup' || /group/i.test(d.type || '');   // Govee app groups have no state of their own
+    // Groups from the Govee app ("Basic Group Control") have no state of their own and always look
+    // unreachable. They show up with a group SKU/type, or with a plain number as id instead of a MAC-style one.
+    var group = /group/i.test(d.sku || '') || /group/i.test(d.type || '') ||
+      /^\d+$/.test(String(d.device || ''));
     return { id: d.device, sku: d.sku, name: d.deviceName || d.sku, caps: caps, group: group };
   }
 
@@ -419,7 +422,7 @@
       };
       return { code: 200, data: [mk('a', 'Neon Rope', 'H61A0'), mk('b', 'LED-Streifen 1', 'H6159'), mk('c', 'LED-Streifen 2', 'H6159'),
         mk('d', 'Glühbirne Schlafzimmer', 'H6008'), mk('e', 'Glühbirne Küche', 'H6008'), mk('f', 'TV Backlight', 'H6199'),
-        { device: 'g', sku: 'BaseGroup', deviceName: 'Basic Group Control', capabilities: [{ instance: 'powerSwitch' }] }] };
+        { device: '11825917', sku: 'H6xxx', deviceName: 'Basic Group Control', capabilities: [{ instance: 'powerSwitch' }] }] };
     }
     if (path === '/device/state') {
       var on = { a: [1, 40, 0xff375f], b: [1, 65, 0], d: [1, 30, 0], e: [0, 80, 0] }[payload.device] || [0, 50, 0];
