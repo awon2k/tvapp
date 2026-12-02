@@ -18,7 +18,7 @@ var Z = (function () {
     weather: { name: 'Wetter', icon: 'cloudSun', sizes: { S: [3, 1], M: [3, 2], L: [3, 4] } },
     calendar: { name: 'Kalender', icon: 'calendar', sizes: { S: [3, 1], M: [3, 2], L: [5, 2] } },
     lights: { name: 'Licht', icon: 'bulb', sizes: { S: [6, 1], M: [12, 1] }, fit: ['lights', '.light'] },
-    news: { name: 'Nachrichten', icon: 'newspaper', sizes: { S: [4, 2], M: [6, 2], L: [6, 3] } },
+    news: { name: 'Nachrichten', icon: 'newspaper', sizes: { S: [4, 2], M: [6, 2], L: [4, 4] } },
     favorites: { name: 'Favoriten', icon: 'star', sizes: { S: [6, 1], M: [12, 1] }, fit: ['favorites', '.app'] },
     music: { name: 'Musik', icon: 'speaker', sizes: { S: [6, 1], M: [12, 1] }, fit: ['speakersWrap', '.speaker, .renderer'] }
   };
@@ -34,6 +34,8 @@ var Z = (function () {
     room: load('room', 'Wohnzimmer'),
     weatherFx: load('weatherFx', true),
     surface: load('surface', 'glass'),
+    favStyle: load('favStyle', 'dock'),          // dock (icons) | banner
+    hiddenApps: load('hiddenApps', []), showHidden: false,
     glass: load('glass', 50),                   // how see-through the glass cards are, 0–100 %
     overlay: null, overlayClose: null,
     widgets: loadWidgets(),
@@ -170,6 +172,21 @@ var Z = (function () {
     letter.textContent = (app.label || '?').charAt(0);
     return letter;
   }
+  /** Dock style: just the app's icon (falls back to its banner), the name appears above when selected. */
+  function dockIcon(app, key) {
+    var b = el('button', 'app dock-app focusable');
+    b.dataset.key = key;
+    b.dataset.pkg = app.pkg;
+    b.setAttribute('aria-label', app.label);
+    var ic = el('span', 'dock-ic');
+    if (app.icon) { var img = document.createElement('img'); img.src = app.icon; img.alt = ''; ic.appendChild(img); }
+    else if (app.banner) { ic.classList.add('from-banner'); ic.style.backgroundImage = 'url("' + app.banner + '")'; }
+    else ic.appendChild(el('span', 'letter', (app.label || '?').charAt(0)));
+    b.appendChild(ic);
+    b.appendChild(el('span', 'dock-name', app.label));
+    b.addEventListener('click', function () { launch(app.pkg); });
+    return b;
+  }
   function appTile(app, key, opts) {
     var b = el('button', 'app focusable');
     b.dataset.key = key;
@@ -185,22 +202,32 @@ var Z = (function () {
   }
   function renderApps() {
     var favFrag = document.createDocumentFragment();
+    var dock = state.favStyle === 'dock';
     (state.favorites || []).forEach(function (pkg) {
       var app = byPkg(pkg);
-      if (app) favFrag.appendChild(appTile(app, 'fav:' + pkg));
+      if (app) favFrag.appendChild(dock ? dockIcon(app, 'fav:' + pkg) : appTile(app, 'fav:' + pkg));
     });
-    var more = el('button', 'app more focusable');               // small "all apps" tile at the end
+    var more = el('button', 'app more focusable' + (dock ? ' dock-app' : ''));   // "all apps" at the end
     more.dataset.key = 'fav:more';
     more.setAttribute('aria-label', 'Alle Apps');
-    more.innerHTML = '<span class="tile">' + icon('grid') + '</span>';
+    more.innerHTML = dock ? '<span class="dock-ic glyph">' + icon('grid') + '</span><span class="dock-name">Alle Apps</span>' : '<span class="tile">' + icon('grid') + '</span>';
+    $('favWidget').classList.toggle('dock', dock);
     more.addEventListener('click', function () { showPage('apps', true); });
     favFrag.appendChild(more);
     replace($('favorites'), favFrag);
 
     var allFrag = document.createDocumentFragment();
     state.apps.forEach(function (app) {
-      allFrag.appendChild(appTile(app, 'app:' + app.pkg, { star: (state.favorites || []).indexOf(app.pkg) >= 0 }));
+      var hidden = state.hiddenApps.indexOf(app.pkg) >= 0;
+      if (hidden && !state.showHidden) return;
+      var t = appTile(app, 'app:' + app.pkg, { star: (state.favorites || []).indexOf(app.pkg) >= 0 });
+      if (hidden) t.classList.add('hidden-app');
+      allFrag.appendChild(t);
     });
+    if ($('appsHidden')) {
+      $('appsHidden').hidden = !state.hiddenApps.length;
+      $('appsHidden').textContent = state.showHidden ? 'Ausgeblendete verstecken' : 'Ausgeblendete zeigen (' + state.hiddenApps.length + ')';
+    }
     replace($('allApps'), allFrag);
   }
 
@@ -270,6 +297,7 @@ var Z = (function () {
     state.widgets.forEach(function (w) {
       var fit = WIDGETS[w.id].fit, e = widgetEl(w.id);
       if (!fit || !e || e.hidden) return;
+      if (w.id === 'favorites' && state.favStyle === 'dock') { e.style.gridRow = 'span 1'; return; }
       var box = $(fit[0]);
       if (!e.contains(box)) return;
       var n = box.querySelectorAll(fit[1]).length;
@@ -550,6 +578,7 @@ var Z = (function () {
     renderSeg('saverSeg', SAVER_OPTIONS, state.saverMinutes, function (v) { state.saverMinutes = v; save('saverMinutes', v); });
     renderSeg('roomSeg', ROOMS.map(function (r) { return [r, r]; }), state.room, function (v) { state.room = v; save('room', v); $('roomName').textContent = v; });
     renderSeg('surfaceSeg', SURFACES, state.surface, function (v) { state.surface = v; save('surface', v); applySurface(); });
+    renderSeg('favStyleSeg', [['dock', 'Dock'], ['banner', 'Banner']], state.favStyle, function (v) { state.favStyle = v; save('favStyle', v); renderApps(); queueFit(); });
     renderSeg('fxSeg', [[true, 'An'], [false, 'Aus']], state.weatherFx, function (v) {
       state.weatherFx = v; save('weatherFx', v); hooks.fx.forEach(function (fn) { fn(); });
     });
@@ -689,9 +718,16 @@ var Z = (function () {
       ];
     } else if (key.indexOf('app:') === 0) {
       var fav = state.favorites.indexOf(pkg) >= 0;
+      var hid = state.hiddenApps.indexOf(pkg) >= 0;
       return options(app ? app.label : 'App', [
         { label: 'Öffnen', icon: 'open', run: function () { launch(pkg); } },
-        { label: fav ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen', icon: fav ? 'starOff' : 'star', run: function () { toggleFavorite(pkg); } }
+        { label: fav ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen', icon: fav ? 'starOff' : 'star', run: function () { toggleFavorite(pkg); } },
+        { label: hid ? 'Wieder zeigen' : 'Ausblenden', icon: hid ? 'eye' : 'eyeOff', run: function () {
+          if (hid) state.hiddenApps.splice(state.hiddenApps.indexOf(pkg), 1); else state.hiddenApps.push(pkg);
+          save('hiddenApps', state.hiddenApps);
+          keepFocus(renderApps);
+          if (!visible(document.activeElement)) { var f = firstIn($('pageApps')); if (f) f.focus({ preventScroll: true }); }
+        } }
       ]);
     } else if (key.indexOf('light:') === 0 && key !== 'light:setup' && Z.openSheet) {
       var id = key.slice(6);
@@ -762,7 +798,7 @@ var Z = (function () {
     for (var i = 0; i < groups.length; i++) {
       var g = groups[i];
       if (!g.contains(target) || g.contains(cur)) continue;
-      var active = g === $('shell') ? navBtn(state.page) : g.querySelector('.tab.on');
+      var active = g === $('shell') ? navBtn(state.page) || navBtn('start') : g.querySelector('.tab.on');
       return active && visible(active) ? active : target;
     }
     return target;
@@ -774,6 +810,8 @@ var Z = (function () {
     var horizontal = dir === 'left' || dir === 'right';
     // Sideways: first within the same row; if that row has nothing more, the nearest element in that
     // direction – but never up into the top bar (that is what ▲ is for).
+    // ▲ in the top bar: nothing is above it – pull down the control center
+    if (dir === 'up' && $('shell').contains(cur) && !state.overlay) { if (Z.openControl) Z.openControl(); return; }
     var best = pick(list, cur, dir, true);
     if (!best && horizontal) best = pick(list, cur, dir, false);
     if (best) focusEl(entryPoint(best, cur));
@@ -891,7 +929,12 @@ var Z = (function () {
     var a = document.activeElement;
     var onNav = a && a.closest && a.closest('#shell');
     if (state.page !== 'start') {
-      if (onNav) { showPage('start'); return navBtn('start').focus({ preventScroll: true }); }
+      if (onNav || !navBtn(state.page)) {
+        var from = state.page;
+        showPage('start');
+        var more = from === 'apps' && document.querySelector('[data-key="fav:more"]');
+        return (more && visible(more) ? focusEl(more) : navBtn('start').focus({ preventScroll: true }));
+      }
       return navBtn(state.page).focus({ preventScroll: true });
     }
     var first = homeFirst();
@@ -963,6 +1006,7 @@ var Z = (function () {
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-icon]'), function (e) { e.innerHTML = icon(e.dataset.icon); });
     $('options').addEventListener('click', function (e) { if (e.target === $('options')) closeOptions(); });
+    $('appsHidden').addEventListener('click', function () { state.showHidden = !state.showHidden; keepFocus(renderApps); });
     $('glassSlider').addEventListener('slide', function (e) {
       state.glass = Math.max(0, Math.min(100, state.glass + e.detail * 10));
       save('glass', state.glass);
@@ -997,6 +1041,7 @@ var Z = (function () {
     el: el, replace: replace, keepFocus: keepFocus, focusEl: focusEl, renderStatus: renderStatus,
     openSettings: openSettings, isNative: !!native, $: $, nativeAsync: nativeAsync,
     music: { sonos: 0, upnp: 0 },
+    showSaver: showSaver, launch: launch,
     options: options, homeFirst: homeFirst, overlay: overlay, closeOverlay: closeOverlay, setWidgetEmpty: setWidgetEmpty, showPage: showPage,
     applySections: function () { /* v6 name, kept for modules */ }
   };

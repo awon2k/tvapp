@@ -231,6 +231,8 @@
   });
 
   // ------------------------------------------------------------ sheet (brightness & colour)
+  Z.lightsAll = function (on) { setAll(on); };
+  Z.lightsOnCount = function () { return key ? visible().filter(function (d) { return isOn(d.id); }).length : -1; };
   Z.openSheet = function (id) {
     var dev = byId(id);
     if (!dev) return;

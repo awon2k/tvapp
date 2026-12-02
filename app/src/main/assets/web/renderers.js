@@ -161,7 +161,7 @@
   }
   function pollAudio() {
     var dev = mainDevice();
-    (dev ? read(dev) : Promise.resolve()).then(renderAudio);
+    return (dev ? read(dev) : Promise.resolve()).then(renderAudio);
   }
   function renderAudioSetting() {
     var opts = [['auto', 'Automatisch'], ['firetv', 'Fire TV']].concat(devices.map(function (d) { return [d.id, d.name]; }));
@@ -175,6 +175,31 @@
     Z.replace($('audioSrcSeg'), frag);
   }
   Z.hooks.settings.push(renderAudioSetting);
+  /** For the control center: choose whose volume to change – this TV or a speaker/TV elsewhere in the home. */
+  Z.audio = {
+    sources: function () { return [{ id: 'firetv', name: 'Dieser Fernseher' }].concat(devices.map(function (d) { return { id: d.id, name: d.name }; })); },
+    current: function () { var d = mainDevice(); return d ? d.id : 'firetv'; },
+    select: function (id) { audioSrc = id; Z.save('audioSource', id); pollAudio(); },
+    level: function () {
+      var d = mainDevice();
+      if (d) { var i = info[d.id] || {}; return { volume: i.volume, muted: !!i.muted, name: d.name }; }
+      var a = audioInfo();
+      return { volume: a.max && !a.fixed ? Math.round(a.volume / a.max * 100) : null, muted: !!a.muted, name: 'Dieser Fernseher' };
+    },
+    change: function (dir) {
+      var d = mainDevice();
+      if (d) return setVolume(d, dir * 2);
+      if (window.Android && window.Android.volumeStep) window.Android.volumeStep(dir);
+      setTimeout(renderAudio, 300);
+    },
+    mute: function () {
+      var d = mainDevice();
+      if (d) return toggleMute(d);
+      if (window.Android && window.Android.volumeStep) window.Android.volumeStep(0);
+      setTimeout(renderAudio, 300);
+    },
+    refresh: function () { return pollAudio(); }
+  };
 
   // ------------------------------------------------------------ wiring
   Z.hooks.volume.push(function (a, dir) {

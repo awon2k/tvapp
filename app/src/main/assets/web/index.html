@@ -21,7 +21,6 @@
       <button class="nav-btn focusable" data-page="start" data-key="nav:start"><span data-icon="home"></span>Start</button>
       <button class="nav-btn focusable" data-page="licht" data-key="nav:licht"><span data-icon="bulb"></span>Licht</button>
       <button class="nav-btn focusable" data-page="musik" data-key="nav:musik"><span data-icon="speaker"></span>Musik</button>
-      <button class="nav-btn focusable" data-page="apps" data-key="nav:apps"><span data-icon="grid"></span>Apps</button>
       <button class="nav-btn focusable" data-action="tiktok" data-key="nav:tiktok"><span data-icon="play"></span>TikTok</button>
     </nav>
     <div class="shell-right">
@@ -102,7 +101,8 @@
     </section>
 
     <section class="page scroller" data-page="apps" id="pageApps" hidden>
-      <div class="page-head"><h1 class="page-title">Apps</h1><span class="hint">☰ auf einer App: zu Favoriten</span></div>
+      <div class="page-head"><h1 class="page-title">Apps</h1><span class="hint">☰ auf einer App: Favorit oder ausblenden</span>
+        <div class="label-actions"><button class="btn focusable" id="appsHidden" data-key="apps:hidden">Ausgeblendete zeigen</button></div></div>
       <div class="grid" id="allApps"></div>
     </section>
 
@@ -124,6 +124,10 @@
     <div class="setting">
       <div><div class="s-title">Karten-Stil</div><div class="sub">Glas lässt den Hintergrund durchscheinen. Milchglas zeichnet ihn zusätzlich weich – sieht am schönsten aus, braucht aber mehr Leistung.</div></div>
       <div class="seg" id="surfaceSeg"></div>
+    </div>
+    <div class="setting">
+      <div><div class="s-title">Favoriten</div><div class="sub">Dock: App-Symbole ohne Kacheln, das markierte wird größer. Banner: die großen Bilder der Apps.</div></div>
+      <div class="seg" id="favStyleSeg"></div>
     </div>
     <div class="setting" id="glassRow">
       <div><div class="s-title">Durchsichtigkeit</div><div class="sub" id="glassState">–</div></div>
@@ -232,7 +236,11 @@
   <div class="pane" data-pane="news" hidden>
     <h3 class="pane-title">Nachrichten</h3>
     <div class="setting col">
-      <div><div class="s-title">Themen</div><div class="sub">Aus tagesschau.de – mehrere möglich. Die Karte wechselt alle 15 Sekunden die Meldung, OK öffnet sie zum Lesen.</div></div>
+      <div><div class="s-title">Quellen</div><div class="sub">Mehrere möglich. tagesschau zeigt den ganzen Artikel auf dem Fernseher; bei den anderen gibt es die Kurzfassung und einen QR-Code zum Weiterlesen auf dem Handy.</div></div>
+      <div class="seg multi" id="newsOutlets"></div>
+    </div>
+    <div class="setting col" id="newsTopicsRow">
+      <div><div class="s-title">tagesschau-Themen</div><div class="sub">Aus tagesschau.de – mehrere möglich. Die Karte wechselt alle 15 Sekunden die Meldung, OK öffnet sie zum Lesen.</div></div>
       <div class="seg multi" id="newsTopics"></div>
       <div class="sub" id="newsState"></div>
     </div>
@@ -318,6 +326,7 @@
     <div class="reader-main">
       <div class="eyebrow accent" id="readerTop"></div>
       <h2 class="reader-title" id="readerTitle"></h2>
+      <div class="reader-qr" id="readerQr" hidden></div>
       <div class="reader-text focusable" id="readerText" tabindex="0" data-scroll="1" data-key="reader:text"></div>
       <div class="sheet-actions">
         <button class="pill-btn focusable" id="readerPrev" data-key="reader:prev">‹ Vorherige</button>
@@ -327,6 +336,15 @@
     </div>
   </div>
 </div>
+
+<!-- Control center: ▲ from the top bar -->
+<div id="control" class="control" hidden>
+  <div class="control-card">
+    <div class="control-head"><span class="eyebrow">Kontrollzentrum</span><span class="hint">Zurück schließt</span></div>
+    <div class="control-grid" id="controlGrid"></div>
+  </div>
+</div>
+<div id="dimmer" class="dimmer" hidden></div>
 
 <div id="moveHint" class="move-hint" hidden>◀ ▶ ▲ ▼ verschieben · OK fertig</div>
 
@@ -350,6 +368,7 @@
 <script src="background.js"></script>
 <script src="renderers.js"></script>
 <script src="news.js"></script>
+<script src="control.js"></script>
 <script>Z.start();</script>
 </body>
 </html>

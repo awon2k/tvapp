@@ -128,6 +128,12 @@
     render();
     act(sp, function () { return soap(sp.ip, 'AVTransport', playing ? 'Pause' : 'Play', I0 + (playing ? '' : '<Speed>1</Speed>')); });
   }
+  Z.sonosMain = function () {
+    var sp = speakers[0];
+    if (!sp) return null;
+    var i = info[sp.ip] || {};
+    return { name: sp.room, title: i.title || '', playing: i.state === 'PLAYING', toggle: function () { toggle(sp); }, next: function () { skip(sp, 1); } };
+  };
   function skip(sp, dir) { act(sp, function () { return soap(sp.ip, 'AVTransport', dir > 0 ? 'Next' : 'Previous', I0); }); }
   function volume(sp, step) {
     var i = info[sp.ip] || {};
