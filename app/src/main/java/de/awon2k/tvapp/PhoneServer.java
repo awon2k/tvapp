@@ -47,6 +47,7 @@ final class PhoneServer {
     static final int PORT = 8770;
     private static final String PREF_PIN = "phone_pin";
     private static final String PREF_PAGES = "web_bgPages";
+    private static final String FOCUS_FILE = "focus.json";
     private static final Pattern FOLDER = Pattern.compile("^[\\p{L}\\p{N} _-]{1,40}$");
     private static final Pattern FILE = Pattern.compile("^[a-z0-9-]{6,48}\\.jpg$");
     private static final String[] PAGES = {"start", "licht", "musik", "apps", "settings", "saver"};
@@ -127,9 +128,12 @@ final class PhoneServer {
                 if (files == null) files = new File[0];
                 Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
                 JSONArray photos = new JSONArray();
+                JSONObject focus = readFocus(d);
                 for (File f : files) {
                     JSONObject o = new JSONObject();
                     o.put("file", f.getName());
+                    JSONObject fo = focus.optJSONObject(f.getName());
+                    if (fo != null) { o.put("x", fo.optDouble("x", .5)); o.put("y", fo.optDouble("y", .5)); o.put("fit", fo.optString("fit", "")); }
                     o.put("url", forPhone ? "/photos/" + Uri.encode(d.getName()) + "/" + f.getName() : Uri.fromFile(f).toString());
                     photos.put(o);
                 }
@@ -143,7 +147,35 @@ final class PhoneServer {
         res.put("folders", folders);
         String pages = c.getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE).getString(PREF_PAGES, null);
         res.put("pages", pages != null ? new JSONObject(pages) : new JSONObject());
+        String portrait = "contain";                       // the TV's default for portrait photos
+        try {
+            String bg = c.getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE).getString("web_background", null);
+            if (bg != null && "cover".equals(new JSONObject(bg).optString("portrait"))) portrait = "cover";
+        } catch (Exception ignored) { }
+        res.put("portrait", portrait);
         return res;
+    }
+
+    /** Per folder: which part of each photo the TV shows (x/y 0–1 like CSS background-position) and cover/contain. */
+    private static JSONObject readFocus(File dir) {
+        File f = new File(dir, FOCUS_FILE);
+        if (!f.isFile() || f.length() > 512 * 1024) return new JSONObject();
+        try (FileInputStream in = new FileInputStream(f)) {
+            byte[] b = new byte[(int) f.length()];
+            int n = 0;
+            while (n < b.length) { int r = in.read(b, n, b.length - n); if (r < 0) break; n += r; }
+            return new JSONObject(new String(b, 0, n, StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    private static void writeFocus(File dir, JSONObject focus) throws IOException {
+        try (FileOutputStream fo = new FileOutputStream(new File(dir, FOCUS_FILE))) { fo.write(focus.toString().getBytes(StandardCharsets.UTF_8)); }
+    }
+
+    private static double unit(String v) {
+        try { double d = Double.parseDouble(v); return Double.isNaN(d) ? -1 : d; } catch (Exception e) { return -1; }
     }
 
     // ------------------------------------------------------------------ HTTP
@@ -220,7 +252,33 @@ final class PhoneServer {
                     if (d == null || name == null || !FILE.matcher(name).matches()) { bad(out, "Foto fehlt"); return; }
                     //noinspection ResultOfMethodCallIgnored
                     new File(d, name).delete();
+                    JSONObject focus = readFocus(d);
+                    if (focus.has(name)) { focus.remove(name); writeFocus(d, focus); }
                     ok(out, "photos");
+                    return;
+                }
+                case "/api/photo/focus": {
+                    File d = folder(params.get("folder"));
+                    String name = params.get("file");
+                    if (d == null || name == null || !FILE.matcher(name).matches() || !new File(d, name).isFile()) { bad(out, "Foto fehlt"); return; }
+                    double x = unit(params.get("x")), y = unit(params.get("y"));
+                    String fit = params.containsKey("fit") ? params.get("fit") : "";
+                    if (x < 0 || x > 1 || y < 0 || y > 1 || !(fit.isEmpty() || "cover".equals(fit) || "contain".equals(fit))) { bad(out, "Werte ungültig"); return; }
+                    JSONObject focus = readFocus(d);
+                    JSONObject o = new JSONObject();
+                    o.put("x", Math.round(x * 1000) / 1000.0);
+                    o.put("y", Math.round(y * 1000) / 1000.0);
+                    o.put("fit", fit);
+                    focus.put(name, o);
+                    writeFocus(d, focus);
+                    ok(out, "focus:" + d.getName() + "/" + name);
+                    return;
+                }
+                case "/api/show": {
+                    File d = folder(params.get("folder"));
+                    String name = params.get("file");
+                    if (d == null || name == null || !FILE.matcher(name).matches() || !new File(d, name).isFile()) { bad(out, "Foto fehlt"); return; }
+                    ok(out, "show:" + d.getName() + "/" + name);
                     return;
                 }
                 case "/api/pages": {

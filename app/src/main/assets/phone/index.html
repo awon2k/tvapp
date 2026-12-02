@@ -47,6 +47,20 @@ select { background: rgba(255,255,255,.07); border: 1px solid var(--border); bor
 .toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 12px 18px; border-radius: 100px;
   background: #191c2e; border: 1px solid var(--border); font-size: 14px; white-space: nowrap; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.photo { position: relative; }
+.photo .dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--accent); }
+.tv { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000 center / cover no-repeat; touch-action: none;
+  border: 6px solid #0b0c14; box-shadow: 0 0 0 1px var(--border), 0 20px 50px rgba(0,0,0,.5); margin-top: 18px; }
+.tv { -webkit-user-select: none; user-select: none; }
+.tv.contain { background-image: none !important; }
+.tv.contain::before { content: ''; position: absolute; inset: -6%; background: var(--img) center / cover; filter: blur(14px) brightness(.55); }
+.tv.contain::after { content: ''; position: absolute; inset: 0; background: var(--img) center / contain no-repeat; }
+.tv .hint { z-index: 1; }
+.tv .hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 6px 12px; border-radius: 100px; font-size: 12px;
+  background: rgba(10,11,20,.7); color: var(--c2); white-space: nowrap; pointer-events: none; }
+.seg { display: inline-flex; padding: 4px; gap: 4px; border-radius: 100px; background: rgba(255,255,255,.05); border: 1px solid var(--border); }
+.seg button { padding: 8px 14px; border-radius: 100px; background: transparent; font-size: 14px; color: var(--c2); }
+.seg button.on { background: var(--accent); color: #fff; }
 </style>
 </head>
 <body>
@@ -83,6 +97,17 @@ select { background: rgba(255,255,255,.07); border: 1px solid var(--border); bor
   <div class="photos" id="photos" style="margin-top:14px"></div>
 </section>
 
+<section id="edit" hidden>
+  <div class="top"><button class="btn" id="editBack">‹ Fotos</button><button class="btn danger" id="editDel">Foto löschen</button></div>
+  <h1>Bildausschnitt</h1>
+  <div class="sub">So sieht das Foto auf dem Fernseher aus. Ziehen verschiebt den Ausschnitt; der Fernseher zeigt das Foto sofort.</div>
+  <div class="tv" id="tv"><span class="hint" id="tvHint">Ziehen zum Verschieben</span></div>
+  <div class="row" style="margin-top:16px; justify-content: space-between">
+    <div class="seg" id="fitSeg"><button data-v="">Automatisch</button><button data-v="cover">Füllen</button><button data-v="contain">Ganz zeigen</button></div>
+    <button class="btn" id="center">Mitte</button>
+  </div>
+</section>
+
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -108,11 +133,11 @@ select { background: rgba(255,255,255,.07); border: 1px solid var(--border); bor
   function img(url) { return url + '?pin=' + pin(); }
   var toastT;
   function toast(t) { var e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, 2400); }
-  function show(id) { ['login', 'home', 'folder'].forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+  function show(id) { ['login', 'home', 'folder', 'edit'].forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   function load() {
-    return api('GET', '/api/state').then(function (s) { state = s; render(); });
+    return api('GET', '/api/state').then(function (s) { state = s; portraitContain = s.portrait !== 'cover'; render(); });
   }
   function render() {
     var html = state.folders.map(function (f, i) {
@@ -149,15 +174,84 @@ select { background: rgba(255,255,255,.07); border: 1px solid var(--border); bor
     var f = folderData();
     if (!f) { open = null; show('home'); return; }
     $('folderName').textContent = f.name;
-    $('folderCount').textContent = f.photos.length + (f.photos.length === 1 ? ' Foto' : ' Fotos') + ' · antippen zum Auswählen';
+    $('folderCount').textContent = f.photos.length + (f.photos.length === 1 ? ' Foto' : ' Fotos') + ' · antippen: Ausschnitt · gedrückt halten: auswählen';
     $('photos').innerHTML = f.photos.map(function (p) {
-      return '<button class="photo' + (selected[p.file] ? ' sel' : '') + '" data-f="' + p.file + '" style="background-image:url(' + img(p.url) + ')"></button>';
+      return '<button class="photo' + (selected[p.file] ? ' sel' : '') + '" data-f="' + p.file + '" style="background-image:url(' + img(p.url) + ')">' +
+        (p.x != null ? '<i class="dot" style="left:' + (p.x * 100) + '%;top:' + (p.y * 100) + '%"></i>' : '') + '</button>';
     }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('.photo'), function (b) {
-      b.onclick = function () { selected[b.dataset.f] = !selected[b.dataset.f]; b.classList.toggle('sel'); updateSel(); };
+      var held = null, long = false;
+      b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      b.onpointerdown = function () { long = false; held = setTimeout(function () { long = true; toggleSel(b); }, 450); };
+      b.onpointerup = b.onpointerleave = function () { clearTimeout(held); };
+      b.onclick = function () {
+        if (long) return;
+        if (Object.keys(selected).some(function (k) { return selected[k]; })) toggleSel(b);   // while selecting, taps select
+        else openEdit(b.dataset.f);
+      };
     });
     updateSel();
   }
+  function toggleSel(b) { selected[b.dataset.f] = !selected[b.dataset.f]; b.classList.toggle('sel'); updateSel(); }
+
+  // ---------------------------------------------------------------- framing one photo for the TV
+  var ed = null;
+  function openEdit(file) {
+    var p = folderData().photos.filter(function (x) { return x.file === file; })[0];
+    if (!p) return;
+    ed = { file: file, url: img(p.url), x: p.x != null ? p.x : null, y: p.y != null ? p.y : null, fit: p.fit || '', w: 16, h: 9 };
+    var im = new Image();
+    im.onload = function () { ed.w = im.naturalWidth; ed.h = im.naturalHeight; paint(); };
+    im.src = ed.url;
+    $('tv').style.backgroundImage = 'url(' + ed.url + ')';
+    $('tv').style.setProperty('--img', 'url(' + ed.url + ')');
+    paint();
+    show('edit');
+    api('POST', '/api/show?' + q({ folder: open, file: file })).catch(function () {});
+  }
+  function portrait() { return ed.h > ed.w * .9; }
+  function fitNow() { return ed.fit || (portrait() ? 'auto' : 'cover'); }
+  function paint() {
+    var fit = fitNow(), contain = fit === 'contain' || (fit === 'auto' && portraitContain);
+    var x = ed.x != null ? ed.x : .5, y = ed.y != null ? ed.y : portrait() ? .3 : .5;
+    $('tv').classList.toggle('contain', contain);
+    $('tv').style.backgroundPosition = contain ? 'center' : (x * 100) + '% ' + (y * 100) + '%';
+    $('tvHint').textContent = contain ? 'Ganzes Foto – „Füllen“ zum Verschieben' : 'Ziehen zum Verschieben';
+    Array.prototype.forEach.call($('fitSeg').children, function (b) { b.classList.toggle('on', b.dataset.v === ed.fit); });
+  }
+  var portraitContain = true;   // the TV's default for portrait photos (Einstellungen → Hintergrund)
+  function saveFocus() {
+    api('POST', '/api/photo/focus?' + q({ folder: open, file: ed.file, x: ed.x != null ? ed.x : .5, y: ed.y != null ? ed.y : (portrait() ? .3 : .5), fit: ed.fit }))
+      .then(load).catch(function (e) { toast(e.message); });
+  }
+  (function () {
+    var start = null;
+    $('tv').onpointerdown = function (e) {
+      if ($('tv').classList.contains('contain')) return;
+      $('tv').setPointerCapture(e.pointerId);
+      start = { px: e.clientX, py: e.clientY, x: ed.x != null ? ed.x : .5, y: ed.y != null ? ed.y : portrait() ? .3 : .5 };
+    };
+    $('tv').onpointermove = function (e) {
+      if (!start) return;
+      var r = $('tv').getBoundingClientRect(), s = Math.max(r.width / ed.w, r.height / ed.h);
+      var ox = ed.w * s - r.width, oy = ed.h * s - r.height;            // how far the picture reaches past the frame
+      ed.x = ox > 1 ? Math.min(1, Math.max(0, start.x - (e.clientX - start.px) / ox)) : .5;
+      ed.y = oy > 1 ? Math.min(1, Math.max(0, start.y - (e.clientY - start.py) / oy)) : .5;
+      paint();
+    };
+    $('tv').onpointerup = $('tv').onpointercancel = function () { if (start) { start = null; saveFocus(); } };
+  })();
+  Array.prototype.forEach.call($('fitSeg').children, function (b) {
+    b.onclick = function () { ed.fit = b.dataset.v; paint(); saveFocus(); };
+  });
+  $('center').onclick = function () { ed.x = .5; ed.y = .5; paint(); saveFocus(); };
+  $('editBack').onclick = function () { ed = null; renderFolder(); show('folder'); };
+  $('editDel').onclick = function () {
+    if (!confirm('Dieses Foto löschen?')) return;
+    api('POST', '/api/photo/delete?' + q({ folder: open, file: ed.file })).then(load).then(function () { ed = null; renderFolder(); show('folder'); })
+      .catch(function (e) { toast(e.message); });
+  };
+
   function updateSel() { var n = Object.keys(selected).filter(function (k) { return selected[k]; }).length; $('delPhotos').hidden = !n; $('delPhotos').textContent = n + ' löschen'; }
 
   /** Shrinks a photo to 2560 px (long edge) as JPEG in the browser before sending it. */

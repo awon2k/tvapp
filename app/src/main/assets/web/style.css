@@ -650,3 +650,8 @@ body.surface-frost .side-dock .fav-strip { -webkit-backdrop-filter: blur(24px) s
 body.dock-right .page:not(.settings) { padding-right: calc(var(--edge) + 6.8rem); }
 body.dock-left .page:not(.settings) { padding-left: calc(var(--edge) + 6.8rem); }
 .news.reading[data-shape="list"] .news-img { width: auto; max-width: none; height: 38%; margin: .7rem .7rem 0; }
+
+/* background photos shown whole (portrait, or "Ganz zeigen" from the phone): on a blurred copy of themselves */
+.bg-layer.contain { background-image: none !important; }
+.bg-layer.contain::before { content: ''; position: absolute; inset: -4%; background: var(--img) center / cover no-repeat; filter: blur(2.4rem) brightness(.55) saturate(1.15); }
+.bg-layer.contain::after { content: ''; position: absolute; inset: 0; background: var(--img) center / contain no-repeat; }

@@ -4,6 +4,14 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 13 neu kann
+
+- **Bildausschnitt für Hintergrund-Fotos**: Auf der Handy-Seite ein Foto antippen – es erscheint sofort auf dem
+  Fernseher und in einem TV-Rahmen am Handy. Ziehen verschiebt den Ausschnitt, dazu *Füllen*, *Ganz zeigen* oder
+  *Automatisch* und *Mitte*. Gedrückt halten wählt Fotos zum Löschen aus.
+- **Hochformat-Fotos** werden ohne Einstellung ganz gezeigt, auf einer unscharfen Kopie von sich selbst; oder sie füllen
+  den Bildschirm mit dem oberen Teil im Bild, wo meist die Gesichter sind (Einstellungen → Hintergrund → Hochformat-Fotos).
+
 ## Was Version 12 neu kann
 
 - **Start-Seite ohne Lücken**: Die Karten werden selbst angeordnet; bleibt Platz frei, wird die schmalste Karte daneben
