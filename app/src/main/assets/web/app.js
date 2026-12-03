@@ -1033,6 +1033,16 @@ var Z = (function () {
       var spot = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, dir, false);
       if (spot) return focusEl(spot);
     }
+    var rotB = document.querySelector('[data-key="fp:rotate"]');
+    if (cur.classList.contains('fp-spot') && dir === 'up') {   // ▲ in the plan: the device above, at the top the Drehen button
+      var above = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, 'up', false);
+      if (above) return focusEl(above);
+      if (rotB && visible(rotB)) return focusEl(rotB);
+    }
+    if (cur === rotB) {                                         // Drehen: ▼ into the plan, ▲ to the menu
+      if (dir === 'down') { var d0 = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, 'down', false); if (d0) return focusEl(d0); }
+      if (dir === 'up') return focusEl(navBtn(state.page) || cur);
+    }
     if (cur.classList.contains('fp-spot') && horizontal) {      // ◀▶ in the plan: the next device that way
       var side = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, dir, false);
       if (side) return focusEl(side);
