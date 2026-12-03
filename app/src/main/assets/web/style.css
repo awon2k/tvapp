@@ -1068,7 +1068,7 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 #speakersHead { margin-top: 1.4rem; }
 .fp-musik i { border-radius: .12rem; transform: rotate(45deg); }
 /* product picture at the top of the device card */
-.fp-hero { position: relative; height: 7.4rem; margin: -.3rem -.3rem 0; border-radius: 1.1rem; display: grid; place-items: center; overflow: hidden; --c: #8fb0ff;
+.fp-hero { position: relative; height: 5.6rem; margin: -.3rem -.3rem 0; border-radius: 1.1rem; display: grid; place-items: center; overflow: hidden; --c: #8fb0ff;
   background: radial-gradient(60% 75% at 50% 55%, color-mix(in srgb, var(--c) 22%, transparent), transparent 75%), linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02));
   border: 1px solid rgba(220, 235, 255, .14); }
 .fp-hero:not(.on) { --c: #8fb0ff; }
@@ -1103,3 +1103,16 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .fp-svg { transition: opacity .4s var(--ease); }
 .fp-spot { transition: transform .2s var(--ease), box-shadow .3s, background .3s, opacity .4s var(--ease); }
 .fp-stage.turning .fp-svg, .fp-stage.turning .fp-spot { opacity: 0; transition: none; }
+.fp-pop.vert::before { display: none; }
+
+/* v22.3: the plan as a card on the Start page – the same glass model, small, lit as it is now */
+.plan-card { position: relative; padding: 0; overflow: hidden; display: block; text-align: left;
+  background: radial-gradient(80% 70% at 50% 60%, rgba(120, 160, 255, .14), rgba(120, 160, 255, 0) 70%), var(--card); }
+.plan-card .fp-svg { position: absolute; inset: 2.6rem .6rem .4rem; width: calc(100% - 1.2rem); height: calc(100% - 3rem); }
+.plan-card[data-rows="2"] .fp-svg { inset: 2.2rem .3rem .2rem; height: calc(100% - 2.4rem); width: calc(100% - .6rem); }
+.plan-head { position: absolute; top: .9rem; left: 1.1rem; right: 1.1rem; z-index: 1; display: flex; align-items: baseline; gap: .8rem; white-space: nowrap; overflow: hidden; }
+.plan-title { display: flex; align-items: center; gap: .5rem; font-weight: 500; font-size: 1rem; }
+.plan-title .ic { width: 1.1rem; height: 1.1rem; }
+.plan-sub { font-size: .8rem; color: var(--c3); overflow: hidden; text-overflow: ellipsis; }
+.plan-card[data-cols="3"] .plan-sub { display: none; }
+.fp-pop { gap: .75rem; padding: 1rem 1.1rem; }
