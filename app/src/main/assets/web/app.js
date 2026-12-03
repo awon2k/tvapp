@@ -1022,6 +1022,10 @@ var Z = (function () {
     // direction – but never up into the top bar (that is what ▲ is for).
     // ▲ in the top bar: nothing is above it – pull down the control center
     if (dir === 'up' && $('shell').contains(cur) && !state.overlay) { if (Z.openControl) Z.openControl(); return; }
+    if (cur.classList.contains('fp-spot') && (dir === 'up' || dir === 'down')) {   // floor plan: ▲▼ go to the next light in the plan
+      var spot = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, dir, false);
+      if (spot) return focusEl(spot);
+    }
     if (state.dockOpen && $('favorites').contains(cur)) {   // open dock: stay inside; leaving skips what it covers
       var box = $('favorites'), inside = list.filter(function (e) { return box.contains(e); });
       var b = pick(inside, cur, dir, true) || (dir === 'left' || dir === 'right' ? pick(inside, cur, dir, false) : null);

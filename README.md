@@ -4,6 +4,16 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 21.1 ändert
+
+- **Grundriss neu gestaltet**: wie ein Architekturmodell im Anschnitt – weiße Wände mit Höhe und Schatten, Eiche in
+  Wohn- und Schlafzimmer, Stein in Küche und Flur, Fliesen im Bad, Fenster als Glas in der Wand. Keine Möbel mehr,
+  nur die echten Geräte. Lichter sind schlichte Ringe (gefüllt in ihrer Farbe, wenn an); der Name erscheint beim
+  Auswählen. Räume ohne Licht liegen im Dunkeln.
+- Der TV-Hintergrund gehört zum **Schlafzimmer-Fernseher (55")** und lässt die Wand um ihn leuchten; der
+  Wohnzimmer-Fernseher (85") nimmt fast die ganze Wand ein, mit der Soundbar davor.
+- ▲▼ springen im Grundriss von Licht zu Licht.
+
 ## Was Version 21 neu kann
 
 - **Grundriss auf der Licht-Seite**: die Wohnung von oben wie ein kleines Architekturmodell – Wohnzimmer (rot), Küche
