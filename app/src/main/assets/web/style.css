@@ -950,11 +950,6 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .fp-stage { position: relative; height: min(42rem, calc(100vh - 14.5rem)); min-height: 30rem; aspect-ratio: 1110 / 1160; border-radius: 2rem;
   background: radial-gradient(90% 70% at 40% 35%, rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 70%), rgba(10, 12, 22, .45);
   border: 1px solid rgba(255, 255, 255, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 2rem 4rem rgba(0, 0, 0, .4); }
-#floorplanMusik { display: none; margin-bottom: 1.6rem; }
-#pageMusik.has-plan #floorplanMusik { display: block; }
-#pageMusik.has-plan #npHero { display: none; }
-.fp[data-mode="licht"] .fp-musik, .fp[data-mode="musik"] .fp-licht { display: none; }
-.fp[data-mode="musik"] .fp-glows, .fp[data-mode="musik"] .fp-count { opacity: .35; }
 .fp-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fp-glows { mix-blend-mode: screen; mix-blend-mode: plus-lighter; }   /* light adds up, like real light */
 .fp-glow { transition: opacity .6s ease; opacity: 0; }
@@ -1026,7 +1021,7 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 
 /* v21.2: the plan is the centre piece – moods as a slim column on the left, the device card on the right */
 #pageLicht.has-plan:not([hidden]) { display: grid; grid-template-columns: 15rem minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 2rem; align-content: start; }
-#pageLicht.has-plan > .page-head, #pageMusik.has-plan > .page-head { display: none; }   /* the nav already says where we are */
+#pageLicht.has-plan > .page-head { display: none; }   /* the nav already says where we are */
 #pageLicht.has-plan > .moods-wrap { grid-column: 1; margin: 0; align-self: center; }
 #pageLicht.has-plan > #floorplan, #pageLicht.has-plan > .page-slot { grid-column: 2; }
 #pageLicht.has-plan #lightsHint { display: none; }
@@ -1065,3 +1060,17 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .fp-pop { width: 20rem; background: linear-gradient(160deg, rgba(170, 200, 255, .22), rgba(120, 150, 230, .08)), rgba(14, 20, 42, .66); border-color: rgba(200, 222, 255, .35); }
 .fp-pop::before { background: rgba(30, 40, 72, .95); border-color: rgba(200, 222, 255, .35); }
 .fp-wire { height: 0; border-top: 1.5px dashed rgba(220, 235, 255, .6); transform-origin: 0 0; transition: none; }
+
+/* v22: Licht and Musik on one page (Wohnung) – the speakers and Sonos favourites below the plan */
+#pageLicht.has-plan > .sec-head, #pageLicht.has-plan > #slotMusik, #pageLicht.has-plan > .sfav-grid, #pageLicht.has-plan > .fp-extra { grid-column: 1 / -1; }
+#pageLicht.has-plan > #slotLicht { display: none; }
+#pageLicht #npHero { display: none !important; }
+#speakersHead { margin-top: 1.4rem; }
+.fp-musik i { border-radius: .12rem; transform: rotate(45deg); }
+/* product picture at the top of the device card */
+.fp-hero { position: relative; height: 7.4rem; margin: -.3rem -.3rem 0; border-radius: 1.1rem; display: grid; place-items: center; overflow: hidden; --c: #8fb0ff;
+  background: radial-gradient(60% 75% at 50% 55%, color-mix(in srgb, var(--c) 22%, transparent), transparent 75%), linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02));
+  border: 1px solid rgba(220, 235, 255, .14); }
+.fp-hero:not(.on) { --c: #8fb0ff; }
+.fp-hero .fp-art-svg { width: 88%; height: 100%; filter: drop-shadow(0 .5rem .8rem rgba(0, 0, 0, .45)); }
+.fp-hero .fp-photo { max-width: 80%; max-height: 90%; object-fit: contain; filter: drop-shadow(0 .5rem .8rem rgba(0, 0, 0, .45)); }

@@ -19,8 +19,7 @@
   <header class="shell" id="shell">
     <nav class="nav" id="nav" aria-label="Seiten">
       <button class="nav-btn focusable" data-page="start" data-key="nav:start"><span data-icon="home"></span>Start</button>
-      <button class="nav-btn focusable" data-page="licht" data-key="nav:licht"><span data-icon="bulb"></span>Licht</button>
-      <button class="nav-btn focusable" data-page="musik" data-key="nav:musik"><span data-icon="speaker"></span>Musik</button>
+      <button class="nav-btn focusable" data-page="licht" data-key="nav:licht"><span data-icon="plan"></span>Wohnung</button>
     </nav>
     <div class="shell-right">
       <div class="shell-status">
@@ -91,7 +90,7 @@
 
     <section class="page scroller" data-page="licht" id="pageLicht" hidden>
       <div class="page-head">
-        <h1 class="page-title">Licht</h1>
+        <h1 class="page-title">Wohnung</h1>
         <span class="hint" id="lightsHint"></span>
         <div class="label-actions" id="statusActions"></div>
       </div>
@@ -99,22 +98,17 @@
         <button class="btn focusable" id="moodEdit" data-key="mood:edit">Stimmungen bearbeiten</button></div><div class="moods" id="moods"></div></div>
       <div id="floorplan"></div>
       <div class="page-slot" id="slotLicht"></div>
-    </section>
-
-    <section class="page scroller" data-page="musik" id="pageMusik" hidden>
-      <div class="page-head">
-        <h1 class="page-title">Musik</h1>
+      <div class="sec-head plan-sec" id="speakersHead"><h2 class="sec-title">Lautsprecher</h2>
         <span class="hint">Sonos und Lautsprecher, die sich im WLAN melden (DLNA/UPnP). AirPlay selbst geht nur vom iPhone aus.</span>
-        <div class="label-actions"><button class="btn focusable" id="speakerScan" data-key="speaker:scan">Neu suchen</button></div>
-      </div>
+        <button class="btn focusable" id="speakerScan" data-key="speaker:scan">Neu suchen</button></div>
       <div class="card np-hero" id="npHero" hidden></div>
-      <div id="floorplanMusik"></div>
       <div class="page-slot" id="slotMusik"></div>
       <div class="sec-head" id="sonosFavHead" hidden><h2 class="sec-title">Sonos-Favoriten</h2>
         <span class="hint">Radio, Playlists und Alben aus „Meine Sonos“</span>
         <button class="btn focusable" id="favTarget" data-key="sfav:target">Abspielen auf: –</button></div>
       <div class="sfav-grid" id="sonosFavs"></div>
     </section>
+
 
     <section class="page scroller" data-page="apps" id="pageApps" hidden>
       <div class="page-head"><h1 class="page-title">Apps</h1><span class="hint">☰ auf einer App: Favorit oder ausblenden</span>
@@ -459,7 +453,8 @@
 <script src="soundbar.js"></script>
 <script src="phoneapi.js"></script>
 <script src="perf.js"></script>
-<script src="floorplan.js"></script>
+<script src="products.js"></script>
+  <script src="floorplan.js"></script>
 <script>Z.start();</script>
 </body>
 </html>

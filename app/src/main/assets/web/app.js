@@ -312,9 +312,10 @@ var Z = (function () {
   }
 
   // ------------------------------------------------------------ shell & pages
-  var SLOTS = { licht: [['lights', 'slotLicht', 'lightsWidget']], musik: [['speakersWrap', 'slotMusik', 'musicWidget']] };
+  var SLOTS = { licht: [['lights', 'slotLicht', 'lightsWidget'], ['speakersWrap', 'slotMusik', 'musicWidget']] };   // Licht and Musik are one page: Wohnung
   /** Shows a page. Lights and speakers are rendered once and move between the Start widget and their page. */
   function showPage(name, focusFirst) {
+    if (name === 'musik') name = 'licht';                                   // old name of the music page
     if (state.moving) endMove();
     var prev = state.page;
     if (name !== prev) {
@@ -327,7 +328,7 @@ var Z = (function () {
       Array.prototype.forEach.call(document.querySelectorAll('.nav-btn, .nav-icon'), function (b) {
         b.classList.toggle('on', b.dataset.page === name);
       });
-      if (window.Z && Z.floorplan) Z.floorplan.page(name);                      // the floor plan moves to Licht / Musik
+      if (window.Z && Z.floorplan) Z.floorplan.page(name);
       var page = document.querySelector('.page[data-page="' + name + '"]');
       if (page && page.scrollTop) page.scrollTop = 0;
       if (name === 'settings') { showTab(state.tab); renderSettings(); }
