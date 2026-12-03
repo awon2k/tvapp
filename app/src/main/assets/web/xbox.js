@@ -11,7 +11,7 @@
 
   function fire() { hooks.forEach(function (fn) { try { fn(); } catch (e) { /* gone */ } }); if (Z.phoneSnap) Z.phoneSnap(); }
   function scan() {
-    if (DEMO) { known = known || { ip: '192.168.1.60', name: 'Xbox Series X', liveid: 'FD00DEMO0000' }; seen = Date.now(); fire(); return Promise.resolve(); }
+    if (DEMO) { known = known || { ip: '192.168.1.60', name: 'Xbox Series S', liveid: 'FD00DEMO0000' }; seen = Date.now(); fire(); return Promise.resolve(); }
     if (busy) return Promise.resolve();
     busy = true;
     return Z.nativeAsync('xboxDiscover', known ? known.ip : '', 1500).then(function (t) {

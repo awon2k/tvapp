@@ -251,6 +251,14 @@
     render();
   });
   $('calendarCard').addEventListener('wresize', render);
+  /** For the screensaver: the next appointment {title, when, color} or null. */
+  Z.calendarNext = function () {
+    var now = new Date(), n = events.filter(function (e) { return e.end > now; })[0];
+    if (!n) return null;
+    var d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), days = Math.round((new Date(n.start.getFullYear(), n.start.getMonth(), n.start.getDate()) - d0) / 86400000);
+    var day = n.start <= now ? 'Jetzt' : days <= 0 ? 'Heute' : days === 1 ? 'Morgen' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][n.start.getDay()] + ' ' + n.start.getDate() + '.';
+    return { title: n.title, when: day + (n.allDay || n.start <= now ? (n.allDay ? ' · ganztägig' : '') : ' · ' + timeOf(n)), color: n.color };
+  };
   Z.hooks.settings.push(renderSettings);
   var weatherOptions = Z.hooks.cardOptions.today;
   Z.hooks.cardOptions.today = function (a) {

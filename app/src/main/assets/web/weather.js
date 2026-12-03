@@ -246,6 +246,13 @@
   function stop() { if (raf) cancelAnimationFrame(raf); raf = null; }
 
   // ------------------------------------------------------------ wiring
+  /** For the screensaver: {temp, text, icon, hi, lo, place} or null. */
+  Z.weatherNow = function () {
+    if (!data || !data.current || !data.daily) return null;
+    var d = describe(data.current.weather_code, data.current.is_day);
+    return { temp: Math.round(data.current.temperature_2m), text: d.text, icon: d.icon, place: PLACE.name,
+      hi: Math.round(data.daily.temperature_2m_max[0]), lo: Math.round(data.daily.temperature_2m_min[0]) };
+  };
   Z.hooks.fx.push(function () { fx = '__'; render(); });
   Z.hooks.resume.push(function () {
     render();

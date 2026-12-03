@@ -51,8 +51,8 @@
     { key: 'strip2', room: 'bed', kind: 'strip', x: 363, y: 1033, z: 35, inner: 400, outer: 325, prefer: /schrank\s*rechts/i, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true },
     { key: 'tv-living', mode: 'musik', room: 'living', kind: 'tv', x: 189, y: 556, z: 45, label: 'Fernseher Wohnzimmer' },
     { key: 'soundbar', mode: 'musik', room: 'living', kind: 'soundbar', x: 190, y: 550, z: 12, label: 'Soundbar' },
-    // the Xbox Series X standing on the floor in front of the TV wall, right of the soundbar
-    { key: 'xbox', mode: 'musik', room: 'living', kind: 'xbox', x: 309, y: 530, z: 34, label: 'Xbox' },
+    // the Xbox Series S (white) lying on the floor in front of the TV wall, right of the soundbar
+    { key: 'xbox', mode: 'musik', room: 'living', kind: 'xbox', x: 309, y: 534, z: 12, label: 'Xbox Series S' },
     // the soundbar's two rear speakers, left and right of the couch against the back wall (seen from the couch, looking at the TV):
     // the left one in line with the left edge of the TV
     { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 345, y: 70, z: 41, label: 'Rear links', sub: true },
@@ -169,13 +169,16 @@
       prism(g, 96, 548, 284, 558, 7, 16, { side: '#181a20', n: 'url(#fpFabric)', t: '#40444f', edge: 'rgba(255, 255, 255, .1)', ew: .5 });
       if (faces(0, -1)) { var l = P(270, 548, 11.5); s('circle', { cx: l[0], cy: l[1], r: 2, fill: '#86e3a4', class: 'fp-led' }, g); }
     } });
-    // the Xbox Series X: a black tower, its round vent on top glows green while it is on
-    list.push({ v: V(309, 530), draw: function (g0) {
-      var g = dev(g0, 'xbox'), f = P(309, 530, 0), t = P(309, 530, 32);
-      s('ellipse', { cx: f[0], cy: f[1], rx: 18, ry: 18 * TILT, fill: '#000', opacity: .3 }, g);
-      prism(g, 300, 521, 318, 539, 0, 32, { side: 'url(#fpBlack)', t: '#2b2e35', edge: 'rgba(255, 255, 255, .14)', ew: .6 });
-      s('ellipse', { cx: t[0], cy: t[1], rx: 6.5, ry: 6.5 * TILT, fill: '#15171b', class: 'fp-xbox-vent' }, g);
-      if (faces(0, -1)) { var l = P(303, 521, 28); s('circle', { cx: l[0], cy: l[1], r: 1.4, fill: '#e8ecf3', class: 'fp-xbox-led', opacity: .3 }, g); }
+    // the Xbox Series S, white, lying flat on the floor in front of the TV wall: its big round black vent on top;
+    // while it is on, its front light glows and a soft green light lies under it
+    list.push({ v: V(309, 534), draw: function (g0) {
+      var g = dev(g0, 'xbox'), f = P(309, 534, 0), t = P(312, 534, 10);
+      s('ellipse', { cx: f[0], cy: f[1], rx: 26, ry: 26 * TILT, fill: '#5ee07a', opacity: 0, class: 'fp-xbox-halo' }, g);
+      s('ellipse', { cx: f[0], cy: f[1], rx: 20, ry: 20 * TILT, fill: '#000', opacity: .3 }, g);
+      prism(g, 293, 527, 325, 541, 0, 10, { side: '#d9dde4', t: '#f4f5f8', n: '#e6e9ee', edge: 'rgba(0, 0, 0, .25)', ew: .5 });
+      s('ellipse', { cx: t[0], cy: t[1], rx: 6, ry: 6 * TILT, fill: '#1b1d22' }, g);
+      s('ellipse', { cx: t[0], cy: t[1], rx: 3.6, ry: 3.6 * TILT, fill: 'none', stroke: '#33363d', 'stroke-width': .8 }, g);
+      if (faces(0, -1)) { var l = P(297, 527, 6); s('circle', { cx: l[0], cy: l[1], r: 1.3, fill: '#ffffff', class: 'fp-xbox-led', opacity: .25 }, g); }
     } });
     // Schlafzimmer: the 55" TV on the other side of the same wall
     // the TV backlight: a light strip round the back of the bedroom TV (a faint line until it is on)
@@ -536,7 +539,7 @@
           b.querySelector('.fp-tag').textContent = pl.label;
           [svg].concat(minis.map(function (m) { return m.svg; })).forEach(function (sv) {
             if (!sv) return;
-            Array.prototype.forEach.call(sv.querySelectorAll('.fp-xbox-vent'), function (v) { v.setAttribute('fill', xon ? '#5ee07a' : '#15171b'); v.style.filter = xon ? 'drop-shadow(0 0 6px #5ee07a)' : ''; });
+            Array.prototype.forEach.call(sv.querySelectorAll('.fp-xbox-halo'), function (v) { v.setAttribute('opacity', xon ? .4 : 0); v.style.filter = xon ? 'blur(4px)' : ''; });
             Array.prototype.forEach.call(sv.querySelectorAll('.fp-xbox-led'), function (v) { v.setAttribute('opacity', xon ? 1 : .3); });
           });
           listState(pl, xs && xs.known ? xs.name : pl.label, musicState(pl), xon, '#5ee07a', false);

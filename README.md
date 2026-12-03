@@ -4,6 +4,11 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 28 ändert
+
+- **Neuer Bildschirmschoner:** links die große Uhr mit drei ruhigen Zeilen – Wetter (mit Höchst-/Tiefstwert), nächster Termin, was gerade läuft (Fernseher, Sonos oder Xbox). Rechts schwebt der Plan der Wohnung, live: Lichter leuchten, die Xbox glimmt, darunter eine Zeile („3 Lichter an · Xbox an“). Über Fotos sitzt der Plan auf Milchglas. Alles verschiebt sich alle paar Minuten um ein paar Pixel – schont den Bildschirm.
+- **Xbox Series S in Weiß:** Bild auf der Karte und Modell im Plan entsprechen jetzt der echten Konsole (weißes Gehäuse, großes rundes Lüftergitter, liegt flach vor der TV-Wand; leuchtet, solange sie an ist).
+
 ## Was Version 27.3 ändert
 
 - **Xbox-Karte auf der Start-Seite** (S/M/L): zeigt, ob die Xbox an ist, schläft oder gerade am Fernseher läuft. OK = **Spielen**: Xbox wecken, Hisense auf HDMI 4, Soundbar auf „Spiel“. TV2K findet die Xbox ohne Konto im Heimnetz und merkt sie sich, damit es sie auch aus dem Ruhemodus wecken kann.
