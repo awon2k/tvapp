@@ -81,6 +81,16 @@
         '<path d="M18 71.5h146" stroke="#fff" stroke-width="1" opacity=".2"/>' +
         '<circle cx="160" cy="88" r="1.8" fill="' + (on ? '#86e3a4' : '#59606e') + '"/>';
     },
+    // rear speaker of the soundbar, on a slim stand
+    rear: function (id, c, on) {
+      return '<defs><pattern id="' + id + 'p" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#000" opacity=".45"/></pattern>' +
+        '<linearGradient id="' + id + 'f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3e47"/><stop offset="1" stop-color="#1a1c22"/></linearGradient></defs>' +
+        '<ellipse cx="100" cy="112" rx="24" ry="4" fill="#000" opacity=".35"/><rect x="82" y="106" width="36" height="5" rx="2" fill="#23262d"/>' +
+        '<rect x="97" y="62" width="6" height="45" fill="#2a2d35"/>' +
+        '<rect x="84" y="10" width="32" height="54" rx="6" fill="url(#' + id + 'f)" stroke="#454a55"/>' +
+        '<rect x="87" y="14" width="26" height="46" rx="4" fill="url(#' + id + 'p)"/>' +
+        '<circle cx="100" cy="58" r="1.4" fill="' + (on ? '#86e3a4' : '#59606e') + '"/>';
+    },
     // Sonos Roam: a slim triangular prism, standing
     sonos: function (id, c, on) {
       return '<defs><linearGradient id="' + id + 'a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2c2f37"/><stop offset="1" stop-color="#17191e"/></linearGradient>' +

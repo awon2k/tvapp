@@ -4,6 +4,11 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 22.1 ändert
+
+- **Geräteliste neben dem Plan:** links stehen jetzt alle Geräte, nach Art (Licht, Musik) und Raum sortiert, jeweils mit Zustand. Ein Eintrag wählt das Gerät genauso wie ein Punkt im Plan – Karte, OK schaltet, OK halten dimmt. Die Stimmungen stehen jetzt unter dem Plan.
+- **Rear-Lautsprecher der Soundbar:** links und rechts von der Couch im Wohnzimmer, auf Ständern. Sie öffnen die Soundbar-Karte.
+
 ## Was Version 22 ändert
 
 - **Eine Seite „Wohnung“ statt Licht und Musik:** der Grundriss zeigt alle Geräte zusammen – Lichter (runde Punkte) und Musik (Rauten: Fernseher, Soundbar, Sonos). Links die Stimmungen, darunter beim Scrollen die Lautsprecher und Sonos-Favoriten. Alte Verknüpfungen auf „Musik“ landen hier.
