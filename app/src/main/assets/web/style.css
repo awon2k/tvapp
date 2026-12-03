@@ -1205,3 +1205,15 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .guest-wifi.focusable:focus .gw-qr { display: block; position: absolute; inset: 0; padding: 12%; border-radius: inherit; background: #fff; }
 .guest-wifi .dock-ic, .guest-wifi .tile { position: relative; overflow: hidden; }
 .guest-wifi .gw-qr svg { width: 100%; height: 100%; display: block; }
+
+/* v24.1: the control center sits on the right, under the clock – dropped from the top edge, in clear aero glass */
+.control { justify-content: flex-end; padding: 0 var(--edge, 2.4rem) 0 0; background: linear-gradient(255deg, rgba(4, 6, 16, .4), rgba(4, 6, 16, 0) 45%); }
+.control-card, .control-card.scroller {
+  background: linear-gradient(165deg, rgba(190, 215, 255, .22) 0%, rgba(150, 180, 255, .08) 40%, rgba(120, 150, 240, .05) 100%), rgba(18, 24, 48, .56);
+  -webkit-backdrop-filter: blur(34px) saturate(1.7) brightness(1.05); backdrop-filter: blur(34px) saturate(1.7) brightness(1.05);
+  border: 1px solid rgba(220, 235, 255, .32); border-top: 0;
+  box-shadow: 0 2rem 4rem rgba(0, 0, 0, .45), inset 0 -1px 0 rgba(255, 255, 255, .18), inset 1px 0 0 rgba(255, 255, 255, .12), inset -1px 0 0 rgba(255, 255, 255, .06); }
+.control .cc-section, .control .cc-tile { background: rgba(255, 255, 255, .07); border: 1px solid rgba(220, 235, 255, .14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1); }
+.control .cc-tile.active { background: rgba(110, 160, 255, .2); border-color: rgba(150, 190, 255, .4); }
+.control .cc-tile.focusable:focus { background: #fff; }
+.control .cc-plan { background: rgba(6, 10, 24, .25); }
