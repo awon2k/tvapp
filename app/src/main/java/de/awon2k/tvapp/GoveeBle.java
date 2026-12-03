@@ -103,11 +103,18 @@ final class GoveeBle {
                     if (name == null) name = d.getName();
                     boolean govee = (name != null && GOVEE_NAME.matcher(name).find());
                     SparseArray<byte[]> man = r.getScanRecord() != null ? r.getScanRecord().getManufacturerSpecificData() : null;
-                    if (man != null && (man.get(0x8843) != null || man.get(0xEC88) != null)) govee = true;   // Govee's company id
+                    if (man != null) for (int i = 0; i < man.size(); i++) {           // Govee: "x3 88 EC 00 …" (id 0x88x3, then EC)
+                        int id = man.keyAt(i);
+                        byte[] v = man.valueAt(i);
+                        if (id == 0xEC88 || ((id & 0xFF00) == 0x8800 && v != null && v.length > 0 && (v[0] & 0xFF) == 0xEC)) govee = true;
+                    }
                     if (name == null && !govee) return;
-                    synchronized (found) {
+                    synchronized (found) {                                            // keep the strongest signal seen
+                        JSONObject old = found.get(d.getAddress());
+                        int rssi = old == null ? r.getRssi() : Math.max(old.optInt("rssi", -127), r.getRssi());
                         found.put(d.getAddress(), new JSONObject().put("address", d.getAddress())
-                                .put("name", name == null ? "" : name).put("rssi", r.getRssi()).put("govee", govee));
+                                .put("name", name == null ? (old != null ? old.optString("name") : "") : name).put("rssi", rssi)
+                                .put("govee", govee || (old != null && old.optBoolean("govee"))));
                     }
                 } catch (Exception ignored) {
                 }
@@ -118,9 +125,9 @@ final class GoveeBle {
         };
         ScanSettings set = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build();
         MAIN.post(() -> { try { sc.startScan(null, set, cb); } catch (Exception e) { failed[0] = e.getMessage(); } });
-        Thread.sleep(Math.max(2000, Math.min(15000, ms)));
+        Thread.sleep(Math.max(2000, Math.min(25000, ms)));
         MAIN.post(() -> { try { sc.stopScan(cb); } catch (Exception ignored) { } });
-        if (failed[0] != null) throw new Exception(failed[0]);
+        if (failed[0] != null) throw new Exception(failed[0].contains("(1)") ? "Es sucht schon – bitte kurz warten" : failed[0]);
         JSONArray out = new JSONArray();
         synchronized (found) {
             for (JSONObject o : found.values()) if (o.optBoolean("govee")) out.put(o);
