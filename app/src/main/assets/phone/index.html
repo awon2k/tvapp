@@ -102,6 +102,8 @@ h1 { margin-top: 4px; }
   background: #ff2d2d; box-shadow: 0 0 24px 8px rgba(255, 45, 45, .45); opacity: .5; transition: opacity .15s, transform .15s; }
 .swipe.laser.on::before { opacity: 1; transform: scale(1.4); }
 .swipe.laser.calib::before { width: 64px; height: 64px; margin: -32px; background: transparent; border: 2px solid rgba(255, 255, 255, .7); box-shadow: 0 0 0 14px rgba(255, 45, 45, .25); opacity: 1; }
+.live-badge { display: inline-block; margin-top: 6px; font-size: 11px; color: var(--coral); }
+.live-badge.on { color: #7fdc9a; }
 .laser-setup { padding: 16px; display: flex; flex-direction: column; gap: 6px; }
 .laser-setup > b { font-weight: 500; font-size: 17px; }
 .rkeys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 380px; margin: 12px auto 0; }
@@ -236,6 +238,7 @@ textarea { min-height: 88px; resize: vertical; }
     <button class="rk accent" data-k="cc" aria-label="Kontrollzentrum"><svg viewBox="0 0 24 24" class="i"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="3.5"/><rect x="3" y="14" width="7" height="7" rx="3.5"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button>
   </div>
   <div class="note" id="modeText" style="text-align:center;margin-top:12px;font-size:12px"></div>
+  <div style="text-align:center"><span class="live-badge" id="liveBadge"></span></div>
 </section>
 
 <section id="lights" hidden>
@@ -545,7 +548,7 @@ textarea { min-height: 88px; resize: vertical; }
     $('tabbar').hidden = !logged; $('appbar').hidden = !logged;
     Array.prototype.forEach.call($('tabbar').children, function (b) { b.classList.toggle('on', b.dataset.t === TAB_OF[id]); });
     $('mode').hidden = id !== 'remote'; $('kbdBtn').hidden = id !== 'remote';
-    if (id === 'remote') { pollMode(); connectLive(); if (rmode === 'laser' && motionOk) startCalib(); } else clearTimeout(modeTimer);
+    if (id === 'remote') { pollMode(); connectLive(); liveBadge(); if (rmode === 'laser' && motionOk) startCalib(); } else clearTimeout(modeTimer);
     if (id === 'lights' || id === 'music' || id === 'more') pollSnap(); else clearTimeout(snapTimer);
     renderTab();
   }
@@ -612,14 +615,19 @@ textarea { min-height: 88px; resize: vertical; }
     if (live || !pin() || !window.WebSocket) return;
     try { live = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws?pin=' + encodeURIComponent(pin())); }
     catch (e) { live = null; return; }
-    live.onopen = function () { liveRetry = 0; clearInterval(livePing); livePing = setInterval(function () { if (live && live.readyState === 1) live.send('{"type":"ping"}'); }, 20000); live.send('{"type":"ping"}'); };
+    live.onopen = function () { liveRetry = 0; liveBadge(); clearInterval(livePing); livePing = setInterval(function () { if (live && live.readyState === 1) live.send('{"type":"ping"}'); }, 20000); live.send('{"type":"ping"}'); };
     live.onmessage = function (m) { try { var r = JSON.parse(m.data); if (r.mode) setMode(r.mode); } catch (e) { /* ignore */ } };
     live.onclose = live.onerror = function () {
-      clearInterval(livePing); live = null;
+      clearInterval(livePing); live = null; liveBadge();
       if (current === 'remote' && !document.hidden) setTimeout(connectLive, Math.min(8000, 500 * Math.pow(2, liveRetry++)));
     };
   }
   function liveOpen() { return live && live.readyState === 1; }
+  function liveBadge() {
+    var b = $('liveBadge'); if (!b) return;
+    b.textContent = liveOpen() ? 'Live-Verbindung' : 'Ohne Live-Verbindung – Zeiger langsamer';
+    b.className = 'live-badge' + (liveOpen() ? ' on' : '');
+  }
   function send(cmd) {
     if (liveOpen() && cmd.type !== 'text') { live.send(JSON.stringify(cmd)); return Promise.resolve(); }
     chain = chain.then(function () { return api('POST', '/api/remote', JSON.stringify(cmd), 'application/json').then(function (r) { setMode(r.mode); }); })
@@ -691,11 +699,26 @@ textarea { min-height: 88px; resize: vertical; }
   }
   function confirmCalib() {
     clearInterval(calibTimer);
-    laserState = 'live'; yawA = 0; pitchA = 0; lastSent = null;
+    laserState = 'live'; yawA = 0; pitchA = 0; lastSent = null; fx.reset(); fy.reset();
     buzz();
     send({ type: 'point', x: .5, y: .5, laser: true });
     renderRMode();
   }
+  // 1€ filter (Casiez et al.): strong smoothing while the hand is nearly still, almost none during fast moves.
+  function OneEuro(minCutoff, beta) {
+    var xPrev = null, dxPrev = 0;
+    function alpha(cutoff, dt) { var r = 2 * Math.PI * cutoff * dt; return r / (r + 1); }
+    this.reset = function () { xPrev = null; dxPrev = 0; };
+    this.filter = function (x, dt) {
+      if (xPrev === null) { xPrev = x; return x; }
+      var dx = (x - xPrev) / dt, ad = alpha(1, dt);
+      dxPrev = ad * dx + (1 - ad) * dxPrev;
+      var a = alpha(minCutoff + beta * Math.abs(dxPrev), dt);
+      xPrev = a * x + (1 - a) * xPrev;
+      return xPrev;
+    };
+  }
+  var fx = new OneEuro(1.2, .025), fy = new OneEuro(1.2, .025);
   window.addEventListener('devicemotion', function (e) {
     var g = e.accelerationIncludingGravity;
     if (g && g.x != null) {                                   // which way is up, in the phone's own axes
@@ -708,17 +731,20 @@ textarea { min-height: 88px; resize: vertical; }
     var now = performance.now(), dt = lastT ? Math.min(.05, (now - lastT) / 1000) : 0;
     lastT = now;
     if (!dt) return;
+    // "Player space" (GyroWiki): the turn direction comes from gravity, the amount from the phone's own
+    // turn and roll together – pointing works however the phone is held, without sudden flips.
     var wx = r.beta || 0, wy = r.gamma || 0, wz = r.alpha || 0;            // °/s around the phone's x, y, z
-    var yaw = wx * up[0] + wy * up[1] + wz * up[2], pitch = wx;          // turning left/right, tilting up/down
-    if (Math.abs(yaw) < 1) yaw = 0;                                       // a steady hand stays put
-    if (Math.abs(pitch) < 1) pitch = 0;
+    var world = wy * up[1] + wz * up[2];
+    var yaw = (world < 0 ? -1 : 1) * Math.min(Math.abs(world) * 1.41, Math.sqrt(wy * wy + wz * wz));
+    var pitch = wx;
     var spanX = 1920 / 2 / laserK, spanY = 1080 / 2 / laserK;            // degrees from the middle to the edge
     yawA = Math.max(-spanX, Math.min(spanX, yawA + yaw * dt));           // past the edge the dot waits at the edge
     pitchA = Math.max(-spanY, Math.min(spanY, pitchA + pitch * dt));
-    var x = .5 - yawA / spanX / 2, y = .5 - pitchA / spanY / 2;
-    if (lastSent && Math.abs(x - lastSent[0]) < .0006 && Math.abs(y - lastSent[1]) < .0006) return;
+    var px = fx.filter((.5 - yawA / spanX / 2) * 1920, dt), py = fy.filter((.5 - pitchA / spanY / 2) * 1080, dt);
+    var x = px / 1920, y = py / 1080;
+    if (lastSent && Math.abs(x - lastSent[0]) < .0004 && Math.abs(y - lastSent[1]) < .0004) return;
     pendPoint = [x, y];
-    flush();
+    if (liveOpen()) flushNow(); else flush();                            // live: out at once, at the sensor's own rate
   });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && rmode === 'laser' && motionOk) startCalib(); });
   Array.prototype.forEach.call($('laserSpeed').children, function (b) {

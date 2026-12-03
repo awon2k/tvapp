@@ -4,6 +4,19 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 20.2 verbessert
+
+- **Zeiger und Laser flüssig**: Der Punkt wird jetzt vom Fernseher selbst gezeichnet, im Takt des Bildschirms
+  (jedes Bild, 60 pro Sekunde). Ankommende Positionen werden nicht mehr einzeln an die Seite geschickt; der Punkt
+  gleitet zur jeweils neuesten Position – so verschwinden Ruckler durch das WLAN. Über anderen Apps liegt eine
+  einzige durchsichtige Ebene, in der nur der Punkt verschoben wird (vorher wurde für jede Bewegung ein Fenster
+  neu angeordnet). Die Seite erfährt die Position nur noch etwa 14-mal pro Sekunde (fürs Markieren und Scrollen).
+- **Laser genauer**: Drehung nach „Player Space“ (GyroWiki): die Richtung kommt aus der Schwerkraft, die Stärke aus
+  Drehen und Kippen zusammen – egal wie das Handy gehalten wird. Ein 1€-Filter glättet nur, wenn die Hand fast
+  stillhält; schnelle Bewegungen kommen ohne Verzögerung durch. Jede Sensor-Messung geht sofort raus.
+- **Rand-Scrollen auch seitlich**: oben/unten scrollt die Seite, ganz links/rechts eine Reihe (z. B. Kacheln) – im
+  Zeiger- und Laser-Modus, in Zuhause und in anderen Apps. Unter der Fernbedienung steht, ob die Live-Verbindung steht.
+
 ## Was Version 20 neu kann
 
 - **Laser-Zeiger**: Handy-App → Fernbedienung → **Laser**. Wie bei Netflix: in der Mitte des Fernsehers erscheinen
@@ -389,6 +402,7 @@ app/src/main/assets/web/
   qrcode.js                       QR-Code-Generator (Kazuhiko Arase, MIT-Lizenz)
 assets/phone/index.html           Handy-App: Fernbedienung, Licht, Musik, Fotos, Einstellungen, Fernseher wechseln
 PhoneServer.java                  kleiner Webserver für die Handy-App (Port 8770, PIN; findet andere Fernseher)
+PointerLayer.java                 Zeiger/Laser-Punkt, im Bildtakt gezeichnet (über Zuhause und über anderen Apps)
 Cert.java                         eigenes Zertifikat des Fernsehers für die sichere Handy-Seite (Laser)
 Soundbar.java                     Samsung-Soundbar: Suche im WLAN und JSON-RPC über HTTPS (nur Port 1516, nur eigenes Netz)
   fonts/                          Outfit, IBM Plex Mono (SIL Open Font License)
