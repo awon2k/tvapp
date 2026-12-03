@@ -556,6 +556,33 @@ public class WebBridge {
         }
     }
 
+    // ------------------------------------------------------------------ Xbox on the home network
+
+    /** Looks for the Xbox for ms milliseconds (broadcast + last known address); JSON [{ip, name, liveid}]. */
+    @JavascriptInterface
+    public void xboxDiscover(final int id, final String knownIp, final int ms) {
+        worker.execute(() -> {
+            try { deliver(id, true, XboxLan.discover(knownIp, ms)); } catch (Exception e) { deliver(id, false, String.valueOf(e.getMessage())); }
+        });
+    }
+
+    /** Wakes the Xbox from sleep ("Energiesparmodus: Ruhemodus"). */
+    @JavascriptInterface
+    public void xboxWake(final int id, final String ip, final String liveId) {
+        worker.execute(() -> {
+            try { XboxLan.wake(ip, liveId); deliver(id, true, "ok"); } catch (Exception e) { deliver(id, false, String.valueOf(e.getMessage())); }
+        });
+    }
+
+    /** Keeps the Fire TV from going to sleep while TV2K wants it awake (Android's "keep screen on" for this window). */
+    @JavascriptInterface
+    public void keepAwake(final boolean on) {
+        activity.runOnUiThread(() -> {
+            if (on) activity.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else activity.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        });
+    }
+
     // ------------------------------------------------------------------ Govee lights over Bluetooth
 
     /** What Bluetooth can do right now: {"bluetooth", "on", "permission", "location"}. */

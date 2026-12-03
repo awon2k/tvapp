@@ -4,6 +4,12 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 27.3 ändert
+
+- **Xbox-Karte auf der Start-Seite** (S/M/L): zeigt, ob die Xbox an ist, schläft oder gerade am Fernseher läuft. OK = **Spielen**: Xbox wecken, Hisense auf HDMI 4, Soundbar auf „Spiel“. TV2K findet die Xbox ohne Konto im Heimnetz und merkt sie sich, damit es sie auch aus dem Ruhemodus wecken kann.
+- **Xbox im Plan:** steht im Wohnzimmer vor der TV-Wand, ihr Lüfter oben leuchtet grün, solange sie an ist; in der Geräteliste direkt unter dem Fernseher (☰: Spielen / Nur wecken).
+- **Wach bleiben** (Handy: Einstellungen → Fernseher): TV2K hält den Fire TV wach – Stunden ab dem letzten Tastendruck, und immer, solange der Hisense etwas anderes zeigt (z. B. die Xbox). Steht der Hisense auf Standby, darf er schlafen.
+
 ## Was Version 27 ändert
 
 - **TV2K steuert jetzt den Hisense selbst** – so wie Hisenses eigene Handy-App (über das Heimnetz, mit PIN-Kopplung):

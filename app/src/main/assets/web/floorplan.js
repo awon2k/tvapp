@@ -51,6 +51,8 @@
     { key: 'strip2', room: 'bed', kind: 'strip', x: 363, y: 1033, z: 35, inner: 400, outer: 325, prefer: /schrank\s*rechts/i, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true },
     { key: 'tv-living', mode: 'musik', room: 'living', kind: 'tv', x: 189, y: 556, z: 45, label: 'Fernseher Wohnzimmer' },
     { key: 'soundbar', mode: 'musik', room: 'living', kind: 'soundbar', x: 190, y: 550, z: 12, label: 'Soundbar' },
+    // the Xbox Series X standing on the floor in front of the TV wall, right of the soundbar
+    { key: 'xbox', mode: 'musik', room: 'living', kind: 'xbox', x: 309, y: 530, z: 34, label: 'Xbox' },
     // the soundbar's two rear speakers, left and right of the couch against the back wall (seen from the couch, looking at the TV):
     // the left one in line with the left edge of the TV
     { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 345, y: 70, z: 41, label: 'Rear links', sub: true },
@@ -166,6 +168,14 @@
       var g = dev(g0, 'soundbar');
       prism(g, 96, 548, 284, 558, 7, 16, { side: '#181a20', n: 'url(#fpFabric)', t: '#40444f', edge: 'rgba(255, 255, 255, .1)', ew: .5 });
       if (faces(0, -1)) { var l = P(270, 548, 11.5); s('circle', { cx: l[0], cy: l[1], r: 2, fill: '#86e3a4', class: 'fp-led' }, g); }
+    } });
+    // the Xbox Series X: a black tower, its round vent on top glows green while it is on
+    list.push({ v: V(309, 530), draw: function (g0) {
+      var g = dev(g0, 'xbox'), f = P(309, 530, 0), t = P(309, 530, 32);
+      s('ellipse', { cx: f[0], cy: f[1], rx: 18, ry: 18 * TILT, fill: '#000', opacity: .3 }, g);
+      prism(g, 300, 521, 318, 539, 0, 32, { side: 'url(#fpBlack)', t: '#2b2e35', edge: 'rgba(255, 255, 255, .14)', ew: .6 });
+      s('ellipse', { cx: t[0], cy: t[1], rx: 6.5, ry: 6.5 * TILT, fill: '#15171b', class: 'fp-xbox-vent' }, g);
+      if (faces(0, -1)) { var l = P(303, 521, 28); s('circle', { cx: l[0], cy: l[1], r: 1.4, fill: '#e8ecf3', class: 'fp-xbox-led', opacity: .3 }, g); }
     } });
     // Schlafzimmer: the 55" TV on the other side of the same wall
     // the TV backlight: a light strip round the back of the bedroom TV (a faint line until it is on)
@@ -519,6 +529,19 @@
     PLACES.forEach(function (pl) {
       var b = hot[pl.key];
       if (pl.mode !== 'licht') {                                               // music devices: lit while playing
+        if (pl.kind === 'xbox') {                                              // the console: green while it is on
+          var xs = Z.xbox ? Z.xbox.status() : null, xon = !!(xs && (xs.on || xs.onTv));
+          b.classList.toggle('on', xon);
+          b.style.setProperty('--c', '#5ee07a');
+          b.querySelector('.fp-tag').textContent = pl.label;
+          [svg].concat(minis.map(function (m) { return m.svg; })).forEach(function (sv) {
+            if (!sv) return;
+            Array.prototype.forEach.call(sv.querySelectorAll('.fp-xbox-vent'), function (v) { v.setAttribute('fill', xon ? '#5ee07a' : '#15171b'); v.style.filter = xon ? 'drop-shadow(0 0 6px #5ee07a)' : ''; });
+            Array.prototype.forEach.call(sv.querySelectorAll('.fp-xbox-led'), function (v) { v.setAttribute('opacity', xon ? 1 : .3); });
+          });
+          listState(pl, xs && xs.known ? xs.name : pl.label, musicState(pl), xon, '#5ee07a', false);
+          return;
+        }
         var playing = pl.kind === 'sonos' ? !!(bathSonos() && bathSonos().playing) : pl.kind === 'tv' ? isHere(pl) && !!(tvNow() && tvNow().playing)
           : pl.kind === 'soundbar' || pl.kind === 'rear' ? !!(soundbarDev() && soundbarDev().on) : false;
         b.classList.toggle('on', playing);
@@ -573,15 +596,15 @@
 
   // ------------------------------------------------------------------ the list beside the plan: every device by type and room
   var listBtns = {}, ROOM_ORDER = ['living', 'kitchen', 'bed', 'hall', 'bath'];
-  var KIND_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music' };
+  var KIND_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad' };
   function buildList() {
     var host = document.getElementById('planList');
     if (!host) return;
     host.innerHTML = '';
     ROOM_ORDER.forEach(function (rid) {                                       // one section per room
       var mine = PLACES.filter(function (p) { return p.room === rid && !p.sub; });   // TVs first, then sound, then lights
-      var items = mine.filter(function (p) { return p.kind === 'tv'; })
-        .concat(mine.filter(function (p) { return p.mode === 'musik' && p.kind !== 'tv'; }), mine.filter(function (p) { return p.mode === 'licht'; }));
+      var items = mine.filter(function (p) { return p.kind === 'tv' || p.kind === 'xbox'; })
+        .concat(mine.filter(function (p) { return p.mode === 'musik' && p.kind !== 'tv' && p.kind !== 'xbox'; }), mine.filter(function (p) { return p.mode === 'licht'; }));
       if (!items.length) return;
       host.appendChild(Z.el('div', 'fpl-room', roomById(rid).name));
       items.forEach(function (pl) {
@@ -610,6 +633,7 @@
     b.style.setProperty('--c', col || '#ffd27a');
   }
   function musicState(pl) {
+    if (pl.kind === 'xbox') return Z.xbox ? Z.xbox.text() : '';
     if (pl.kind === 'tv' && !isHere(pl)) return 'anderer Fire TV';
     if (pl.kind === 'tv') { var np = tvNow(); return np && np.title ? (np.playing ? 'spielt' : 'pausiert') + ' · ' + (np.app || np.title) : 'nichts läuft'; }
     if (pl.kind === 'soundbar' || pl.kind === 'rear') {
@@ -761,6 +785,16 @@
   }
 
   function musicCard(pl) {
+    if (pl.kind === 'xbox') {
+      var xs = Z.xbox ? Z.xbox.status() : { name: 'Xbox', text: '', on: false };
+      panel.appendChild(head(xs.known ? xs.name : 'Xbox', xs.text, '#5ee07a', xs.on || xs.onTv, 'xbox'));
+      if (!expanded || !Z.xbox) return;
+      var xr = row();
+      xr.appendChild(btn('fp-xb-play', 'Spielen', 'fp-b on', function () { Z.xbox.play(); setTimeout(update, 1500); }));
+      if (!xs.on) xr.appendChild(btn('fp-xb-wake', 'Nur wecken', 'fp-b', function () { Z.xbox.wake(); setTimeout(update, 1500); }));
+      panel.appendChild(xr);
+      return;
+    }
     if (pl.kind === 'tv' && !isHere(pl)) {
       panel.appendChild(head(pl.label, 'Anderer Fire TV mit TV2K', null, false, 'tv'));
       if (expanded) panel.appendChild(Z.el('p', 'fp-note', 'Steuern: in der Handy-App oben auf diesen Fernseher wechseln.'));
@@ -877,6 +911,7 @@
   function canOpen(pl) {
     if (pl.mode === 'licht') { var d = assigned[pl.key]; return !!(d && !d.offline); }
     if (pl.kind === 'tv') return isHere(pl);
+    if (pl.kind === 'xbox') return !!Z.xbox;
     if (pl.kind === 'sonos') return !!bathSonos();
     var sb = soundbarDev(); return !!(sb && !sb.offline);
   }
@@ -910,6 +945,7 @@
     Z.lights.toggle(d.id);
   }
   function musicToggle(pl) {                                                   // OK on a music device: play / pause
+    if (pl.kind === 'xbox') { if (Z.xbox) Z.xbox.play(); setTimeout(update, 1500); return; }
     if (pl.kind === 'tv') { Z.tvMedia.action('toggle'); setTimeout(update, 700); }
     else if (pl.kind === 'sonos') { var sp = bathSonos(); if (sp) { Z.sonos.act(sp.ip, 'toggle'); setTimeout(update, 700); } }
     else if (pl.kind === 'soundbar' || pl.kind === 'rear') { if (soundbarDev()) { Z.soundbar.act('sb', 'mute'); setTimeout(update, 700); } }
@@ -980,6 +1016,10 @@
         if (sb.inputs) acts.push({ icon: 'plug', label: 'Eingang: ' + L(sb.input || '–') + ' → ' + L(nx(sb.inputs, sb.input)), run: function () { Z.soundbar.act('sb', 'input', nx(sb.inputs, sb.input)); later(); } });
         if (sb.modes) acts.push({ icon: 'music', label: 'Klang: ' + L(sb.mode || '–') + ' → ' + L(nx(sb.modes, sb.mode)), run: function () { Z.soundbar.act('sb', 'mode', nx(sb.modes, sb.mode)); later(); } });
       }
+    } else if (pl.kind === 'xbox') {
+      if (!Z.xbox) return false;
+      acts.push({ icon: 'gamepad', label: 'Spielen (HDMI 4, Spiel-Klang)', run: function () { Z.xbox.play(); later(); } });
+      acts.push({ icon: 'power', label: 'Nur wecken', run: function () { Z.xbox.wake(); later(); } });
     } else if (pl.kind === 'sonos') {
       var sp = bathSonos();
       if (!sp) return false;
@@ -1005,6 +1045,7 @@
     }
     if (pl.kind === 'tv') { if (isHere(pl) && Z.audio) Z.audio.change(dir); }
     else if (pl.kind === 'soundbar' || pl.kind === 'rear') { var sb = soundbarDev(); if (sb && sb.on) Z.soundbar.act('sb', 'volume', Math.max(0, (sb.volume || 0) + dir * 2)); }
+    else if (pl.kind === 'xbox') { if (Z.soundbar) { var xsb = soundbarDev(); if (xsb && xsb.on) Z.soundbar.act('sb', 'volume', Math.max(0, (xsb.volume || 0) + dir * 2)); } }
     else if (pl.kind === 'sonos') { var sp = bathSonos(); if (sp) Z.sonos.act(sp.ip, 'volume', Math.max(0, Math.min(100, (sp.volume || 0) + dir * 3))); }
     setTimeout(update, 500);
     return true;

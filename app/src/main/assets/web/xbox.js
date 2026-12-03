@@ -1,0 +1,100 @@
+/* TV2K – the Xbox: found on the home network without an account (name, on or asleep), woken from sleep, and
+ * "Spielen" = wake it + Hisense to its HDMI + game sound. Start-page card "Xbox" and the console on the plan.
+ * Also here: keeping the Fire TV awake while TV2K is in use (Einstellung "Wach bleiben"). */
+(function () {
+  'use strict';
+
+  var N = window.Android || null;
+  var DEMO = !N || !N.xboxDiscover;
+  var known = Z.load('xbox', null);                          // {ip, name, liveid} – remembered, so it can be woken while asleep
+  var seen = 0, busy = false, hooks = [], wakeAt = 0;
+
+  function fire() { hooks.forEach(function (fn) { try { fn(); } catch (e) { /* gone */ } }); if (Z.phoneSnap) Z.phoneSnap(); }
+  function scan() {
+    if (DEMO) { known = known || { ip: '192.168.1.60', name: 'Xbox Series X', liveid: 'FD00DEMO0000' }; seen = Date.now(); fire(); return Promise.resolve(); }
+    if (busy) return Promise.resolve();
+    busy = true;
+    return Z.nativeAsync('xboxDiscover', known ? known.ip : '', 1500).then(function (t) {
+      busy = false;
+      var list = JSON.parse(t || '[]'), x = list[0];
+      var was = on();
+      if (x) {
+        seen = Date.now();
+        if (!known || known.ip !== x.ip || known.liveid !== x.liveid || known.name !== x.name) { known = { ip: x.ip, name: x.name || 'Xbox', liveid: x.liveid }; Z.save('xbox', known); }
+      }
+      if (was !== on() || x) fire();
+    }).catch(function () { busy = false; });
+  }
+  function on() { return Date.now() - seen < 50000; }
+  function onTv() { var c = Z.hisense && Z.hisense.current(); return !!(c && c.kind === 'xbox'); }
+  function text() {
+    if (onTv()) return on() || !known ? 'Läuft am Fernseher' : 'Am Fernseher · Xbox schläft';
+    if (on()) return 'An · OK: spielen';
+    if (Date.now() - wakeAt < 40000) return 'Wird geweckt …';
+    return known ? 'Schläft · OK weckt sie' : 'Noch nicht gefunden';
+  }
+  function wake() {
+    if (!known || !known.liveid) { Z.toast('Xbox noch nicht gefunden – einmal einschalten, dann merkt TV2K sie sich'); return Promise.resolve(false); }
+    wakeAt = Date.now(); fire();
+    setTimeout(scan, 6000); setTimeout(scan, 15000); setTimeout(scan, 30000);
+    if (DEMO) { seen = Date.now(); return Promise.resolve(true); }
+    return Z.nativeAsync('xboxWake', known.ip, known.liveid).then(function () { return true; }, function (e) { Z.toast('Xbox wecken: ' + e.message); return false; });
+  }
+  /** Spielen: wake the console (if asleep), then the Hisense to its input and the soundbar to game sound. */
+  function play() {
+    if (!on()) wake();
+    if (Z.hisense && Z.hisense.ready()) Z.hisense.xbox();
+    else Z.toast(on() ? 'Hisense nicht verbunden – bitte am Fernseher auf HDMI 4 schalten' : 'Xbox wird geweckt …');
+  }
+
+  Z.xbox = {
+    status: function () { return { known: !!known, name: known ? known.name : 'Xbox', on: on(), onTv: onTv(), text: text() }; },
+    on: on, onTv: onTv, text: text, wake: wake, play: play, scan: scan,
+    onChange: function (fn) { hooks.push(fn); }
+  };
+
+  // ------------------------------------------------------------ start-page card
+  function render() {
+    var c = document.getElementById('xboxCard');
+    if (!c || c.hidden) return;
+    var st = Z.xbox.status(), lit = st.on || st.onTv;
+    var cols = +c.dataset.cols || 3, small = cols <= 3 && (+c.dataset.rows || 1) === 1;
+    c.classList.toggle('active', lit);
+    c.innerHTML = (small ? '' : '<span class="xb-art">' + (Z.productArt ? Z.productArt('xbox', { on: lit }) : '') + '</span>') +
+      '<span class="q-ic xb-ic">' + icon('gamepad') + '</span>' +
+      '<span class="q-txt"><b></b><span></span></span>';
+    c.querySelector('b').textContent = small ? 'Xbox' : st.name;
+    c.querySelector('.q-txt span').textContent = st.text;
+    c.setAttribute('aria-label', 'Xbox: ' + st.text);
+  }
+  var card = document.getElementById('xboxCard');
+  if (card) { card.addEventListener('click', play); card.addEventListener('wresize', render); }
+  hooks.push(function () { if (Z.floorplan && Z.floorplan.update) Z.floorplan.update(); });
+  hooks.push(render);
+  if (Z.hisense) Z.hisense.onChange(render);
+
+  // look now and then while the start page or the plan is visible (one small UDP question)
+  scan().then(render);
+  setInterval(function () {
+    if (document.hidden) return;
+    var p0 = document.getElementById('pageStart'), p1 = document.getElementById('pageLicht');
+    if ((p0 && !p0.hidden) || (p1 && !p1.hidden) || Date.now() - wakeAt < 60000) scan();
+    render();
+  }, 20000);
+
+  // ------------------------------------------------------------ keep the Fire TV awake while TV2K is in use
+  // Fire OS sends the stick to sleep after its idle time – also while the Xbox is on screen, which ends the phone
+  // remote and the Hisense connection. "Wach bleiben" (phone: Einstellungen → Fernseher): hours after the last key press.
+  var lastInput = Date.now(), awake = null;
+  document.addEventListener('keydown', function () { lastInput = Date.now(); }, true);
+  var prev = window.__phoneChanged;
+  window.__phoneChanged = function (w) { if (String(w).indexOf('act:') === 0) lastInput = Date.now(); if (prev) return prev(w); };
+  function keepAwake() {
+    var h = +Z.load('awakeHours', 4), c = Z.hisense && Z.hisense.current();
+    var otherInput = !!(c && /^(xbox|hdmi|tv|app|home)$/.test(c.kind));        // TV shows something else (not standby)
+    var want = !(c && c.kind === 'off') && (h >= 99 || (h > 0 && (Date.now() - lastInput < h * 3600000 || otherInput)));
+    if (want !== awake && N && N.keepAwake) { awake = want; N.keepAwake(want); }
+  }
+  keepAwake();
+  setInterval(keepAwake, 60000);
+})();
