@@ -1098,3 +1098,8 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .fpl-item.sel { background: rgba(140, 180, 255, .16); border-color: rgba(200, 222, 255, .35); }
 .fpl-item.focusable:focus { outline: none; transform: scale(1.04); background: rgba(255, 255, 255, .92); color: #12141f; border-color: #fff; }
 .fpl-item.focusable:focus .fpl-text i { color: #4a5068; }
+
+/* v22.2: when the plan turns, the new view fades in */
+.fp-svg { transition: opacity .4s var(--ease); }
+.fp-spot { transition: transform .2s var(--ease), box-shadow .3s, background .3s, opacity .4s var(--ease); }
+.fp-stage.turning .fp-svg, .fp-stage.turning .fp-spot { opacity: 0; transition: none; }

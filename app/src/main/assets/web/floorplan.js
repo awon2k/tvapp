@@ -50,9 +50,10 @@
     { key: 'strip2', room: 'bed', kind: 'strip', x: 490, y: 1030, z: 4, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true },
     { key: 'tv-living', mode: 'musik', room: 'living', kind: 'tv', x: 300, y: 556, z: 56, label: 'Fernseher Wohnzimmer' },
     { key: 'soundbar', mode: 'musik', room: 'living', kind: 'soundbar', x: 120, y: 550, z: 11, label: 'Soundbar' },
-    // the soundbar's two rear speakers, left and right of the couch (seen from the couch, looking at the TV)
-    { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 505, y: 190, z: 78, label: 'Rear links', sub: true },
-    { key: 'rear-r', mode: 'musik', room: 'living', kind: 'rear', x: 90, y: 190, z: 78, label: 'Rear rechts', sub: true },
+    // the soundbar's two rear speakers, left and right of the couch against the back wall (seen from the couch, looking at the TV):
+    // the left one in line with the left edge of the TV
+    { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 345, y: 70, z: 78, label: 'Rear links', sub: true },
+    { key: 'rear-r', mode: 'musik', room: 'living', kind: 'rear', x: 40, y: 70, z: 78, label: 'Rear rechts', sub: true },
     { key: 'sonos', mode: 'musik', room: 'bath', kind: 'sonos', x: 786, y: 880, z: 8, label: 'Sonos' }
   ];
 
@@ -298,8 +299,21 @@
   function turn() {
     setRot(rot + 1);
     Z.save('fpRot', rot);
+    redraw();
+  }
+  function redraw() {                                                         // new view, faded in
+    stage.classList.add('turning');
     draw();
     update();
+    requestAnimationFrame(function () { requestAnimationFrame(function () { stage.classList.remove('turning'); }); });
+  }
+  /** Picking a device in the list turns the plan to the view from that room's TV (Wohnzimmer: from the couch, Schlafzimmer: from the bed). */
+  var VIEW_OF = { living: 2, bed: 0 };
+  function autoTurn(room) {
+    var t = VIEW_OF[room];
+    if (t == null || t === rot) return;
+    setRot(t);
+    redraw();
   }
 
   function build(host) {
@@ -418,7 +432,7 @@
           var b = Z.el('button', 'fpl-item focusable');
           b.dataset.key = 'fpl:' + pl.key;
           b.innerHTML = '<span class="fpl-ic">' + (window.icon ? icon(KIND_ICON[pl.kind] || 'bulb') : '') + '</span><span class="fpl-text"><b></b><i></i></span>';
-          b.addEventListener('focus', function () { select(pl.key); });
+          b.addEventListener('focus', function () { autoTurn(pl.room); select(pl.key); });
           b.addEventListener('click', function () { if (pl.mode === 'licht') toggle(pl); else musicToggle(pl); });
           if (pl.mode === 'licht') {
             b.dataset.hold = '1';
