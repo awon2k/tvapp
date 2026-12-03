@@ -527,6 +527,35 @@ public class WebBridge {
         });
     }
 
+    // ------------------------------------------------------------------ Govee lights over Bluetooth
+
+    /** What Bluetooth can do right now: {"bluetooth", "on", "permission", "location"}. */
+    @JavascriptInterface
+    public String bleStatus() { return GoveeBle.status(activity); }
+
+    /** Asks for the permission Android needs to look for Bluetooth lights (a dialog on the TV). */
+    @JavascriptInterface
+    public void blePermission() {
+        activity.runOnUiThread(() -> {
+            try { activity.requestPermissions(new String[] { android.Manifest.permission.ACCESS_FINE_LOCATION }, 71); }
+            catch (Exception ignored) { }
+        });
+    }
+
+    /** Looks for Bluetooth lights for ms milliseconds; JSON [{address, name, rssi, govee}]. */
+    @JavascriptInterface
+    public void bleScan(final int id, final int ms) {
+        new Thread(() -> {
+            try { deliver(id, true, GoveeBle.scan(activity, ms)); } catch (Exception e) { deliver(id, false, e.getMessage()); }
+        }, "ble-scan").start();
+    }
+
+    /** Sends Govee packets (hex, comma separated) to the light with this Bluetooth address. */
+    @JavascriptInterface
+    public void bleSend(final int id, final String address, final String hex) {
+        GoveeBle.send(activity, address == null ? "" : address, hex == null ? "" : hex, err -> deliver(id, err == null, err == null ? "ok" : err));
+    }
+
     /** One JSON-RPC call to a soundbar in the home network; result {"status":…, "body":…}. */
     @JavascriptInterface
     public void soundbarRpc(final int id, final String ip, final String body) {

@@ -10,7 +10,9 @@
   var DEMO = !Z.isNative && /[?&]demo\b/.test(location.search);
 
   var key = Z.load('goveeKey', '');
-  var devices = Z.load('goveeDevices', []);   // [{id, sku, name, caps:{power, brightness, rgb, ct}}]
+  var bleDevs = Z.load('bleLights', []);       // lights that only speak Bluetooth: [{id: 'ble:MAC', ble: MAC, sku, name, caps}]
+  function withBle(list) { return list.filter(function (d) { return !d.ble; }).concat(bleDevs); }
+  var devices = withBle(Z.load('goveeDevices', []) || []);   // [{id, sku, name, caps:{power, brightness, rgb, ct}}]
   var states = {};                             // id -> {on, brightness, rgb, ct, online}
   var hidden = Z.load('goveeHidden', []);      // device ids hidden on this TV
   var order = Z.load('goveeOrder', []);        // device ids in the order chosen on this TV
@@ -49,8 +51,9 @@
 
   function loadDevices() {
     return request('GET', '/user/devices').then(function (json) {
-      devices = (json.data || []).map(parseDevice).filter(function (d) { return d.caps.power && !d.group; });
-      Z.save('goveeDevices', devices);
+      var cloud = (json.data || []).map(parseDevice).filter(function (d) { return d.caps.power && !d.group; });
+      Z.save('goveeDevices', cloud);
+      devices = withBle(cloud);
       Z.save('goveeDevicesV', 3);                // version 18: toggles (DreamView …), own scenes and snapshots too
       return devices;
     });
@@ -99,12 +102,13 @@
     if (!key || !devices.length) return Promise.resolve();
     lastRefresh = Date.now();
     // One after another – gentle on Govee's per-device limits.
-    return devices.reduce(function (p, dev) {
+    return devices.filter(function (d) { return !d.ble; }).reduce(function (p, dev) {
       return p.then(function () { return fetchState(dev).catch(function () { states[dev.id] = { on: false, online: false }; }); });
     }, Promise.resolve()).then(render);
   }
 
   function control(dev, type, instance, value) {
+    if (dev.ble) return bleControl(dev, instance, value);
     return request('POST', '/device/control', {
       sku: dev.sku, device: dev.id, capability: { type: type, instance: instance, value: value }
     });
@@ -122,6 +126,99 @@
     list.reduce(function (p, d) { return p.then(function () { return setPower(d, on); }); }, Promise.resolve())
       .then(function () { Z.toast(on ? 'Alle Lichter an' : 'Alle Lichter aus'); });
   }
+
+  // ------------------------------------------------------------ Bluetooth (H6125 strips): Govee's packets, sent by the Fire TV
+  // 20 bytes: 0x33, command, data, zeros, XOR of the first 19. Power 0x01, brightness 0x04 (1–100 %), colour 0x05 – sent
+  // both as plain colour (0x02, older firmware) and as colour for all segments (0x15 0x01 … mask, newer RGBIC firmware).
+  var bleStates = Z.load('bleStates', {});
+  bleDevs.forEach(function (d) { states[d.id] = bleStates[d.id] || { on: false, online: true }; });
+  function pkt(bytes) {
+    var a = bytes.slice(0, 19), x = 0;
+    while (a.length < 19) a.push(0);
+    a.forEach(function (b) { x ^= b & 255; });
+    a.push(x);
+    return a.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+  }
+  function kelvinRgb(k) {                                       // colour temperature → RGB (Tanner Helland's approximation)
+    var t = k / 100, r, g, b;
+    r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
+    g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+    b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+    var c = function (v) { return Math.max(0, Math.min(255, Math.round(v))); };
+    return [c(r), c(g), c(b)];
+  }
+  function colorPackets(rgb) {
+    return [pkt([0x33, 0x05, 0x02, rgb[0], rgb[1], rgb[2]]),
+      pkt([0x33, 0x05, 0x15, 0x01, rgb[0], rgb[1], rgb[2], 0, 0, 0, 0, 0, 0xff, 0xff])];
+  }
+  function bleSend(address, packets) {
+    if (DEMO || !Z.isNative) return new Promise(function (res) { setTimeout(res, 120); });
+    return Z.nativeAsync('bleSend', address, packets.join(','));
+  }
+  function bleControl(dev, instance, value) {
+    var p;
+    if (instance === 'powerSwitch') p = [pkt([0x33, 0x01, value ? 1 : 0])];
+    else if (instance === 'brightness') p = [pkt([0x33, 0x04, Math.max(1, Math.min(100, Math.round(value)))])];
+    else if (instance === 'colorRgb') p = colorPackets([(value >> 16) & 255, (value >> 8) & 255, value & 255]);
+    else if (instance === 'colorTemperatureK') p = colorPackets(kelvinRgb(value));
+    else return Promise.reject(new Error('über Bluetooth nicht möglich'));
+    return bleSend(dev.ble, p).then(function () {
+      var s = states[dev.id] || {};
+      bleStates[dev.id] = { on: !!s.on, brightness: s.brightness, rgb: s.rgb, ct: s.ct, online: true };
+      Z.save('bleStates', bleStates);
+    });
+  }
+  /** Setup of Bluetooth lights (from the phone app: Mehr → Geräte). */
+  var bleScan = { state: 'idle', found: [], message: '' };
+  function bleInfo() {
+    var st = {};
+    try { st = Z.isNative && window.Android && Android.bleStatus ? JSON.parse(Android.bleStatus()) : { bluetooth: true, on: true, permission: true, location: true }; } catch (e) { /* old app */ }
+    return { status: st, lights: bleDevs.map(function (d) { return { id: d.id, name: d.name, address: d.ble }; }),
+      scan: bleScan.state, found: bleScan.found, message: bleScan.message };
+  }
+  function bleSaveDevs() {
+    Z.save('bleLights', bleDevs);
+    devices = withBle(devices);
+    render();
+  }
+  Z.bleLights = {
+    info: bleInfo,
+    permission: function () { if (window.Android && Android.blePermission) Android.blePermission(); },
+    scan: function () {
+      bleScan = { state: 'searching', found: [], message: 'Suche Bluetooth-Lichter (10 s) …' };
+      var run = DEMO || !Z.isNative ? new Promise(function (res) {
+        setTimeout(function () { res('[{"address":"A4:C1:38:12:34:56","name":"GBK_H6125_3456","rssi":-62,"govee":true},{"address":"A4:C1:38:65:43:21","name":"GBK_H6125_4321","rssi":-70,"govee":true}]'); }, 1500);
+      }) : Z.nativeAsync('bleScan', 10000);
+      return run.then(JSON.parse).then(function (list) {
+        bleScan = { state: 'done', found: list, message: list.length ? '' : 'Nichts gefunden – Streifen an Strom? Govee-App auf dem Handy schließen.' };
+      }).catch(function (e) {
+        var m = String(e && e.message || e);
+        if (m === 'permission') { Z.bleLights.permission(); m = 'Bitte am Fernseher „Zulassen“ wählen und dann noch einmal suchen.'; }
+        bleScan = { state: 'done', found: [], message: m };
+      });
+    },
+    add: function (address, name) {
+      address = String(address || '').trim().toUpperCase().replace(/-/g, ':');
+      if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(address)) { Z.toast('Bluetooth-Adresse wie A4:C1:38:12:34:56'); return; }
+      var id = 'ble:' + address;
+      bleDevs = bleDevs.filter(function (d) { return d.id !== id; });
+      bleDevs.push({ id: id, ble: address, sku: 'H6125', name: String(name || 'Bluetooth-Licht').slice(0, 40),
+        caps: { power: true, brightness: [1, 100], rgb: true, ct: [2700, 6500] } });
+      states[id] = bleStates[id] || { on: false, online: true };
+      bleSaveDevs();
+      Z.toast(name + ' hinzugefügt');
+    },
+    rename: function (id, name) { bleDevs.forEach(function (d) { if (d.id === id && name) d.name = String(name).slice(0, 40); }); bleSaveDevs(); },
+    remove: function (id) { bleDevs = bleDevs.filter(function (d) { return d.id !== id; }); delete bleStates[id]; Z.save('bleStates', bleStates); bleSaveDevs(); },
+    test: function (id) {                                       // switch on and flash white – which strip is it?
+      var d = byId(id); if (!d) return;
+      var s = states[id] || (states[id] = {});
+      s.on = true; s.rgb = 0xffffff; s.brightness = 100; render();
+      bleSend(d.ble, [pkt([0x33, 0x01, 1]), pkt([0x33, 0x04, 100])].concat(colorPackets([255, 255, 255])))
+        .then(function () { Z.toast(d.name + ': sollte jetzt weiß leuchten'); })
+        .catch(function (e) { Z.toast(d.name + ': ' + (e.message || e)); });
+    }
+  };
 
   // ------------------------------------------------------------ helpers
   /** On = switched on AND reachable. Govee reports the last known state for devices that are offline. */
@@ -705,7 +802,7 @@
   var timers = Z.load('lightTimers', {});
   function setTimer(dev, minutes, on) {
     var at = 0, N = window.Android;
-    if (N && N.setLightTimer) at = N.setLightTimer(dev.id, dev.sku, minutes, on);
+    if (N && N.setLightTimer && !dev.ble) at = N.setLightTimer(dev.id, dev.sku, minutes, on);
     else if (minutes) {                                 // browser preview
       at = Date.now() + minutes * 60000;
       setTimeout(function () { setPower(dev, on); }, minutes * 60000);
