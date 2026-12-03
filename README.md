@@ -4,6 +4,12 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 22.9 ändert
+
+- **Liste: erst Fernseher, dann Ton, dann Licht** – in jedem Raum.
+- **Plan dreht sich mit dem Raum des Geräts:** Wohnzimmer und Schlafzimmer haben je ihre eigene Richtung. Wählst du ein Gerät im anderen Fernseh-Raum, dreht sich der Plan in dessen Richtung, damit dort alles gut zu sehen ist. Küche, Flur und Bad lassen die Richtung, wie sie ist.
+- **„Drehen · Raum“** dreht die Richtung des Raums, in dem du gerade bist, und merkt sie sich. Beim Öffnen der Seite gilt die Richtung des Raums, in dem dieser Fernseher steht.
+
 ## Was Version 22.8 ändert
 
 - **Drehen mit der Fernbedienung erreichbar:** im Plan ▲ bis oben springt auf „Drehen“, von dort ▼ zurück in den Plan, ▲ ins Menü. (Vorher landete ▲ im Menü auf „Start“.)
