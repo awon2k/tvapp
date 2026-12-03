@@ -74,9 +74,13 @@
     return d && d.toUpperCase() !== n.toUpperCase() ? d + ' · ' + n : n || d || 'Eingang ' + s.sourceid;
   }
   var ORDER = { fire: 0, xbox: 1, hdmi: 2, tv: 3 };
+  // VIDAA's usual numbers – used while the TV has not sent its own list (some sets never answer that question)
+  var USUAL = [{ sourceid: '3', sourcename: 'HDMI1', displayname: 'HDMI1' }, { sourceid: '4', sourcename: 'HDMI2', displayname: 'HDMI2' },
+    { sourceid: '5', sourcename: 'HDMI3', displayname: 'HDMI3' }, { sourceid: '6', sourcename: 'HDMI4', displayname: 'HDMI4' }, { sourceid: '0', sourcename: 'TV', displayname: 'TV' }];
+  function all() { return st.sources && st.sources.length ? st.sources : st.connected ? USUAL : []; }
   /** Inputs worth switching to: Fire TV, Xbox, the other HDMI ports, TV channels. */
   function sources() {
-    return (st.sources || []).filter(function (s) { return s && s.sourceid != null && ORDER[kind(s)] != null; })
+    return all().filter(function (s) { return s && s.sourceid != null && ORDER[kind(s)] != null; })
       .sort(function (a, b) { return ORDER[kind(a)] - ORDER[kind(b)] || String(a.sourcename).localeCompare(String(b.sourcename)); });
   }
   function find(k) { return sources().filter(function (s) { return kind(s) === k; })[0] || null; }
@@ -85,7 +89,7 @@
     var s = st.state || {}, t = s.statetype || '';
     if (/^fake_sleep_0/.test(t)) return { kind: 'off', id: '', label: 'Standby' };
     if (t === 'sourceswitch') {
-      var src = (st.sources || []).filter(function (x) { return String(x.sourceid) === String(s.sourceid); })[0] || s;
+      var src = all().filter(function (x) { return String(x.sourceid) === String(s.sourceid); })[0] || s;
       return { kind: kind(src), id: String(s.sourceid), label: label(src) };
     }
     if (t === 'livetv') return { kind: 'tv', id: '0', label: 'Fernsehen' + (s.channel_name ? ' · ' + s.channel_name : '') };
@@ -127,7 +131,8 @@
     return {
       cert: !!st.cert, certName: st.certName || '', ip: st.ip || '', connected: !!st.connected, connecting: !!st.connecting, paired: !!st.paired,
       pin: !!st.pin, error: st.error || '', mac: !!st.mac, volume: st.volume, muted: !!st.muted, inputs: inputs(),
-      current: current(), ports: (st.sources || []).filter(function (s) { return /^HDMI\d$/i.test(s.sourcename || ''); }).map(function (s) { return s.sourcename; }),
+      received: st.received || 0, log: st.log || [], listFromTv: !!(st.sources && st.sources.length),
+      current: current(), ports: all().filter(function (s) { return /^HDMI\d$/i.test(s.sourcename || ''); }).map(function (s) { return s.sourcename; }),
       sources: sources().map(function (s) { return { id: String(s.sourceid), label: label(s), kind: kind(s) }; })
     };
   }
@@ -135,7 +140,7 @@
   Z.hisense = {
     status: read, ready: ready, sources: sources, label: label, kind: kind, current: current, snap: snap,
     onChange: function (fn) { hooks.push(fn); return function () { hooks = hooks.filter(function (h) { return h !== fn; }); }; },
-    select: select, selectId: function (id) { select((st.sources || []).filter(function (s) { return String(s.sourceid) === String(id); })[0]); },
+    select: select, selectId: function (id) { select(all().filter(function (s) { return String(s.sourceid) === String(id); })[0]); },
     xbox: xbox, fire: fire,
     key: function (k) { if (ready()) cmd({ cmd: 'key', key: k }); },
     power: function (on) { cmd({ cmd: 'power', on: !!on }); },

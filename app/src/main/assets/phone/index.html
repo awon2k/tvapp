@@ -262,6 +262,9 @@ textarea { min-height: 88px; resize: vertical; }
   background: linear-gradient(160deg, rgba(90, 230, 120, .2), rgba(16, 124, 16, .12)); border: 1px solid rgba(140, 255, 170, .25); font-size: 14px; }
 .srcbar .btn { padding: 8px 14px; font-size: 14px; }
 .pinrow { display: flex; gap: 8px; margin-top: 10px; }
+.diag { margin: 8px 0 4px; font-size: 13px; color: var(--c2); }
+.diag summary { padding: 8px 0; cursor: pointer; }
+.diag pre { white-space: pre-wrap; word-break: break-all; font-size: 11px; line-height: 1.45; background: rgba(0,0,0,.25); border-radius: 10px; padding: 10px; margin: 0; max-height: 320px; overflow: auto; }
 .pinrow .field { flex: 1; font-size: 22px; letter-spacing: .3em; text-align: center; }
 </style>
 </head>
@@ -323,7 +326,7 @@ textarea { min-height: 88px; resize: vertical; }
   </div>
   <div class="rhandle"></div>
   <div class="rpanel">
-    <div class="rtabs" id="rtabs"><button data-t="media" class="on">Medien</button><button data-t="sound">Ton</button><button data-t="src">Quelle</button></div>
+    <div class="rtabs" id="rtabs"><button data-t="media" class="on">Medien</button><button data-t="sound">Ton</button><button data-t="src">Source</button></div>
     <div class="rtab" data-t="media">
       <button class="rglass rpill" data-k="rewind" aria-label="Zurückspulen"><svg viewBox="0 0 24 24" class="i"><path d="M11 19 2 12l9-7v14z"/><path d="M22 19l-9-7 9-7v14z"/></svg></button>
       <button class="rglass rpill wide" data-k="playpause" aria-label="Wiedergabe"><svg viewBox="0 0 24 24" class="i"><path d="M4 4l9 8-9 8z"/><path d="M16 5v14M20 5v14"/></svg></button>
@@ -1510,7 +1513,7 @@ textarea { min-height: 88px; resize: vertical; }
       return;
     }
     var cur = h.current || {};
-    var line = h.connected ? (h.paired ? 'Verbunden' + (cur.label ? ' · ' + cur.label : '') : 'Verbunden – noch nicht gekoppelt') : h.connecting ? 'Verbinde …' : (h.error || 'Nicht verbunden');
+    var line = h.connected ? (!h.received ? 'Verbunden – der Fernseher antwortet aber noch nicht' : h.paired ? 'Verbunden' + (cur.label ? ' · ' + cur.label : '') : 'Verbunden – noch nicht gekoppelt') : h.connecting ? 'Verbinde …' : (h.error || 'Nicht verbunden');
     box.appendChild(item('Hisense' + (h.ip ? ' · ' + h.ip : ''), line));
     if (!h.connected || !h.ip) {
       var ip = draft(el('input', 'field'), 'hsip'); if (!ip.value) ip.value = h.ip || ''; ip.placeholder = 'Adresse, z. B. 192.168.1.50'; ip.inputMode = 'decimal';
@@ -1539,6 +1542,13 @@ textarea { min-height: 88px; resize: vertical; }
       box.appendChild(item('Xbox', 'an welchem Eingang', select(ports, h.inputs.xbox, function (v) { act({ a: 'hs.inputs', xbox: v }); })));
       box.appendChild(item('Fire TV (TV2K)', 'an welchem Eingang', select(ports, h.inputs.fire, function (v) { act({ a: 'hs.inputs', fire: v }); })));
       if (!h.mac) box.appendChild(item('Einschalten über WLAN', 'Klappt, sobald der Hisense seine Netzwerkadresse verraten hat. Am Hisense dafür „Wake on LAN/WLAN“ einschalten (Einstellungen → Netzwerk).'));
+    }
+    if (h.cert) {                                                      // what went over the line – for a screenshot when something does not work
+      var dg = el('details', 'diag'), sm = el('summary', '', 'Diagnose · ' + (h.received || 0) + ' Antworten vom Fernseher' + (h.listFromTv ? '' : ' · Eingänge geschätzt'));
+      dg.appendChild(sm);
+      var pre = el('pre'); pre.textContent = (h.log || []).join('\n') || '–';
+      dg.appendChild(pre); dg.open = !!expanded.hsdiag; dg.ontoggle = function () { expanded.hsdiag = dg.open; };
+      box.appendChild(dg);
     }
     var row = el('div', 'row');
     if (h.paired) { var un = el('button', 'btn', 'Neu koppeln'); un.onclick = function () { if (confirm('Kopplung lösen? Danach braucht es wieder die PIN.')) act({ a: 'hs.forget' }); }; row.appendChild(un); }
