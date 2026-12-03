@@ -220,7 +220,7 @@ textarea { min-height: 88px; resize: vertical; }
     <div class="hint" id="swipeHint">Wischen: Pfeile · Tippen: OK</div>
     <div class="flash" id="flash"></div>
   </div>
-  <div class="rmode" id="laserOpts" hidden><div class="seg small" id="laserSpeed"><button data-v="22">Ruhig</button><button data-v="34">Normal</button><button data-v="50">Schnell</button></div><button class="btn" id="laserCalib" style="margin-left:8px">Neu ausrichten</button></div>
+  <div class="rmode" id="laserOpts" hidden><button class="btn" id="laserCalib">Neu ausrichten</button><button class="btn" id="laserFull" style="margin-left:8px">Neu kalibrieren</button></div>
   <div class="rkeys">
     <button class="rk" data-k="back" aria-label="Zurück"><svg viewBox="0 0 24 24" class="i"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button class="rk" data-k="home" aria-label="Home"><svg viewBox="0 0 24 24" class="i"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
@@ -548,7 +548,7 @@ textarea { min-height: 88px; resize: vertical; }
     $('tabbar').hidden = !logged; $('appbar').hidden = !logged;
     Array.prototype.forEach.call($('tabbar').children, function (b) { b.classList.toggle('on', b.dataset.t === TAB_OF[id]); });
     $('mode').hidden = id !== 'remote'; $('kbdBtn').hidden = id !== 'remote';
-    if (id === 'remote') { pollMode(); connectLive(); liveBadge(); if (rmode === 'laser' && motionOk) startCalib(); } else clearTimeout(modeTimer);
+    if (id === 'remote') { pollMode(); connectLive(); liveBadge(); if (rmode === 'laser' && motionOk) startCalib(!scale); } else clearTimeout(modeTimer);
     if (id === 'lights' || id === 'music' || id === 'more') pollSnap(); else clearTimeout(snapTimer);
     renderTab();
   }
@@ -658,49 +658,100 @@ textarea { min-height: 88px; resize: vertical; }
     var laser = rmode === 'laser';
     $('swipe').classList.toggle('pointer', rmode === 'pointer' || laser);
     $('swipe').classList.toggle('laser', laser);
-    $('swipe').classList.toggle('calib', laser && motionOk && laserState === 'calib');
+    $('swipe').classList.toggle('calib', laser && motionOk && laserState !== 'live');
     $('swipe').hidden = laser && !secure;
     $('laserSetup').hidden = !(laser && !secure);
     $('laserOpts').hidden = !(laser && secure);
     $('swipeHint').textContent = laser ? (!motionOk ? 'Einmal tippen, um Bewegung zu erlauben'
-      : laserState === 'calib' ? 'Auf die Mitte des Fernsehers zeigen und tippen' : 'Zeigen bewegt den Punkt · tippen: klicken')
+      : laserState === 'center' ? 'Handy wie eine Fernbedienung halten, auf die Ringe in der Mitte zeigen und tippen'
+      : laserState === 'corner' ? 'Jetzt auf die Ringe oben rechts zeigen und tippen' : 'Zeigen bewegt den Punkt · tippen: klicken')
       : rmode === 'pointer' ? 'Ziehen: Zeiger · Tippen: klicken · zwei Finger: scrollen' : 'Wischen: Pfeile · Tippen: OK';
     Array.prototype.forEach.call($('rmodeSeg').children, function (b) { b.classList.toggle('on', b.dataset.v === rmode); });
-    Array.prototype.forEach.call($('laserSpeed').children, function (b) { b.classList.toggle('on', +b.dataset.v === laserK); });
   }
   Array.prototype.forEach.call($('rmodeSeg').children, function (b) {
-    b.onclick = function () { rmode = b.dataset.v; localStorage.setItem('zuhause_rmode', rmode); if (rmode === 'laser') { if (motionOk) startCalib(); else askMotion(); } renderRMode(); };
+    b.onclick = function () { rmode = b.dataset.v; localStorage.setItem('zuhause_rmode', rmode); if (rmode === 'laser') { if (motionOk) startCalib(!scale); else askMotion(); } renderRMode(); };
   });
-  // ---- laser: the phone's gyroscope points at the TV (needs the secure page, see #laserSetup)
-  // Like Netflix: point at the middle of the screen and tap – from then on the dot is where the phone points.
-  var motionOk = false, laserK = +localStorage.getItem('zuhause_laserK') || 34, up = [0, 0, 1], lastT = 0;
-  var laserState = 'calib', yawA = 0, pitchA = 0, pendPoint = null, lastSent = null, calibTimer = null;
+  // ---- laser: the phone points at the TV like a laser pointer (needs the secure page, see #laserSetup)
+  //
+  // Engine: the phone's own fused orientation (gyroscope + accelerometer, "deviceorientation") gives the direction
+  // the phone points in. Calibration (like Netflix): aim at rings in the middle, then at rings near the top right
+  // corner. The middle defines "straight ahead", the corner how large the screen looks from the sofa. Each new
+  // direction is projected onto that screen plane (perspective), so the dot lands where the phone points –
+  // up/down stays true thanks to gravity; left/right may drift slowly, "Neu ausrichten" re-aims the middle.
+  var CORNER = [.85, .15];
+  var motionOk = false, laserState = 'center', pendPoint = null, lastSent = null, calibTimer = null, lastT = 0;
+  var orient = null, basis = null, useBack = false;
+  var scale = null;
+  try { scale = JSON.parse(localStorage.getItem('zuhause_laser_' + location.hostname) || 'null'); } catch (e) { scale = null; }
   function askMotion() {
     if (!secure || motionOk) return;
-    var D = window.DeviceMotionEvent;
-    if (D && typeof D.requestPermission === 'function') {
-      D.requestPermission().then(function (r) {
-        motionOk = r === 'granted';
-        if (!motionOk) toast('Bewegung nicht erlaubt – in den Safari-Einstellungen „Bewegung & Ausrichtung“ zulassen');
-        else startCalib();
-        renderRMode();
-      }).catch(function () { renderRMode(); });
-    } else if (D) { motionOk = true; startCalib(); renderRMode(); }
+    var O = window.DeviceOrientationEvent, M = window.DeviceMotionEvent;
+    var ask = O && typeof O.requestPermission === 'function' ? O.requestPermission()
+      : M && typeof M.requestPermission === 'function' ? M.requestPermission() : Promise.resolve(O ? 'granted' : 'denied');
+    ask.then(function (r) {
+      motionOk = r === 'granted';
+      if (!motionOk) toast('Bewegung nicht erlaubt – in den Safari-Einstellungen „Bewegung & Ausrichtung“ zulassen');
+      else startCalib(!scale);
+      renderRMode();
+    }).catch(function () { renderRMode(); });
   }
   function laserActive() { return rmode === 'laser' && secure && motionOk && current === 'remote' && !document.hidden; }
-  /** Rings in the middle of the TV to aim at; tapping the pad takes this direction as the middle. */
-  function startCalib() {
-    laserState = 'calib';
+  /** Direction the phone points in (world frame: x, y horizontal, z up): its top edge, or its back when held upright. */
+  function direction(o, back) {
+    var r = Math.PI / 180, a = o.alpha * r, b = o.beta * r, g = o.gamma * r;
+    var cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g);
+    if (!back) return [-sA * cB, cA * cB, sB];                              // R = Rz(α)·Rx(β)·Ry(γ), device +y
+    return [-(cA * sG + sA * sB * cG), -(sA * sG - cA * sB * cG), -(cB * cG)]; // device −z (out of the back)
+  }
+  function dot3(p, q) { return p[0] * q[0] + p[1] * q[1] + p[2] * q[2]; }
+  function cross(p, q) { return [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]; }
+  function norm(p) { var n = Math.sqrt(dot3(p, p)) || 1; return [p[0] / n, p[1] / n, p[2] / n]; }
+  /** Where a direction hits the screen plane, in units relative to "straight ahead" (x right, z up). */
+  function plane(v) {
+    var a = dot3(v, basis.f);
+    if (a < .1) return null;                                               // pointing away from the TV (or straight up/down)
+    return [dot3(v, basis.r) / a, dot3(v, basis.u) / a];
+  }
+  function showTarget(x, y) {
     clearInterval(calibTimer);
-    var show = function () { if (laserActive() && laserState === 'calib') send({ type: 'point', x: .5, y: .5, target: true }); else clearInterval(calibTimer); };
+    var show = function () { if (laserActive() && laserState !== 'live') send({ type: 'point', x: x, y: y, target: true }); else clearInterval(calibTimer); };
     show();
     calibTimer = setInterval(show, 1500);
+  }
+  /** full: middle and corner (first time, "Neu kalibrieren"); otherwise only the middle ("Neu ausrichten"). */
+  function startCalib(full) {
+    if (full) scale = null;
+    laserState = 'center';
+    showTarget(.5, .5);
     renderRMode();
   }
   function confirmCalib() {
-    clearInterval(calibTimer);
-    laserState = 'live'; yawA = 0; pitchA = 0; lastSent = null; fx.reset(); fy.reset();
+    if (!orient) { toast('Noch keine Bewegungsdaten – Handy kurz bewegen'); return; }
+    if (laserState === 'center') {
+      var top = direction(orient, false);
+      useBack = Math.abs(top[2]) > .8;                                       // top edge points up: held upright
+      // The TV stands upright: its plane is vertical, facing the sofa. Straight ahead = the middle's direction,
+      // flattened to the horizontal; up = true up (gravity). The middle's own height stays as an offset.
+      var c = direction(orient, useBack), f = norm([c[0], c[1], 0]);
+      basis = { f: f, r: norm(cross(f, [0, 0, 1])), u: [0, 0, 1] };
+      basis.c = plane(c);
+      buzz();
+      if (scale) { goLive(); return; }
+      laserState = 'corner';
+      showTarget(CORNER[0], CORNER[1]);
+      renderRMode();
+      return;
+    }
+    var p = plane(direction(orient, useBack));                              // corner
+    if (!p || p[0] - basis.c[0] < .03 || p[1] - basis.c[1] < .02) { toast('Bitte auf die Ringe oben rechts zeigen und tippen'); return; }
+    scale = { x: p[0] - basis.c[0], z: p[1] - basis.c[1] };
+    try { localStorage.setItem('zuhause_laser_' + location.hostname, JSON.stringify(scale)); } catch (e) { /* ignore */ }
     buzz();
+    goLive();
+  }
+  function goLive() {
+    clearInterval(calibTimer);
+    laserState = 'live'; lastSent = null; fx.reset(); fy.reset();
     send({ type: 'point', x: .5, y: .5, laser: true });
     renderRMode();
   }
@@ -718,40 +769,26 @@ textarea { min-height: 88px; resize: vertical; }
       return xPrev;
     };
   }
-  var fx = new OneEuro(1.2, .025), fy = new OneEuro(1.2, .025);
-  window.addEventListener('devicemotion', function (e) {
-    var g = e.accelerationIncludingGravity;
-    if (g && g.x != null) {                                   // which way is up, in the phone's own axes
-      var n = Math.sqrt(g.x * g.x + g.y * g.y + g.z * g.z) || 1, sgn = (g.y + g.z) >= 0 ? 1 : -1;
-      up = [sgn * g.x / n, sgn * g.y / n, sgn * g.z / n];
-    }
-    if (!laserActive() || laserState !== 'live') { lastT = 0; return; }
-    var r = e.rotationRate;
-    if (!r) return;
-    var now = performance.now(), dt = lastT ? Math.min(.05, (now - lastT) / 1000) : 0;
+  var fx = new OneEuro(2.5, .04), fy = new OneEuro(2.5, .04);
+  window.addEventListener('deviceorientation', function (e) {
+    if (e.alpha == null || e.beta == null) return;
+    orient = { alpha: e.alpha, beta: e.beta, gamma: e.gamma || 0 };
+    if (!laserActive() || laserState !== 'live' || !basis || !scale) { lastT = 0; return; }
+    var now = performance.now(), dt = lastT ? Math.min(.05, Math.max(.004, (now - lastT) / 1000)) : .016;
     lastT = now;
-    if (!dt) return;
-    // "Player space" (GyroWiki): the turn direction comes from gravity, the amount from the phone's own
-    // turn and roll together – pointing works however the phone is held, without sudden flips.
-    var wx = r.beta || 0, wy = r.gamma || 0, wz = r.alpha || 0;            // °/s around the phone's x, y, z
-    var world = wy * up[1] + wz * up[2];
-    var yaw = (world < 0 ? -1 : 1) * Math.min(Math.abs(world) * 1.41, Math.sqrt(wy * wy + wz * wz));
-    var pitch = wx;
-    var spanX = 1920 / 2 / laserK, spanY = 1080 / 2 / laserK;            // degrees from the middle to the edge
-    yawA = Math.max(-spanX, Math.min(spanX, yawA + yaw * dt));           // past the edge the dot waits at the edge
-    pitchA = Math.max(-spanY, Math.min(spanY, pitchA + pitch * dt));
-    var px = fx.filter((.5 - yawA / spanX / 2) * 1920, dt), py = fy.filter((.5 - pitchA / spanY / 2) * 1080, dt);
-    var x = px / 1920, y = py / 1080;
+    var p = plane(direction(orient, useBack));
+    if (!p) return;
+    var x = .5 + (CORNER[0] - .5) * (p[0] - basis.c[0]) / scale.x, y = .5 + (CORNER[1] - .5) * (p[1] - basis.c[1]) / scale.z;
+    x = Math.max(-.05, Math.min(1.05, x)); y = Math.max(-.05, Math.min(1.05, y));   // the dot waits at the edge
+    x = fx.filter(x * 1920, dt) / 1920; y = fy.filter(y * 1080, dt) / 1080;
     if (lastSent && Math.abs(x - lastSent[0]) < .0004 && Math.abs(y - lastSent[1]) < .0004) return;
-    pendPoint = [x, y];
+    pendPoint = [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))];
     if (liveOpen()) flushNow(); else flush();                            // live: out at once, at the sensor's own rate
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && rmode === 'laser' && motionOk) startCalib(); });
-  Array.prototype.forEach.call($('laserSpeed').children, function (b) {
-    b.onclick = function () { laserK = +b.dataset.v; localStorage.setItem('zuhause_laserK', laserK); renderRMode(); };
-  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && rmode === 'laser' && motionOk) startCalib(!scale); });
   $('laserCert').href = '/zuhause.crt';
-  $('laserCalib').onclick = function () { buzz(); startCalib(); };
+  $('laserCalib').onclick = function () { buzz(); startCalib(!scale); };
+  $('laserFull').onclick = function () { buzz(); startCalib(true); };
   $('laserGo').onclick = function () { location.href = 'https://' + location.hostname + ':8771/#pin=' + encodeURIComponent(pin()) + '&remote&laser'; };
   renderRMode();
   (function () {
@@ -784,7 +821,7 @@ textarea { min-height: 88px; resize: vertical; }
         pad.classList.remove('on');
         if (!motionOk) { askMotion(); return; }                // the permission needs a tap
         if (e.type !== 'pointerup') return;
-        if (laserState === 'calib') confirmCalib();
+        if (laserState !== 'live') confirmCalib();
         else { buzz(); flushNow(); send({ type: 'click' }); }
         return;
       }
