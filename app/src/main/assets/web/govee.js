@@ -186,6 +186,8 @@
     $('lightsHint').textContent = key && devices.length ? 'OK schaltet · OK halten, dann ▲▼ dimmt · ☰ Farbe, Szenen, Timer' : '';
     Z.renderStatus();
     if (sheetId) fillSheet();
+    if (Z.floorplan) Z.floorplan.update();
+    $('pageLicht').classList.toggle('has-plan', !!(key && devices.length));
     return on;
   }
   function lightTile(dev) {
