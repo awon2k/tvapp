@@ -403,7 +403,10 @@ final class PhoneServer {
 
             if (certUpload) {
                 sock.setSoTimeout(60000);
-                String res = Hisense.get(ctx).importCert(new Limited(in, length));
+                Limited body = new Limited(in, length);
+                String res = Hisense.get(ctx).importCert(body);
+                byte[] rest = new byte[64 * 1024];
+                while (body.read(rest, 0, rest.length) > 0) { /* read the rest first – the phone counts an early close as failed */ }
                 send(out, 200, "application/json", res.getBytes(StandardCharsets.UTF_8));
                 if (listener != null) listener.changed("snap");
                 return;
