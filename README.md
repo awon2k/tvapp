@@ -4,6 +4,14 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 20.4 verbessert
+
+- **Laser mit 5 Kalibrierpunkten**: Mitte und die vier Ecken (Ringe nacheinander, jeweils darauf zeigen und tippen).
+  Aus den fünf Punkten berechnet Zuhause die genaue perspektivische Abbildung (Homographie) zwischen Zeigerichtung
+  und Bildschirm – auch wenn der Fernseher seitlich, höher oder leicht schräg hängt, landet der Punkt dort, wohin
+  das Handy zeigt. Ein Fehlklick (Ecke auf der falschen Seite) wird erkannt und abgefragt; passen die Punkte nicht
+  zusammen, startet die Kalibrierung neu. **Neu ausrichten** (nur die Mitte) behält die Ecken.
+
 ## Was Version 20.3 verbessert
 
 - **Laser trifft, wohin man zeigt**: statt Drehgeschwindigkeiten aufzusummieren, nutzt Zuhause jetzt die fertige
