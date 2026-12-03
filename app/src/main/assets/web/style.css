@@ -1264,3 +1264,7 @@ body.saver-photos .sv-right { background: rgba(10, 14, 28, .34); border: 1px sol
   -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2rem 4rem rgba(0, 0, 0, .35); }
 body.saver-photos .sv-plan { height: 62vh; }
 body.saver-photos .sv-txt span { color: rgba(255, 255, 255, .62); }
+/* the Xbox app's own icon where it is installed: fills its round spot */
+.xb-appic { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+.xb-ic.has-app, .cc-ic.has-app { overflow: hidden; padding: 0; background: none !important; }
+.fpl-ic .xb-appic { border-radius: 30%; }

@@ -613,7 +613,7 @@
       items.forEach(function (pl) {
         var b = Z.el('button', 'fpl-item focusable');
         b.dataset.key = 'fpl:' + pl.key;
-        b.innerHTML = '<span class="fpl-ic">' + (window.icon ? icon(KIND_ICON[pl.kind] || 'bulb') : '') + '</span><span class="fpl-text"><b></b><i></i></span>';
+        b.innerHTML = '<span class="fpl-ic">' + (pl.kind === 'xbox' && Z.xbox ? Z.xbox.iconHtml() : window.icon ? icon(KIND_ICON[pl.kind] || 'bulb') : '') + '</span><span class="fpl-text"><b></b><i></i></span>';
         b.addEventListener('focus', function () { select(pl.key); });
         b.addEventListener('click', function () { if (pl.mode === 'licht') toggle(pl); else musicToggle(pl); });
         if (pl.mode === 'licht') {

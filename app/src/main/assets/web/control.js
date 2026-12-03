@@ -80,7 +80,7 @@
       list.forEach(function (s) {
         var k = Z.hisense.kind(s), here = cur.id === String(s.sourceid);
         var b = tile('in:' + s.sourceid, 'cc-light' + (here ? ' active' : '') + (hs.connected ? '' : ' off'),
-          '<span class="cc-ic">' + icon(k === 'xbox' ? 'gamepad' : k === 'tv' ? 'tv' : k === 'fire' ? 'home' : 'monitor') + '</span><span class="cc-txt"><b></b><span>' + (here ? 'Läuft' : s.sourcename) + '</span></span>',
+          '<span class="cc-ic' + (k === 'xbox' && Z.xbox && Z.xbox.appIcon() ? ' has-app' : '') + '">' + (k === 'xbox' && Z.xbox ? Z.xbox.iconHtml() : icon(k === 'tv' ? 'tv' : k === 'fire' ? 'home' : 'monitor')) + '</span><span class="cc-txt"><b></b><span>' + (here ? 'Läuft' : s.sourcename) + '</span></span>',
           function () { if (k === 'xbox') Z.hisense.xbox(); else if (k === 'fire') Z.hisense.fire(); else Z.hisense.select(s); refreshSoon(1500); });
         b.querySelector('b').textContent = Z.hisense.label(s);
         ig.appendChild(b);
