@@ -1116,3 +1116,23 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .plan-sub { font-size: .8rem; color: var(--c3); overflow: hidden; text-overflow: ellipsis; }
 .plan-card[data-cols="3"] .plan-sub { display: none; }
 .fp-pop { gap: .75rem; padding: 1rem 1.1rem; }
+
+/* v22.5: no markers over the devices – the chosen device itself glows along its outline in aero blue and breathes */
+.fp-spot, .fp-spot.on, .fp-spot.sel, .fp-spot.focusable:focus { width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; background: transparent; border: 0; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; outline: none; transform: none; }
+.fp-spot i, .fp-spot .fp-tag, .fp-spot.focusable:focus .fp-tag { display: none; }
+.fp-dev { transform-box: fill-box; transform-origin: 50% 50%; }
+.fp-xray { pointer-events: none; }
+.fp-xray .fp-dev.sel { filter: drop-shadow(0 0 1.5px #d8ecff) drop-shadow(0 0 5px #6fb0ff) drop-shadow(0 0 14px rgba(80, 150, 255, .8));
+  animation: fpBreathe 2.8s ease-in-out infinite; }
+@keyframes fpBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.fp-tvlive-bed { opacity: 0; transition: opacity .6s; }
+.tvbed-playing .fp-tvlive-bed { opacity: .85; }
+/* the card: small (picture, name, on/off) until ▶ opens it up */
+.fp-pop { transition: top .25s var(--ease), left .25s var(--ease), width .25s var(--ease); }
+.fp-pop.compact { width: 14.5rem; gap: .5rem; padding: .8rem .9rem .9rem; }
+.fp-pop.compact .fp-hero { height: 4.6rem; }
+.fp-pop.compact.can-open .fp-hero::after { content: '▶'; position: absolute; top: .45rem; right: .55rem; width: 1.3rem; height: 1.3rem; border-radius: 50%; display: grid; place-items: center;
+  font-size: .55rem; color: #eaf1ff; background: rgba(140, 180, 255, .22); border: 1px solid rgba(200, 222, 255, .35); }
+.fp-pop.compact .fp-head { display: flex; }
+.fp-pop.compact .fp-title b { font-size: 1rem; }

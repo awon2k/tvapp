@@ -339,7 +339,7 @@ var Z = (function () {
       hooks.page.forEach(function (fn) { fn(name); });
     }
     if (focusFirst) {
-      var item = name === 'licht' && document.querySelector('#planList .fpl-item');   // Wohnung: start in the device list
+      var item = name === 'licht' && navBtn('licht');                     // Wohnung: no device chosen yet – the focus waits in the menu
       var first = name === 'start' ? homeFirst() : item && visible(item) ? item : firstIn(document.querySelector('.page[data-page="' + name + '"]'));
       if (first) focusEl(first);
     }
@@ -1032,22 +1032,19 @@ var Z = (function () {
       var spot = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, dir, false);
       if (spot) return focusEl(spot);
     }
-    if (cur.classList.contains('fp-spot') && horizontal) {    // ◀▶ towards the device card goes into it, otherwise to the next device
-      var card = cur.parentNode.querySelector('.fp-pop'), cr = card && card.getBoundingClientRect(), sr = cur.getBoundingClientRect();
-      if (cr && cr.width && (dir === 'right') === (cr.left + cr.width / 2 > sr.left + sr.width / 2)) {
-        var first = list.filter(function (e) { return card.contains(e); })[0];
-        if (first) return focusEl(first);
-      }
+    var onDev = cur.classList.contains('fp-spot') || cur.classList.contains('fpl-item');
+    if (onDev && dir === 'right' && Z.floorplan && Z.floorplan.expand(cur)) return;   // ▶ on a device: its card opens up
+    if (cur.classList.contains('fp-spot') && horizontal) {      // ◀▶ in the plan: the next device that way
       var side = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, dir, false);
       if (side) return focusEl(side);
     }
     var fpCard = cur.closest && cur.closest('.fp-pop');
-    if (fpCard) {                                             // inside the card: stay in it; back towards the device returns to it
+    if (fpCard) {                                             // inside the open card: stay in it; ◀ at its edge closes it
       var inCard = list.filter(function (e) { return fpCard.contains(e); });
       var nx = pick(inCard, cur, dir, true) || (horizontal ? null : pick(inCard, cur, dir, false));
       if (nx) return focusEl(nx);
-      var sel = fpCard.parentNode.querySelector('.fp-spot.sel');
-      if (sel && (horizontal ? dir === (fpCard.classList.contains('left') ? 'right' : 'left') : true)) return focusEl(sel);
+      if (dir === 'left' && Z.floorplan) Z.floorplan.collapse();
+      return;
     }
     if (state.dockOpen && $('favorites').contains(cur)) {   // open dock: stay inside; leaving skips what it covers
       var box = $('favorites'), inside = list.filter(function (e) { return box.contains(e); });
@@ -1262,6 +1259,8 @@ var Z = (function () {
     if (state.sheetOpen) return Z.closeSheet && Z.closeSheet();
     if (state.overlay) return closeOverlay();
     if (state.dockOpen) return toggleDock(false);
+    var inCard = document.activeElement && document.activeElement.closest && document.activeElement.closest('.fp-pop');
+    if (inCard && Z.floorplan && Z.floorplan.collapse()) return;          // Back in an open device card: close it up
     if (OVERLAY) return native && native.finishOverlay ? native.finishOverlay() : null;
     if (state.page === 'settings') return closeSettings();
     var a = document.activeElement;
