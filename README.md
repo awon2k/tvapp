@@ -4,6 +4,16 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 20.3 verbessert
+
+- **Laser trifft, wohin man zeigt**: statt Drehgeschwindigkeiten aufzusummieren, nutzt Zuhause jetzt die fertige
+  Lage des iPhones (Gyroskop und Beschleunigungssensor zusammen) und rechnet die Zeigerichtung perspektivisch auf
+  die Bildfläche um. Kalibrierung in zwei Schritten: auf die Ringe in der Mitte zeigen und tippen, dann auf die Ringe
+  oben rechts. Daraus weiß Zuhause, wie groß der Fernseher vom Sofa aus ist – Ruhig/Normal/Schnell braucht es nicht
+  mehr. Hoch/runter bleibt dank Schwerkraft genau; links/rechts kann langsam wandern: **Neu ausrichten** (nur die
+  Mitte) – **Neu kalibrieren** macht beide Schritte neu. Die Kalibrierung bleibt pro Fernseher gespeichert.
+- Handy wie eine Fernbedienung halten (Oberkante zum Fernseher); hochkant wie beim Fotografieren geht auch.
+
 ## Was Version 20.2 verbessert
 
 - **Zeiger und Laser flüssig**: Der Punkt wird jetzt vom Fernseher selbst gezeichnet, im Takt des Bildschirms

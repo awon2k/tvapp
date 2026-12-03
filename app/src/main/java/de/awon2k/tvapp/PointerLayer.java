@@ -70,7 +70,7 @@ final class PointerLayer extends FrameLayout implements Choreographer.FrameCallb
         lastFrame = now;
         if (x < 0) { x = tx; y = ty; }
         // Glide towards the target: ~12 ms time constant for the laser (hides Wi-Fi bursts), almost direct otherwise.
-        float tau = style == LASER ? .012f : style == TARGET ? .001f : .006f;
+        float tau = style == LASER ? .008f : style == TARGET ? .001f : .006f;
         float k = 1f - (float) Math.exp(-dt / tau);
         x += (tx - x) * k;
         y += (ty - y) * k;
