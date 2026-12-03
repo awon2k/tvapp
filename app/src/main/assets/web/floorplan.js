@@ -303,6 +303,43 @@
     if (withLabels) labels();
     solids();
     wallGlow = s('g', { class: 'fp-glows' }, svg);
+    var wl = s('g', { class: 'fp-ripples' }, svg);
+    RIPPLES.forEach(function (w) {
+      var g = s('g', { class: 'fp-ripple', 'data-wave': w.key }, s('g', { 'clip-path': 'url(#fpClip-' + w.room + ')' }, wl)), c = P(w.x, w.y, w.z || 0);   // the waves stay in their room
+      for (var i = 0; i < 3; i++) s('ellipse', { cx: c[0], cy: c[1], rx: 60, ry: 60 * TILT, fill: 'none', stroke: '#9cc4ff', 'stroke-width': 1.6 }, g);
+    });
+  }
+  // where the sound waves start: on the floor in front of the speaker
+  var RIPPLES = [
+    { key: 'tv-living', room: 'living', x: 189, y: 520 }, { key: 'soundbar', room: 'living', x: 190, y: 530 },
+    { key: 'rear-l', room: 'living', x: 345, y: 70 }, { key: 'rear-r', room: 'living', x: 40, y: 70 },
+    { key: 'tv-bed', room: 'bed', x: 185, y: 620 }, { key: 'sonos', room: 'bath', x: 786, y: 880 }
+  ];
+  /** Rings for each device: on while it plays, their size from the volume (0–100). */
+  function waves(target, state) {
+    if (!target) return;
+    RIPPLES.forEach(function (w) {
+      var g = target.querySelector('.fp-ripple[data-wave="' + w.key + '"]'), st = state[w.key];
+      if (!g) return;
+      g.classList.toggle('on', !!st);
+      if (!st) return;
+      var R = Math.round(40 + Math.max(0, Math.min(100, st.vol == null ? 30 : st.vol)) * 2.2);   // quiet: small rings, loud: wide
+      if (g.getAttribute('data-r') === String(R)) return;
+      g.setAttribute('data-r', R);
+      Array.prototype.forEach.call(g.children, function (e) { e.setAttribute('rx', R); e.setAttribute('ry', (R * TILT).toFixed(1)); });
+    });
+  }
+  /** What is playing where and how loud. */
+  function soundState() {
+    var out = {}, np = tvNow(), sb = soundbarDev(), sp = bathSonos();
+    if (np && np.playing) {
+      if (hereRoom() === 'bed') out['tv-bed'] = { vol: Z.audio && Z.audio.level ? Z.audio.level().volume : null };
+      else if (sb && sb.on && !sb.offline) {                                   // the living-room TV plays through the soundbar
+        out.soundbar = out['rear-l'] = out['rear-r'] = { vol: sb.muted ? 0 : sb.volume };
+      } else out['tv-living'] = { vol: Z.audio && Z.audio.level ? Z.audio.level().volume : null };
+    }
+    if (sp && sp.playing && !sp.muted) out.sonos = { vol: sp.volume };
+    return out;
   }
   function draw() {
     view();
@@ -323,7 +360,7 @@
     if (!mini) return;
     var keep = { svg: svg, glowLayer: glowLayer, wallGlow: wallGlow, VB: VB, rot: rot };
     svg = mini.svg;
-    setRot(defaultRot());
+    setRot(savedRot());
     view();
     paint(false);
     mini.glow = {};
@@ -374,10 +411,20 @@
     return r;
   }
 
+  function rotKey() { return 'fpRot:' + ((Z.state && Z.state.room) || ''); }
+  /** The turn for this TV's room: what Drehen last set there, else the view from that room's seat. */
+  function savedRot() {
+    var v = Z.load(rotKey(), null);
+    if (v == null) v = Z.load('fpRot', null);                                // before 22.8: one turn per TV
+    return v == null ? defaultRot() : (+v + 4) % 4;
+  }
+  var rotRoom = null;
   function defaultRot() { return Z.state && /wohn|living/i.test(Z.state.room || '') ? 2 : 0; }   // look at the plan as you sit in front of this TV
   function turn() {
     setRot(rot + 1);
-    Z.save('fpRot', rot);
+    Z.save(rotKey(), rot);
+    rotRoom = rotKey();
+    if (mini) drawMini();                                                     // the Start card turns along
     redraw();
   }
   function redraw() {                                                         // new view, faded in
@@ -418,8 +465,8 @@
     box.appendChild(stage);
     host.appendChild(box);
     buildList();
-    var saved = Z.load('fpRot', null);
-    setRot(saved == null ? defaultRot() : +saved);
+    setRot(savedRot());
+    rotRoom = rotKey();
     draw();
     built = true;
     if (mini) { drawMini(); }
@@ -447,6 +494,7 @@
 
   function update() {
     if (!built) return;
+    if (rotRoom !== rotKey()) { rotRoom = rotKey(); setRot(savedRot()); draw(); }   // this TV was moved to another room
     var rest = assign(), perRoom = {};
     PLACES.forEach(function (pl) {
       var b = hot[pl.key];
@@ -482,11 +530,13 @@
     });
     var sn = bathSonos();
     svg.classList.toggle('sonos-playing', !!(sn && sn.playing));
-    var tvp = !!(tvNow() && tvNow().playing);
+    var tvp = !!(tvNow() && tvNow().playing), sounds = soundState();
+    waves(svg, sounds);
+    if (mini) waves(mini.svg, sounds);
     svg.classList.toggle('tv-playing', tvp && hereRoom() === 'living');
     svg.classList.toggle('tvbed-playing', tvp && hereRoom() === 'bed');
     if (mini) {
-      if (mini.rot !== defaultRot()) drawMini();                              // the TV's room changed
+      if (mini.rot !== savedRot()) drawMini();                                // the TV's room changed
       mini.svg.classList.toggle('sonos-playing', !!(sn && sn.playing));
       mini.svg.classList.toggle('tv-playing', tvp && hereRoom() === 'living');
       mini.svg.classList.toggle('tvbed-playing', tvp && hereRoom() === 'bed');
