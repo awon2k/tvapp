@@ -280,11 +280,12 @@ var Z = (function () {
     favFrag.appendChild(more);
     var guest = window.guestWifi && window.guestWifi.ready();               // guest Wi-Fi: last tile of the dock, OK shows the code
     if (guest) {
-      var gw = el('button', 'app focusable' + (dock ? ' dock-app' : ''));
+      var gw = el('button', 'app guest-wifi focusable' + (dock ? ' dock-app' : ''));
       gw.dataset.key = 'fav:wifi';
       gw.setAttribute('aria-label', 'WLAN für Gäste');
-      gw.innerHTML = dock ? '<span class="dock-ic glyph">' + icon('wifi') + '</span><span class="dock-name">WLAN für Gäste</span>'
-        : '<span class="tile">' + icon('wifi') + '</span><span class="name">WLAN für Gäste</span>';
+      var gq = '<span class="gw-qr">' + window.guestWifi.qr() + '</span>';          // selected: the wifi sign turns into the code itself
+      gw.innerHTML = dock ? '<span class="dock-ic glyph"><span class="gw-ic">' + icon('wifi') + '</span>' + gq + '</span><span class="dock-name">WLAN für Gäste</span>'
+        : '<span class="tile"><span class="gw-ic">' + icon('wifi') + '</span>' + gq + '</span><span class="name">WLAN für Gäste</span>';
       gw.addEventListener('click', function () { window.guestWifi.show(); });
       favFrag.appendChild(gw);
     }

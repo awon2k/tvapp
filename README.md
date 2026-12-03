@@ -4,6 +4,14 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 24 ändert
+
+- **Kontrollzentrum fällt von oben herunter:** schmal (etwa ein Drittel der Breite), mittig am oberen Rand, aus Milchglas – der Rest des Bildschirms bleibt sichtbar.
+- **Lautstärke-Karte entfernt** (sie konnte die Soundbar während der Wiedergabe nicht zuverlässig lesen) und **die Stimmungs-Knöpfe im Licht-Teil entfernt**.
+- **Der Grundriss im Licht-Teil:** oben im Licht-Teil der kleine Glas-Plan, live mit den Lichtern, darunter die Lichter einzeln und „Alle aus“.
+- **Update-Knopf:** sucht nach einer neuen Version von Zuhause und installiert sie; die anderen Schalter (Sleep-Timer, Timer, Dunkler, Schoner, Hintergrund, Einstellungen) sind jetzt runde Knöpfe in einer Reihe.
+- **Gäste-WLAN im Dock:** ausgewählt zeigt die Kachel statt des WLAN-Zeichens gleich den QR-Code; OK öffnet ihn groß.
+
 ## Was Version 23.3 ändert
 
 - **Gäste-WLAN im App-Dock statt auf der Wohnung-Karte:** am Ende des Docks steht ein WLAN-Symbol. OK darauf zeigt den QR-Code groß in einem eigenen Fenster, mit kurzer Anleitung für iPhone und Android; Zurück oder „Schließen“ schließt es. Das Symbol erscheint nur, wenn ein Gäste-WLAN eingetragen ist (Handy-App → Mehr → Start-Seite → Gäste-WLAN).

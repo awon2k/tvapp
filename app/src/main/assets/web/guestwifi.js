@@ -37,5 +37,5 @@
     Z.overlay(pop, close);
   }
 
-  window.guestWifi = { ready: function () { return !!cfg(); }, show: show };   // loaded before app.js; Z is there when used
+  window.guestWifi = { ready: function () { return !!cfg(); }, show: show, qr: function () { var g = cfg(); return g ? qrSvg(g) : ''; } };   // loaded before app.js; Z is there when used
 })();

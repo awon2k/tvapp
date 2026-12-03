@@ -89,6 +89,6 @@
     }
     return extra;
   };
-  Z.update = { check: check, install: install };
+  Z.update = { check: check, install: install, run: run, text: describe, ready: function () { return !!(info && info.available); }, busy: function () { return busy; } };
   renderButton();
 })();
