@@ -6,7 +6,7 @@ Govee-Lichtern, Sonos und Ambilight.
 
 ## Was Version 26 ändert
 
-- **Neuer Name: TV2K.** App-Name, Fire-TV-Symbol und -Banner, Handy-App (Titel, Symbol auf dem Home-Bildschirm) und alle Texte heißen jetzt TV2K – im Stil von studio AI2K: fast schwarz, weiße Wortmarke mit kursivem „2K“, ein Hauch Aero-Blau. Updates kommen weiter wie gewohnt (gleiche App, nur neuer Name).
+- **Neuer Name: TV2K.** App-Name, Fire-TV-Symbol und -Banner, Handy-App (Titel, Symbol auf dem Home-Bildschirm) und alle Texte heißen jetzt TV2K – im Stil von studio AI2K: fast schwarz, Wortmarke in Outfit Black wie auf ai2k.dev, „2K“ im Studio-Grün #00ffaa. Updates kommen weiter wie gewohnt (gleiche App, nur neuer Name).
 - **Handy-App: neue obere Leiste** ohne Balken – TV2K-Zeichen, Fernseher-Wahl als Glas-Pille, sanft ausgeblendet.
 - **Lautstärke auf der Handy-Fernbedienung geht jetzt:** −, + und Stumm gehen an die Samsung-Soundbar über WLAN (wenn sie an ist), sonst an die gewählte Tonquelle. Vorher gingen sie an die Lautstärke des Fire TV, die bei Ton über HDMI ARC nichts bewirkt.
 
