@@ -46,6 +46,8 @@ final class VidaaClient {
     private volatile String clientId = "", loginUser = "", error = "", state = "", sources = "", tvinfo = "";
     private volatile VidaaMqtt.Auth auth;
     private volatile int volume = -1;
+    private final java.util.ArrayDeque<String> log = new java.util.ArrayDeque<>();   // last messages both ways, for the phone's "Diagnose"
+    private volatile int received;
     private volatile boolean muted, pinShowing;
     int port = VidaaMqtt.PORT;                  // tests use another port
 
@@ -70,7 +72,7 @@ final class VidaaClient {
                 ",\"state\":" + (state.startsWith("{") ? state : "null") +
                 ",\"sources\":" + (sources.startsWith("[") ? sources : "null") +
                 ",\"volume\":" + volume + ",\"muted\":" + muted +
-                ",\"lastMsg\":" + lastMsg + "}";
+                ",\"lastMsg\":" + lastMsg + ",\"received\":" + received + ",\"log\":" + logJson() + "}";
     }
 
     private byte[] holderOf;
@@ -80,6 +82,17 @@ final class VidaaClient {
         if (c == null) return "";
         if (c != holderOf) { holderOf = c; holderName = VidaaMqtt.holder(c); }
         return holderName;
+    }
+
+    private void note(String dir, String topic, String payload) {
+        String t = topic.replace(clientId, "…");
+        String line = dir + " " + t + (payload.isEmpty() ? "" : " " + (payload.length() > 140 ? payload.substring(0, 140) + "…" : payload));
+        synchronized (log) { log.addLast(line); while (log.size() > 16) log.removeFirst(); }
+    }
+    private String logJson() {
+        StringBuilder b = new StringBuilder("[");
+        synchronized (log) { for (String l : log) b.append(b.length() > 1 ? "," : "").append(q(l)); }
+        return b.append("]").toString();
     }
 
     boolean paired() { return "1".equals(store.get("paired")); }
@@ -107,6 +120,7 @@ final class VidaaClient {
     private void connect() {
         long now = System.currentTimeMillis();
         if (conn != null && conn.isOpen()) { connecting = false; return; }
+        try { auth = VidaaMqtt.Auth.valueOf(store.get("auth")); } catch (IllegalArgumentException e) { auth = null; }
         try {
             SSLSocketFactory f = VidaaMqtt.tls(store.cert());
             String ip = store.get("ip");
@@ -128,6 +142,7 @@ final class VidaaClient {
                 }
                 if (conn == null) throw last != null ? last : new IOException("Keine Anmeldung möglich");
             }
+            note("•", "verbunden · " + (auth == null ? "?" : auth.name()) + (refresh ? " · Refresh-Token" : store.get("access").isEmpty() ? " · ohne Token" : " · mit Token"), "");
             subscribeAll();
             if (refresh) { lastRefresh = now; send(base("tv", "platform_service") + "/data/gettoken", "{\"refreshtoken\":" + q(rt) + "}"); }
             ask();
@@ -168,10 +183,12 @@ final class VidaaClient {
         });
         clientId = client;
         loginUser = user;
+        received = 0;
     }
 
     private void subscribeAll() throws IOException {
         String m = "/remoteapp/mobile/" + clientId;
+        try { conn.subscribe("/remoteapp/mobile/#"); } catch (IOException ignored) { }
         conn.subscribe(
                 "/remoteapp/mobile/broadcast/ui_service/state",
                 "/remoteapp/mobile/broadcast/platform_service/actions/tvsleep",
@@ -201,6 +218,8 @@ final class VidaaClient {
     private void onMessage(String topic, String payload) {
         long now = System.currentTimeMillis();
         lastMsg = now;
+        received++;
+        note("←", topic, payload);
         if (topic.endsWith("/actions/tvsleep")) { state = "{\"statetype\":\"fake_sleep_0\"}"; return; }
         if (topic.endsWith("/ui_service/data/authentication")) { pinShowing = true; pinAt = now; return; }
         if (topic.endsWith("/ui_service/data/authenticationcode")) {
@@ -360,7 +379,7 @@ final class VidaaClient {
     private void send(String topic, String payload) {
         VidaaMqtt.Conn c = conn;
         if (c == null) return;
-        try { c.publish(topic, payload); } catch (IOException e) { c.close(); conn = null; }
+        try { c.publish(topic, payload); note("→", topic, payload); } catch (IOException e) { c.close(); conn = null; note("✕", topic, String.valueOf(e.getMessage())); }
     }
 
     private String base(String side, String service) { return "/remoteapp/" + side + "/" + service + "/" + clientId; }
