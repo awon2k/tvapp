@@ -47,7 +47,18 @@
     else Z.toast(on() ? 'Hisense nicht verbunden – bitte am Fernseher auf HDMI 4 schalten' : 'Xbox wird geweckt …');
   }
 
+  /** The Xbox app's own icon, when the app is installed on this Fire TV (Android hands it over like every app icon). */
+  function appIcon() {
+    var a = ((Z.state && Z.state.apps) || []).filter(function (x) { return /xbox/i.test((x.label || '') + ' ' + (x.pkg || '')) && x.icon; })[0];
+    return a ? a.icon : '';
+  }
+  function iconHtml() {
+    var src = appIcon();
+    return src ? '<img class="xb-appic" alt="" src="' + src.replace(/"/g, '&quot;') + '">' : icon('gamepad');
+  }
+
   Z.xbox = {
+    appIcon: appIcon, iconHtml: iconHtml,
     status: function () { return { known: !!known, name: known ? known.name : 'Xbox', on: on(), onTv: onTv(), text: text() }; },
     on: on, onTv: onTv, text: text, wake: wake, play: play, scan: scan,
     onChange: function (fn) { hooks.push(fn); }
@@ -61,7 +72,7 @@
     var cols = +c.dataset.cols || 3, small = cols <= 3 && (+c.dataset.rows || 1) === 1;
     c.classList.toggle('active', lit);
     c.innerHTML = (small ? '' : '<span class="xb-art">' + (Z.productArt ? Z.productArt('xbox', { on: lit }) : '') + '</span>') +
-      '<span class="q-ic xb-ic">' + icon('gamepad') + '</span>' +
+      '<span class="q-ic xb-ic' + (appIcon() ? ' has-app' : '') + '">' + iconHtml() + '</span>' +
       '<span class="q-txt"><b></b><span></span></span>';
     c.querySelector('b').textContent = small ? 'Xbox' : st.name;
     c.querySelector('.q-txt span').textContent = st.text;

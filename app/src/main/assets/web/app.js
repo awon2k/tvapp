@@ -283,8 +283,9 @@ var Z = (function () {
       var xb = el('button', 'app xbox-tile focusable' + (dock ? ' dock-app' : ''));
       xb.dataset.key = 'fav:xbox';
       xb.setAttribute('aria-label', 'Xbox');
-      xb.innerHTML = dock ? '<span class="dock-ic glyph">' + icon('gamepad') + '</span><span class="dock-name">Xbox</span>'
-        : '<span class="tile">' + icon('gamepad') + '</span><span class="name">Xbox</span>';
+      var xic = Z.xbox && Z.xbox.appIcon() ? '<img alt="" src="' + Z.xbox.appIcon().replace(/"/g, '&quot;') + '">' : icon('gamepad');   // the Xbox app's own icon, if installed
+      xb.innerHTML = dock ? '<span class="dock-ic' + (Z.xbox && Z.xbox.appIcon() ? '' : ' glyph') + '">' + xic + '</span><span class="dock-name">Xbox</span>'
+        : '<span class="tile">' + xic + '</span><span class="name">Xbox</span>';
       xb.addEventListener('click', function () { Z.hisense.xbox(); });
       favFrag.appendChild(xb);
     }
