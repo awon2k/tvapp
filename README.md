@@ -4,6 +4,15 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 27 ändert
+
+- **TV2K steuert jetzt den Hisense selbst** – so wie Hisenses eigene Handy-App (über das Heimnetz, mit PIN-Kopplung):
+  - **Eingänge:** im Kontrollzentrum (Abschnitt „Fernseher“) und am Handy unter Fernbedienung → **Quelle**: Fire TV, Xbox, HDMI 2, Fernsehen – der laufende ist markiert.
+  - **Xbox-Kachel** im Dock: schaltet auf HDMI 4 und die Soundbar auf „Spiel“. Zurück mit Home (Fire-TV-Fernbedienung oder Handy) – dann kommt auch der alte Klangmodus zurück. Am Handy zeigt eine Leiste „Xbox läuft · Zurück zu Fire TV“.
+  - **Lautstärke über den Fernseher:** ist die Soundbar übers WLAN nicht erreichbar, gehen −, + und Stumm an den Hisense, der sie über HDMI an die Soundbar weitergibt.
+  - **Ein/Aus:** aus dem Schnellstart-Standby per Taste, sonst per „Wake on LAN“ (am Hisense einschalten).
+- **Einrichtung einmalig am Handy:** Einstellungen → Geräte → Hisense-Fernseher. Der Hisense spricht nur mit Apps, die Hisenses Zugangs-Zertifikat haben; dafür die Android-App „VIDAA“ als Datei (APK) wählen – TV2K nimmt nur das Zertifikat heraus und behält es privat auf dem Fire TV. Dann „PIN am Fernseher zeigen“ und die PIN eintippen. Welcher HDMI-Eingang Xbox und Fire TV ist, lässt sich dort ändern.
+
 ## Was Version 26 ändert
 
 - **Neuer Name: TV2K.** App-Name, Fire-TV-Symbol und -Banner, Handy-App (Titel, Symbol auf dem Home-Bildschirm) und alle Texte heißen jetzt TV2K – im Stil von studio AI2K: fast schwarz, Wortmarke in Outfit Black wie auf ai2k.dev, „2K“ im Studio-Grün #00ffaa. Updates kommen weiter wie gewohnt (gleiche App, nur neuer Name).

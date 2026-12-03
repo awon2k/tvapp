@@ -29,6 +29,7 @@
       soundbar: Z.soundbar ? Z.soundbar.status() : null,
       guestWifi: (Z.load('guestWifi', null) || {}).ssid || '',     // the password stays on the TV
       ble: Z.bleLights ? Z.bleLights.info() : null,
+      hisense: Z.hisense ? Z.hisense.snap() : null,
       settings: {
         widgets: Z.state.widgets, favStyle: Z.state.favStyle, surface: Z.state.surface, glass: Z.state.glass,
         ccMenu: Z.load('ccMenu', true), perfMeter: Z.load('perfMeter', false), newsOutlets: Z.load('newsOutlets', ['tagesschau']), newsTopics: Z.load('newsTopics', ['top', 'inland', 'ausland']),
@@ -82,8 +83,21 @@
     'sound': function (a) {
       var st = Z.soundbar && Z.soundbar.status(), sb = st && st.devices && st.devices[0];
       if (sb && sb.on && !sb.offline) return (a.what === 'mute' ? Z.soundbar.act('sb', 'mute') : Z.soundbar.act('sb', 'step', a.dir > 0 ? 1 : -1)).then(publish);
+      // else the Hisense's own volume keys – it passes them to the soundbar over HDMI (ARC/CEC)
+      if (Z.hisense && Z.hisense.ready()) return Z.hisense.key(a.what === 'mute' ? 'KEY_MUTE' : a.dir > 0 ? 'KEY_VOLUMEUP' : 'KEY_VOLUMEDOWN');
       if (a.what === 'mute') Z.audio.mute(); else Z.audio.change(a.dir > 0 ? 1 : -1);
     },
+    // the Hisense: inputs, Xbox and back, pairing (PIN on the TV), address, which HDMI is what
+    'hs.source': function (a) { Z.hisense.selectId(a.id); },
+    'hs.xbox': function () { Z.hisense.xbox(); },
+    'hs.fire': function () { Z.hisense.fire(); },
+    'hs.key': function (a) { Z.hisense.key(String(a.key || '')); },
+    'hs.power': function (a) { Z.hisense.power(!!a.on); },
+    'hs.pair': function () { Z.hisense.pair(); },
+    'hs.pin': function (a) { Z.hisense.pin(a.code); },
+    'hs.ip': function (a) { if (Z.hisense.setIp(a.ip) !== 'ok') Z.toast('Adresse ungültig'); },
+    'hs.inputs': function (a) { Z.hisense.setInputs(a); },
+    'hs.forget': function (a) { Z.hisense.forget(!!a.all); },
     'audio.select': function (a) { Z.audio.select(a.id); },
     'sleep': function (a) { if (a.off) { if (N && N.setAlarm) N.setAlarm('sleep', 0); } else Z.sleep.step(); },
     'timer': function (a) { if (a.off) { if (N && N.setAlarm) N.setAlarm('timer', 0); } else Z.kitchenTimer.step(); },

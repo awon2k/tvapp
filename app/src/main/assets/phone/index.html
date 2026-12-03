@@ -249,6 +249,20 @@ textarea { min-height: 88px; resize: vertical; }
 .tvpick { background: linear-gradient(160deg, rgba(190, 212, 255, .18), rgba(120, 150, 240, .05)); border: 1px solid rgba(210, 228, 255, .2);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 6px 18px rgba(0, 0, 0, .25); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); padding: 8px 14px; font-size: 15px; }
 .mode { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); background: rgba(10, 14, 28, .35); }
+
+/* v27: the Hisense – inputs on the remote, "Xbox läuft" bar, setup */
+.rtab.rsrc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rsrcb { display: flex; align-items: center; gap: 10px; padding: 13px 14px; border-radius: 18px; font-size: 15px; text-align: left; place-items: initial; }
+.rsrcb .i { width: 20px; height: 20px; flex: none; }
+.rsrcb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rsrcb.on { background: linear-gradient(160deg, rgba(120, 170, 255, .45), rgba(59, 114, 237, .25)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 18px rgba(80, 140, 255, .35); }
+.rsrcb.k-xbox.on { background: linear-gradient(160deg, rgba(90, 230, 120, .42), rgba(16, 124, 16, .3)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 18px rgba(70, 220, 110, .35); }
+.rsrc .note { grid-column: 1 / -1; text-align: center; }
+.srcbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 400px; margin: 0 auto 12px; padding: 8px 8px 8px 16px; border-radius: 100px;
+  background: linear-gradient(160deg, rgba(90, 230, 120, .2), rgba(16, 124, 16, .12)); border: 1px solid rgba(140, 255, 170, .25); font-size: 14px; }
+.srcbar .btn { padding: 8px 14px; font-size: 14px; }
+.pinrow { display: flex; gap: 8px; margin-top: 10px; }
+.pinrow .field { flex: 1; font-size: 22px; letter-spacing: .3em; text-align: center; }
 </style>
 </head>
 <body>
@@ -278,6 +292,7 @@ textarea { min-height: 88px; resize: vertical; }
     <div class="seg aero" id="rmodeSeg"><button data-v="swipe">Wischen</button><button data-v="pointer">Zeiger</button><button data-v="laser">Laser</button></div>
     <button class="rglass rsm power" id="powerKey" aria-label="Fernseher ein/aus"><svg viewBox="0 0 24 24" class="i"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
   </div>
+  <div class="srcbar" id="srcBar" hidden><span id="srcText"></span><button class="btn" id="srcBack">Zurück zu Fire TV</button></div>
   <div class="rbig">
     <button class="rglass rbtn" data-k="menu" aria-label="Menü"><svg viewBox="0 0 24 24" class="i"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <span class="rsleep" id="sleepText"></span>
@@ -308,7 +323,7 @@ textarea { min-height: 88px; resize: vertical; }
   </div>
   <div class="rhandle"></div>
   <div class="rpanel">
-    <div class="rtabs" id="rtabs"><button data-t="media" class="on">Medien</button><button data-t="sound">Ton</button></div>
+    <div class="rtabs" id="rtabs"><button data-t="media" class="on">Medien</button><button data-t="sound">Ton</button><button data-t="src">Quelle</button></div>
     <div class="rtab" data-t="media">
       <button class="rglass rpill" data-k="rewind" aria-label="Zurückspulen"><svg viewBox="0 0 24 24" class="i"><path d="M11 19 2 12l9-7v14z"/><path d="M22 19l-9-7 9-7v14z"/></svg></button>
       <button class="rglass rpill wide" data-k="playpause" aria-label="Wiedergabe"><svg viewBox="0 0 24 24" class="i"><path d="M4 4l9 8-9 8z"/><path d="M16 5v14M20 5v14"/></svg></button>
@@ -319,6 +334,7 @@ textarea { min-height: 88px; resize: vertical; }
       <button class="rglass rpill wide" data-k="mute" aria-label="Stumm"><svg viewBox="0 0 24 24" class="i"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg></button>
       <button class="rglass rpill" data-k="volup" aria-label="Lauter"><svg viewBox="0 0 24 24" class="i"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
+    <div class="rtab rsrc" data-t="src" id="srcTab" hidden></div>
     <div class="rmode" id="laserOpts" hidden><button class="btn" id="laserCalib">Neu ausrichten</button><button class="btn" id="laserFull" style="margin-left:8px">Neu kalibrieren</button></div>
   </div>
   <div class="note" id="modeText" style="text-align:center;margin-top:10px;font-size:12px"></div>
@@ -395,6 +411,8 @@ textarea { min-height: 88px; resize: vertical; }
   <div class="setpane" data-p="news"><div class="card set" id="setNews"></div></div>
   <div class="setpane" data-p="cal"><div class="card set" id="setCal"></div></div>
   <div class="setpane" data-p="dev">
+    <div class="lbl">Hisense-Fernseher</div>
+    <div class="card set" id="setHs"></div>
     <div class="lbl">Govee-Lichter</div>
     <div class="card set" id="setGovee"></div>
     <div class="lbl">Bluetooth-Lichter</div>
@@ -637,7 +655,7 @@ textarea { min-height: 88px; resize: vertical; }
     Array.prototype.forEach.call($('tabbar').children, function (b) { b.classList.toggle('on', b.dataset.t === TAB_OF[id]); });
     $('mode').hidden = id !== 'remote'; $('kbdBtn').hidden = true;   // the keyboard sits in the pad's corner now
     if (id === 'remote') { pollMode(); connectLive(); liveBadge(); api('GET', '/api/snap').then(function (x) { if (x && x.at) sleepShow(x); }).catch(function () {}); if (rmode === 'laser' && motionOk) startCalib(!scale); } else clearTimeout(modeTimer);
-    if (id === 'lights' || id === 'music' || id === 'more') pollSnap(); else clearTimeout(snapTimer);
+    if (id === 'lights' || id === 'music' || id === 'more' || id === 'remote') pollSnap(); else clearTimeout(snapTimer);
     renderTab();
   }
   Array.prototype.forEach.call($('tabbar').children, function (b) {
@@ -676,6 +694,7 @@ textarea { min-height: 88px; resize: vertical; }
     if (current === 'lights') renderLights();
     else if (current === 'music') renderMusic();
     else if (current === 'more') renderMore();
+    else if (current === 'remote') renderSrc();
   }
   function waiting(box) { box.innerHTML = '<div class="note">Verbinde mit dem Fernseher …</div>'; }
 
@@ -731,7 +750,12 @@ textarea { min-height: 88px; resize: vertical; }
       .catch(function () {});
     return chain;
   }
-  function key(k) { buzz(); return send({ type: 'key', key: k }); }
+  function key(k) {
+    buzz();
+    var h = snap && snap.hisense, c = h && h.current;                 // Home while the Xbox (or anything else) is on: back to the Fire TV first
+    if (k === 'home' && h && h.paired && h.connected && c && c.kind && c.kind !== 'fire' && c.kind !== 'off') act({ a: 'hs.fire' });
+    return send({ type: 'key', key: k });
+  }
   /** Sound keys go to the page on the TV: it knows the soundbar (volume over Wi-Fi) – Fire TV's own volume does nothing
    *  when the sound runs over HDMI ARC. Only if the TV can't be asked that way, the key goes out as before. */
   function soundKey(k) {
@@ -1362,11 +1386,118 @@ textarea { min-height: 88px; resize: vertical; }
     var ks = el('button', 'btn primary', 'Speichern'); ks.style.marginTop = '10px';
     ks.onclick = function () { if (!key.value.trim()) return; pref('goveeKey', key.value.trim()); key.value = drafts.govee = ''; toast('Gespeichert – der Fernseher sucht die Lichter'); };
     gi.appendChild(key); gi.appendChild(ks); gv.appendChild(gi);
+    renderHs();
     renderSt();
     renderBle();
   }
   // Govee lights that only have Bluetooth (H6125 behind the wardrobe): the Fire TV next to them talks to them
   var bleShowAll = false;
+  // ---------------------------------------------------------------- Hisense: inputs on the remote, setup in Einstellungen → Geräte
+  var SRC_IC = {
+    xbox: '<path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-4 3.6C2.6 9.4 2 14.5 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.4-1.4A2 2 0 0 1 9.8 16h4.4a2 2 0 0 1 1.4.6L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.5-.6-6.6-.7-7.3a4 4 0 0 0-4-3.7z"/>',
+    fire: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/>',
+    tv: '<rect width="20" height="15" x="2" y="7" rx="2"/><path d="m17 2-5 5-5-5"/>',
+    hdmi: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>'
+  };
+  function renderSrc() {
+    var h = snap && snap.hisense, box = $('srcTab'), bar = $('srcBar');
+    if (!box) return;
+    var ok = !!(h && h.paired && h.connected), cur = (h && h.current) || {};
+    bar.hidden = !(ok && cur.kind && cur.kind !== 'fire' && cur.kind !== 'off');
+    if (!bar.hidden) $('srcText').textContent = (cur.label || 'Anderer Eingang') + ' läuft';
+    var sig = JSON.stringify([h && h.cert, h && h.paired, ok, cur.id, h && h.sources, h && h.error]);
+    if (box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+    box.innerHTML = '';
+    if (!h || !h.cert || !h.paired) { box.appendChild(el('div', 'note', 'Den Hisense einmal verbinden: Einstellungen → Geräte → Hisense-Fernseher.')); return; }
+    if (!ok) { box.appendChild(el('div', 'note', esc(h.error || 'Hisense gerade nicht erreichbar'))); return; }
+    h.sources.forEach(function (s) {
+      var b = el('button', 'rglass rsrcb k-' + s.kind + (cur.id === s.id ? ' on' : ''), '<svg viewBox="0 0 24 24" class="i">' + (SRC_IC[s.kind] || SRC_IC.hdmi) + '</svg><span></span>');
+      b.lastChild.textContent = s.label;
+      b.onclick = function () { buzz(); act(s.kind === 'xbox' ? { a: 'hs.xbox' } : s.kind === 'fire' ? { a: 'hs.fire' } : { a: 'hs.source', id: s.id }); };
+      box.appendChild(b);
+    });
+  }
+  $('srcBack').onclick = function () { buzz(); act({ a: 'hs.fire' }); toast('Zurück zu Fire TV'); };
+
+  var hsUp = null;                                                     // upload progress while the VIDAA file goes to the TV
+  function uploadCert(file) {
+    var x = new XMLHttpRequest();
+    x.open('POST', '/api/hisense/cert');
+    x.setRequestHeader('X-Pin', pin());
+    x.setRequestHeader('Content-Type', 'application/octet-stream');
+    x.upload.onprogress = function (e) {
+      if (!e.lengthComputable) return;
+      hsUp = e.loaded < e.total ? 'Lädt … ' + Math.round(e.loaded / e.total * 100) + ' %' : 'Liest die Datei …';
+      var b = document.querySelector('#setHs .btn.primary'); if (b) b.textContent = hsUp;
+    };
+    x.onload = function () {
+      hsUp = null;
+      var res = {}; try { res = JSON.parse(x.responseText); } catch (e) { /* not JSON */ }
+      if (x.status === 200 && res.ok) toast('Zertifikat übernommen – verbinde mit dem Hisense …');
+      else toast(res.error || (x.status === 413 ? 'Datei zu groß' : 'Fehler ' + x.status));
+      pollSnap();
+    };
+    x.onerror = function () { hsUp = null; toast('Hochladen fehlgeschlagen'); renderHs(); };
+    hsUp = 'Lädt …'; renderHs();
+    x.send(file);
+  }
+  function renderHs() {
+    var box = $('setHs'), h = snap.hisense;
+    if (!box) return;
+    box.innerHTML = '';
+    if (!h) { box.appendChild(item('Dieser Fernseher kann das noch nicht', 'Bitte TV2K auf dem Fernseher aktualisieren.')); return; }
+    if (!h.cert) {
+      var c = el('div', 'item col', '<span>Hisense mit TV2K verbinden<small>Danach schaltet TV2K die Eingänge (Xbox, Fire TV), die Lautstärke und den Fernseher selbst. ' +
+        'Der Hisense spricht nur mit Apps, die Hisenses Zugangs-Zertifikat haben – es steckt in Hisenses Android-App „VIDAA“. Einmalig:</small></span>');
+      c.appendChild(el('ol', 'steps', '<li>Auf diesem Handy die Android-App <b>VIDAA</b> (von VIDAA USA) als Datei laden, z. B. bei APKMirror oder APKPure nach „VIDAA“ suchen (.apk, .apkm oder .xapk).</li>' +
+        '<li>Hier die Datei wählen. TV2K nimmt nur das Zertifikat heraus – die App wird weder gespeichert noch installiert.</li>'));
+      var f = el('input'); f.type = 'file'; f.hidden = true;
+      f.onchange = function () { if (f.files[0]) uploadCert(f.files[0]); };
+      var pick = el('button', 'btn primary', hsUp || 'Datei wählen'); pick.style.marginTop = '10px'; pick.disabled = !!hsUp;
+      pick.onclick = function () { f.click(); };
+      c.appendChild(f); c.appendChild(pick);
+      box.appendChild(c);
+      return;
+    }
+    var cur = h.current || {};
+    var line = h.connected ? (h.paired ? 'Verbunden' + (cur.label ? ' · ' + cur.label : '') : 'Verbunden – noch nicht gekoppelt') : h.connecting ? 'Verbinde …' : (h.error || 'Nicht verbunden');
+    box.appendChild(item('Hisense' + (h.ip ? ' · ' + h.ip : ''), line));
+    if (!h.connected || !h.ip) {
+      var ip = draft(el('input', 'field'), 'hsip'); if (!ip.value) ip.value = h.ip || ''; ip.placeholder = 'Adresse, z. B. 192.168.1.50'; ip.inputMode = 'decimal';
+      var save = el('button', 'btn', 'Übernehmen'); save.onclick = function () { buzz(); act({ a: 'hs.ip', ip: ip.value.trim() }); drafts.hsip = ''; toast('Verbinde …'); };
+      var ipc = el('div', 'item col', '<span>Adresse des Fernsehers<small>Steht am Hisense unter Einstellungen → Netzwerk → Netzwerkinformationen. Der Fernseher muss an sein.</small></span>');
+      var ipr = el('div', 'pinrow'); ip.style.fontSize = '16px'; ip.style.letterSpacing = '0'; ip.style.textAlign = 'left';
+      ipr.appendChild(ip); ipr.appendChild(save); ipc.appendChild(ipr); box.appendChild(ipc);
+    }
+    if (h.connected && !h.paired) {
+      var pc = el('div', 'item col', '<span>Koppeln<small>' + (h.pin ? 'Gib die PIN ein, die der Fernseher gerade zeigt.' : 'Der Hisense zeigt dann eine PIN – die tippst du hier ein.') + '</small></span>');
+      if (!h.pin) {
+        var go = el('button', 'btn primary', 'PIN am Fernseher zeigen'); go.style.marginTop = '10px';
+        go.onclick = function () { buzz(); busy(1500); act({ a: 'hs.pair' }); toast('Schau auf den Fernseher …'); };
+        pc.appendChild(go);
+      } else {
+        var pr = el('div', 'pinrow'), pi = draft(el('input', 'field'), 'hspin');
+        pi.inputMode = 'numeric'; pi.maxLength = 6; pi.placeholder = '····'; pi.autocomplete = 'one-time-code';
+        var ok = el('button', 'btn primary', 'Koppeln');
+        ok.onclick = function () { buzz(); act({ a: 'hs.pin', code: pi.value.trim() }); drafts.hspin = ''; busy(1500); };
+        pr.appendChild(pi); pr.appendChild(ok); pc.appendChild(pr);
+      }
+      box.appendChild(pc);
+    }
+    if (h.paired) {
+      var ports = (h.ports && h.ports.length ? h.ports : ['HDMI1', 'HDMI2', 'HDMI3', 'HDMI4']).map(function (p) { return [p, p]; });
+      box.appendChild(item('Xbox', 'an welchem Eingang', select(ports, h.inputs.xbox, function (v) { act({ a: 'hs.inputs', xbox: v }); })));
+      box.appendChild(item('Fire TV (TV2K)', 'an welchem Eingang', select(ports, h.inputs.fire, function (v) { act({ a: 'hs.inputs', fire: v }); })));
+      if (!h.mac) box.appendChild(item('Einschalten über WLAN', 'Klappt, sobald der Hisense seine Netzwerkadresse verraten hat. Am Hisense dafür „Wake on LAN/WLAN“ einschalten (Einstellungen → Netzwerk).'));
+    }
+    var row = el('div', 'row');
+    if (h.paired) { var un = el('button', 'btn', 'Neu koppeln'); un.onclick = function () { if (confirm('Kopplung lösen? Danach braucht es wieder die PIN.')) act({ a: 'hs.forget' }); }; row.appendChild(un); }
+    var rm = el('button', 'btn danger', 'Entfernen'); rm.onclick = function () { if (confirm('Hisense aus TV2K entfernen (mit Zertifikat)?')) act({ a: 'hs.forget', all: true }); };
+    row.appendChild(rm);
+    box.appendChild(item('', '', row));
+  }
+
   function renderBle() {
     var box = $('setBle'), b = snap.ble;
     if (!box) return;

@@ -377,8 +377,10 @@ final class PhoneServer {
             Map<String, String> params = parseQuery(query);
             int length = 0;
             try { length = Integer.parseInt(headers.getOrDefault("content-length", "0")); } catch (NumberFormatException ignored) { }
-            if (length < 0 || length > MAX_UPLOAD) { send(out, 413, "text/plain", "Zu groß".getBytes(StandardCharsets.UTF_8)); return; }
-            byte[] body = readBody(in, length);
+            // The Hisense certificate comes inside the VIDAA app file (an APK of up to a few hundred MB): streamed, not kept.
+            boolean certUpload = "POST".equals(method) && "/api/hisense/cert".equals(path);
+            if (length < 0 || length > (certUpload ? 600 * 1024 * 1024 : MAX_UPLOAD)) { send(out, 413, "text/plain", "Zu groß".getBytes(StandardCharsets.UTF_8)); return; }
+            byte[] body = certUpload ? new byte[0] : readBody(in, length);
 
             if ("GET".equals(method) && ("/".equals(path) || "/index.html".equals(path))) { asset(out, "phone/index.html"); return; }
             if ("GET".equals(method) && path.startsWith("/fonts/") && path.indexOf("..") < 0) { asset(out, "web" + path); return; }
@@ -399,6 +401,13 @@ final class PhoneServer {
             String given = headers.containsKey("x-pin") ? headers.get("x-pin") : params.get("pin");
             if (!local && !checkPin(given)) { send(out, 401, "application/json", "{\"error\":\"pin\"}".getBytes(StandardCharsets.UTF_8)); return; }
 
+            if (certUpload) {
+                sock.setSoTimeout(60000);
+                String res = Hisense.get(ctx).importCert(new Limited(in, length));
+                send(out, 200, "application/json", res.getBytes(StandardCharsets.UTF_8));
+                if (listener != null) listener.changed("snap");
+                return;
+            }
             if ("GET".equals(method) && "/api/state".equals(path)) { json(out, state(ctx, true)); return; }
             if ("GET".equals(method) && "/api/remote".equals(path)) { json(out, new JSONObject().put("mode", Remote.mode()).put("awake", Remote.awake(ctx))); return; }
             if ("GET".equals(method) && "/api/ws".equals(path) && "websocket".equalsIgnoreCase(headers.get("upgrade"))) {
@@ -591,6 +600,20 @@ final class PhoneServer {
             if (state == 4) return b.toString("UTF-8").trim();
         }
         return null;
+    }
+
+    /** At most {@code left} bytes of the request body. */
+    private static final class Limited extends java.io.FilterInputStream {
+        private long left;
+        Limited(InputStream in, long n) { super(in); left = n; }
+        @Override public int read() throws IOException { if (left <= 0) return -1; int b = super.read(); if (b >= 0) left--; return b; }
+        @Override public int read(byte[] b, int off, int len) throws IOException {
+            if (left <= 0) return -1;
+            int n = super.read(b, off, (int) Math.min(len, left));
+            if (n > 0) left -= n;
+            return n;
+        }
+        @Override public void close() { }
     }
 
     private static byte[] readBody(InputStream in, int length) throws IOException {
