@@ -1027,6 +1027,23 @@ var Z = (function () {
       var spot = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, dir, false);
       if (spot) return focusEl(spot);
     }
+    if (cur.classList.contains('fp-spot') && horizontal) {    // ◀▶ towards the device card goes into it, otherwise to the next device
+      var card = cur.parentNode.querySelector('.fp-pop'), cr = card && card.getBoundingClientRect(), sr = cur.getBoundingClientRect();
+      if (cr && cr.width && (dir === 'right') === (cr.left + cr.width / 2 > sr.left + sr.width / 2)) {
+        var first = list.filter(function (e) { return card.contains(e); })[0];
+        if (first) return focusEl(first);
+      }
+      var side = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, dir, false);
+      if (side) return focusEl(side);
+    }
+    var fpCard = cur.closest && cur.closest('.fp-pop');
+    if (fpCard) {                                             // inside the card: stay in it; back towards the device returns to it
+      var inCard = list.filter(function (e) { return fpCard.contains(e); });
+      var nx = pick(inCard, cur, dir, true) || (horizontal ? null : pick(inCard, cur, dir, false));
+      if (nx) return focusEl(nx);
+      var sel = fpCard.parentNode.querySelector('.fp-spot.sel');
+      if (sel && (horizontal ? dir === (fpCard.classList.contains('left') ? 'right' : 'left') : true)) return focusEl(sel);
+    }
     if (state.dockOpen && $('favorites').contains(cur)) {   // open dock: stay inside; leaving skips what it covers
       var box = $('favorites'), inside = list.filter(function (e) { return box.contains(e); });
       var b = pick(inside, cur, dir, true) || (dir === 'left' || dir === 'right' ? pick(inside, cur, dir, false) : null);

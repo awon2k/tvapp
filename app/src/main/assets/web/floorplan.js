@@ -1,7 +1,8 @@
-/* Zuhause – floor plan of the flat on the Licht page.
+/* Zuhause – floor plan of the flat on the Licht and Musik pages.
  *
- * A cut-away architectural model, seen slightly from the front: white walls with height and thickness, oak and
- * stone floors, soft shadows – and only the real devices. Every light sits where it really is and, when on,
+ * A cut-away model in glass, seen from the front and above: blue translucent walls and floors on a glass slab,
+ * turned so you look at it as you sit in front of this TV (the Drehen button turns it by 90°, remembered per TV) –
+ * and only the real devices, drawn as they are. Every light sits where it really is and, when on,
  * lights its room in its own colour and brightness; rooms without light stay in the dark. The TV backlight
  * glows on the wall around the bedroom TV, the neon rope on the wall next to the bedroom door, the strips
  * behind the wardrobe along the floor. Living-room TV with the soundbar, bedroom TV, Sonos in the bathroom.
@@ -10,18 +11,23 @@
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
-  var W = 1000, H = 1040, T = 12, WH = 70;                                  // plan size, wall thickness, wall height
-  var KX = .26, KY = .56;                                                   // oblique view: up = right and back
-  var VB = [-40, -70, W + 110, H + 120];                                    // viewBox
+  var W = 1000, H = 1040, T = 12, WH = 70, CX = W / 2, CY = H / 2;        // plan size, wall thickness and height
+  var TILT = .56, KZ = .95;                                                 // how flat we look onto the plan, how tall walls appear
+  var rot = 0, cs = 1, sn = 0, VB = [0, 0, 1, 1];
 
-  function P(x, y, z) { return [x + z * KX, y - z * KY]; }
+  /** View: the plan turned by rot × 90° (+30° so we see two sides of every wall), seen from the front and above. */
+  function setRot(r) { rot = (r + 4) % 4; var a = (rot * 90 + 30) * Math.PI / 180; cs = Math.cos(a); sn = Math.sin(a); }
+  function U(x, y) { return (x - CX) * cs - (y - CY) * sn; }
+  function V(x, y) { return (x - CX) * sn + (y - CY) * cs; }                // depth: small = far away
+  function P(x, y, z) { return [U(x, y), V(x, y) * TILT - (z || 0) * KZ]; }
   function pts(list) { return list.map(function (p) { var q = P(p[0], p[1], p[2] || 0); return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '); }
+  function faces(nx, ny) { return nx * sn + ny * cs > .001; }               // does a wall face with this normal look at us?
 
   var ROOMS = [
-    { id: 'living', name: 'Wohnzimmer', floor: 'oak', x: 0, y: 0, w: 595, h: 569 },
-    { id: 'kitchen', name: 'Küche', floor: 'stone', x: 595, y: 0, w: 405, h: 573 },
-    { id: 'bed', name: 'Schlafzimmer', floor: 'oak', x: 0, y: 569, w: 603, h: 471 },
-    { id: 'hall', name: 'Flur', floor: 'stone', x: 603, y: 573, w: 397, h: 182 },
+    { id: 'living', name: 'Wohnzimmer', floor: 'wood', x: 0, y: 0, w: 595, h: 569 },
+    { id: 'kitchen', name: 'Küche', floor: 'tile', x: 595, y: 0, w: 405, h: 573 },
+    { id: 'bed', name: 'Schlafzimmer', floor: 'wood', x: 0, y: 569, w: 603, h: 471 },
+    { id: 'hall', name: 'Flur', floor: 'tile', x: 603, y: 573, w: 397, h: 182 },
     { id: 'bath', name: 'Bad', floor: 'tile', x: 603, y: 755, w: 397, h: 285 }
   ];
   var WALLS = [
@@ -32,23 +38,23 @@
     [603, 571, 603, 610], [603, 700, 603, 1040],
     [603, 755, 750, 755], [830, 755, 1000, 755]
   ];
-  // windows: [wall index, from, to] along the wall – shown as glass in the wall
+  // windows: [wall index, from, to] along the wall
   var WINDOWS = [[1, 80, 205], [1, 313, 435], [0, 754, 842], [1, 714, 838]];
 
   var PLACES = [
-    { key: 'kitchen', room: 'kitchen', kind: 'bulb', x: 790, y: 270, match: /k(ü|ue)che|kitchen/i, label: 'Küche' },
-    { key: 'bedroom', room: 'bed', kind: 'bulb', x: 300, y: 820, match: /schlafzimmer|bedroom/i, label: 'Schlafzimmer' },
-    { key: 'ambi', room: 'bed', kind: 'ambi', x: 185, y: 612, match: /backlight|ambi|fernseh|\btv\b/i, label: 'TV-Hintergrund' },
-    { key: 'rope', room: 'bed', kind: 'rope', x: 597, y: 810, z: 36, match: /neon|rope/i, label: 'Neon Rope' },
-    { key: 'strip1', room: 'bed', kind: 'strip', x: 360, y: 1028, match: /schrank\s*links|streifen\s*1|strip\s*1|links/i, label: 'Schrank Links', bt: true },   // H6125, Bluetooth
-    { key: 'tv-living', mode: 'musik', room: 'living', kind: 'tv', x: 300, y: 532, label: 'Fernseher Wohnzimmer' },
-    { key: 'soundbar', mode: 'musik', room: 'living', kind: 'soundbar', x: 150, y: 470, label: 'Soundbar' },
-    { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tvbed', x: 185, y: 650, label: 'Fernseher Schlafzimmer' },
-    { key: 'sonos', mode: 'musik', room: 'bath', kind: 'sonos', x: 786, y: 880, label: 'Sonos' },
-    { key: 'strip2', room: 'bed', kind: 'strip', x: 490, y: 1028, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true }
+    { key: 'kitchen', room: 'kitchen', kind: 'bulb', x: 790, y: 270, z: 46, match: /k(ü|ue)che|kitchen/i, label: 'Küche' },
+    { key: 'bedroom', room: 'bed', kind: 'bulb', x: 300, y: 820, z: 46, match: /schlafzimmer|bedroom/i, label: 'Schlafzimmer' },
+    { key: 'ambi', room: 'bed', kind: 'ambi', x: 185, y: 580, z: 43, match: /backlight|ambi|fernseh|\btv\b/i, label: 'TV-Hintergrund' },
+    { key: 'rope', room: 'bed', kind: 'rope', x: 596, y: 820, z: 36, match: /neon|rope/i, label: 'Neon Rope' },
+    { key: 'strip1', room: 'bed', kind: 'strip', x: 360, y: 1030, z: 4, match: /schrank\s*links|streifen\s*1|strip\s*1|links/i, label: 'Schrank Links', bt: true },   // H6125, Bluetooth
+    { key: 'strip2', room: 'bed', kind: 'strip', x: 490, y: 1030, z: 4, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true },
+    { key: 'tv-living', mode: 'musik', room: 'living', kind: 'tv', x: 300, y: 556, z: 56, label: 'Fernseher Wohnzimmer' },
+    { key: 'soundbar', mode: 'musik', room: 'living', kind: 'soundbar', x: 120, y: 550, z: 11, label: 'Soundbar' },
+    { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tvbed', x: 150, y: 580, z: 43, label: 'Fernseher Schlafzimmer' },
+    { key: 'sonos', mode: 'musik', room: 'bath', kind: 'sonos', x: 786, y: 880, z: 8, label: 'Sonos' }
   ];
 
-  var box, svg, glowLayer, dimLayer, panel, hot = {}, assigned = {}, selected = null, built = false, extraBox;
+  var box, stage, svg, glowLayer, wallGlow, panel, rotBtn, hot = {}, assigned = {}, selected = null, built = false, extraBox;
 
   function s(tag, attrs, parent) {
     var e = document.createElementNS(NS, tag);
@@ -60,179 +66,238 @@
   function lin(d, id, x2, y2, stops) {
     var g = s('linearGradient', { id: id, x1: 0, y1: 0, x2: x2, y2: y2 }, d);
     stops.forEach(function (st) { s('stop', { offset: st[0], 'stop-color': st[1], 'stop-opacity': st[2] == null ? 1 : st[2] }, g); });
+    return g;
+  }
+  function rect3(x0, y0, x1, y1, z) { return [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]; }
+
+  /** A box; f has fills per face (n, s, e, w, t – or side for all four sides) and edge colour. Hidden faces are skipped. */
+  function prism(g, x0, y0, x1, y1, z0, z1, f) {
+    [[0, -1, [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], f.n],
+      [0, 1, [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], f.s],
+      [-1, 0, [[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], f.w],
+      [1, 0, [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], f.e]].forEach(function (q) {
+      if (faces(q[0], q[1])) s('polygon', { points: pts(q[2]), fill: q[3] || f.side, stroke: f.edge || 'none', 'stroke-width': f.ew || .8, 'stroke-linejoin': 'round' }, g);
+    });
+    s('polygon', { points: pts(rect3(x0, y0, x1, y1, z1)), fill: f.t, stroke: f.tedge || f.edge || 'none', 'stroke-width': f.ew || .8, 'stroke-linejoin': 'round' }, g);
   }
 
-  // ------------------------------------------------------------------ drawing (once)
+  // ------------------------------------------------------------------ drawing (again on every turn)
   function defs() {
     var d = s('defs', {}, svg);
-    var f = s('filter', { id: 'fpModel', x: '-10%', y: '-10%', width: '125%', height: '125%' }, d);
-    s('feDropShadow', { dx: 10, dy: 22, stdDeviation: 18, 'flood-color': '#000', 'flood-opacity': '.55' }, f);
+    var f = s('filter', { id: 'fpSoft', x: '-20%', y: '-20%', width: '140%', height: '140%' }, d);
+    s('feGaussianBlur', { stdDeviation: 22 }, f);
     var g = s('filter', { id: 'fpGlow', x: '-60%', y: '-60%', width: '220%', height: '220%' }, d);
-    s('feGaussianBlur', { stdDeviation: 7 }, g);
-    var ao = s('filter', { id: 'fpAO', x: '-20%', y: '-20%', width: '140%', height: '140%' }, d);     // soft contact shadow of the walls
-    s('feGaussianBlur', { stdDeviation: 10 }, ao);
-    lin(d, 'fpOak', 1, 1, [[0, '#d9bb94'], [1, '#b98f63']]);
-    lin(d, 'fpStone', 1, 1, [[0, '#e9e8e4'], [1, '#cfccc6']]);
-    lin(d, 'fpTile', 1, 1, [[0, '#e7ebee'], [1, '#c9d0d6']]);
-    lin(d, 'fpWallTop', 0, 1, [[0, '#ffffff'], [1, '#f1eee9']]);
-    lin(d, 'fpWallFace', 0, 1, [[0, '#f6f3ee'], [1, '#dcd6cd']]);
-    lin(d, 'fpWallSide', 1, 0, [[0, '#e4dfd7'], [1, '#d2ccc2']]);
-    lin(d, 'fpGlass', 0, 1, [[0, '#d8eef7', .95], [1, '#9fc4d6', .9]]);
-    lin(d, 'fpScreen', 1, 1, [[0, '#2b3140'], [.45, '#0c0e14'], [1, '#05060a']]);
-    lin(d, 'fpSheen', .6, 1, [[0, '#ffffff', .16], [.4, '#ffffff', .03], [1, '#ffffff', 0]]);
+    s('feGaussianBlur', { stdDeviation: 6 }, g);
+    lin(d, 'fpFloorWood', 1, 1, [[0, '#7fa6ff', .26], [1, '#3c5fc0', .14]]);
+    lin(d, 'fpFloorTile', 1, 1, [[0, '#8fc4ff', .22], [1, '#3a6bc4', .12]]);
+    lin(d, 'fpWallFace', 0, 1, [[0, '#bcd6ff', .5], [1, '#7fa3f0', .16]]);
+    lin(d, 'fpWallTop', 1, 1, [[0, '#f4f8ff', .95], [1, '#cfe0ff', .85]]);
+    lin(d, 'fpSlab', 0, 1, [[0, '#6f97f2', .42], [1, '#2a4590', .18]]);
+    lin(d, 'fpGlass', 0, 1, [[0, '#e6fbff', .7], [1, '#9fe0ff', .35]]);
+    lin(d, 'fpScreen', 1, 1, [[0, '#2d3446'], [.45, '#0b0d14'], [1, '#040509']]);
+    lin(d, 'fpLive', 1, 1, [[0, '#7aa7ff', .9], [.5, '#5a3fd0', .7], [1, '#1d2a6e', .8]]);
+    lin(d, 'fpBlack', 0, 1, [[0, '#2a2d35'], [1, '#121318']]);
+    lin(d, 'fpFabric', 0, 1, [[0, '#30333b'], [1, '#1a1c22']]);
+    var rb = s('radialGradient', { id: 'fpBulb', cx: .38, cy: .32, r: .7 }, d);
+    [[0, '#ffffff', 1], [.55, '#e9f0fb', .95], [1, '#9fb2cf', .9]].forEach(function (st) { s('stop', { offset: st[0], 'stop-color': st[1], 'stop-opacity': st[2] }, rb); });
     ROOMS.forEach(function (r) {
       var cp = s('clipPath', { id: 'fpClip-' + r.id }, d);
-      s('rect', { x: r.x, y: r.y, width: r.w, height: r.h }, cp);
+      s('polygon', { points: pts(rect3(r.x, r.y, r.x + r.w, r.y + r.h, 0)) }, cp);
     });
   }
 
   function base() {
-    // plinth under the flat, so it reads as a model standing on the page
-    var g = s('g', { filter: 'url(#fpModel)' }, svg);
-    s('polygon', { points: pts([[0, H, 0], [W, H, 0], [W, H, -16], [0, H, -16]]), fill: '#cfc8bd' }, g);
-    s('polygon', { points: pts([[0, 0, 0], [0, H, 0], [0, H, -16], [0, 0, -16]]), fill: '#ddd6cc' }, g);
-    s('rect', { x: 0, y: 0, width: W, height: H, fill: '#d6cfc4' }, g);
-    // floors: oak planks in the living room and bedroom, stone in kitchen and hall, tiles in the bath
+    // shadow under the model, then a thin glass slab it stands on
+    var sh = pts(rect3(0, 0, W, H, -18)).split(' ').map(function (p) { var q = p.split(','); return q[0] + ',' + (+q[1] + 26); }).join(' ');
+    s('polygon', { points: sh, fill: '#000', opacity: .55, filter: 'url(#fpSoft)' }, svg);
+    prism(s('g', {}, svg), 0, 0, W, H, -18, 0, { side: 'url(#fpSlab)', t: 'rgba(22, 34, 78, .55)', edge: 'rgba(190, 215, 255, .55)', ew: 1.2 });
     var fl = s('g', {}, svg);
     ROOMS.forEach(function (r) {
-      s('rect', { x: r.x, y: r.y, width: r.w, height: r.h, fill: 'url(#fp' + (r.floor === 'oak' ? 'Oak' : r.floor === 'tile' ? 'Tile' : 'Stone') + ')' }, fl);
+      s('polygon', { points: pts(rect3(r.x, r.y, r.x + r.w, r.y + r.h, 0)), fill: 'url(#fpFloor' + (r.floor === 'wood' ? 'Wood' : 'Tile') + ')', stroke: 'rgba(170, 205, 255, .22)', 'stroke-width': 1 }, fl);
     });
-    var lines = s('g', { stroke: '#000', 'stroke-width': 1, opacity: .07 }, svg);
+    // a fine grid on the floors – boards in the rooms, tiles in kitchen, hall and bath
+    var lines = s('g', { stroke: '#cfe0ff', 'stroke-width': .8, opacity: .1 }, svg);
     ROOMS.forEach(function (r) {
-      var step = r.floor === 'oak' ? 34 : r.floor === 'tile' ? 46 : 92, x, y;
-      for (y = r.y + step; y < r.y + r.h; y += step) s('line', { x1: r.x, y1: y, x2: r.x + r.w, y2: y }, lines);
-      if (r.floor === 'oak') {                                                  // staggered plank joints
-        for (y = r.y, x = 0; y < r.y + r.h; y += step, x++) for (var px = r.x + (x % 3) * 70 + 40; px < r.x + r.w; px += 210) s('line', { x1: px, y1: y, x2: px, y2: Math.min(y + step, r.y + r.h) }, lines);
-      } else for (x = r.x + step; x < r.x + r.w; x += step) s('line', { x1: x, y1: r.y, x2: x, y2: r.y + r.h }, lines);
+      var step = r.floor === 'wood' ? 48 : 64, x, y;
+      for (y = r.y + step; y < r.y + r.h - 4; y += step) s('polyline', { points: pts([[r.x, y], [r.x + r.w, y]]) }, lines);
+      if (r.floor === 'tile') for (x = r.x + step; x < r.x + r.w - 4; x += step) s('polyline', { points: pts([[x, r.y], [x, r.y + r.h]]) }, lines);
     });
-    // soft shadow where the floor meets the walls
-    var ao = s('g', { filter: 'url(#fpAO)', opacity: .35 }, svg);
-    WALLS.forEach(function (w) { s('line', { x1: w[0], y1: w[1], x2: w[2], y2: w[3], stroke: '#3a3026', 'stroke-width': 26 }, ao); });
   }
 
-  /** A box from (x0,y0,z0) to (x1,y1,z1); we see its top, its south and its west face. */
-  function boxShape(g, x0, y0, x1, y1, z0, z1, fills) {
-    s('polygon', { points: pts([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]]), fill: fills[0] }, g);   // south
-    s('polygon', { points: pts([[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]]), fill: fills[1] }, g);   // west
-    s('polygon', { points: pts([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]), fill: fills[2] }, g);   // top
-  }
+  var GLASS = { side: 'url(#fpWallFace)', t: 'url(#fpWallTop)', edge: 'rgba(225, 238, 255, .55)', tedge: 'rgba(255, 255, 255, .9)', ew: .9 };
 
-  function walls() {
-    var g = s('g', {}, svg);
-    var list = WALLS.map(function (w, i) {
-      return { i: i, x0: Math.min(w[0], w[2]) - T / 2, x1: Math.max(w[0], w[2]) + T / 2, y0: Math.min(w[1], w[3]) - T / 2, y1: Math.max(w[1], w[3]) + T / 2 };
+  /** Everything that stands in the room, far to near: walls, TVs, soundbar, Sonos, the lamps. */
+  function solids() {
+    var list = [];
+    WALLS.forEach(function (w, i) {
+      var b = { x0: Math.min(w[0], w[2]) - T / 2, x1: Math.max(w[0], w[2]) + T / 2, y0: Math.min(w[1], w[3]) - T / 2, y1: Math.max(w[1], w[3]) + T / 2 };
+      list.push({ v: V((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2), draw: function (g) {
+        prism(g, b.x0, b.y0, b.x1, b.y1, 0, WH, GLASS);
+        WINDOWS.forEach(function (o) {                                            // windows: brighter glass in the wall
+          if (o[0] !== i) return;
+          var vert = w[0] === w[2], q = vert ? [[w[0], o[1], 14], [w[0], o[2], 14], [w[0], o[2], WH - 8], [w[0], o[1], WH - 8]]
+            : [[o[1], w[1], 14], [o[2], w[1], 14], [o[2], w[1], WH - 8], [o[1], w[1], WH - 8]];
+          s('polygon', { points: pts(q), fill: 'url(#fpGlass)', stroke: 'rgba(255, 255, 255, .85)', 'stroke-width': 1.2 }, g);
+        });
+      } });
     });
-    list.sort(function (a, b) { return a.y1 - b.y1 || b.x0 - a.x0; });         // far (north-east) first
-    list.forEach(function (w) { boxShape(g, w.x0, w.y0, w.x1, w.y1, 0, WH, ['url(#fpWallFace)', 'url(#fpWallSide)', 'url(#fpWallTop)']); });
-    var gl = s('g', {}, svg);                                                    // windows: glass set into the wall
-    WINDOWS.forEach(function (o) {
-      var w = WALLS[o[0]], v = w[0] === w[2];
-      if (v) s('polygon', { points: pts([[w[0] + T / 2, o[1], 14], [w[0] + T / 2, o[2], 14], [w[0] + T / 2, o[2], WH - 6], [w[0] + T / 2, o[1], WH - 6]]), fill: 'url(#fpGlass)', opacity: .9 }, gl);
-      else {
-        s('polygon', { points: pts([[o[1], w[1] + T / 2, 14], [o[2], w[1] + T / 2, 14], [o[2], w[1] + T / 2, WH - 6], [o[1], w[1] + T / 2, WH - 6]]), fill: 'url(#fpGlass)', opacity: .9 }, gl);
+    // Wohnzimmer: the 85" TV almost as wide as the wall, its screen towards the room
+    list.push({ v: V(189, 556), draw: function (g) {
+      prism(g, 26, 554, 352, 560, 22, 68, { side: 'url(#fpBlack)', t: '#3a3e48', n: 'url(#fpScreen)', edge: 'rgba(255, 255, 255, .12)', ew: .6 });
+      if (faces(0, -1)) {
+        s('polygon', { points: pts(rect3(30, 554, 348, 554, 0).map(function (p, k) { return [p[0], p[1], k < 2 ? 25 : 65]; })), fill: 'url(#fpLive)', class: 'fp-tvlive' }, g);
+        s('polygon', { points: pts([[40, 554, 64], [150, 554, 64], [90, 554, 26], [40, 554, 26]]), fill: '#fff', opacity: .05 }, g);
       }
+    } });
+    // the soundbar on the wall below it: fabric front, a small status light
+    list.push({ v: V(190, 552) + .5, draw: function (g) {
+      prism(g, 96, 548, 284, 558, 7, 16, { side: '#181a20', n: 'url(#fpFabric)', t: '#40444f', edge: 'rgba(255, 255, 255, .1)', ew: .5 });
+      if (faces(0, -1)) { var l = P(270, 548, 11.5); s('circle', { cx: l[0], cy: l[1], r: 2, fill: '#86e3a4', class: 'fp-led' }, g); }
+    } });
+    // Schlafzimmer: the 55" TV on the other side of the same wall
+    list.push({ v: V(185, 578), draw: function (g) {
+      prism(g, 84, 576, 286, 580, 26, 60, { side: 'url(#fpBlack)', t: '#3a3e48', s: 'url(#fpScreen)', edge: 'rgba(255, 255, 255, .12)', ew: .6 });
+      if (faces(0, 1)) s('polygon', { points: pts([[96, 580, 57], [170, 580, 57], [130, 580, 29], [96, 580, 29]]), fill: '#fff', opacity: .05 }, g);
+    } });
+    // Sonos Roam 2 in the bathroom (drawn a little larger than life so it can be seen)
+    list.push({ v: V(786, 880), draw: function (g) {
+      var so = s('g', { class: 'fp-sonos' }, g);
+      prism(so, 766, 872, 806, 888, 0, 13, { side: 'url(#fpBlack)', t: '#4a4e5a', edge: 'rgba(255, 255, 255, .16)', ew: .6 });
+      var c = P(786, 880, 13);
+      s('circle', { cx: c[0], cy: c[1], r: 2, fill: '#fff', opacity: .8 }, so);
+      var waves = s('g', { class: 'fp-waves', fill: 'none', stroke: '#cfe0ff', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, so);
+      s('path', { d: 'M' + (c[0] + 22) + ' ' + (c[1] - 10) + ' q 8 9 0 18' }, waves);
+      s('path', { d: 'M' + (c[0] + 32) + ' ' + (c[1] - 17) + ' q 14 16 0 32' }, waves);
+    } });
+    // pendant lamps: a cord from the ceiling and a glass bulb
+    PLACES.forEach(function (pl) {
+      if (pl.kind !== 'bulb') return;
+      list.push({ v: V(pl.x, pl.y), draw: function (g) {
+        var top = P(pl.x, pl.y, WH + 4), c = P(pl.x, pl.y, pl.z), f = P(pl.x, pl.y, 0);
+        s('ellipse', { cx: f[0], cy: f[1], rx: 16, ry: 16 * TILT, fill: '#000', opacity: .25 }, g);
+        s('line', { x1: top[0], y1: top[1], x2: c[0], y2: c[1] - 10, stroke: 'rgba(230, 240, 255, .7)', 'stroke-width': 1.4 }, g);
+        s('rect', { x: c[0] - 4, y: c[1] - 15, width: 8, height: 7, rx: 1.5, fill: '#c9d3e2' }, g);
+        s('circle', { cx: c[0], cy: c[1], r: 10, fill: 'url(#fpBulb)' }, g);
+        s('circle', { cx: c[0], cy: c[1] + 1, r: 5, fill: '#fff', class: 'fp-bulbcore', 'data-key': pl.key, opacity: .35 }, g);
+      } });
     });
-  }
-
-  /** The real devices only: TVs, soundbar, Sonos, and the light fixtures. */
-  function devices() {
+    list.sort(function (a, b) { return a.v - b.v; });
     var g = s('g', {}, svg);
-    // Wohnzimmer: the 85" TV fills almost the whole wall to the bedroom; soundbar below it
-    boxShape(g, 26, 526, 352, 538, 22, 66, ['#14161c', '#0c0d12', '#2a2e38']);
-    boxShape(g, 110, 500, 268, 512, 4, 14, ['#1b1d24', '#121318', '#33373f']);
-    s('circle', { cx: P(252, 512, 9)[0], cy: P(252, 512, 9)[1], r: 2.2, fill: '#7fdc9a', class: 'fp-led' }, g);
-    // Sonos Roam 2 in the bathroom
-    var so = s('g', { class: 'fp-sonos' }, svg);
-    boxShape(so, 760, 872, 812, 888, 0, 20, ['#2a2d35', '#1d1f25', '#3b3f49']);
-    var sp = P(812, 880, 12), waves = s('g', { class: 'fp-waves', fill: 'none', stroke: '#fff', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, so);
-    s('path', { d: 'M' + (sp[0] + 10) + ' ' + (sp[1] - 10) + ' q 9 10 0 20' }, waves);
-    s('path', { d: 'M' + (sp[0] + 20) + ' ' + (sp[1] - 18) + ' q 15 18 0 36' }, waves);
-  }
-
-  /** Bedroom TV (55") hangs on the wall to the living room – on the face we look at – with the backlight behind it. */
-  function bedroomTv() {
-    var g = s('g', {}, svg), y = 569 + T / 2 + 2;
-    s('polygon', { points: pts([[84, y, 26], [286, y, 26], [286, y, 60], [84, y, 60]]), fill: 'url(#fpScreen)', stroke: '#2c303a', 'stroke-width': 1.5 }, g);
-    var a = P(90, y, 56), b = P(170, y, 56), c = P(140, y, 30);
-    s('polygon', { points: [a, b, c].map(function (p) { return p.join(','); }).join(' '), fill: '#fff', opacity: .05 }, g);
+    list.forEach(function (it) { it.draw(g); });
   }
 
   function labels() {
     var g = s('g', { class: 'fp-labels' }, svg);
-    var pos = { living: [300, 300], kitchen: [800, 440], bed: [330, 700], hall: [800, 680], bath: [880, 990] };
+    var pos = { living: [300, 290], kitchen: [800, 430], bed: [330, 720], hall: [800, 665], bath: [880, 960] };
     ROOMS.forEach(function (r) {
-      var p = pos[r.id];
+      var p = P(pos[r.id][0], pos[r.id][1], 0);
       var t = s('text', { x: p[0], y: p[1], 'text-anchor': 'middle', class: 'fp-room' }, g);
       t.textContent = r.name.toUpperCase();
-      var c = s('text', { x: p[0], y: p[1] + 24, 'text-anchor': 'middle', class: 'fp-count', 'data-room': r.id }, g);
+      var c = s('text', { x: p[0], y: p[1] + 22, 'text-anchor': 'middle', class: 'fp-count', 'data-room': r.id }, g);
       c.textContent = '';
     });
   }
 
   // ------------------------------------------------------------------ light, as it shines
-  function glowFor(pl) {
-    var room = roomById(pl.room), d = svg.querySelector('defs'), id = 'fpGrad-' + pl.key;
-    var onWall = pl.kind === 'ambi' || pl.kind === 'rope';
-    var g = s('g', onWall ? { class: 'fp-glow', 'data-key': pl.key } : { 'clip-path': 'url(#fpClip-' + pl.room + ')', class: 'fp-glow', 'data-key': pl.key }, onWall ? wallGlow : glowLayer);
-    var rg = s('radialGradient', { id: id }, d);
-    (onWall ? [[0, 1], [.3, .7], [.65, .2], [1, 0]] : [[0, .8], [.25, .45], [.6, .13], [1, 0]])          // wall lights are close: brighter
-      .forEach(function (st) { s('stop', { offset: st[0], 'stop-color': '#fff', 'stop-opacity': st[1] }, rg); });
-    if (pl.kind === 'bulb') {
-      s('circle', { cx: pl.x, cy: pl.y, r: Math.max(room.w, room.h) * .72, fill: 'url(#' + id + ')' }, g);
-      s('circle', { cx: pl.x, cy: pl.y, r: 140, fill: 'url(#' + id + ')' }, g);
-    } else if (pl.kind === 'ambi') {                                           // the wall around the bedroom TV, and the floor
-      var c = P(185, 576, 43);
-      s('ellipse', { cx: c[0], cy: c[1], rx: 200, ry: 95, fill: 'url(#' + id + ')' }, g);
-      s('ellipse', { cx: c[0], cy: c[1], rx: 130, ry: 50, fill: 'url(#' + id + ')' }, g);
-      var f = P(185, 640, 0);
-      s('ellipse', { cx: f[0], cy: f[1], rx: 230, ry: 120, fill: 'url(#' + id + ')', opacity: .7 }, g);
-    } else if (pl.kind === 'rope') {                                          // on the wall next to the bedroom door
-      var path = 'M' + [[597, 730], [597, 760], [597, 790], [597, 820], [597, 850], [597, 880], [597, 910]].map(function (p, i) { var q = P(p[0], p[1], 36 + (i % 2 ? 14 : -14)); return q.join(' '); }).join(' L');
-      var m = P(597, 820, 36);
-      s('ellipse', { cx: m[0], cy: m[1], rx: 150, ry: 190, fill: 'url(#' + id + ')' }, g);
-      s('path', { d: path, fill: 'none', stroke: '#fff', 'stroke-width': 10, 'stroke-linejoin': 'round', class: 'fp-line', filter: 'url(#fpGlow)' }, g);
-      s('path', { d: path, fill: 'none', stroke: '#fff', 'stroke-width': 3.5, 'stroke-linejoin': 'round', class: 'fp-core' }, g);
-    } else {                                                                     // strip behind the wardrobe: along the wall, on the floor
-      s('ellipse', { cx: pl.x, cy: 1010, rx: 160, ry: 130, fill: 'url(#' + id + ')' }, g);
-      s('rect', { x: pl.x - 62, y: 1024, width: 124, height: 7, rx: 3.5, fill: '#fff', class: 'fp-line', filter: 'url(#fpGlow)' }, g);
-      s('rect', { x: pl.x - 62, y: 1026, width: 124, height: 3, rx: 1.5, fill: '#fff', class: 'fp-core' }, g);
-    }
-    return { g: g, grad: rg };
+  function ell(g, x, y, z, rx, ry, fill, extra) {
+    var c = P(x, y, z), a = { cx: c[0], cy: c[1], rx: rx, ry: ry, fill: fill };
+    for (var k in extra || {}) a[k] = extra[k];
+    return s('ellipse', a, g);
   }
-  var wallGlow;
+  function glowFor(pl) {
+    var room = roomById(pl.room), d = svg.querySelector('defs'), id = 'fpGrad-' + pl.key, url = 'url(#' + id + ')';
+    var floor = s('g', { 'clip-path': 'url(#fpClip-' + pl.room + ')', class: 'fp-glow' }, glowLayer);
+    var wall = s('g', { class: 'fp-glow' }, wallGlow);
+    var rg = s('radialGradient', { id: id }, d);
+    [[0, .85], [.3, .45], [.65, .14], [1, 0]].forEach(function (st) { s('stop', { offset: st[0], 'stop-color': '#fff', 'stop-opacity': st[1] }, rg); });
+    if (pl.kind === 'bulb') {
+      var R = Math.max(room.w, room.h) * .75;
+      ell(floor, pl.x, pl.y, 0, R, R * TILT, url);
+      ell(floor, pl.x, pl.y, 0, 150, 150 * TILT, url);
+      ell(wall, pl.x, pl.y, pl.z, 34, 34, url);
+    } else if (pl.kind === 'ambi') {                                           // the wall around the bedroom TV, and the floor in front
+      var span = Math.abs(U(286, 580) - U(84, 580));
+      ell(wall, 185, 581, 43, Math.max(70, span * .75), 70, url);
+      ell(wall, 185, 581, 43, Math.max(50, span * .55), 40, url);
+      ell(floor, 185, 650, 0, 240, 240 * TILT, url);
+    } else if (pl.kind === 'rope') {                                          // wavy neon on the wall next to the bedroom door
+      var path = 'M' + [730, 760, 790, 820, 850, 880, 910].map(function (y, i) { return P(596, y, 36 + (i % 2 ? 13 : -13)).join(' '); }).join(' L');
+      var len = Math.abs(U(596, 910) - U(596, 730));
+      ell(wall, 596, 820, 36, Math.max(60, len * .7), 95, url);
+      ell(floor, 540, 820, 0, 190, 190 * TILT, url);
+      s('path', { d: path, fill: 'none', stroke: '#fff', 'stroke-width': 9, 'stroke-linejoin': 'round', class: 'fp-line', filter: 'url(#fpGlow)' }, wall);
+      s('path', { d: path, fill: 'none', stroke: '#fff', 'stroke-width': 3, 'stroke-linejoin': 'round', class: 'fp-core' }, wall);
+    } else {                                                                     // strip behind the wardrobe: a line along the wall, light on the floor
+      var a = P(pl.x - 60, 1030, 4), b = P(pl.x + 60, 1030, 4), ln = 'M' + a.join(' ') + ' L' + b.join(' ');
+      ell(floor, pl.x, 990, 0, 170, 170 * TILT, url);
+      s('path', { d: ln, stroke: '#fff', 'stroke-width': 7, 'stroke-linecap': 'round', class: 'fp-line', filter: 'url(#fpGlow)' }, wall);
+      s('path', { d: ln, stroke: '#fff', 'stroke-width': 2.5, 'stroke-linecap': 'round', class: 'fp-core' }, wall);
+    }
+    return { g: [floor, wall], grad: rg };
+  }
 
-  function fixture(pl) {                                                       // a flat round ceiling light, seen from below the cut
-    if (pl.kind !== 'bulb') return;
-    var g = s('g', { class: 'fp-fixture', 'data-key': pl.key }, svg);
-    s('ellipse', { cx: pl.x + 4, cy: pl.y + 6, rx: 22, ry: 20, fill: '#000', opacity: .18 }, g);
-    s('circle', { cx: pl.x, cy: pl.y, r: 18, fill: '#f7f5f2', stroke: '#d9d4cc', 'stroke-width': 2 }, g);
-    s('circle', { cx: pl.x, cy: pl.y, r: 11, fill: '#ffffff', class: 'fp-lens' }, g);
+  /** Draws the model for the current turn and puts the device spots where the devices are. */
+  function draw() {
+    var c = [[0, 0], [W, 0], [W, H], [0, H]], xs = [], ys = [];
+    c.forEach(function (p) { [-18, WH + 6].forEach(function (z) { var q = P(p[0], p[1], z); xs.push(q[0]); ys.push(q[1]); }); });
+    VB = [Math.min.apply(0, xs) - 30, Math.min.apply(0, ys) - 24, 0, 0];
+    VB[2] = Math.max.apply(0, xs) + 30 - VB[0];
+    VB[3] = Math.max.apply(0, ys) + 50 - VB[1];
+    svg.setAttribute('viewBox', VB.map(function (n) { return n.toFixed(1); }).join(' '));
+    stage.style.setProperty('--ar', (VB[2] / VB[3]).toFixed(4));
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    defs();
+    base();
+    glowLayer = s('g', { class: 'fp-glows' }, svg);
+    var dim = s('g', { class: 'fp-dim' }, svg);
+    ROOMS.forEach(function (r) { s('polygon', { points: pts(rect3(r.x, r.y, r.x + r.w, r.y + r.h, 0)), class: 'fp-shade', 'data-room': r.id }, dim); });
+    labels();
+    solids();
+    wallGlow = s('g', { class: 'fp-glows' }, svg);
+    PLACES.forEach(function (pl) {
+      if (pl.mode === 'licht') pl.glow = glowFor(pl);
+      var p = P(pl.x, pl.y, pl.z || 0), b = hot[pl.key];
+      b.style.left = ((p[0] - VB[0]) / VB[2] * 100) + '%';
+      b.style.top = ((p[1] - VB[1]) / VB[3] * 100) + '%';
+    });
+  }
+
+  /** The model's outline on screen (convex hull of slab and wall tops), for placing the card beside it. */
+  function outline() {
+    var p = [];
+    [[0, 0], [W, 0], [W, H], [0, H]].forEach(function (c) { p.push(P(c[0], c[1], -18), P(c[0], c[1], WH)); });
+    p.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    var cross = function (o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }, lo = [], up = [];
+    p.forEach(function (q) { while (lo.length > 1 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); });
+    p.slice().reverse().forEach(function (q) { while (up.length > 1 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); });
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  }
+  function inside(poly, x, y) {
+    var r = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var a = poly[i], b = poly[j];
+      if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) r = !r;
+    }
+    return r;
+  }
+
+  function defaultRot() { return Z.state && /wohn|living/i.test(Z.state.room || '') ? 2 : 0; }   // look at the plan as you sit in front of this TV
+  function turn() {
+    setRot(rot + 1);
+    Z.save('fpRot', rot);
+    draw();
+    update();
   }
 
   function build(host) {
     box = Z.el('div', 'fp');
-    var stage = Z.el('div', 'fp-stage');
-    svg = s('svg', { viewBox: VB.join(' '), class: 'fp-svg', 'aria-hidden': 'true' });
-    defs();
-    base();
-    glowLayer = s('g', { class: 'fp-glows' }, svg);
-    dimLayer = s('g', { class: 'fp-dim' }, svg);
-    ROOMS.forEach(function (r) { s('rect', { x: r.x, y: r.y, width: r.w, height: r.h, class: 'fp-shade', 'data-room': r.id }, dimLayer); });
-    labels();
-    devices();
-    walls();
-    bedroomTv();
-    wallGlow = s('g', { class: 'fp-glows' }, svg);
-    s('rect', { x: VB[0], y: VB[1], width: VB[2], height: VB[3], fill: 'url(#fpSheen)', 'pointer-events': 'none' }, svg);
+    stage = Z.el('div', 'fp-stage');
+    svg = s('svg', { class: 'fp-svg', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMid meet' });
     stage.appendChild(svg);
     PLACES.forEach(function (pl) {
       pl.mode = pl.mode || 'licht';
-      if (pl.mode === 'licht') pl.glow = glowFor(pl);
-      var p = P(pl.x, pl.y, pl.z || 0);
       var b = Z.el('button', 'fp-spot focusable fp-' + pl.mode);
       b.dataset.key = 'fp:' + pl.key;
-      b.style.left = ((p[0] - VB[0]) / VB[2] * 100) + '%';
-      b.style.top = ((p[1] - VB[1]) / VB[3] * 100) + '%';
       b.innerHTML = '<i></i><span class="fp-tag"></span>';
       b.addEventListener('focus', function () { select(pl.key); });
       b.addEventListener('click', function () { if (pl.mode === 'licht') toggle(pl); else musicToggle(pl); });
@@ -243,10 +308,19 @@
       stage.appendChild(b);
       hot[pl.key] = b;
     });
+    rotBtn = Z.el('button', 'fp-rot focusable');
+    rotBtn.dataset.key = 'fp:rotate';
+    rotBtn.setAttribute('aria-label', 'Grundriss drehen');
+    rotBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg><span>Drehen</span>';
+    rotBtn.addEventListener('click', turn);
+    stage.appendChild(rotBtn);
     panel = Z.el('div', 'fp-pop');                                             // the device card, next to the selected device
     stage.appendChild(panel);
     box.appendChild(stage);
     host.appendChild(box);
+    var saved = Z.load('fpRot', null);
+    setRot(saved == null ? defaultRot() : +saved);
+    draw();
     built = true;
   }
 
@@ -284,9 +358,13 @@
       }
       var d = assigned[pl.key], on = !!(d && d.on && !d.offline);
       var col = d && d.color ? d.color : '#ffd27a', k = on ? .45 + .4 * Math.min(100, d.b || 100) / 100 : 0;
-      pl.glow.g.style.opacity = k;
+      pl.glow.g.forEach(function (g) {
+        g.style.opacity = k;
+        Array.prototype.forEach.call(g.querySelectorAll('.fp-line, .fp-core'), function (e) { e.setAttribute('stroke', col); });
+      });
       Array.prototype.forEach.call(pl.glow.grad.children, function (st) { st.setAttribute('stop-color', col); });
-      Array.prototype.forEach.call(pl.glow.g.querySelectorAll('.fp-line, .fp-core'), function (e) { e.setAttribute(e.tagName === 'path' ? 'stroke' : 'fill', col); });
+      var core = svg.querySelector('.fp-bulbcore[data-key="' + pl.key + '"]');
+      if (core) { core.setAttribute('fill', on ? col : '#ffffff'); core.setAttribute('opacity', on ? 1 : .35); }
       b.classList.toggle('on', on);
       b.classList.toggle('missing', !d);
       b.classList.toggle('offline', !!(d && d.offline));
@@ -456,17 +534,32 @@
       panel.innerHTML = '';
       if (pl.mode === 'licht') lightCard(pl); else musicCard(pl);
     });
-    var spot = hot[pl.key], st = spot.parentNode;
-    var left = parseFloat(spot.style.left), top = parseFloat(spot.style.top), toLeft = false;   // always on the right of the model
-    panel.classList.toggle('left', toLeft);                                   // card outside the model, on the spot's side
-    panel.style.left = toLeft ? 'auto' : 'calc(100% + 2.4rem)';
-    panel.style.right = toLeft ? 'calc(100% + 2.4rem)' : 'auto';
-    var h = panel.offsetHeight || 200, sh = st.offsetHeight || 500, y = top / 100 * sh;
-    panel.style.top = Math.max(0, Math.min(sh - h, y - h / 2)) + 'px';
+    var spot = hot[pl.key], st = stage;
+    var sw = st.offsetWidth || 900, sh = st.offsetHeight || 500, x = parseFloat(spot.style.left) / 100 * sw, y = parseFloat(spot.style.top) / 100 * sh;
+    var w = panel.offsetWidth || 320, h = panel.offsetHeight || 200, m = 8, topR = rotBtn.offsetTop + rotBtn.offsetHeight + 12;
+    // the card goes where it covers the least of the model – one of the four corners of the stage – and nearest the device
+    var hull = outline().map(function (q) { return [(q[0] - VB[0]) / VB[2] * sw, (q[1] - VB[1]) / VB[3] * sh]; });
+    var best = null;
+    [[m, m], [sw - w - m, topR], [m, sh - h - m], [sw - w - m, sh - h - m]].forEach(function (c) {
+      var cover = 0, i, j;
+      for (i = 0; i < 6; i++) for (j = 0; j < 5; j++) if (inside(hull, c[0] + w * (i + .5) / 6, c[1] + h * (j + .5) / 5)) cover++;
+      var dist = Math.hypot(c[0] + w / 2 - x, c[1] + h / 2 - y) / sw;
+      var score = cover + dist * 4;
+      if (!best || score < best.score) best = { score: score, x: c[0], y: c[1] };
+    });
+    var px = best.x, py = best.y, toLeft = px + w / 2 < x;                    // card left of the device: arrow on its right side
+    panel.classList.toggle('left', toLeft);
+    panel.style.left = px + 'px';
+    panel.style.top = py + 'px';
+    panel.style.setProperty('--ay', Math.max(18, Math.min(h - 18, y - py)) + 'px');
+    // a fine line from the device to the card
+    var ex = toLeft ? px + w : px, ey = Math.max(py + 18, Math.min(py + h - 18, y));
     if (!wire) { wire = Z.el('span', 'fp-wire'); st.appendChild(wire); }
-    wire.style.top = (y - 1) + 'px';
-    wire.style.left = toLeft ? '-2.4rem' : 'calc(' + left + '% + 1.2rem)';
-    wire.style.width = toLeft ? 'calc(' + left + '% + 1.2rem)' : 'calc(' + (100 - left) + '% + 1.2rem)';
+    var dx = ex - x, dy = ey - y, len = Math.hypot(dx, dy);
+    wire.style.left = x + 'px';
+    wire.style.top = y + 'px';
+    wire.style.width = Math.max(0, len - 16) + 'px';
+    wire.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad) translateX(16px)';
     Array.prototype.forEach.call(st.querySelectorAll('.fp-spot'), function (b) { b.classList.toggle('sel', b === spot); });
   }
 
