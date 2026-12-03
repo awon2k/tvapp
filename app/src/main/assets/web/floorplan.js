@@ -354,10 +354,10 @@
   }
 
   // ------------------------------------------------------------------ the small plan on the home screen
-  var mini = null;
-  /** Draws the model again into the Start card's own svg, turned for this TV's room; ids get their own prefix. */
-  function drawMini() {
-    if (!mini) return;
+  var minis = [], miniN = 0;                                                 // small copies: Start card, control center
+  /** Draws the model again into a small copy's own svg, turned for this TV's room; ids get that copy's prefix. */
+  function drawMini(mini) {
+    if (!mini) { minis.forEach(function (m) { drawMini(m); }); return; }
     var keep = { svg: svg, glowLayer: glowLayer, wallGlow: wallGlow, VB: VB, rot: rot };
     svg = mini.svg;
     setRot(rotFor(hereRoom()));
@@ -366,8 +366,8 @@
     mini.glow = {};
     PLACES.forEach(function (pl) { if (pl.mode === 'licht') mini.glow[pl.key] = glowFor(pl); });
     Array.prototype.forEach.call(svg.querySelectorAll('*'), function (e) {
-      if (e.id) e.id = 'm-' + e.id;
-      ['fill', 'stroke', 'filter', 'clip-path'].forEach(function (a) { var v = e.getAttribute(a); if (v && v.indexOf('url(#') === 0) e.setAttribute(a, v.replace('url(#', 'url(#m-')); });
+      if (e.id) e.id = mini.pre + e.id;
+      ['fill', 'stroke', 'filter', 'clip-path'].forEach(function (a) { var v = e.getAttribute(a); if (v && v.indexOf('url(#') === 0) e.setAttribute(a, v.replace('url(#', 'url(#' + mini.pre)); });
     });
     mini.rot = rot;
     svg = keep.svg; glowLayer = keep.glowLayer; wallGlow = keep.wallGlow; VB = keep.VB;
@@ -384,12 +384,24 @@
     var core = target.querySelector('.fp-bulbcore[data-key="' + key + '"]');
     if (core) { core.setAttribute('fill', on ? col : '#ffffff'); core.setAttribute('opacity', on ? 1 : .35); }
   }
+  function newMini(card) {
+    var m = { card: card, pre: 'm' + (++miniN) + '-', svg: s('svg', { class: 'fp-svg', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMid meet' }) };
+    minis.push(m);
+    return m;
+  }
   function mountMini(card) {
-    mini = { card: card, svg: s('svg', { class: 'fp-svg', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMid meet' }) };
+    var m = newMini(card);
     card.innerHTML = '<span class="plan-head"><span class="plan-title">' + (window.icon ? icon('plan') : '') + 'Wohnung</span><span class="plan-sub"></span></span>';
-    card.appendChild(mini.svg);
+    card.appendChild(m.svg);
     card.addEventListener('click', function () { Z.showPage('licht', true); });
-    if (built) { drawMini(); update(); }
+    if (built) { drawMini(m); update(); }
+  }
+  /** A small live plan in any box (the control center); returns a function that takes it away again. */
+  function miniInto(host) {
+    var m = newMini(null);
+    host.appendChild(m.svg);
+    if (built) { drawMini(m); update(); }
+    return function () { minis = minis.filter(function (x) { return x !== m; }); if (m.svg.parentNode) m.svg.parentNode.removeChild(m.svg); };
   }
 
   /** The model's outline on screen (convex hull of slab and wall tops), for placing the card beside it. */
@@ -431,7 +443,7 @@
   function turn() {
     setRot(rot + 1);
     Z.save('fpRot:' + (ctxRoom || hereRoom()), rot);
-    if (mini && (ctxRoom || hereRoom()) === hereRoom()) drawMini();          // the Start card shows this TV's room
+    if ((ctxRoom || hereRoom()) === hereRoom()) drawMini();                   // the small copies show this TV's room
     redraw();
   }
   function redraw() {                                                         // new view, faded in
@@ -477,7 +489,7 @@
     rotLabel();
     draw();
     built = true;
-    if (mini) { drawMini(); }
+    drawMini();
   }
 
   // ------------------------------------------------------------------ state
@@ -518,7 +530,7 @@
       var d = assigned[pl.key], on = !!(d && d.on && !d.offline);
       var col = d && d.color ? d.color : '#ffd27a', k = on ? .45 + .4 * Math.min(100, d.b || 100) / 100 : 0;
       shine(svg, pl.glow, pl.key, on, col, k);
-      if (mini && mini.glow) shine(mini.svg, mini.glow[pl.key], pl.key, on, col, k);
+      minis.forEach(function (m) { if (m.glow) shine(m.svg, m.glow[pl.key], pl.key, on, col, k); });
       b.classList.toggle('on', on);
       b.classList.toggle('missing', !d);
       b.classList.toggle('offline', !!(d && d.offline));
@@ -533,28 +545,28 @@
       if (t) t.textContent = n ? n + (n === 1 ? ' LICHT AN' : ' LICHTER AN') : '';
       var sh = svg.querySelector('.fp-shade[data-room="' + r.id + '"]');
       if (sh) sh.style.opacity = n ? 0 : 1;
-      var msh = mini && mini.svg.querySelector('.fp-shade[data-room="' + r.id + '"]');
-      if (msh) msh.style.opacity = n ? 0 : 1;                                     // rooms without light stay in the dark
+      minis.forEach(function (m) { var msh = m.svg.querySelector('.fp-shade[data-room="' + r.id + '"]'); if (msh) msh.style.opacity = n ? 0 : 1; });                                     // rooms without light stay in the dark
     });
     var sn = bathSonos();
     svg.classList.toggle('sonos-playing', !!(sn && sn.playing));
     var tvp = !!(tvNow() && tvNow().playing), sounds = soundState();
     waves(svg, sounds);
-    if (mini) waves(mini.svg, sounds);
+    minis.forEach(function (m) { waves(m.svg, sounds); });
     svg.classList.toggle('tv-playing', tvp && hereRoom() === 'living');
     svg.classList.toggle('tvbed-playing', tvp && hereRoom() === 'bed');
-    if (mini) {
-      if (mini.rot !== rotFor(hereRoom())) drawMini();                        // the TV's room changed
+    minis.forEach(function (mini) {
+      if (mini.rot !== rotFor(hereRoom())) drawMini(mini);                    // the TV's room changed
       mini.svg.classList.toggle('sonos-playing', !!(sn && sn.playing));
       mini.svg.classList.toggle('tv-playing', tvp && hereRoom() === 'living');
       mini.svg.classList.toggle('tvbed-playing', tvp && hereRoom() === 'bed');
+      if (!mini.card) return;
       var nOn = 0;
       for (var rk in perRoom) nOn += perRoom[rk];
       var parts = [nOn ? nOn + (nOn === 1 ? ' Licht an' : ' Lichter an') : 'Alle Lichter aus'];
       if (sn && sn.playing) parts.push('Sonos spielt');
       if (tvNow() && tvNow().playing) parts.push('Fernseher spielt');
       mini.card.querySelector('.plan-sub').textContent = parts.join(' · ');
-    }
+    });
     renderExtras(rest);
     renderPop();
   }
@@ -1013,6 +1025,7 @@
     collapse: collapse,
     expanded: function () { return expanded; },
     mountMini: mountMini,
+    miniInto: miniInto,
     mount: function (host) { if (!built) build(host); page('licht'); },
     update: update,
     page: page

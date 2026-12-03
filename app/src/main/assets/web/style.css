@@ -1171,3 +1171,37 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .guest-close { align-self: flex-start; margin-top: .8rem; height: 2.8rem; padding: 0 1.4rem; border-radius: 100rem; font-size: 1rem; font-weight: 500;
   color: #eaf1ff; background: rgba(140, 180, 255, .16); border: 1px solid rgba(200, 222, 255, .35); }
 .guest-close.focusable:focus { outline: none; background: #fff; color: #12141f; }
+
+/* v24: the control center drops down from the top edge – narrow, glassy, an overlay rather than a page */
+.control { justify-content: center; align-items: flex-start; padding: 0; background: linear-gradient(180deg, rgba(4, 6, 16, .45), rgba(4, 6, 16, 0) 60%); }
+.control-card, .control-card.scroller { width: 40rem; max-height: 78vh; margin: 0; padding: 1.2rem 1.3rem 1.4rem; border-radius: 0 0 2rem 2rem; border-top: 0;
+  background: linear-gradient(160deg, rgba(170, 200, 255, .14), rgba(120, 150, 230, .04)), rgba(16, 20, 38, .86);
+  -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4);
+  box-shadow: 0 1.6rem 3.6rem rgba(0, 0, 0, .5), inset 0 -1px 0 rgba(255, 255, 255, .12); animation: ccDrop .32s var(--ease); transform-origin: 50% 0; }
+@keyframes ccDrop { from { transform: translateY(-100%); } to { transform: none; } }
+.control-card::before { content: ''; display: block; width: 3.2rem; height: .3rem; border-radius: 1rem; margin: 0 auto .9rem; background: rgba(255, 255, 255, .25); }
+.control-head { padding: 0 .2rem .8rem; }
+.control-grid { gap: .7rem; }
+.cc-plan { position: relative; height: 10.5rem; margin: -.2rem 0 .2rem; border-radius: 1rem; overflow: hidden; }
+.cc-plan .fp-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cc-lgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.cc-light { padding: .55rem .6rem; gap: .55rem; border-radius: 1rem; }
+.cc-light .cc-ic { width: 2.2rem; height: 2.2rem; }
+.cc-light .cc-ic .ic { width: 1.05rem; height: 1.05rem; }
+.cc-light .cc-txt b { font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-light .cc-txt span { font-size: .7rem; }
+.cc-quick { grid-column: span 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+.cc-q { flex-direction: column; justify-content: center; gap: .3rem; padding: .7rem .4rem .6rem; border-radius: 1.1rem; text-align: center; }
+.cc-q .cc-ic { width: 2.6rem; height: 2.6rem; }
+.cc-q b { font-size: .8rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cc-q > span:last-child { font-size: .66rem; color: var(--c3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cc-q.focusable:focus > span:last-child { color: rgba(18, 20, 32, .6); }
+.cc-players .cc-player { gap: .8rem; }
+
+/* guest Wi-Fi tile: the wifi sign while resting, the QR code itself while selected */
+.guest-wifi .gw-qr { display: none; }
+.guest-wifi .gw-ic { display: contents; }
+.guest-wifi.focusable:focus .gw-ic { display: none; }
+.guest-wifi.focusable:focus .gw-qr { display: block; position: absolute; inset: 0; padding: 12%; border-radius: inherit; background: #fff; }
+.guest-wifi .dock-ic, .guest-wifi .tile { position: relative; overflow: hidden; }
+.guest-wifi .gw-qr svg { width: 100%; height: 100%; display: block; }

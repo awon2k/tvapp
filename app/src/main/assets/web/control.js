@@ -7,6 +7,7 @@
   var $ = Z.$;
   var DIM = [0, .35, .6, .8];
   var dim = 0;
+  var planOff = null, planBox = null;                     // the small plan in the light section (taken away on close)
 
   function tile(key, cls, html, run) {
     var b = Z.el('button', 'cc-tile focusable ' + (cls || ''));
@@ -36,32 +37,15 @@
       grid.appendChild(play);
     }
 
-    // sound: which device, level, − + mute
-    if (Z.audio) {
-      var lv = Z.audio.level(), sources = Z.audio.sources(), cur = Z.audio.current();
-      var box = Z.el('div', 'cc-sound wide');
-      box.innerHTML = '<div class="cc-sound-head"><span class="cc-ic">' + icon(lv.muted ? 'volumeOff' : 'volume') + '</span>' +
-        '<span class="cc-txt"><b>' + (lv.volume != null && !lv.muted ? lv.volume : lv.muted ? 'Stumm' : '–') + '</b><span>' + lv.name + '</span></span></div>' +
-        '<div class="cc-level"><i style="width:' + (lv.volume != null && !lv.muted ? Math.max(2, lv.volume) : 0) + '%"></i></div>';
-      var row = Z.el('div', 'cc-row');
-      row.appendChild(tile('vol-', 'mini', icon('minus'), function () { Z.audio.change(-1); refreshSoon(400); }));
-      row.appendChild(tile('vol+', 'mini', icon('plus'), function () { Z.audio.change(1); refreshSoon(400); }));
-      row.appendChild(tile('mute', 'mini' + (lv.muted ? ' warn' : ''), icon(lv.muted ? 'volumeOff' : 'volume'), function () { Z.audio.mute(); refreshSoon(400); }));
-      if (sources.length > 1) {
-        var i = sources.map(function (s) { return s.id; }).indexOf(cur);
-        row.appendChild(tile('src', 'mini src', '<span>' + (sources[(i + 1) % sources.length].name) + ' ›</span>', function () {
-          Z.audio.select(sources[(i + 1) % sources.length].id); refreshSoon(500);
-        }));
-      }
-      box.appendChild(row);
-      grid.appendChild(box);
-    }
-
-    // lights: every light on its own (OK switches, hold OK: ▲▼ dims), moods, all on/off
+    // lights: the small live plan, then every light on its own (OK switches, hold OK: ▲▼ dims) and all on/off
     var lights = Z.lights ? Z.lights.list() : [];
     if (lights.length) {
       var on = lights.filter(function (l) { return l.on; }).length;
       var ls = section('Licht · ' + (on ? on + ' an' : 'alle aus'), 'cc-lights');
+      if (Z.floorplan && Z.floorplan.miniInto) {                 // made once per opening, kept live by the plan itself
+        if (!planBox) { planBox = Z.el('div', 'cc-plan'); planOff = Z.floorplan.miniInto(planBox); }
+        ls.appendChild(planBox);
+      }
       var lg = Z.el('div', 'cc-lgrid');
       lights.forEach(function (l) {
         var b = tile('l:' + l.id, 'cc-light' + (l.on ? ' active' : '') + (l.offline ? ' off' : ''),
@@ -84,38 +68,29 @@
       lg.appendChild(tile('lights', 'cc-light' + (on ? '' : ' active'), '<span class="cc-ic">' + icon('power') + '</span><span class="cc-txt"><b>' + (on ? 'Alle aus' : 'Alle an') + '</b><span>' + lights.length + ' Lichter</span></span>',
         function () { Z.lightsAll(!on); refreshSoon(800); }));
       ls.appendChild(lg);
-      var moods = Z.lights.moods();
-      if (moods.length) {
-        var mr = Z.el('div', 'cc-moods');
-        moods.forEach(function (m) {
-          var b = tile('m:' + m.id, 'cc-mood' + (m.active ? ' active' : ''), icon(m.icon) + '<span>' + m.name + '</span>', function () { Z.lights.applyMood(m.id); refreshSoon(900); });
-          mr.appendChild(b);
-        });
-        ls.appendChild(mr);
-      }
       grid.appendChild(ls);
     }
 
-    // timers
-    if (Z.sleep) grid.appendChild(tile('sleep', Z.sleep.on() ? 'active' : '', '<span class="cc-ic">' + icon('moon') + '</span><span class="cc-txt"><b>Sleep-Timer</b><span>' + Z.sleep.text() + ' · OK: +30 Min</span></span>',
-      function () { Z.sleep.step(); Z.keepFocus(render); }));
-    if (Z.kitchenTimer) grid.appendChild(tile('timer', Z.kitchenTimer.on() ? 'active' : '', '<span class="cc-ic">' + icon('timer') + '</span><span class="cc-txt"><b>Timer</b><span>' + Z.kitchenTimer.text() + '</span></span>',
-      function () { Z.kitchenTimer.step(); Z.keepFocus(render); }));
-
+    // small switches in one row of round buttons, like on a phone
+    var qs = Z.el('div', 'cc-quick wide');
+    var q = function (key, ic, name, sub, active, run) {
+      var b = tile(key, 'cc-q' + (active ? ' active' : ''), '<span class="cc-ic">' + icon(ic) + '</span><b>' + name + '</b><span>' + sub + '</span>', run);
+      qs.appendChild(b);
+    };
+    if (Z.sleep) q('sleep', 'moon', 'Sleep-Timer', Z.sleep.text(), Z.sleep.on(), function () { Z.sleep.step(); Z.keepFocus(render); });
+    if (Z.kitchenTimer) q('timer', 'timer', 'Timer', Z.kitchenTimer.text(), Z.kitchenTimer.on(), function () { Z.kitchenTimer.step(); Z.keepFocus(render); });
     if (!over) {
-      // screen dimming – handy in bed (inside Zuhause)
-      grid.appendChild(tile('dim', dim ? 'active' : '',
-        '<span class="cc-ic">' + icon('moon') + '</span><span class="cc-txt"><b>Dunkler</b><span>' + (dim ? Math.round(DIM[dim] * 100) + ' % abgedunkelt' : 'Aus') + '</span></span>',
-        function () { Z.dim.cycle(); Z.keepFocus(render); }));
-      grid.appendChild(tile('saver', '', '<span class="cc-ic">' + icon('monitor') + '</span><span class="cc-txt"><b>Bildschirmschoner</b><span>Jetzt starten</span></span>',
-        function () { Z.closeOverlay(); setTimeout(Z.showSaver, 150); }));
-      if (Z.bgNext) grid.appendChild(tile('bg', '', '<span class="cc-ic">' + icon('image') + '</span><span class="cc-txt"><b>Hintergrund</b><span>Nächstes Bild</span></span>', function () { Z.bgNext(); }));
+      q('dim', 'moon', 'Dunkler', dim ? Math.round(DIM[dim] * 100) + ' %' : 'Aus', !!dim, function () { Z.dim.cycle(); Z.keepFocus(render); });
+      q('saver', 'monitor', 'Schoner', 'Jetzt', false, function () { Z.closeOverlay(); setTimeout(Z.showSaver, 150); });
+      if (Z.bgNext) q('bg', 'image', 'Hintergrund', 'Nächstes', false, function () { Z.bgNext(); });
     } else {
-      grid.appendChild(tile('home', '', '<span class="cc-ic">' + icon('home') + '</span><span class="cc-txt"><b>Zuhause</b><span>Start-Seite öffnen</span></span>',
-        function () { if (window.Android && Android.openZuhause) Android.openZuhause(''); }));
+      q('home', 'home', 'Zuhause', 'Start-Seite', false, function () { if (window.Android && Android.openZuhause) Android.openZuhause(''); });
     }
-    grid.appendChild(tile('settings', '', '<span class="cc-ic">' + icon('settings') + '</span><span class="cc-txt"><b>Einstellungen</b><span>Alles einrichten</span></span>',
-      function () { if (over && window.Android && Android.openZuhause) Android.openZuhause('settings'); else { Z.closeOverlay(); Z.openSettings(); } }));
+    if (Z.update) q('update', 'refresh', 'Update', Z.update.busy() ? 'Lädt …' : Z.update.ready() ? 'Installieren' : Z.isNative ? 'Suchen' : '–', Z.update.ready(),
+      function () { Z.update.run(); Z.toast(Z.update.ready() ? 'Update wird geladen …' : 'Suche nach einem Update …'); refreshSoon(2500); });
+    q('settings', 'settings', 'Einstellungen', 'Alles', false,
+      function () { if (over && window.Android && Android.openZuhause) Android.openZuhause('settings'); else { Z.closeOverlay(); Z.openSettings(); } });
+    grid.appendChild(qs);
     Z.replace($('controlGrid'), grid);
   }
   function player(key, src, title, playing, art, prev, toggle, next) {
@@ -146,7 +121,7 @@
   Z.openControl = function () {
     render();
     document.body.classList.add('cc-open');
-    Z.overlay($('control'), function () { Z.state.capture = null; document.body.classList.remove('cc-open'); if (Z.isOverlay && window.Android && Android.finishOverlay) Android.finishOverlay(); });
+    Z.overlay($('control'), function () { if (planOff) { planOff(); planOff = null; planBox = null; } Z.state.capture = null; document.body.classList.remove('cc-open'); if (Z.isOverlay && window.Android && Android.finishOverlay) Android.finishOverlay(); });
     if (Z.audio) Z.audio.refresh().then(function () { if (!$('control').hidden) Z.keepFocus(render); });
   };
 })();
