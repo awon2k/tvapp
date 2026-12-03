@@ -4,6 +4,10 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 23.1 ändert
+
+- **Gäste-WLAN als QR-Code** unten links auf der Wohnung-Karte der Startseite, mit WLAN-Zeichen: Gäste halten die Handy-Kamera drauf und sind im WLAN. Eintragen in der Handy-App → Mehr → Start-Seite → Gäste-WLAN (Name und Passwort). Das Passwort bleibt auf dem Fernseher, die Handy-App zeigt es nicht wieder an.
+
 ## Was Version 23 ändert
 
 - **Govee-Lichter über Bluetooth** (z. B. die H6125-Streifen „Schrank Links/Rechts“, die kein WLAN haben): der Fire TV spricht direkt mit ihnen – an/aus, Helligkeit (auch mit CH +/−), Farbe und Weißtöne, Stimmungen und Timer. Sie erscheinen wie alle anderen Lichter in der Liste, im Plan und in den Stimmungen.

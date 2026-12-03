@@ -27,6 +27,7 @@
       timer: Z.kitchenTimer ? { on: Z.kitchenTimer.on(), text: Z.kitchenTimer.text() } : null,
       dim: Z.dim ? Z.dim.text() : '',
       soundbar: Z.soundbar ? Z.soundbar.status() : null,
+      guestWifi: (Z.load('guestWifi', null) || {}).ssid || '',     // the password stays on the TV
       ble: Z.bleLights ? Z.bleLights.info() : null,
       settings: {
         widgets: Z.state.widgets, favStyle: Z.state.favStyle, surface: Z.state.surface, glass: Z.state.glass,
@@ -51,12 +52,13 @@
 
   // Settings the phone may change. Most of them are read when Zuhause starts, so the page reloads itself
   // a moment after the last change (the phone shows the new state right after).
-  var PREFS = ['favStyle', 'surface', 'glass', 'ccMenu', 'newsOutlets', 'newsTopics', 'background', 'widgets', 'goveeKey', 'calendarLinks', 'room'];
+  var PREFS = ['favStyle', 'surface', 'glass', 'ccMenu', 'newsOutlets', 'newsTopics', 'background', 'widgets', 'goveeKey', 'calendarLinks', 'room', 'guestWifi'];
   function setPref(key, value) {
     if (PREFS.indexOf(key) < 0) return;
     if (key === 'goveeKey' && !/^[A-Za-z0-9-]{20,60}$/.test(String(value || ''))) return Z.toast('Govee-Schlüssel sieht falsch aus');
     if (key === 'calendarLinks' && !(Array.isArray(value) && value.every(function (u) { return /^(webcal|https?):\/\//.test(u); }))) return Z.toast('Kalender-Link ungültig');
     if (key === 'background') value = Object.assign(Z.load('background', {}), value || {});
+    if (key === 'guestWifi') value = value && value.ssid ? { ssid: String(value.ssid).slice(0, 32), pass: String(value.pass || '').slice(0, 63), open: !value.pass } : null;
     Z.save(key, value);
     if (key === 'goveeKey') Z.save('goveeDevicesV', 0);           // read the lights again with the new key
     Z.toast('Vom Handy geändert');

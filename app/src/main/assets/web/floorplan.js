@@ -389,7 +389,30 @@
     card.innerHTML = '<span class="plan-head"><span class="plan-title">' + (window.icon ? icon('plan') : '') + 'Wohnung</span><span class="plan-sub"></span></span>';
     card.appendChild(mini.svg);
     card.addEventListener('click', function () { Z.showPage('licht', true); });
+    guestQr(card);
     if (built) { drawMini(); update(); }
+  }
+
+  /** Guest Wi-Fi as a QR code in the card's corner: guests point their camera at the TV and are in the network.
+   *  Name and password come from the phone app (Mehr → Start-Seite → Gäste-WLAN) and stay on this TV. */
+  function guestQr(card) {
+    var g = Z.load('guestWifi', null), old = card.querySelector('.plan-qr');
+    if (old) old.remove();
+    if (!g || !g.ssid || typeof qrcode !== 'function') return;
+    var esc = function (v) { return String(v).replace(/([\\;,:"])/g, '\\$1'); };
+    var text = 'WIFI:T:' + (g.pass ? 'WPA' : 'nopass') + ';S:' + esc(g.ssid) + ';' + (g.pass ? 'P:' + esc(g.pass) + ';' : '') + ';';
+    try {
+      if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+      var q = qrcode(0, 'M');
+      q.addData(text, 'Byte');
+      q.make();
+      var n = q.getModuleCount(), d = '', r, c;
+      for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+      var box = Z.el('div', 'plan-qr');
+      box.innerHTML = '<svg viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges" aria-label="WLAN für Gäste"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><path d="' + d + '" fill="#0b0e18"/></svg>' +
+        '<span class="plan-qr-ic">' + (window.icon ? icon('wifi') : '') + '</span>';
+      card.appendChild(box);
+    } catch (e) { /* too long for a code – leave it out */ }
   }
 
   /** The model's outline on screen (convex hull of slab and wall tops), for placing the card beside it. */

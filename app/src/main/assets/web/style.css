@@ -1147,3 +1147,12 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .fp-ripple ellipse:nth-child(3) { animation-delay: 2.4s; }
 @keyframes fpRipple { 0% { transform: scale(.12); opacity: .7; } 70% { opacity: .18; } 100% { transform: scale(1); opacity: 0; } }
 .fp-waves { display: none; }
+
+/* v23.1: guest Wi-Fi code in the bottom-left corner of the Wohnung card */
+.plan-qr { position: absolute; left: .9rem; bottom: .9rem; z-index: 2; display: flex; align-items: flex-end; gap: .45rem; pointer-events: none; }
+.plan-qr svg { width: 5.4rem; height: 5.4rem; border-radius: .6rem; box-shadow: 0 .4rem 1.2rem rgba(0, 0, 0, .45); }
+.plan-card[data-rows="2"] .plan-qr svg { width: 4.4rem; height: 4.4rem; }
+.plan-card[data-rows="4"] .plan-qr svg { width: 6.6rem; height: 6.6rem; }
+.plan-qr-ic { width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; color: #eaf1ff;
+  background: rgba(140, 180, 255, .2); border: 1px solid rgba(200, 222, 255, .35); }
+.plan-qr-ic .ic { width: 1.05rem; height: 1.05rem; }

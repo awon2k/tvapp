@@ -314,7 +314,8 @@ textarea { min-height: 88px; resize: vertical; }
   </div>
   <div class="sub" id="moreSub">Was hier geändert wird, übernimmt der Fernseher sofort (er lädt dafür kurz neu).</div>
   <div class="setpane" data-p="tv"><div class="card set" id="setTv"></div></div>
-  <div class="setpane" data-p="start"><div class="note" style="margin:0 4px 10px">Karten an/aus, Größe und Reihenfolge auf der Start-Seite.</div><div class="card set" id="setWidgets"></div></div>
+  <div class="setpane" data-p="start"><div class="note" style="margin:0 4px 10px">Karten an/aus, Größe und Reihenfolge auf der Start-Seite.</div><div class="card set" id="setWidgets"></div>
+    <div class="lbl">Gäste-WLAN</div><div class="card set" id="setGuest"></div></div>
   <div class="setpane" data-p="look"><div class="card set" id="setLook"></div></div>
   <div class="setpane" data-p="bg"><div class="card set" id="setBg"></div></div>
   <div class="setpane" data-p="news"><div class="card set" id="setNews"></div></div>
@@ -1193,6 +1194,17 @@ textarea { min-height: 88px; resize: vertical; }
       });
     }
     renderWidgetRows();
+    // guest Wi-Fi: QR code in the corner of the Wohnung card
+    var gw = $('setGuest'); gw.innerHTML = '';
+    var gi2 = item(snap.guestWifi ? 'QR-Code für „' + snap.guestWifi + '“ ist auf der Wohnung-Karte' : 'Noch kein Gäste-WLAN', 'Gäste scannen den Code mit der Kamera und sind im WLAN. Das Passwort bleibt auf dem Fernseher.');
+    gi2.classList.add('col');
+    var ssid = draft(el('input', 'field'), 'gssid'); ssid.placeholder = 'WLAN-Name'; ssid.autocapitalize = 'off'; ssid.autocomplete = 'off';
+    var gpw = draft(el('input', 'field'), 'gpass'); gpw.placeholder = 'Passwort (leer = offenes WLAN)'; gpw.autocapitalize = 'off'; gpw.autocomplete = 'off'; gpw.style.marginTop = '8px';
+    var gs = el('button', 'btn primary', 'Speichern'); gs.style.marginTop = '10px';
+    gs.onclick = function () { if (!ssid.value.trim()) return toast('Bitte den WLAN-Namen eintragen'); pref('guestWifi', { ssid: ssid.value.trim(), pass: gpw.value }); ssid.value = drafts.gssid = ''; gpw.value = drafts.gpass = ''; toast('Gespeichert – der Code erscheint auf der Wohnung-Karte'); };
+    gi2.appendChild(ssid); gi2.appendChild(gpw); gi2.appendChild(gs);
+    if (snap.guestWifi) { var gx = el('button', 'btn danger', 'QR-Code entfernen'); gx.style.marginTop = '8px'; gx.onclick = function () { pref('guestWifi', null); }; gi2.appendChild(gx); }
+    gw.appendChild(gi2);
     // look
     var lk = $('setLook'); lk.innerHTML = '';
     lk.appendChild(item('Karten', '', seg(meta.surfaces || [], st.surface, function (v) { pref('surface', v); }, true)));
