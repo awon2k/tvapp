@@ -360,7 +360,7 @@
     if (!mini) return;
     var keep = { svg: svg, glowLayer: glowLayer, wallGlow: wallGlow, VB: VB, rot: rot };
     svg = mini.svg;
-    setRot(savedRot());
+    setRot(rotFor(hereRoom()));
     view();
     paint(false);
     mini.glow = {};
@@ -411,20 +411,27 @@
     return r;
   }
 
-  function rotKey() { return 'fpRot:' + ((Z.state && Z.state.room) || ''); }
-  /** The turn for this TV's room: what Drehen last set there, else the view from that room's seat. */
-  function savedRot() {
-    var v = Z.load(rotKey(), null);
-    if (v == null) v = Z.load('fpRot', null);                                // before 22.8: one turn per TV
-    return v == null ? defaultRot() : (+v + 4) % 4;
+  // Each room with a TV (Wohnzimmer, Schlafzimmer) has its own turn of the plan, so that from there every device can be seen.
+  // Choosing a device in one of these rooms shows the plan turned the way that room was set; Drehen sets the turn of the room
+  // you are in and remembers it. Kitchen, hall and bath keep whatever turn is showing.
+  var VIEW = { living: 2, bed: 0 }, ctxRoom = null;
+  function rotFor(room) {
+    var v = Z.load('fpRot:' + room, null);
+    if (v == null && room === hereRoom()) {                                  // saved before 22.9: per TV / per room name
+      v = Z.load('fpRot:' + ((Z.state && Z.state.room) || ''), null);
+      if (v == null) v = Z.load('fpRot', null);
+    }
+    return v == null ? VIEW[room] : (+v + 4) % 4;
   }
-  var rotRoom = null;
-  function defaultRot() { return Z.state && /wohn|living/i.test(Z.state.room || '') ? 2 : 0; }   // look at the plan as you sit in front of this TV
+  function rotLabel() {
+    var t = rotBtn && rotBtn.querySelector('span');
+    if (t) t.textContent = 'Drehen · ' + roomById(ctxRoom || hereRoom()).name;
+  }
+  function defaultRot() { return VIEW[hereRoom()]; }
   function turn() {
     setRot(rot + 1);
-    Z.save(rotKey(), rot);
-    rotRoom = rotKey();
-    if (mini) drawMini();                                                     // the Start card turns along
+    Z.save('fpRot:' + (ctxRoom || hereRoom()), rot);
+    if (mini && (ctxRoom || hereRoom()) === hereRoom()) drawMini();          // the Start card shows this TV's room
     redraw();
   }
   function redraw() {                                                         // new view, faded in
@@ -465,8 +472,9 @@
     box.appendChild(stage);
     host.appendChild(box);
     buildList();
-    setRot(savedRot());
-    rotRoom = rotKey();
+    ctxRoom = hereRoom();
+    setRot(rotFor(ctxRoom));
+    rotLabel();
     draw();
     built = true;
     if (mini) { drawMini(); }
@@ -494,7 +502,6 @@
 
   function update() {
     if (!built) return;
-    if (rotRoom !== rotKey()) { rotRoom = rotKey(); setRot(savedRot()); draw(); }   // this TV was moved to another room
     var rest = assign(), perRoom = {};
     PLACES.forEach(function (pl) {
       var b = hot[pl.key];
@@ -536,7 +543,7 @@
     svg.classList.toggle('tv-playing', tvp && hereRoom() === 'living');
     svg.classList.toggle('tvbed-playing', tvp && hereRoom() === 'bed');
     if (mini) {
-      if (mini.rot !== savedRot()) drawMini();                                // the TV's room changed
+      if (mini.rot !== rotFor(hereRoom())) drawMini();                        // the TV's room changed
       mini.svg.classList.toggle('sonos-playing', !!(sn && sn.playing));
       mini.svg.classList.toggle('tv-playing', tvp && hereRoom() === 'living');
       mini.svg.classList.toggle('tvbed-playing', tvp && hereRoom() === 'bed');
@@ -558,9 +565,10 @@
     var host = document.getElementById('planList');
     if (!host) return;
     host.innerHTML = '';
-    ROOM_ORDER.forEach(function (rid) {                                       // one section per room: its lights, then TV and music
-      var items = PLACES.filter(function (p) { return p.room === rid && !p.sub && p.mode === 'licht'; })
-        .concat(PLACES.filter(function (p) { return p.room === rid && !p.sub && p.mode === 'musik'; }));
+    ROOM_ORDER.forEach(function (rid) {                                       // one section per room
+      var mine = PLACES.filter(function (p) { return p.room === rid && !p.sub; });   // TVs first, then sound, then lights
+      var items = mine.filter(function (p) { return p.kind === 'tv'; })
+        .concat(mine.filter(function (p) { return p.mode === 'musik' && p.kind !== 'tv'; }), mine.filter(function (p) { return p.mode === 'licht'; }));
       if (!items.length) return;
       host.appendChild(Z.el('div', 'fpl-room', roomById(rid).name));
       items.forEach(function (pl) {
@@ -618,6 +626,12 @@
   function select(key) {
     if (key !== selected) expanded = false;
     selected = key;
+    var pl = placeOf(key);
+    if (pl && VIEW[pl.room] != null && pl.room !== ctxRoom) {                 // a device in the other TV room: that room's view
+      ctxRoom = pl.room;
+      rotLabel();
+      if (rotFor(ctxRoom) !== rot) { setRot(rotFor(ctxRoom)); redraw(); return; }
+    }
     renderPop();
   }
   function deselect() {
@@ -907,6 +921,9 @@
   function page(name) {
     if (!built || name !== 'licht') return;
     selected = null; expanded = false; origin = null;                        // nothing chosen until you go to a device
+    ctxRoom = hereRoom();                                                     // start in the view of this TV's room
+    rotLabel();
+    if (rotFor(ctxRoom) !== rot) { setRot(rotFor(ctxRoom)); draw(); }
     update();
   }
 
