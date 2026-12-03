@@ -4,6 +4,14 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 22.5 ändert
+
+- **Plan dreht sich nicht mehr von allein.** Nur „Drehen“ dreht ihn, und jeder Fernseher merkt sich seine Richtung.
+- **Kein Gerät vorgewählt:** beim Öffnen der Wohnung-Seite bleibt der Fokus oben im Menü, keine Karte ist offen. Erst ▼ in die Liste (oder auf ein Gerät) wählt etwas aus; wer den Plan verlässt, schließt die Karte.
+- **Fernseher Schlafzimmer** ist jetzt ein eigenes Gerät (Liste: Musik → Schlafzimmer). Das TV-Hintergrundlicht lässt die Kanten dieses Fernsehers leuchten, in seiner Farbe.
+- **Kleine Karte, ▶ öffnet sie:** auf einem Gerät zeigt die Karte nur Bild, Name und an/aus. ▶ klappt sie auf (Helligkeit, Farben, Einstellungen bzw. Wiedergabe, Lautstärke); ◀ am Rand oder Zurück klappt sie wieder zu.
+- **Keine Kreise mehr über den Geräten:** das gewählte Gerät leuchtet an seiner Kontur in Aero-Blau und atmet langsam – auch wenn es hinter einer Wand steht. Die Karte verdeckt es nicht.
+
 ## Was Version 22.4 ändert
 
 - **Ein/Aus auf der Handy-Fernbedienung:** neuer Knopf oben links in der Tastenreihe. Rot gefüllt = Fernseher an; Tippen schickt den Fire TV schlafen (pausiert vorher), Fernseher und Soundbar gehen über HDMI-CEC mit aus – wie beim Sleep-Timer. Im Schlaf ist der Knopf nur rot umrandet; Tippen weckt den Fire TV, der Fernseher geht mit an.
