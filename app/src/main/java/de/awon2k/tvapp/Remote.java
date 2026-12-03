@@ -1,6 +1,9 @@
 package de.awon2k.tvapp;
 
 import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.os.PowerManager;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
@@ -76,12 +79,57 @@ final class Remote {
     private static void run(Context ctx, String type, JSONObject c, String mode) {
         if ("key".equals(type)) {
             String key = c.optString("key");
-            if (media(ctx, key) || volume(ctx, key)) return;
+            if (power(ctx, key) || media(ctx, key) || volume(ctx, key)) return;
         }
         MainActivity a = front;
         HomeOverrideService s = service;
         if (a != null) a.remote(type, c, px, py);
         else if (s != null) s.remote(type, c, px, py);
+    }
+
+    /** Whether the TV is on (screen awake) – shown on the phone's on/off button. */
+    static boolean awake(Context ctx) {
+        PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+        return pm == null || pm.isInteractive();
+    }
+
+    /**
+     * On/off from the phone. Off: pause, then the Fire TV goes to sleep (its "lock screen") and the TV and soundbar follow
+     * over HDMI-CEC – the same as the sleep timer. On: wake the screen; if that is not enough, open Zuhause with "turn screen on".
+     */
+    private static boolean power(Context ctx, String key) {
+        if (!"power".equals(key) && !"poweron".equals(key) && !"poweroff".equals(key)) return false;
+        boolean on = awake(ctx);
+        boolean wantOn = "poweron".equals(key) || ("power".equals(key) && !on);
+        if (!wantOn) {
+            if (!on) return true;
+            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            long now = SystemClock.uptimeMillis();
+            am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+            am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+            HomeOverrideService s = service;
+            if (s != null && Build.VERSION.SDK_INT >= 28)
+                MAIN.postDelayed(() -> s.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN), 600);
+            return true;
+        }
+        if (on) return true;
+        PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+        try {
+            @SuppressWarnings("deprecation")
+            PowerManager.WakeLock wl = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP
+                    | PowerManager.ON_AFTER_RELEASE, "zuhause:wake");
+            wl.acquire(4000);
+        } catch (Exception ignored) {
+        }
+        MAIN.postDelayed(() -> {
+            if (awake(ctx)) return;
+            try {
+                ctx.startActivity(new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        .putExtra(MainActivity.EXTRA_WAKE, true).putExtra(MainActivity.EXTRA_HOME, true));
+            } catch (Exception ignored) {
+            }
+        }, 1200);
+        return true;
     }
 
     /** Play/pause and skipping go to whatever is playing, in any app. */
