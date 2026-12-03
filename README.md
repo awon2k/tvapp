@@ -4,6 +4,20 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 21 neu kann
+
+- **Grundriss auf der Licht-Seite**: die Wohnung von oben wie ein kleines Architekturmodell – Wohnzimmer (rot), Küche
+  (blau), Schlafzimmer (grün), Flur (weiß), Bad (orange), mit Wänden, Türen, Fenstern und Möbeln. Jedes Licht sitzt
+  an seinem Platz und **scheint, wenn es an ist, in seiner Farbe und Helligkeit in den Raum**; Räume ohne Licht
+  bleiben dunkler. Der TV-Hintergrund (Ambilight) lässt die Wand um den Fernseher leuchten, die Neon-Rope leuchtet an
+  der Wand neben der Tür, die Streifen hinter dem Schrank strahlen die Wand an. Soundbars an beiden Fernsehern und der
+  Sonos im Bad sind eingezeichnet (spielt der Sonos, zeigt er Schallwellen).
+- **Steuern direkt im Plan**: Licht auswählen, OK schaltet, OK halten und ▲▼ dimmt. Daneben: an/aus, Helligkeit,
+  Farben und „Szenen, Timer und mehr …“. Lichter, die der Plan nicht kennt, stehen darunter.
+- Die Lichter werden über ihre Namen zugeordnet (Küche Licht, Schlafzimmer Licht, Neon Rope, TV Backlight, Schrank
+  Links/Rechts). Schrank Links/Rechts (H6125) sind reine Bluetooth-Streifen – sie erscheinen im Plan und werden mit
+  dem nächsten Update über Bluetooth steuerbar.
+
 ## Was Version 20.5 verbessert
 
 - **Laser-Punkt** sieht jetzt aus wie der Zeiger vom Touchpad (weißer Kreis mit Ring), nur in Rot mit leichtem
@@ -427,6 +441,7 @@ app/src/main/assets/web/
   soundbar.js                     Samsung-Soundbar im WLAN (IP-Steuerung, Port 1516)
   phoneapi.js                     Handy-App: Zustand des Fernsehers fürs Handy, Aktionen und Einstellungen vom Handy
   perf.js                         Bildrate-Anzeige (zum Messen von Rucklern)
+  floorplan.js                    Grundriss der Wohnung auf der Licht-Seite (Lichter, Ambilight, Soundbars, Sonos)
   pointer.js                      Zeiger und Texteingabe vom Handy in Zuhause, QR-Code für die Fernbedienung
   qrcode.js                       QR-Code-Generator (Kazuhiko Arase, MIT-Lizenz)
 assets/phone/index.html           Handy-App: Fernbedienung, Licht, Musik, Fotos, Einstellungen, Fernseher wechseln
