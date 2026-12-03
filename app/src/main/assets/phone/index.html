@@ -1421,7 +1421,53 @@ textarea { min-height: 88px; resize: vertical; }
   $('srcBack').onclick = function () { buzz(); act({ a: 'hs.fire' }); toast('Zurück zu Fire TV'); };
 
   var hsUp = null;                                                     // upload progress while the VIDAA file goes to the TV
+  /* The VIDAA app file is big (an .apkm is ~90 MB) but the certificate inside is ~3 KB: the phone looks for it
+   * itself (zip → base.apk → res/…/*.p12) and sends only that. Older phones without DecompressionStream send the file. */
+  function zipList(blob) {
+    var tail = Math.min(blob.size, 66000);
+    return blob.slice(blob.size - tail).arrayBuffer().then(function (b) {
+      var v = new DataView(b), i;
+      for (i = b.byteLength - 22; i >= 0; i--) if (v.getUint32(i, true) === 0x06054b50) break;
+      if (i < 0) throw new Error('kein ZIP');
+      var n = v.getUint16(i + 10, true), size = v.getUint32(i + 12, true), off = v.getUint32(i + 16, true);
+      return blob.slice(off, off + size).arrayBuffer().then(function (cd) {
+        var d = new DataView(cd), p = 0, list = [];
+        for (var k = 0; k < n && p + 46 <= cd.byteLength; k++) {
+          if (d.getUint32(p, true) !== 0x02014b50) break;
+          var nl = d.getUint16(p + 28, true), el = d.getUint16(p + 30, true), cl = d.getUint16(p + 32, true);
+          list.push({ name: new TextDecoder().decode(new Uint8Array(cd, p + 46, nl)), method: d.getUint16(p + 10, true),
+            csize: d.getUint32(p + 20, true), size: d.getUint32(p + 24, true), at: d.getUint32(p + 42, true) });
+          p += 46 + nl + el + cl;
+        }
+        return list;
+      });
+    });
+  }
+  function zipRead(blob, e) {
+    return blob.slice(e.at, e.at + 30).arrayBuffer().then(function (h) {
+      var v = new DataView(h), start = e.at + 30 + v.getUint16(26, true) + v.getUint16(28, true);
+      var data = blob.slice(start, start + e.csize);
+      if (e.method === 0) return data;
+      if (e.method !== 8) throw new Error('Packart ' + e.method);
+      return new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    });
+  }
+  function findP12(blob, depth) {
+    return zipList(blob).then(function (list) {
+      var p12 = list.filter(function (e) { return /\.(p12|pfx)$/i.test(e.name); });
+      var apks = list.filter(function (e) { return depth < 2 && /\.apk$/i.test(e.name) && !/split_config/i.test(e.name) && e.size < 80e6; })
+        .sort(function (a, b) { return (/base\.apk$/i.test(b.name) ? 1 : 0) - (/base\.apk$/i.test(a.name) ? 1 : 0); });
+      var tries = p12.map(function (e) { return function () { return zipRead(blob, e); }; })
+        .concat(apks.map(function (e) { return function () { return zipRead(blob, e).then(function (inner) { return findP12(inner, depth + 1); }); }; }));
+      return tries.reduce(function (chain, t) { return chain.then(function (got) { return got || t().catch(function () { return null; }); }); }, Promise.resolve(null));
+    });
+  }
   function uploadCert(file) {
+    if (!window.DecompressionStream || !file.slice || /\.p12$/i.test(file.name)) return sendCert(file);
+    hsUp = 'Sucht das Zertifikat …'; renderHs();
+    findP12(file, 0).then(function (p12) { sendCert(p12 || file); }, function () { sendCert(file); });
+  }
+  function sendCert(file) {
     var x = new XMLHttpRequest();
     x.open('POST', '/api/hisense/cert');
     x.setRequestHeader('X-Pin', pin());
@@ -1438,7 +1484,10 @@ textarea { min-height: 88px; resize: vertical; }
       else toast(res.error || (x.status === 413 ? 'Datei zu groß' : 'Fehler ' + x.status));
       pollSnap();
     };
-    x.onerror = function () { hsUp = null; toast('Hochladen fehlgeschlagen'); renderHs(); };
+    x.onerror = function () {                                      // maybe it arrived anyway – the next look at the TV tells
+      hsUp = null; renderHs();
+      setTimeout(function () { api('GET', '/api/snap').then(function (s) { if (s && s.hisense && s.hisense.cert) toast('Zertifikat übernommen'); else toast('Hochladen fehlgeschlagen – bitte noch einmal'); }); }, 1500);
+    };
     hsUp = 'Lädt …'; renderHs();
     x.send(file);
   }
