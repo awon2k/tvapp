@@ -251,29 +251,74 @@
   }
 
   /** Draws the model for the current turn and puts the device spots where the devices are. */
-  function draw() {
+  function view() {
     var c = [[0, 0], [W, 0], [W, H], [0, H]], xs = [], ys = [];
     c.forEach(function (p) { [-18, WH + 6].forEach(function (z) { var q = P(p[0], p[1], z); xs.push(q[0]); ys.push(q[1]); }); });
     VB = [Math.min.apply(0, xs) - 30, Math.min.apply(0, ys) - 24, 0, 0];
     VB[2] = Math.max.apply(0, xs) + 30 - VB[0];
     VB[3] = Math.max.apply(0, ys) + 50 - VB[1];
     svg.setAttribute('viewBox', VB.map(function (n) { return n.toFixed(1); }).join(' '));
-    stage.style.setProperty('--ar', (VB[2] / VB[3]).toFixed(4));
+  }
+  function paint(withLabels) {
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     defs();
     base();
     glowLayer = s('g', { class: 'fp-glows' }, svg);
     var dim = s('g', { class: 'fp-dim' }, svg);
     ROOMS.forEach(function (r) { s('polygon', { points: pts(rect3(r.x, r.y, r.x + r.w, r.y + r.h, 0)), class: 'fp-shade', 'data-room': r.id }, dim); });
-    labels();
+    if (withLabels) labels();
     solids();
     wallGlow = s('g', { class: 'fp-glows' }, svg);
+  }
+  function draw() {
+    view();
+    stage.style.setProperty('--ar', (VB[2] / VB[3]).toFixed(4));
+    paint(true);
     PLACES.forEach(function (pl) {
       if (pl.mode === 'licht') pl.glow = glowFor(pl);
       var p = P(pl.x, pl.y, pl.z || 0), b = hot[pl.key];
       b.style.left = ((p[0] - VB[0]) / VB[2] * 100) + '%';
       b.style.top = ((p[1] - VB[1]) / VB[3] * 100) + '%';
     });
+  }
+
+  // ------------------------------------------------------------------ the small plan on the home screen
+  var mini = null;
+  /** Draws the model again into the Start card's own svg, turned for this TV's room; ids get their own prefix. */
+  function drawMini() {
+    if (!mini) return;
+    var keep = { svg: svg, glowLayer: glowLayer, wallGlow: wallGlow, VB: VB, rot: rot };
+    svg = mini.svg;
+    setRot(defaultRot());
+    view();
+    paint(false);
+    mini.glow = {};
+    PLACES.forEach(function (pl) { if (pl.mode === 'licht') mini.glow[pl.key] = glowFor(pl); });
+    Array.prototype.forEach.call(svg.querySelectorAll('*'), function (e) {
+      if (e.id) e.id = 'm-' + e.id;
+      ['fill', 'stroke', 'filter', 'clip-path'].forEach(function (a) { var v = e.getAttribute(a); if (v && v.indexOf('url(#') === 0) e.setAttribute(a, v.replace('url(#', 'url(#m-')); });
+    });
+    mini.rot = rot;
+    svg = keep.svg; glowLayer = keep.glowLayer; wallGlow = keep.wallGlow; VB = keep.VB;
+    setRot(keep.rot);
+  }
+  /** Lights a light's glow in one of the two drawings. */
+  function shine(target, glow, key, on, col, k) {
+    if (!glow) return;
+    glow.g.forEach(function (g) {
+      g.style.opacity = k;
+      Array.prototype.forEach.call(g.querySelectorAll('.fp-line, .fp-core'), function (e) { e.setAttribute('stroke', col); });
+    });
+    Array.prototype.forEach.call(glow.grad.children, function (st) { st.setAttribute('stop-color', col); });
+    var core = target.querySelector('.fp-bulbcore[data-key="' + key + '"]');
+    if (core) { core.setAttribute('fill', on ? col : '#ffffff'); core.setAttribute('opacity', on ? 1 : .35); }
+  }
+  function mountMini(card) {
+    mini = { card: card, svg: s('svg', { class: 'fp-svg', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMid meet' }) };
+    card.innerHTML = '<span class="plan-head"><span class="plan-title">' + (window.icon ? icon('plan') : '') + 'Wohnung</span><span class="plan-sub"></span></span>';
+    card.appendChild(mini.svg);
+    card.addEventListener('click', function () { Z.showPage('licht', true); });
+    if (built) { drawMini(); update(); }
   }
 
   /** The model's outline on screen (convex hull of slab and wall tops), for placing the card beside it. */
@@ -350,6 +395,7 @@
     setRot(saved == null ? defaultRot() : +saved);
     draw();
     built = true;
+    if (mini) { drawMini(); }
   }
 
   // ------------------------------------------------------------------ state
@@ -386,13 +432,8 @@
       }
       var d = assigned[pl.key], on = !!(d && d.on && !d.offline);
       var col = d && d.color ? d.color : '#ffd27a', k = on ? .45 + .4 * Math.min(100, d.b || 100) / 100 : 0;
-      pl.glow.g.forEach(function (g) {
-        g.style.opacity = k;
-        Array.prototype.forEach.call(g.querySelectorAll('.fp-line, .fp-core'), function (e) { e.setAttribute('stroke', col); });
-      });
-      Array.prototype.forEach.call(pl.glow.grad.children, function (st) { st.setAttribute('stop-color', col); });
-      var core = svg.querySelector('.fp-bulbcore[data-key="' + pl.key + '"]');
-      if (core) { core.setAttribute('fill', on ? col : '#ffffff'); core.setAttribute('opacity', on ? 1 : .35); }
+      shine(svg, pl.glow, pl.key, on, col, k);
+      if (mini && mini.glow) shine(mini.svg, mini.glow[pl.key], pl.key, on, col, k);
       b.classList.toggle('on', on);
       b.classList.toggle('missing', !d);
       b.classList.toggle('offline', !!(d && d.offline));
@@ -406,11 +447,24 @@
       var t = svg.querySelector('.fp-count[data-room="' + r.id + '"]'), n = perRoom[r.id] || 0;
       if (t) t.textContent = n ? n + (n === 1 ? ' LICHT AN' : ' LICHTER AN') : '';
       var sh = svg.querySelector('.fp-shade[data-room="' + r.id + '"]');
-      if (sh) sh.style.opacity = n ? 0 : 1;                                     // rooms without light stay in the dark
+      if (sh) sh.style.opacity = n ? 0 : 1;
+      var msh = mini && mini.svg.querySelector('.fp-shade[data-room="' + r.id + '"]');
+      if (msh) msh.style.opacity = n ? 0 : 1;                                     // rooms without light stay in the dark
     });
     var sn = bathSonos();
     svg.classList.toggle('sonos-playing', !!(sn && sn.playing));
     svg.classList.toggle('tv-playing', !!(tvNow() && tvNow().playing));
+    if (mini) {
+      if (mini.rot !== defaultRot()) drawMini();                              // the TV's room changed
+      mini.svg.classList.toggle('sonos-playing', !!(sn && sn.playing));
+      mini.svg.classList.toggle('tv-playing', !!(tvNow() && tvNow().playing));
+      var nOn = 0;
+      for (var rk in perRoom) nOn += perRoom[rk];
+      var parts = [nOn ? nOn + (nOn === 1 ? ' Licht an' : ' Lichter an') : 'Alle Lichter aus'];
+      if (sn && sn.playing) parts.push('Sonos spielt');
+      if (tvNow() && tvNow().playing) parts.push('Fernseher spielt');
+      mini.card.querySelector('.plan-sub').textContent = parts.join(' · ');
+    }
     renderExtras(rest);
     renderPop();
   }
@@ -535,7 +589,7 @@
       sw.appendChild(b);
     });
     panel.appendChild(sw);
-    panel.appendChild(btn('fp-more', 'Szenen, Timer …', 'fp-b fp-link', function () { Z.openSheet(d.id); }));
+    panel.appendChild(btn('fp-more', 'Einstellungen ☰', 'fp-b fp-link', function () { Z.openSheet(d.id); }));
   }
 
   function player(np, ctl) {                                                    // art, title and ◀◀ ▶‖ ▶▶
@@ -625,25 +679,34 @@
     var w = panel.offsetWidth || 320, h = panel.offsetHeight || 200, m = 8, topR = rotBtn.offsetTop + rotBtn.offsetHeight + 12;
     // the card goes where it covers the least of the model – one of the four corners of the stage – and nearest the device
     var hull = outline().map(function (q) { return [(q[0] - VB[0]) / VB[2] * sw, (q[1] - VB[1]) / VB[3] * sh]; });
-    var best = null;
-    [[m, m], [sw - w - m, topR], [m, sh - h - m], [sw - w - m, sh - h - m]].forEach(function (c) {
+    var best = null, gap = 34, cy = Math.max(m, Math.min(sh - h - m, y - h / 2));
+    var cands = [], cl = function (v) { return Math.max(m, Math.min(sh - h - m, v)); }, cx = Math.max(m, Math.min(sw - w - m, x - w / 2));
+    [cy, cl(y - 40), cl(y - h + 40)].forEach(function (yy) { cands.push([x + gap, yy], [x - gap - w, yy]); });   // beside the device, a few heights
+    cands.push([cx, y + gap], [cx, y - gap - h], [m, m], [sw - w - m, topR], [m, sh - h - m], [sw - w - m, sh - h - m]);
+    cands.forEach(function (c, ci) {
+      if (c[0] < m - 1 || c[0] + w > sw - m + 1 || c[1] < m - 1 || c[1] + h > sh - m + 1) return;   // must stay on the stage
+      if (c[0] + w > sw - (rotBtn.offsetWidth + 16) && c[1] < topR) return;                           // not over the Drehen button
       var cover = 0, i, j;
       for (i = 0; i < 6; i++) for (j = 0; j < 5; j++) if (inside(hull, c[0] + w * (i + .5) / 6, c[1] + h * (j + .5) / 5)) cover++;
-      var dist = Math.hypot(c[0] + w / 2 - x, c[1] + h / 2 - y) / sw, hidden = 0;
-      PLACES.forEach(function (q) {                                             // never cover another device
+      var hidden = 0;
+      PLACES.forEach(function (q) {                                             // never cover a device, least of all the chosen one
         var e = hot[q.key], qx = parseFloat(e.style.left) / 100 * sw, qy = parseFloat(e.style.top) / 100 * sh;
-        if (qx > c[0] - 16 && qx < c[0] + w + 16 && qy > c[1] - 16 && qy < c[1] + h + 16) hidden++;
+        if (qx > c[0] - 16 && qx < c[0] + w + 16 && qy > c[1] - 16 && qy < c[1] + h + 16) hidden += q.key === pl.key ? 100 : 1;
       });
-      var score = cover + dist * 4 + hidden * 12;
+      var ex = Math.max(c[0], Math.min(c[0] + w, x)), ey = Math.max(c[1], Math.min(c[1] + h, y));
+      var dist = Math.hypot(ex - x, ey - y) / sw;                               // length of the line to the card
+      var score = hidden * 2.5 + cover * .1 + dist * 60;              // a short line matters most; covering others briefly is fine
       if (!best || score < best.score) best = { score: score, x: c[0], y: c[1] };
     });
-    var px = best.x, py = best.y, toLeft = px + w / 2 < x;                    // card left of the device: arrow on its right side
+    if (!best) best = { x: m, y: m };
+    var px = best.x, py = best.y, toLeft = px + w / 2 < x, vert = x > px && x < px + w;   // left of / right of / above or below the device
     panel.classList.toggle('left', toLeft);
+    panel.classList.toggle('vert', vert);
     panel.style.left = px + 'px';
     panel.style.top = py + 'px';
     panel.style.setProperty('--ay', Math.max(18, Math.min(h - 18, y - py)) + 'px');
     // a fine line from the device to the card
-    var ex = toLeft ? px + w : px, ey = Math.max(py + 18, Math.min(py + h - 18, y));
+    var ex = vert ? x : toLeft ? px + w : px, ey = vert ? (py > y ? py : py + h) : Math.max(py + 18, Math.min(py + h - 18, y));
     if (!wire) { wire = Z.el('span', 'fp-wire'); st.appendChild(wire); }
     var dx = ex - x, dy = ey - y, len = Math.hypot(dx, dy);
     wire.style.left = x + 'px';
@@ -688,7 +751,21 @@
     update();
   }
 
+  /** ☰ on a light (in the plan, the list or its card) opens its full settings: brightness, colour, scenes, timers. */
+  function menuKey(a) {
+    var k = (a && a.dataset && a.dataset.key) || '', key = null;
+    if (k.indexOf('fp:') === 0) key = k.slice(3);
+    else if (k.indexOf('fpl:') === 0) key = k.slice(4);
+    else if (a && a.closest && a.closest('.fp-pop')) key = selected;
+    var pl = PLACES.filter(function (p) { return p.key === key; })[0], d = key && assigned[key];
+    if (!pl || pl.mode !== 'licht' || !d || !Z.openSheet) return false;
+    Z.openSheet(d.id);
+    return true;
+  }
+
   Z.floorplan = {
+    menu: menuKey,
+    mountMini: mountMini,
     mount: function (host) { if (!built) build(host); page('licht'); },
     update: update,
     page: page
@@ -700,8 +777,10 @@
   var host = document.getElementById('floorplan');
   if (!host || !Z.floorplan) return;
   Z.floorplan.mount(host);
+  var pc = document.getElementById('planCard');
+  if (pc) Z.floorplan.mountMini(pc);
   setInterval(function () {
-    var p1 = document.getElementById('pageLicht');
-    if (!document.hidden && p1 && !p1.hidden) Z.floorplan.update();
+    var p1 = document.getElementById('pageLicht'), p0 = document.getElementById('pageStart');
+    if (!document.hidden && ((p1 && !p1.hidden) || (p0 && !p0.hidden && pc && !pc.hidden))) Z.floorplan.update();
   }, 4000);
 })();

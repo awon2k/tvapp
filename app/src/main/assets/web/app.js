@@ -17,6 +17,7 @@ var Z = (function () {
     playing: { name: 'Läuft gerade', icon: 'play', sizes: { S: [3, 1], M: [4, 2], L: [6, 2] } },
     weather: { name: 'Wetter', icon: 'cloudSun', sizes: { S: [3, 1], M: [3, 2], L: [3, 4] } },
     calendar: { name: 'Kalender', icon: 'calendar', sizes: { S: [3, 1], M: [3, 2], L: [5, 2] } },
+    plan: { name: 'Wohnung', icon: 'plan', sizes: { S: [3, 2], M: [5, 3], L: [7, 4] }, def: 'M' },
     lights: { name: 'Licht', icon: 'bulb', sizes: { S: [6, 1], M: [12, 1] }, fit: ['lights', '.light'] },
     news: { name: 'Nachrichten', icon: 'newspaper', sizes: { S: [4, 1], M: [6, 1], L: [4, 4] } },
     favorites: { name: 'Favoriten', icon: 'star', sizes: { S: [6, 1], M: [12, 1] }, fit: ['favorites', '.app'] },
@@ -28,7 +29,7 @@ var Z = (function () {
     saver: { name: 'Bildschirmschoner', icon: 'monitor', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
     nextbg: { name: 'Nächstes Bild', icon: 'image', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true }
   };
-  var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'lights', 'news', 'sleep', 'timer', 'dim', 'saver', 'nextbg', 'album', 'favorites', 'music'];
+  var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'plan', 'lights', 'news', 'sleep', 'timer', 'dim', 'saver', 'nextbg', 'album', 'favorites', 'music'];
   var SURFACES = [['solid', 'Deckend'], ['glass', 'Glas'], ['frost', 'Milchglas']];
 
   var hooks = { resume: [], pause: [], status: [], settings: [], volume: [], cardOptions: {}, fx: [], saver: [], page: [], menu: [] };
@@ -213,9 +214,10 @@ var Z = (function () {
     if (side && box.parentNode !== dock) dock.appendChild(box);
     if (!side && box.parentNode !== $('favWidget')) $('favWidget').appendChild(box);
     dock.className = 'side-dock' + (side ? ' at-' + state.favStyle : '');
-    dock.hidden = !side || state.page === 'settings';
-    document.body.classList.toggle('dock-left', side && state.favStyle === 'left');
-    document.body.classList.toggle('dock-right', side && state.favStyle === 'right');
+    var away = state.page === 'settings' || state.page === 'licht';            // the Wohnung page uses the space for the plan
+    dock.hidden = !side || away;
+    document.body.classList.toggle('dock-left', side && !away && state.favStyle === 'left');
+    document.body.classList.toggle('dock-right', side && !away && state.favStyle === 'right');
   }
   /** Side dock: open shows every app under the favourites (a thin line between); closing returns to the favourites. */
   function toggleDock(open) {
@@ -333,11 +335,12 @@ var Z = (function () {
       if (page && page.scrollTop) page.scrollTop = 0;
       if (name === 'settings') { showTab(state.tab); renderSettings(); }
       if (name === 'start') layoutWidgets();
-      $('sideDock').hidden = !isSideDock() || name === 'settings';
+      placeFavorites();
       hooks.page.forEach(function (fn) { fn(name); });
     }
     if (focusFirst) {
-      var first = name === 'start' ? homeFirst() : firstIn(document.querySelector('.page[data-page="' + name + '"]'));
+      var item = name === 'licht' && document.querySelector('#planList .fpl-item');   // Wohnung: start in the device list
+      var first = name === 'start' ? homeFirst() : item && visible(item) ? item : firstIn(document.querySelector('.page[data-page="' + name + '"]'));
       if (first) focusEl(first);
     }
   }
@@ -913,6 +916,7 @@ var Z = (function () {
   }
   var CARD_OPTIONS = { weather: 'today', calendar: 'today', music: 'music', favorites: 'favorites', news: 'news', album: 'album', nextbg: 'nextbg', sleep: 'sleep', timer: 'timer' };
   function menuFor(a) {
+    if (window.Z && Z.floorplan && Z.floorplan.menu && Z.floorplan.menu(a)) return;   // ☰ on a light in the plan: its settings
     var key = a && a.dataset ? a.dataset.key || '' : '';
     var pkg = a && a.dataset ? a.dataset.pkg : '';
     var app = pkg && byPkg(pkg);
