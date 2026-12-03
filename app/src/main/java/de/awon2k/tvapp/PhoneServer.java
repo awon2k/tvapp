@@ -266,7 +266,7 @@ final class PhoneServer {
                         con.setConnectTimeout(800);
                         con.setReadTimeout(800);
                         if (con.getResponseCode() != 200)               // Zuhause before v19: no /api/hello yet
-                            return con.getResponseCode() == 404 ? new JSONObject().put("ip", ip).put("room", "").put("name", "Zuhause – bitte aktualisieren").put("old", true) : null;
+                            return con.getResponseCode() == 404 ? new JSONObject().put("ip", ip).put("room", "").put("name", "TV2K – bitte aktualisieren").put("old", true) : null;
                         byte[] b = new byte[2048];
                         int n = con.getInputStream().read(b);
                         JSONObject h = new JSONObject(new String(b, 0, Math.max(0, n), StandardCharsets.UTF_8));
@@ -383,13 +383,15 @@ final class PhoneServer {
             if ("GET".equals(method) && ("/".equals(path) || "/index.html".equals(path))) { asset(out, "phone/index.html"); return; }
             if ("GET".equals(method) && path.startsWith("/fonts/") && path.indexOf("..") < 0) { asset(out, "web" + path); return; }
             if ("GET".equals(method) && "/qrcode.js".equals(path)) { asset(out, "web/qrcode.js"); return; }
+            // The TV2K mark: icon for the phone's home screen and the browser tab (public by nature).
+            if ("GET".equals(method) && path.matches("/brand/[a-z0-9-]+\\.(png|svg)")) { asset(out, path.substring(1)); return; }
 
             // Without PIN: who is this TV (for switching TVs on the phone) and the Samsung sign-in coming back.
             if ("GET".equals(method) && "/api/hello".equals(path)) { json(out, hello(ctx)); return; }
             // The TV's own CA certificate, installed once on the phone for the secure page (public by nature).
             if ("GET".equals(method) && "/zuhause.crt".equals(path)) {
                 byte[] der = Cert.caCertificate(ctx);
-                send(out, 200, "application/x-x509-ca-cert", der, "Content-Disposition: attachment; filename=\"Zuhause.crt\"\r\n");
+                send(out, 200, "application/x-x509-ca-cert", der, "Content-Disposition: attachment; filename=\"TV2K.crt\"\r\n");
                 return;
             }
 
@@ -541,7 +543,8 @@ final class PhoneServer {
         AssetManager am = ctx.getAssets();
         try (InputStream is = am.open(name)) {
             String type = name.endsWith(".html") ? "text/html; charset=utf-8" : name.endsWith(".js") ? "text/javascript; charset=utf-8"
-                    : name.endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
+                    : name.endsWith(".woff2") ? "font/woff2" : name.endsWith(".png") ? "image/png" : name.endsWith(".svg") ? "image/svg+xml"
+                    : "application/octet-stream";
             send(out, 200, type, readAll(is));
         } catch (IOException e) {
             send(out, 404, "text/plain", new byte[0]);

@@ -1,4 +1,4 @@
-/* Zuhause – the phone as a remote while Zuhause is in front: a pointer that selects what it is over,
+/* TV2K – the phone as a remote while TV2K is in front: a pointer that selects what it is over,
  * taps, scrolling, and typing into the selected text field. (In other apps the same remote works through
  * the accessibility switch, see HomeOverrideService.) Also the QR code for it under Einstellungen → System. */
 (function () {
@@ -115,8 +115,8 @@
       $('remoteQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
     } catch (e) { $('remoteQr').textContent = ''; }
     var all = Z.isNative && window.Android && Android.isOverrideServiceOn && Android.isOverrideServiceOn();
-    $('remoteMode').textContent = all ? 'Funktioniert in Zuhause und in allen anderen Apps.'
-      : 'Funktioniert in Zuhause. Für andere Apps (Netflix, YouTube …) einmalig „Einrichtung ohne Computer“ (unten); Ton und Wiedergabe gehen überall.';
+    $('remoteMode').textContent = all ? 'Funktioniert in TV2K und in allen anderen Apps.'
+      : 'Funktioniert in TV2K. Für andere Apps (Netflix, YouTube …) einmalig „Einrichtung ohne Computer“ (unten); Ton und Wiedergabe gehen überall.';
   }
   Z.hooks.settings.push(renderSettings);
 })();

@@ -1,4 +1,4 @@
-/* Zuhause – product pictures for the device card: each device drawn as it really looks (no logos),
+/* TV2K – product pictures for the device card: each device drawn as it really looks (no logos),
  * lit in its own colour when it is on. Drawn, not photos, so they work offline and fit the glass look. */
 (function () {
   'use strict';

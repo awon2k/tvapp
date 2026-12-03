@@ -1,4 +1,4 @@
-/* Zuhause – Apple calendar card (iOS style): month view with today and event dots,
+/* TV2K – Apple calendar card (iOS style): month view with today and event dots,
  * and the next appointments. Reads published iCloud calendars (webcal/ICS links), read-only.
  * Understands all-day events, time zones, repeating events (daily/weekly/monthly/yearly,
  * INTERVAL, COUNT, UNTIL, BYDAY), exceptions (EXDATE) and moved occurrences (RECURRENCE-ID). */

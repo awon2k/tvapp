@@ -1,4 +1,4 @@
-/* Zuhause – control center (like iOS): ▲ from the top bar drops it down, Back closes it.
+/* TV2K – control center (like iOS): ▲ from the top bar drops it down, Back closes it.
  * Lights, sound of any room (this TV or a speaker/TV elsewhere), music, screen dimming,
  * screensaver, next background, settings. Built fresh each time it opens – nothing runs while closed. */
 (function () {
@@ -84,7 +84,7 @@
       q('saver', 'monitor', 'Schoner', 'Jetzt', false, function () { Z.closeOverlay(); setTimeout(Z.showSaver, 150); });
       if (Z.bgNext) q('bg', 'image', 'Hintergrund', 'Nächstes', false, function () { Z.bgNext(); });
     } else {
-      q('home', 'home', 'Zuhause', 'Start-Seite', false, function () { if (window.Android && Android.openZuhause) Android.openZuhause(''); });
+      q('home', 'home', 'TV2K', 'Start-Seite', false, function () { if (window.Android && Android.openZuhause) Android.openZuhause(''); });
     }
     if (Z.update) q('update', 'refresh', 'Update', Z.update.busy() ? 'Lädt …' : Z.update.ready() ? 'Installieren' : Z.isNative ? 'Suchen' : '–', Z.update.ready(),
       function () { Z.update.run(); Z.toast(Z.update.ready() ? 'Update wird geladen …' : 'Suche nach einem Update …'); refreshSoon(2500); });

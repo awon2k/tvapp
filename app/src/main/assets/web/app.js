@@ -1,4 +1,4 @@
-/* Zuhause launcher – core: native bridge, storage, apps, shell & pages, widget grid, navigation,
+/* TV2K launcher – core: native bridge, storage, apps, shell & pages, widget grid, navigation,
  * settings, screensaver. Runs inside the Android WebView (window.Android = native bridge) and, for
  * development, in a normal browser with sample data. Device modules (govee.js …) plug in through Z.hooks. */
 var Z = (function () {
@@ -785,7 +785,7 @@ var Z = (function () {
     var paused = native ? native.isOverridePaused() : false;
     var running = native && native.isOverrideRunning ? native.isOverrideRunning() : on;
     $('overrideState').textContent = !on ? 'Aus – Fire TV zeigt diesen Schalter nicht an. Einmalig einschalten: System → Einrichtung ohne Computer.'
-      : !running ? 'Eingeschaltet, läuft aber nicht – Fire TV hat den Dienst gestoppt. Bedienungshilfen öffnen und Zuhause aus- und wieder einschalten, oder die Einrichtung wiederholen.'
+      : !running ? 'Eingeschaltet, läuft aber nicht – Fire TV hat den Dienst gestoppt. Bedienungshilfen öffnen und TV2K aus- und wieder einschalten, oder die Einrichtung wiederholen.'
       : paused ? 'Pausiert – die Home-Taste zeigt den Amazon-Startbildschirm' : 'Aktiv – die Home-Taste führt hierher';
     $('pauseOverride').textContent = paused ? 'Fortsetzen' : 'Pausieren';
     $('pauseOverride').hidden = !on;

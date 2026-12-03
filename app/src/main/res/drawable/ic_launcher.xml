@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- TV2K app icon: near-black tile (studio AI2K's #050608), white wordmark with an italic "2K", a faint aero-blue glow -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="96dp"
-    android:height="96dp"
-    android:viewportWidth="96"
-    android:viewportHeight="96">
-    <path android:fillColor="#0B0D18" android:pathData="M20,0h56a20,20 0,0 1,20 20v56a20,20 0,0 1,-20 20h-56a20,20 0,0 1,-20 -20v-56a20,20 0,0 1,20 -20z" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="6" android:strokeLineJoin="round" android:fillColor="#00000000"
-        android:pathData="M24,48 L48,28 L72,48 L72,72 L24,72 Z" />
-    <path android:fillColor="#0A84FF" android:pathData="M42,56h12v16h-12z" />
+    android:width="96dp" android:height="96dp" android:viewportWidth="96" android:viewportHeight="96">
+    <path android:fillColor="#0B0D14" android:pathData="M22,0h52a22,22 0,0 1,22 22v52a22,22 0,0 1,-22 22h-52a22,22 0,0 1,-22 -22v-52a22,22 0,0 1,22 -22z" />
+    <path android:fillColor="#6B9BF5" android:fillAlpha="0.16" android:pathData="M8,96 a40,30 0,0 1,80 0z" />
+    <group android:pivotX="48" android:pivotY="48" android:scaleX="0.84" android:scaleY="0.84" android:translateX="-1.26">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineJoin="round" android:strokeLineCap="square" android:fillColor="#00000000"
+            android:pathData="M12,35 H31 M21.5,35 V61 M34,35 L42.5,61 L51,35" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineJoin="round" android:strokeLineCap="square" android:fillColor="#00000000"
+            android:pathData="M 55.87,41.5 C 56.68,37.6 60.33,35 64.53,35 C 68.73,35 71.16,37.7 70.43,41.2 C 69.71,44.6 66.83,46.9 62.78,50 L 51.77,61 L 67.27,61 M 77.23,35 L 71.77,61 M 89.73,35 L 75.29,49 M 79.87,44.8 L 84.77,61" />
+    </group>
 </vector>

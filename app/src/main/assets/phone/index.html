@@ -6,7 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#121420">
-<title>Zuhause</title>
+<title>TV2K</title>
+<link rel="icon" type="image/png" href="/brand/favicon.png">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="TV2K">
 <style>
 @font-face { font-family: 'Outfit'; font-weight: 200; src: url(/fonts/outfit-latin-200-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Outfit'; font-weight: 400; src: url(/fonts/outfit-latin-400-normal.woff2) format('woff2'); }
@@ -238,10 +241,19 @@ textarea { min-height: 88px; resize: vertical; }
 .rpill.wide { flex: 1.5; }
 .rpill .i { width: 24px; height: 24px; }
 #laserOpts { margin: 10px 0 0; }
+
+/* v26: the top bar – no band any more: the TV2K mark and glass pills over a soft fade */
+.appbar { background: linear-gradient(180deg, rgba(10, 12, 22, .82) 0%, rgba(10, 12, 22, .55) 60%, rgba(10, 12, 22, 0) 100%);
+  -webkit-backdrop-filter: none; backdrop-filter: none; padding-bottom: 16px; }
+.brandmark { width: 34px; height: 34px; border-radius: 9px; flex: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+.tvpick { background: linear-gradient(160deg, rgba(190, 212, 255, .18), rgba(120, 150, 240, .05)); border: 1px solid rgba(210, 228, 255, .2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 6px 18px rgba(0, 0, 0, .25); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); padding: 8px 14px; font-size: 15px; }
+.mode { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); background: rgba(10, 14, 28, .35); }
 </style>
 </head>
 <body>
 <header class="appbar" id="appbar" hidden>
+  <img class="brandmark" src="/brand/favicon.png" alt="TV2K">
   <button class="tvpick" id="tvPick"><i class="dot"></i><span id="tvName">Fernseher</span><svg viewBox="0 0 24 24" class="i"><path d="m6 9 6 6 6-6"/></svg></button>
   <span class="grow"></span>
   <span class="mode" id="mode" hidden>…</span>
@@ -249,7 +261,7 @@ textarea { min-height: 88px; resize: vertical; }
 </header>
 <main>
 <section id="login" hidden>
-  <h1>Zuhause</h1>
+  <h1>TV2K</h1>
   <div class="sub">Mit dem Fernseher verbinden</div>
   <div class="card pin">
     <div class="sub">PIN vom Fernseher (Einstellungen → System → Handy als Fernbedienung)</div>
@@ -334,7 +346,7 @@ textarea { min-height: 88px; resize: vertical; }
 </section>
 
 <section id="home" hidden>
-  <div class="top"><h1>Zuhause</h1><button class="btn" id="next">Nächstes Bild</button></div>
+  <div class="top"><h1>Fotos</h1><button class="btn" id="next">Nächstes Bild</button></div>
   <div class="sub">Fotos für die Hintergründe auf dem Fernseher</div>
   <div class="lbl">Ordner</div>
   <div class="folders" id="folders"></div>
@@ -669,7 +681,7 @@ textarea { min-height: 88px; resize: vertical; }
 
   // ---------------------------------------------------------------- remote (laid out like Amazon's Fire TV app)
   var MODES = {
-    zuhause: ['Zuhause', 'Steuert Zuhause auf dem Fernseher.'],
+    zuhause: ['TV2K', 'Steuert TV2K auf dem Fernseher.'],
     system: ['Alle Apps', 'Steuert die App, die gerade läuft.'],
     limited: ['Nur Ton', 'Eine andere App ist offen: nur Ton und Wiedergabe. Für alle Apps einmal „Einrichtung ohne Computer“ (am Fernseher: Einstellungen → System).']
   };
@@ -720,6 +732,13 @@ textarea { min-height: 88px; resize: vertical; }
     return chain;
   }
   function key(k) { buzz(); return send({ type: 'key', key: k }); }
+  /** Sound keys go to the page on the TV: it knows the soundbar (volume over Wi-Fi) – Fire TV's own volume does nothing
+   *  when the sound runs over HDMI ARC. Only if the TV can't be asked that way, the key goes out as before. */
+  function soundKey(k) {
+    buzz();
+    var a = k === 'mute' ? { a: 'sound', what: 'mute' } : { a: 'sound', dir: k === 'volup' ? 1 : -1 };
+    return api('POST', '/api/act', JSON.stringify(a), 'application/json').catch(function () { return send({ type: 'key', key: k }); });
+  }
   // on/off: off sends the Fire TV to sleep (TV and soundbar follow over HDMI-CEC), on wakes it – if it can still be reached
   $('powerKey').onclick = function () {
     buzz();
@@ -979,7 +998,7 @@ textarea { min-height: 88px; resize: vertical; }
   })();
   Array.prototype.forEach.call(document.querySelectorAll('[data-k]'), function (b) {
     var rep = null;
-    var fire = function () { key(b.dataset.k); };
+    var fire = function () { if (/^(volup|voldown|mute)$/.test(b.dataset.k)) soundKey(b.dataset.k); else key(b.dataset.k); };
     var repeats = /^(volup|voldown)$/.test(b.dataset.k);
     b.onpointerdown = function (e) {
       e.preventDefault(); fire();
@@ -1040,7 +1059,7 @@ textarea { min-height: 88px; resize: vertical; }
   $('tvPick').onclick = function () {
     $('tvSheet').hidden = false;
     var list = $('tvList');
-    list.innerHTML = '<div class="note">Suche Fernseher mit Zuhause …</div>';
+    list.innerHTML = '<div class="note">Suche Fernseher mit TV2K …</div>';
     Promise.all([hello(), api('GET', '/api/peers')]).then(function (r) {
       var me = r[0] || {}, tvs = [{ ip: location.hostname, name: me.name, room: me.room, me: true }].concat((r[1] && r[1].tvs) || []);
       list.innerHTML = '';
@@ -1051,7 +1070,7 @@ textarea { min-height: 88px; resize: vertical; }
         b.onclick = function () { if (t.me) { $('tvSheet').hidden = true; return; } location.href = 'http://' + t.ip + ':8770/#' + (TAB_OF[current] || 'remote'); };
         list.appendChild(b);
       });
-      if (tvs.length === 1) list.appendChild(el('div', 'note', 'Kein anderer Fernseher mit Zuhause gefunden.'));
+      if (tvs.length === 1) list.appendChild(el('div', 'note', 'Kein anderer Fernseher mit TV2K gefunden.'));
     }).catch(function (e) { list.innerHTML = '<div class="note err">' + esc(e.message) + '</div>'; });
   };
   $('tvSheet').onclick = function (e) { if (e.target === $('tvSheet')) $('tvSheet').hidden = true; };
@@ -1352,7 +1371,7 @@ textarea { min-height: 88px; resize: vertical; }
     var box = $('setBle'), b = snap.ble;
     if (!box) return;
     box.innerHTML = '';
-    if (!b) { box.appendChild(item('Dieser Fernseher kann das noch nicht', 'Bitte Zuhause auf dem Fernseher aktualisieren.')); return; }
+    if (!b) { box.appendChild(item('Dieser Fernseher kann das noch nicht', 'Bitte TV2K auf dem Fernseher aktualisieren.')); return; }
     var st = b.status || {};
     if (st.bluetooth === false) { box.appendChild(item('Kein Bluetooth an diesem Fernseher', '')); return; }
     b.lights.forEach(function (l) {
@@ -1369,7 +1388,7 @@ textarea { min-height: 88px; resize: vertical; }
     if (st.permission === false) {
       var pm = el('button', 'btn', 'Am Fernseher erlauben'); pm.style.marginTop = '10px';
       pm.onclick = function () { act({ a: 'ble.perm' }); toast('Am Fernseher „Zulassen“ wählen'); };
-      c.appendChild(el('div', 'note', 'Zum Suchen braucht Android die Erlaubnis „Standort“ (nur für Bluetooth, Zuhause fragt nie nach deinem Ort).'));
+      c.appendChild(el('div', 'note', 'Zum Suchen braucht Android die Erlaubnis „Standort“ (nur für Bluetooth, TV2K fragt nie nach deinem Ort).'));
       c.appendChild(pm);
     }
     var go = el('button', 'btn primary', b.scan === 'searching' ? 'Sucht …' : 'Suchen'); go.style.marginTop = '10px';
@@ -1427,7 +1446,7 @@ textarea { min-height: 88px; resize: vertical; }
       var d = s.devices[0];
       box.appendChild(item(d.name, 'im WLAN unter ' + s.ip + ' · Lautstärke, Ton an/aus, Eingang, Klangmodus unter „Musik“ und im Kontrollzentrum'));
       var again = el('button', 'btn', 'Neu suchen'); again.onclick = function () { busy(800); act({ a: 'sb.scan' }); };
-      var off = el('button', 'btn danger', 'Entfernen'); off.onclick = function () { if (confirm('Soundbar aus Zuhause entfernen?')) act({ a: 'sb.forget' }); };
+      var off = el('button', 'btn danger', 'Entfernen'); off.onclick = function () { if (confirm('Soundbar aus TV2K entfernen?')) act({ a: 'sb.forget' }); };
       var row = el('div', 'row'); row.appendChild(again); row.appendChild(off);
       box.appendChild(item('', '', row));
       return;

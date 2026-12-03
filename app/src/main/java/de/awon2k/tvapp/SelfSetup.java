@@ -133,10 +133,10 @@ final class SelfSetup {
         }
         if (last != null) throw new IOException("Verbinden mit " + host + ": " + last.getMessage() + "\n" + trace());
         String pkg = ctx.getPackageName();
-        p.step("Ist Zuhause dort installiert? …");
+        p.step("Ist TV2K dort installiert? …");
         if (!cmd("pm path " + pkg).contains("package:")) {
             close();
-            throw new IOException("Zuhause ist auf diesem Fire TV noch nicht installiert – erst dort installieren (Downloader), dann noch einmal.");
+            throw new IOException("TV2K ist auf diesem Fire TV noch nicht installiert – erst dort installieren (Downloader), dann noch einmal.");
         }
         String service = new ComponentName(ctx, HomeOverrideService.class).flattenToString();
         String listener = new ComponentName(ctx, MediaListener.class).flattenToString();

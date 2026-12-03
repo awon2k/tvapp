@@ -1,4 +1,4 @@
-/* Zuhause – Sonos speakers, directly in the home network (no account, no cloud).
+/* TV2K – Sonos speakers, directly in the home network (no account, no cloud).
  * Finds speakers with SSDP, shows what is playing with cover, play/pause/skip, volume,
  * and for portable speakers (Roam, Move) the battery – with a reminder below 10 %.
  * A Roam on battery goes to sleep after a while; it then shows as "schläft". */
