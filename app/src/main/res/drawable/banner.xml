@@ -1,16 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 320x180 TV banner: TV2K wordmark on near-black with a soft aero-blue glow -->
+<!-- 320x180 TV banner: TV2K in Outfit Black, "2K" in studio AI2K green, on #050608 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="320dp" android:height="180dp" android:viewportWidth="320" android:viewportHeight="180">
     <path android:fillColor="#050608" android:pathData="M0,0h320v180h-320z" />
-    <path android:fillColor="#6B9BF5" android:fillAlpha="0.08" android:pathData="M40,180 a120,70 0,0 1,240 0z" />
-    <path android:fillColor="#6B9BF5" android:fillAlpha="0.06" android:pathData="M90,180 a70,40 0,0 1,140 0z" />
-    <group android:translateX="160" android:translateY="90" android:scaleX="2.2" android:scaleY="2.2">
-        <group android:translateX="-49.5" android:translateY="-48">
-            <path android:strokeColor="#FFFFFF" android:strokeWidth="4.6" android:strokeLineJoin="round" android:strokeLineCap="square" android:fillColor="#00000000"
-                android:pathData="M12,35 H31 M21.5,35 V61 M34,35 L42.5,61 L51,35" />
-            <path android:strokeColor="#FFFFFF" android:strokeWidth="4.6" android:strokeLineJoin="round" android:strokeLineCap="square" android:fillColor="#00000000"
-                android:pathData="M 55.87,41.5 C 56.68,37.6 60.33,35 64.53,35 C 68.73,35 71.16,37.7 70.43,41.2 C 69.71,44.6 66.83,46.9 62.78,50 L 51.77,61 L 67.27,61 M 77.23,35 L 71.77,61 M 89.73,35 L 75.29,49 M 79.87,44.8 L 84.77,61" />
-        </group>
-    </group>
+    <path android:fillColor="#00FFAA" android:fillAlpha="0.05" android:pathData="M40,180 a120,70 0,0 1,240 0z" />
+    <path android:fillColor="#00FFAA" android:fillAlpha="0.04" android:pathData="M90,180 a70,40 0,0 1,140 0z" />
+    <path android:fillColor="#EAECF0" android:pathData="M80.67 116.64V76.75H65V64.24H111.14V76.75H95.39V116.64Z M128.58 116.64 109.37 64.24H124.97L135.72 96.33L146.68 64.24H162.06L142.56 116.64Z" />
+    <path android:fillColor="#00FFAA" android:pathData="M161.77 116.64V108.76L182.66 87.72Q183.92 86.47 184.69 85.4Q185.46 84.33 185.79 83.38Q186.12 82.42 186.12 81.39Q186.12 78.81 184.47 77.31Q182.81 75.8 180.02 75.8Q177.51 75.8 175.38 77.31Q173.25 78.81 170.82 82.42L161.25 73.81Q164.49 68.66 169.6 66.01Q174.72 63.36 181.27 63.36Q187.23 63.36 191.53 65.46Q195.84 67.56 198.15 71.46Q200.47 75.36 200.47 80.73Q200.47 83.75 199.66 86.39Q198.85 89.04 197.09 91.58Q195.32 94.12 192.53 96.77L184.28 104.57H201.58V116.64Z M237.34 116.64 220.27 91.18V116.64H205.55V64.24H220.27V87.57L236.46 64.24H254.19L235.72 89.19L255 116.64Z" />
 </vector>
