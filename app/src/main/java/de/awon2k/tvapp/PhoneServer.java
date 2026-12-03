@@ -286,7 +286,7 @@ final class PhoneServer {
 
     /** Pointer moves at up to 60 per second over one open connection instead of one request each. */
     private void webSocket(Socket sock, InputStream in, OutputStream out, String key) throws Exception {
-        if (key == null || !key.matches("^[A-Za-z0-9+/=]{16,40}$") || liveCount.get() >= 3) { bad(out, "Nein"); return; }
+        if (key == null || !key.matches("^[A-Za-z0-9+/=]{16,40}$") || liveCount.get() >= 6) { bad(out, "Nein"); return; }
         java.security.MessageDigest sha = java.security.MessageDigest.getInstance("SHA-1");
         String accept = android.util.Base64.encodeToString(
                 sha.digest((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").getBytes(StandardCharsets.UTF_8)), android.util.Base64.NO_WRAP);
@@ -295,7 +295,7 @@ final class PhoneServer {
         out.flush();
         liveCount.incrementAndGet();
         try {
-            sock.setSoTimeout(120_000);                         // the phone pings every 20 s
+            sock.setSoTimeout(50_000);                          // the phone pings every 20 s; a gone phone frees its slot
             sock.setTcpNoDelay(true);
             while (true) {
                 int b0 = in.read(), b1 = in.read();

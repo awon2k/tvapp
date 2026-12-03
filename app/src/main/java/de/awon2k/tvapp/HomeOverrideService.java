@@ -167,19 +167,14 @@ public class HomeOverrideService extends AccessibilityService {
     // ------------------------------------------------------------------ phone remote (another app in front)
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private CursorView cursor;
-    private WindowManager.LayoutParams cursorParams;
-    private final Runnable hide = this::hideCursor;
+    private PointerLayer cursor;
 
     void remote(String type, JSONObject c, float fx, float fy) {
         Point size = screen();
         float x = fx * size.x, y = fy * size.y;
         switch (type) {
-            case "move":
-                laser = c.optBoolean("laser");
-                target = c.optBoolean("target");
-                showCursor(x, y);
-                edgeScroll();
+            case "move":                                      // (moves normally arrive via pointer(); this is the fallback)
+                pointer(fx, fy, c.optBoolean("target") ? PointerLayer.TARGET : c.optBoolean("laser") ? PointerLayer.LASER : PointerLayer.RING);
                 break;
             case "click":
                 showCursor(x, y);
@@ -271,108 +266,79 @@ public class HomeOverrideService extends AccessibilityService {
         return p;
     }
 
-    // ------------------------------------------------------------------ edge scrolling
-    /** Resting near the top or bottom edge scrolls the app below – faster the closer to the edge. */
-    private boolean laser, target, edgeRunning;
-    private long edgeSince;
-    private final Runnable edgeTick = this::edgeTick;
+    // ------------------------------------------------------------------ pointer and edge scrolling
 
-    private void edgeScroll() {
-        float depth = edgeDepth();
-        if (depth == 0 || target) { edgeSince = 0; return; }
-        if (edgeSince == 0) edgeSince = SystemClock.elapsedRealtime();
-        if (!edgeRunning) { edgeRunning = true; main.postDelayed(edgeTick, 350); }
+    private int style = PointerLayer.RING;
+
+    /** From the server thread: move the pointer (drawn in step with the display) and check the screen edges. */
+    void pointer(float fx, float fy, int st) {
+        style = st;
+        main.post(() -> {
+            if (!ensureLayer()) return;
+            cursor.target(fx, fy, st);
+            edgeScroll();
+        });
     }
 
-    /** -1 … 1: how deep the pointer sits in the top (negative) or bottom (positive) edge zone; 0 outside. */
-    private float edgeDepth() {
-        float zone = .08f, y = Remote.py;
-        if (y < zone) return -(zone - y) / zone;
-        if (y > 1 - zone) return (y - (1 - zone)) / zone;
-        return 0;
-    }
-
-    private void edgeTick() {
-        float depth = edgeDepth();
-        if (depth == 0 || cursor == null || SystemClock.elapsedRealtime() - edgeSince > 30_000) { edgeRunning = false; return; }
-        Point size = screen();
-        float x = Remote.px * size.x, cy = size.y / 2f;
-        float dist = size.y * (.12f + .28f * Math.abs(depth));              // swipe length: closer = further
-        if (depth > 0) gesture(x, cy + dist / 2, x, cy - dist / 2, 220);    // finger up = content moves up = scroll down
-        else gesture(x, cy - dist / 2, x, cy + dist / 2, 220);
-        main.postDelayed(edgeTick, 520);
-    }
-
-    /** A small ring drawn above every app; it fades away after a few seconds without movement. */
-    private void showCursor(float x, float y) {
+    /** One full-screen, see-through, untouchable overlay – added once, the dot inside only glides. */
+    private boolean ensureLayer() {
+        if (cursor != null) return true;
         WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        int d = Math.round(screen().y / (target ? 7f : laser ? 22f : 30f));
-        if (cursor != null && (cursor.laser != laser || cursor.target != target)) hideCursor();   // style changed: draw it new
-        if (cursor == null) {
-            cursor = new CursorView(this, laser, target);
-            cursorParams = new WindowManager.LayoutParams(d, d, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                    PixelFormat.TRANSLUCENT);
-            cursorParams.gravity = Gravity.TOP | Gravity.START;
-            cursorParams.x = Math.round(x - d / 2f);
-            cursorParams.y = Math.round(y - d / 2f);
-            try { wm.addView(cursor, cursorParams); } catch (Exception e) { cursor = null; return; }
-        } else {
-            cursorParams.x = Math.round(x - d / 2f);
-            cursorParams.y = Math.round(y - d / 2f);
-            try { wm.updateViewLayout(cursor, cursorParams); } catch (Exception ignored) { }
-        }
-        main.removeCallbacks(hide);
-        main.postDelayed(hide, 5000);
+        PointerLayer l = new PointerLayer(this);
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                        | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        try { wm.addView(l, lp); } catch (Exception e) { return false; }
+        l.onIdle(this::hideCursor);
+        cursor = l;
+        return true;
+    }
+
+    private void showCursor(float x, float y) {
+        Point size = screen();
+        pointer(x / size.x, y / size.y, style);
     }
 
     private void hideCursor() {
-        main.removeCallbacks(hide);
         if (cursor == null) return;
         try { ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(cursor); } catch (Exception ignored) { }
         cursor = null;
     }
 
-    private static final class CursorView extends View {
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), ring = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final boolean laser, target;
+    /** Resting near an edge scrolls the app below – faster the closer to the edge; left/right for rows. */
+    private boolean edgeRunning;
+    private long edgeSince;
+    private final Runnable edgeTick = this::edgeTick;
+    private static final float ZONE = .1f, ZONE_X = .05f;           // sideways only right at the edge (side menus)
 
-        CursorView(Context c, boolean laser, boolean target) {
-            super(c);
-            this.laser = laser;
-            this.target = target;
-            fill.setColor(laser ? 0xFFFFF4F2 : 0xCCFFFFFF);
-            ring.setColor(laser ? 0xFFFF2D2D : 0xFF3B72ED);
-            ring.setStyle(laser ? Paint.Style.FILL : Paint.Style.STROKE);
-        }
+    private void edgeScroll() {
+        if (style == PointerLayer.TARGET || (edgeDepth(Remote.py, ZONE) == 0 && edgeDepth(Remote.px, ZONE_X) == 0)) { edgeSince = 0; return; }
+        if (edgeSince == 0) edgeSince = SystemClock.elapsedRealtime();
+        if (!edgeRunning) { edgeRunning = true; main.postDelayed(edgeTick, 250); }
+    }
 
-        @Override
-        protected void onDraw(Canvas c) {
-            float r = getWidth() / 2f;
-            if (target) {                                                   // calibration: rings to aim at
-                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-                p.setStyle(Paint.Style.STROKE);
-                p.setColor(0xCCFFFFFF);
-                p.setStrokeWidth(r * .04f);
-                c.drawCircle(r, r, r * .92f, p);
-                c.drawCircle(r, r, r * .55f, p);
-                p.setColor(0xFFFF2D2D);
-                p.setStyle(Paint.Style.FILL);
-                c.drawCircle(r, r, r * .12f, p);
-                return;
-            }
-            if (laser) {                                                    // red laser dot with a soft glow
-                glow.setShader(new android.graphics.RadialGradient(r, r, r, new int[] { 0xAAFF2D2D, 0x44FF2D2D, 0x00FF2D2D },
-                        new float[] { 0f, .45f, 1f }, android.graphics.Shader.TileMode.CLAMP));
-                c.drawCircle(r, r, r, glow);
-                c.drawCircle(r, r, r * .26f, ring);
-                c.drawCircle(r, r, r * .11f, fill);
-                return;
-            }
-            ring.setStrokeWidth(r * .28f);
-            c.drawCircle(r, r, r * .62f, fill);
-            c.drawCircle(r, r, r * .7f, ring);
+    /** -1 … 1: how deep a coordinate sits in the low (negative) or high (positive) edge zone; 0 outside. */
+    private static float edgeDepth(float v, float zone) {
+        if (v < zone) return -(zone - v) / zone;
+        if (v > 1 - zone) return (v - (1 - zone)) / zone;
+        return 0;
+    }
+
+    private void edgeTick() {
+        float dy = edgeDepth(Remote.py, ZONE), dx = edgeDepth(Remote.px, ZONE_X);
+        if ((dy == 0 && dx == 0) || cursor == null || !cursor.visible() || SystemClock.elapsedRealtime() - edgeSince > 30_000) { edgeRunning = false; return; }
+        Point size = screen();
+        if (dy != 0) {                                              // vertical: swipe the page, finger opposite to the scroll
+            float x = Remote.px * size.x, cy = size.y / 2f, dist = size.y * (.12f + .28f * Math.abs(dy));
+            if (dy > 0) gesture(x, cy + dist / 2, x, cy - dist / 2, 220); else gesture(x, cy - dist / 2, x, cy + dist / 2, 220);
+        } else {                                                    // horizontal: rows of tiles (Netflix, YouTube …)
+            float y = Remote.py * size.y, cx = size.x / 2f, dist = size.x * (.12f + .25f * Math.abs(dx));
+            if (dx > 0) gesture(cx + dist / 2, y, cx - dist / 2, y, 220); else gesture(cx - dist / 2, y, cx + dist / 2, y, 220);
         }
+        main.postDelayed(edgeTick, 480);
     }
 }

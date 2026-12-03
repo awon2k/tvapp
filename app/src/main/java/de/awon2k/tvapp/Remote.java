@@ -46,20 +46,22 @@ final class Remote {
         final String mode = mode();
         final Context app = ctx.getApplicationContext();
         switch (type) {
-            case "move": {
-                double dx = clamp(c.optDouble("dx", 0), -4000, 4000), dy = clamp(c.optDouble("dy", 0), -4000, 4000);
+            case "move": case "point": {                      // straight to the pointer layer, no queue on the main thread
                 synchronized (Remote.class) {
-                    px = (float) clamp(px + dx / 1920.0, 0, 1);
-                    py = (float) clamp(py + dy / 1080.0, 0, 1);
+                    if ("point".equals(type)) {
+                        px = (float) clamp(c.optDouble("x", .5), 0, 1);
+                        py = (float) clamp(c.optDouble("y", .5), 0, 1);
+                    } else {
+                        double dx = clamp(c.optDouble("dx", 0), -4000, 4000), dy = clamp(c.optDouble("dy", 0), -4000, 4000);
+                        px = (float) clamp(px + dx / 1920.0, 0, 1);
+                        py = (float) clamp(py + dy / 1080.0, 0, 1);
+                    }
                 }
-                break;
-            }
-            case "point": {                                     // laser after calibration: where the phone points, absolute
-                synchronized (Remote.class) {
-                    px = (float) clamp(c.optDouble("x", .5), 0, 1);
-                    py = (float) clamp(c.optDouble("y", .5), 0, 1);
-                }
-                MAIN.post(() -> run(app, "move", c, mode()));
+                int st = c.optBoolean("target") ? PointerLayer.TARGET : c.optBoolean("laser") ? PointerLayer.LASER : PointerLayer.RING;
+                MainActivity a = front;
+                HomeOverrideService s = service;
+                if (a != null) a.pointer(px, py, st);
+                else if (s != null) s.pointer(px, py, st);
                 return mode;
             }
             case "click": case "scroll": case "text": case "key":

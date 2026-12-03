@@ -12,9 +12,13 @@
   document.body.appendChild(dot);
   var hideTimer = null, hovered = null;
 
+  var nativeDot = false, activeUntil = 0;
+  /** What is under the pointer. The TV app draws the dot itself (smooth, in step with the display);
+   *  only without it (demo in a browser) the page draws one. */
   function at(x, y) {
     var px = x * window.innerWidth, py = y * window.innerHeight;
-    dot.hidden = false;
+    activeUntil = performance.now() + 8000;
+    if (nativeDot) { dot.hidden = true; return document.elementFromPoint(px, py); }
     dot.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
     clearTimeout(hideTimer);
     hideTimer = setTimeout(function () { dot.hidden = true; }, 4000);
@@ -22,6 +26,12 @@
     var el = document.elementFromPoint(px, py);
     dot.hidden = false;
     return el;
+  }
+  function hScroller(el) {
+    for (var e = el; e && e !== document.body; e = e.parentElement) {
+      if (e.scrollWidth > e.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(e).overflowX)) return e;
+    }
+    return null;
   }
   function target(el) { return el && el.closest ? el.closest('.focusable, button, input, textarea, select, a') : null; }
   function scroller(el) {
@@ -44,24 +54,26 @@
     f.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  // ------------------------------------------------------------ resting near the top/bottom edge scrolls
+  // ------------------------------------------------------------ resting near an edge scrolls
+  // Top/bottom (10 %) scroll the page, left/right (5 %) a row that scrolls sideways – faster the closer to the edge.
   var edgeY = 0, edgeX = .5, edgeRaf = 0, edgeSince = 0;
-  function depth(y) { var z = .08; return y < z ? -(z - y) / z : y > 1 - z ? (y - (1 - z)) / z : 0; }
+  function depth(v, z) { return v < z ? -(z - v) / z : v > 1 - z ? (v - (1 - z)) / z : 0; }
   function edge(x, y) {
     edgeX = x; edgeY = y;
-    if (!depth(y)) { edgeSince = 0; return; }
+    if (!depth(y, .1) && !depth(x, .05)) { edgeSince = 0; return; }
     if (!edgeSince) edgeSince = performance.now();
     if (!edgeRaf) edgeRaf = requestAnimationFrame(edgeStep);
   }
   function edgeStep(now) {
-    var d = depth(edgeY);
-    if (!d || dot.hidden || now - edgeSince > 30000) { edgeRaf = 0; return; }
-    if (now - edgeSince > 300) {                             // a short rest first, so passing by does not scroll
+    var dy = depth(edgeY, .1), dx = depth(edgeX, .05);
+    if ((!dy && !dx) || now > activeUntil || now - edgeSince > 30000) { edgeRaf = 0; return; }
+    if (now - edgeSince > 250) {                             // a short rest first, so passing by does not scroll
+      var hid = dot.hidden;
       dot.hidden = true;
-      var el = document.elementFromPoint(edgeX * window.innerWidth, Math.min(.9, Math.max(.1, edgeY)) * window.innerHeight);
-      dot.hidden = false;
-      var sc = scroller(el);
-      if (sc) sc.scrollTop += (d < 0 ? -1 : 1) * (3 + 22 * Math.abs(d));
+      var el = document.elementFromPoint(Math.min(.95, Math.max(.05, edgeX)) * window.innerWidth, Math.min(.92, Math.max(.08, edgeY)) * window.innerHeight);
+      dot.hidden = hid;
+      if (dy) { var sc = scroller(el); if (sc) sc.scrollTop += (dy < 0 ? -1 : 1) * (3 + 22 * Math.abs(dy)); }
+      else { var hs = hScroller(el); if (hs) hs.scrollLeft += (dx < 0 ? -1 : 1) * (3 + 20 * Math.abs(dx)); }
     }
     edgeRaf = requestAnimationFrame(edgeStep);
   }
@@ -71,6 +83,7 @@
     Z.state.lastKey = Date.now();                            // counts as activity (no screensaver)
     if (Z.state.saverOn && o.t !== 'text') { if (window.tvBack) window.tvBack(); return; }
     if (o.t === 'text') { typeInto(o.text, o.mode); return; }
+    nativeDot = !!o.native;
     dot.classList.toggle('laser', !!o.laser);
     dot.classList.toggle('target', !!o.target);
     var el = at(o.x, o.y), t = target(el);
@@ -79,7 +92,7 @@
       if (t && t !== hovered && t.classList.contains('focusable')) { hovered = t; Z.focusEl(t); }
       edge(o.x, o.y);
     } else if (o.t === 'click') {
-      dot.classList.remove('press'); void dot.offsetWidth; dot.classList.add('press');
+      if (!nativeDot) { dot.classList.remove('press'); void dot.offsetWidth; dot.classList.add('press'); }
       if (!t) return;
       if (t.classList.contains('focusable') || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) Z.focusEl(t);
       if (!/^(INPUT|TEXTAREA)$/.test(t.tagName)) t.click();

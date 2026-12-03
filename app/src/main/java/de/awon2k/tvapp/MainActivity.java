@@ -69,7 +69,11 @@ public class MainActivity extends Activity {
         });
         phone.start();
 
-        setContentView(web);
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.addView(web);
+        pointerLayer = new PointerLayer(this);                 // the phone's pointer, drawn natively above the page
+        root.addView(pointerLayer, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
         web.requestFocus();
     }
 
@@ -117,6 +121,39 @@ public class MainActivity extends Activity {
     /** Control center of the page itself (☰ or the phone's control-center key while Zuhause is in front). */
     void openControl() { js("window.Z && Z.openControl && Z.openControl()"); }
 
+    private PointerLayer pointerLayer;
+    private long lastHover;
+    private final Runnable hoverLater = () -> hover(true);
+
+    /** From the server thread: the native dot follows at once; the page hears about it at most ~14× a second. */
+    void pointer(float fx, float fy, int style) {
+        if (pointerLayer != null) pointerLayer.target(fx, fy, style);
+        runOnUiThread(() -> {
+            long now = SystemClock.uptimeMillis();
+            web.removeCallbacks(hoverLater);
+            if (now - lastHover >= 70) hover(false);
+            else web.postDelayed(hoverLater, 75);                // the last position always arrives
+            lastStyle = style;
+        });
+    }
+    private int lastStyle;
+
+    /** Tells the page where the pointer is: it selects what is underneath and scrolls at the edges. */
+    private void hover(boolean last) {
+        lastHover = SystemClock.uptimeMillis();
+        try {
+            JSONObject o = new JSONObject();
+            o.put("t", "move");
+            o.put("x", Remote.px);
+            o.put("y", Remote.py);
+            o.put("native", true);
+            if (lastStyle == PointerLayer.LASER) o.put("laser", true);
+            if (lastStyle == PointerLayer.TARGET) o.put("target", true);
+            js("window.__remote && window.__remote(" + o + ")");
+        } catch (Exception ignored) {
+        }
+    }
+
     /** A key from the phone, as if pressed on the TV remote. */
     void remoteKey(int code) {
         long now = SystemClock.uptimeMillis();
@@ -140,6 +177,7 @@ public class MainActivity extends Activity {
             o.put("t", type);
             o.put("x", x);
             o.put("y", y);
+            o.put("native", pointerLayer != null);
             if (c.optBoolean("laser")) o.put("laser", true);
             if (c.optBoolean("target")) o.put("target", true);
             if ("scroll".equals(type)) o.put("dy", Remote.clamp(c.optDouble("dy", 0), -3000, 3000));
