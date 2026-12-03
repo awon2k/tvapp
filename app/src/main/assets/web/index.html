@@ -430,9 +430,18 @@
 <div id="moveHint" class="move-hint" hidden>◀ ▶ ▲ ▼ verschieben · OK fertig</div>
 
 <div id="saver" class="saver" hidden>
-  <div class="saver-date" id="saverDate"></div>
-  <div class="saver-time" id="saverTime">--:--</div>
-  <div class="saver-status" id="saverStatus"></div>
+  <div class="sv-wrap">
+    <div class="sv-left">
+      <div class="saver-date" id="saverDate"></div>
+      <div class="saver-time" id="saverTime">--:--</div>
+      <div class="sv-info" id="saverInfo"></div>
+      <div class="saver-status" id="saverStatus" hidden></div>
+    </div>
+    <div class="sv-right">
+      <div class="sv-plan" id="saverPlan"></div>
+      <div class="sv-cap" id="saverPlanCap"></div>
+    </div>
+  </div>
   <div class="saver-hint">Beliebige Taste weckt</div>
 </div>
 
@@ -461,6 +470,7 @@
 <script src="perf.js"></script>
   <script src="products.js"></script>
   <script src="floorplan.js"></script>
+  <script src="saver.js"></script>
 <script>Z.start();</script>
 </body>
 </html>

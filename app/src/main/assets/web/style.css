@@ -1232,3 +1232,35 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .xbox-card[data-rows="2"] .q-txt { max-width: 48%; }
 .xbox-card.active .q-ic { background: linear-gradient(160deg, #6fe48b, #1f9e45); color: #fff; box-shadow: 0 0 1.2rem rgba(80, 220, 120, .5); }
 .xbox-card.active .q-txt span { color: #8ff0a6; }
+
+/* v28: screensaver – clock and three quiet lines on the left, the live plan floating on the right */
+.saver { display: block; padding: 0; }
+.saver::before { right: auto; left: 58%; top: 50%; width: 46rem; height: 46rem; margin: -23rem 0 0 -23rem; border: 0;
+  background: radial-gradient(circle, rgba(70, 120, 255, .16), rgba(70, 120, 255, .05) 45%, transparent 70%); box-shadow: none; }
+.sv-wrap { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: 2rem;
+  padding: 0 4rem 0 7rem; transform: translate(var(--shift, 0px, 0px)); transition: transform 12s ease-in-out; }
+.sv-left { min-width: 0; }
+.saver .saver-time { font-size: 11.5rem; letter-spacing: -.5rem; }
+.sv-info { display: flex; flex-direction: column; gap: 1.15rem; margin-top: 2.6rem; }
+.sv-row { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.sv-ic { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; color: #dfe8ff;
+  background: linear-gradient(160deg, rgba(190, 212, 255, .16), rgba(120, 150, 240, .04)); border: 1px solid rgba(210, 228, 255, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); }
+.sv-ic[style] { color: var(--c); }
+.sv-ic .ic { width: 1.15rem; height: 1.15rem; }
+.sv-txt { display: flex; flex-direction: column; min-width: 0; }
+.sv-txt b { font-size: 1.3rem; font-weight: 400; color: rgba(255, 255, 255, .9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sv-txt span { font-family: var(--mono); font-size: .68rem; letter-spacing: .12rem; text-transform: uppercase; color: var(--c3); margin-top: .25rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sv-right { position: relative; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: center; }
+.sv-plan { position: relative; width: 100%; height: 72vh; }
+.sv-plan .fp-svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: svFloat 18s ease-in-out infinite alternate; will-change: transform;
+  filter: drop-shadow(0 2.4rem 3rem rgba(0, 0, 0, .45)); }
+@keyframes svFloat { from { transform: translateY(-.8%); } to { transform: translateY(.8%); } }
+.sv-cap { margin-top: .4rem; font-family: var(--mono); font-size: .72rem; letter-spacing: .2rem; text-transform: uppercase; color: var(--c2); }
+.saver .saver-hint { left: 7rem; }
+/* over photos the plan sits on frosted glass so it stays readable */
+body.saver-photos .sv-right { background: rgba(10, 14, 28, .34); border: 1px solid rgba(255, 255, 255, .12); border-radius: 2rem; height: auto; padding: 1.2rem 1.4rem 1.4rem;
+  -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2rem 4rem rgba(0, 0, 0, .35); }
+body.saver-photos .sv-plan { height: 62vh; }
+body.saver-photos .sv-txt span { color: rgba(255, 255, 255, .62); }
