@@ -4,6 +4,10 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 24.1 ändert
+
+- **Kontrollzentrum rechts:** es fällt jetzt am rechten Rand unter der Uhr herunter, in klarem Aero-Glas (durchscheinend, weichgezeichnet, helle Kanten).
+
 ## Was Version 24 ändert
 
 - **Kontrollzentrum fällt von oben herunter:** schmal (etwa ein Drittel der Breite), mittig am oberen Rand, aus Milchglas – der Rest des Bildschirms bleibt sichtbar.
