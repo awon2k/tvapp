@@ -527,6 +527,35 @@ public class WebBridge {
         });
     }
 
+    // ------------------------------------------------------------------ Hisense TV
+
+    /** Hisense TV (VIDAA) in the living room: connection, input, standby, volume – JSON, cheap to poll. */
+    @JavascriptInterface
+    public String hisenseStatus() { return Hisense.get(activity).status(); }
+
+    /** {cmd: pair|pin|source|key|volume|power|ip|forget, …} – runs in the background, the status shows the result. */
+    @JavascriptInterface
+    public String hisenseDo(String json) {
+        try {
+            JSONObject c = new JSONObject(json);
+            VidaaClient h = Hisense.get(activity);
+            switch (c.optString("cmd")) {
+                case "pair": h.pair(); break;
+                case "pin": h.pin(c.optString("code")); break;
+                case "source": h.source(c.optJSONObject("source") == null ? null : c.optJSONObject("source").toString()); break;
+                case "key": h.key(c.optString("key")); break;
+                case "volume": if (c.has("value")) h.volume(c.getInt("value")); break;
+                case "power": h.power(c.optBoolean("on")); break;
+                case "ip": return h.setIp(c.optString("ip")) ? "ok" : "bad ip";
+                case "forget": h.forget(c.optBoolean("all")); break;
+                default: return "unknown";
+            }
+            return "ok";
+        } catch (Exception e) {
+            return String.valueOf(e.getMessage());
+        }
+    }
+
     // ------------------------------------------------------------------ Govee lights over Bluetooth
 
     /** What Bluetooth can do right now: {"bluetooth", "on", "permission", "location"}. */

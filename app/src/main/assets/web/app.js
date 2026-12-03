@@ -278,6 +278,15 @@ var Z = (function () {
     else more.innerHTML = '<span class="tile">' + icon(open ? 'close' : 'grid') + '</span><span class="name">' + (open ? 'Weniger' : 'Alle Apps') + '</span>';
     more.addEventListener('click', function () { toggleDock(!state.dockOpen); });
     favFrag.appendChild(more);
+    if (Z.hisense && Z.hisense.status().cert) {                                // Xbox: switches the Hisense to its input (game sound on the soundbar)
+      var xb = el('button', 'app xbox-tile focusable' + (dock ? ' dock-app' : ''));
+      xb.dataset.key = 'fav:xbox';
+      xb.setAttribute('aria-label', 'Xbox');
+      xb.innerHTML = dock ? '<span class="dock-ic glyph">' + icon('gamepad') + '</span><span class="dock-name">Xbox</span>'
+        : '<span class="tile">' + icon('gamepad') + '</span><span class="name">Xbox</span>';
+      xb.addEventListener('click', function () { Z.hisense.xbox(); });
+      favFrag.appendChild(xb);
+    }
     var guest = window.guestWifi && window.guestWifi.ready();               // guest Wi-Fi: last tile of the dock, OK shows the code
     if (guest) {
       var gw = el('button', 'app guest-wifi focusable' + (dock ? ' dock-app' : ''));
@@ -933,7 +942,7 @@ var Z = (function () {
     var app = pkg && byPkg(pkg);
     var wid = state.page === 'start' ? widgetOf(a) : null;
     var own = [], title = wid ? WIDGETS[wid].name : 'Optionen';
-    if (key.indexOf('fav:') === 0 && key !== 'fav:more' && key !== 'fav:wifi') {
+    if (key.indexOf('fav:') === 0 && key !== 'fav:more' && key !== 'fav:wifi' && key !== 'fav:xbox') {
       title = app ? app.label : 'Favorit';
       own = [
         { label: 'Öffnen', icon: 'open', run: function () { launch(pkg); } },

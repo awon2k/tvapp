@@ -71,6 +71,25 @@
       grid.appendChild(ls);
     }
 
+    // the Hisense: what is on screen and the inputs to switch to (Fire TV, Xbox, other HDMI, TV channels)
+    var hs = Z.hisense && Z.hisense.status();
+    if (hs && hs.cert) {
+      var cur = Z.hisense.current(), list = Z.hisense.sources();
+      var ins = section('Fernseher · ' + (hs.connected && hs.paired ? (cur.label || 'Verbunden') : hs.paired ? 'Nicht erreichbar' : 'Am Handy verbinden'), 'cc-inputs');
+      var ig = Z.el('div', 'cc-lgrid');
+      list.forEach(function (s) {
+        var k = Z.hisense.kind(s), here = cur.id === String(s.sourceid);
+        var b = tile('in:' + s.sourceid, 'cc-light' + (here ? ' active' : '') + (hs.connected ? '' : ' off'),
+          '<span class="cc-ic">' + icon(k === 'xbox' ? 'gamepad' : k === 'tv' ? 'tv' : k === 'fire' ? 'home' : 'monitor') + '</span><span class="cc-txt"><b></b><span>' + (here ? 'Läuft' : s.sourcename) + '</span></span>',
+          function () { if (k === 'xbox') Z.hisense.xbox(); else if (k === 'fire') Z.hisense.fire(); else Z.hisense.select(s); refreshSoon(1500); });
+        b.querySelector('b').textContent = Z.hisense.label(s);
+        ig.appendChild(b);
+      });
+      if (!list.length) ig.appendChild(Z.el('div', 'cc-note', hs.error || 'Verbinde …'));
+      ins.appendChild(ig);
+      grid.appendChild(ins);
+    }
+
     // small switches in one row of round buttons, like on a phone
     var qs = Z.el('div', 'cc-quick wide');
     var q = function (key, ic, name, sub, active, run) {
@@ -118,10 +137,12 @@
     text: function () { return dim ? Math.round(DIM[dim] * 100) + ' % dunkler' : 'Aus'; },
     cycle: function () { dim = (dim + 1) % DIM.length; applyDim(); if (Z.hooks.dim) Z.hooks.dim.forEach(function (f) { f(); }); }
   };
+  var hsOff = null;
   Z.openControl = function () {
     render();
+    if (Z.hisense && !hsOff) hsOff = Z.hisense.onChange(function () { if (!$('control').hidden) Z.keepFocus(render); });
     document.body.classList.add('cc-open');
-    Z.overlay($('control'), function () { if (planOff) { planOff(); planOff = null; planBox = null; } Z.state.capture = null; document.body.classList.remove('cc-open'); if (Z.isOverlay && window.Android && Android.finishOverlay) Android.finishOverlay(); });
+    Z.overlay($('control'), function () { if (hsOff) { hsOff(); hsOff = null; } if (planOff) { planOff(); planOff = null; planBox = null; } Z.state.capture = null; document.body.classList.remove('cc-open'); if (Z.isOverlay && window.Android && Android.finishOverlay) Android.finishOverlay(); });
     if (Z.audio) Z.audio.refresh().then(function () { if (!$('control').hidden) Z.keepFocus(render); });
   };
 })();

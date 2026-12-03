@@ -1217,3 +1217,9 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .control .cc-tile.active { background: rgba(110, 160, 255, .2); border-color: rgba(150, 190, 255, .4); }
 .control .cc-tile.focusable:focus { background: #fff; }
 .control .cc-plan { background: rgba(6, 10, 24, .25); }
+
+/* v27: the Hisense – inputs in the control center, the Xbox tile in the dock */
+.cc-inputs .cc-light.active .cc-ic { background: linear-gradient(160deg, #7fb0ff, #3b72ed); color: #fff; box-shadow: 0 0 1rem rgba(90, 150, 255, .55); }
+.cc-note { grid-column: 1 / -1; font-size: .85rem; opacity: .7; padding: .4rem .2rem; }
+.xbox-tile .dock-ic.glyph, .xbox-tile .tile { color: #c9ffd0; }
+.xbox-tile.focusable:focus .dock-ic { box-shadow: var(--ring), 0 0 1.6rem rgba(70, 220, 110, .5); }
