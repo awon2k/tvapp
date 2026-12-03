@@ -93,6 +93,15 @@ public class MainActivity extends Activity {
             }
             return true;
         }
+        // CH +/− (opposite the volume keys): on a light it dims, on a speaker it changes the volume
+        if (code == KeyEvent.KEYCODE_CHANNEL_UP || code == KeyEvent.KEYCODE_PAGE_UP) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) js("window.tvKey && window.tvKey('chup')");
+            return true;
+        }
+        if (code == KeyEvent.KEYCODE_CHANNEL_DOWN || code == KeyEvent.KEYCODE_PAGE_DOWN) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) js("window.tvKey && window.tvKey('chdown')");
+            return true;
+        }
         if (code == KeyEvent.KEYCODE_MENU) name = "menu";
         else if (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) name = "playpause";
         else if (code == KeyEvent.KEYCODE_MEDIA_REWIND) name = "rewind";
