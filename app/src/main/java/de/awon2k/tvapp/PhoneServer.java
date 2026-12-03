@@ -325,7 +325,7 @@ final class PhoneServer {
                 if (op != 1) continue;
                 try {
                     JSONObject c = new JSONObject(new String(data, StandardCharsets.UTF_8));
-                    if ("ping".equals(c.optString("type"))) { frame(out, 1, ("{\"mode\":\"" + Remote.mode() + "\"}").getBytes(StandardCharsets.UTF_8)); continue; }
+                    if ("ping".equals(c.optString("type"))) { frame(out, 1, ("{\"mode\":\"" + Remote.mode() + "\",\"awake\":" + Remote.awake(ctx) + "}").getBytes(StandardCharsets.UTF_8)); continue; }
                     Remote.handle(ctx, c);
                 } catch (Exception ignored) {
                 }
@@ -398,7 +398,7 @@ final class PhoneServer {
             if (!local && !checkPin(given)) { send(out, 401, "application/json", "{\"error\":\"pin\"}".getBytes(StandardCharsets.UTF_8)); return; }
 
             if ("GET".equals(method) && "/api/state".equals(path)) { json(out, state(ctx, true)); return; }
-            if ("GET".equals(method) && "/api/remote".equals(path)) { json(out, new JSONObject().put("mode", Remote.mode())); return; }
+            if ("GET".equals(method) && "/api/remote".equals(path)) { json(out, new JSONObject().put("mode", Remote.mode()).put("awake", Remote.awake(ctx))); return; }
             if ("GET".equals(method) && "/api/ws".equals(path) && "websocket".equalsIgnoreCase(headers.get("upgrade"))) {
                 webSocket(sock, in, out, headers.get("sec-websocket-key"));
                 return;
@@ -406,7 +406,7 @@ final class PhoneServer {
             if ("POST".equals(method) && "/api/remote".equals(path)) {
                 if (body.length > 4096) { bad(out, "Zu lang"); return; }
                 String mode = Remote.handle(ctx, new JSONObject(new String(body, StandardCharsets.UTF_8)));
-                json(out, new JSONObject().put("mode", mode));
+                json(out, new JSONObject().put("mode", mode).put("awake", Remote.awake(ctx)));
                 return;
             }
             if ("GET".equals(method) && "/api/snap".equals(path)) {

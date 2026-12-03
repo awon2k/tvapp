@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        wakeIfAsked(getIntent());
 
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#06070F"));
@@ -190,10 +191,19 @@ public class MainActivity extends Activity {
     /** Set when we come back because of the Home button: then the start page, not the last page used. */
     private boolean goHome;
 
+    static final String EXTRA_WAKE = "wake";
+
+    /** Started by the phone's on/off button while the TV sleeps: turn the screen on (the TV follows over HDMI-CEC). */
+    private void wakeIfAsked(Intent i) {
+        if (i == null || !i.getBooleanExtra(EXTRA_WAKE, false) || android.os.Build.VERSION.SDK_INT < 27) return;
+        setTurnScreenOn(true);
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        wakeIfAsked(intent);
         if (intent != null && (intent.getBooleanExtra(EXTRA_HOME, false) || intent.hasCategory(Intent.CATEGORY_HOME))) goHome = true;
         String page = intent == null ? null : intent.getStringExtra(EXTRA_PAGE);
         if ("settings".equals(page)) openPage = "settings";

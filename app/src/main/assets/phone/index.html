@@ -111,6 +111,9 @@ h1 { margin-top: 4px; }
 .rk { height: 54px; border-radius: 20px; display: grid; place-items: center; background: rgba(255,255,255,.07); border: 1px solid var(--border); touch-action: manipulation; }
 .rk:active { background: rgba(59,114,237,.4); }
 .rk.accent { background: var(--accent); border-color: var(--accent); }
+.rk.power { color: #ff8a8a; }
+.rk.power.on { color: #fff; background: linear-gradient(160deg, #e5484d, #b42f34); border-color: transparent; }
+.rk.power.asleep { color: #ff8a8a; background: rgba(229, 72, 77, .14); border-color: rgba(229, 72, 77, .45); }
 .sheetbg { position: fixed; inset: 0; z-index: 20; background: rgba(5,6,12,.55); display: flex; align-items: flex-end; }
 .sheet { width: 100%; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #1a1d30; border-top: 1px solid var(--border); }
 .sheet h2 { font-weight: 400; font-size: 20px; margin: 0 0 12px; }
@@ -227,7 +230,8 @@ textarea { min-height: 88px; resize: vertical; }
     <div class="flash" id="flash"></div>
   </div>
   <div class="rmode" id="laserOpts" hidden><button class="btn" id="laserCalib">Neu ausrichten</button><button class="btn" id="laserFull" style="margin-left:8px">Neu kalibrieren</button></div>
-  <div class="rkeys">
+  <div class="rkeys four">
+    <button class="rk power" id="powerKey" aria-label="Fernseher ein/aus"><svg viewBox="0 0 24 24" class="i"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
     <button class="rk" data-k="back" aria-label="Zurück"><svg viewBox="0 0 24 24" class="i"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button class="rk" data-k="home" aria-label="Home"><svg viewBox="0 0 24 24" class="i"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
     <button class="rk" data-k="menu" aria-label="Menü"><svg viewBox="0 0 24 24" class="i"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -605,14 +609,23 @@ textarea { min-height: 88px; resize: vertical; }
     limited: ['Nur Ton', 'Eine andere App ist offen: nur Ton und Wiedergabe. Für alle Apps einmal „Einrichtung ohne Computer“ (am Fernseher: Einstellungen → System).']
   };
   var modeTimer = null;
-  function setMode(m) {
+  var tvAwake = null;                                          // null: not known (TV not reachable)
+  function setPower(a) {
+    tvAwake = a == null ? null : !!a;
+    var b = $('powerKey'); if (!b) return;
+    b.classList.toggle('on', tvAwake === true);
+    b.classList.toggle('asleep', tvAwake === false);
+    b.setAttribute('aria-label', tvAwake === false ? 'Fernseher einschalten' : 'Fernseher ausschalten');
+  }
+  function setMode(m, awake) {
+    if (awake !== undefined) setPower(awake);
     var d = MODES[m] || ['–', ''];
     $('mode').textContent = d[0]; $('mode').className = 'mode ' + (m || '');
     $('modeText').textContent = d[1];
   }
   function pollMode() {
     clearTimeout(modeTimer);
-    api('GET', '/api/remote').then(function (r) { setMode(r.mode); }).catch(function () { setMode(''); });
+    api('GET', '/api/remote').then(function (r) { setMode(r.mode, r.awake); }).catch(function () { setMode('', null); });
     modeTimer = setTimeout(pollMode, 4000);
   }
   var chain = Promise.resolve(), pend = { dx: 0, dy: 0, sy: 0 }, flushing = false, frame = 0;
@@ -623,7 +636,7 @@ textarea { min-height: 88px; resize: vertical; }
     try { live = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws?pin=' + encodeURIComponent(pin())); }
     catch (e) { live = null; return; }
     live.onopen = function () { liveRetry = 0; liveBadge(); clearInterval(livePing); livePing = setInterval(function () { if (live && live.readyState === 1) live.send('{"type":"ping"}'); }, 20000); live.send('{"type":"ping"}'); };
-    live.onmessage = function (m) { try { var r = JSON.parse(m.data); if (r.mode) setMode(r.mode); } catch (e) { /* ignore */ } };
+    live.onmessage = function (m) { try { var r = JSON.parse(m.data); if (r.mode) setMode(r.mode, r.awake); } catch (e) { /* ignore */ } };
     live.onclose = live.onerror = function () {
       clearInterval(livePing); live = null; liveBadge();
       if (current === 'remote' && !document.hidden) setTimeout(connectLive, Math.min(8000, 500 * Math.pow(2, liveRetry++)));
@@ -642,6 +655,18 @@ textarea { min-height: 88px; resize: vertical; }
     return chain;
   }
   function key(k) { buzz(); return send({ type: 'key', key: k }); }
+  // on/off: off sends the Fire TV to sleep (TV and soundbar follow over HDMI-CEC), on wakes it – if it can still be reached
+  $('powerKey').onclick = function () {
+    buzz();
+    var k = tvAwake === false ? 'poweron' : tvAwake === true ? 'poweroff' : 'power';
+    api('POST', '/api/remote', JSON.stringify({ type: 'key', key: k }), 'application/json').then(function () {
+      toast(k === 'poweron' ? 'Fernseher geht an …' : k === 'poweroff' ? 'Fernseher geht aus …' : 'Ein/Aus gesendet');
+      setPower(k === 'poweron' ? true : k === 'poweroff' ? false : null);
+      setTimeout(pollMode, 2500);
+    }).catch(function () {
+      toast('Fernseher nicht erreichbar – im Tiefschlaf hört er nicht aufs WLAN. Dann bitte einmal die echte Fernbedienung.');
+    });
+  };
   function flush() {                                          // live: once per frame; otherwise one request on the way at a time
     if (liveOpen()) { if (!frame) frame = requestAnimationFrame(function () { frame = 0; flushNow(); }); return; }
     if (flushing) return;

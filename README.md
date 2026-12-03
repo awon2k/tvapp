@@ -4,6 +4,11 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 22.4 ändert
+
+- **Ein/Aus auf der Handy-Fernbedienung:** neuer Knopf oben links in der Tastenreihe. Rot gefüllt = Fernseher an; Tippen schickt den Fire TV schlafen (pausiert vorher), Fernseher und Soundbar gehen über HDMI-CEC mit aus – wie beim Sleep-Timer. Im Schlaf ist der Knopf nur rot umrandet; Tippen weckt den Fire TV, der Fernseher geht mit an.
+- Einschalten klappt nur, solange der Fire TV noch im WLAN erreichbar ist. Ist er im Tiefschlaf, sagt die App das, und es braucht einmal die echte Fernbedienung.
+
 ## Was Version 22.3 ändert
 
 - **Wohnung-Karte auf der Startseite** in drei Größen (S, M, L): der Glas-Grundriss im Kleinen, mit allen Lichtern so, wie sie gerade leuchten, und darüber eine Zeile wie „3 Lichter an · Sonos spielt“. Gedreht ist sie immer so, wie man vor diesem Fernseher sitzt (nach dem Raum unter Einstellungen). OK öffnet die Wohnung-Seite.
