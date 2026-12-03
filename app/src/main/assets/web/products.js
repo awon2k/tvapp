@@ -91,6 +91,20 @@
         '<rect x="87" y="14" width="26" height="46" rx="4" fill="url(#' + id + 'p)"/>' +
         '<circle cx="100" cy="58" r="1.4" fill="' + (on ? '#86e3a4' : '#59606e') + '"/>';
     },
+    // Xbox Series X: a matte black tower with the round vent on top (green while it is on) and a controller beside it
+    xbox: function (id, c, on) {
+      return '<defs><linearGradient id="' + id + 'f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#26292f"/><stop offset="1" stop-color="#0d0e11"/></linearGradient>' +
+        '<filter id="' + id + 'b"><feGaussianBlur stdDeviation="7"/></filter></defs>' +
+        (on ? '<ellipse cx="96" cy="16" rx="26" ry="9" fill="#5ee07a" opacity=".55" filter="url(#' + id + 'b)"/>' : '') +
+        '<ellipse cx="100" cy="113" rx="40" ry="4" fill="#000" opacity=".35"/>' +
+        '<path d="M70 18L96 12L124 18V108L98 113L70 108Z" fill="url(#' + id + 'f)" stroke="#33373f"/>' +
+        '<path d="M96 12V113" stroke="#000" opacity=".5"/>' +
+        '<ellipse cx="97" cy="16" rx="21" ry="5" fill="' + (on ? '#5ee07a' : '#1a1c21') + '" stroke="#3a3e47"/>' +
+        '<ellipse cx="97" cy="16" rx="15" ry="3.4" fill="none" stroke="#000" opacity=".35"/>' +
+        '<circle cx="78" cy="28" r="1.6" fill="' + (on ? '#f4f6fa' : '#4a4f5a') + '"/>' +
+        '<path d="M134 92q4-10 14-10h20q10 0 14 10l4 12q2 7-5 8-4 0-7-5l-3-4h-30l-3 4q-3 5-7 5-7-1-5-8z" fill="#2a2d34" stroke="#454a55"/>' +
+        '<circle cx="174" cy="93" r="2" fill="#5ee07a" opacity="' + (on ? 1 : .4) + '"/><circle cx="146" cy="93" r="3" fill="#1a1c21"/>';
+    },
     // Sonos Roam: a slim triangular prism, standing
     sonos: function (id, c, on) {
       return '<defs><linearGradient id="' + id + 'a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2c2f37"/><stop offset="1" stop-color="#17191e"/></linearGradient>' +

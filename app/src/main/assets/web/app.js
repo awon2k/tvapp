@@ -27,9 +27,10 @@ var Z = (function () {
     timer: { name: 'Timer', icon: 'timer', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
     dim: { name: 'Dunkler', icon: 'moon', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
     saver: { name: 'Bildschirmschoner', icon: 'monitor', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
-    nextbg: { name: 'Nächstes Bild', icon: 'image', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true }
+    nextbg: { name: 'Nächstes Bild', icon: 'image', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
+    xbox: { name: 'Xbox', icon: 'gamepad', sizes: { S: [3, 1], M: [4, 2], L: [5, 2] }, def: 'M' }
   };
-  var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'plan', 'lights', 'news', 'sleep', 'timer', 'dim', 'saver', 'nextbg', 'album', 'favorites', 'music'];
+  var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'plan', 'lights', 'news', 'sleep', 'timer', 'dim', 'saver', 'nextbg', 'album', 'favorites', 'music', 'xbox'];
   var SURFACES = [['solid', 'Deckend'], ['glass', 'Glas'], ['frost', 'Milchglas']];
 
   var hooks = { resume: [], pause: [], status: [], settings: [], volume: [], cardOptions: {}, fx: [], saver: [], page: [], menu: [] };

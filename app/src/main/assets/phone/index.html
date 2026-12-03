@@ -1303,6 +1303,8 @@ textarea { min-height: 88px; resize: vertical; }
     tv.appendChild(item('Raum', 'Name oben am Fernseher und beim Wechseln', select((meta.rooms || []).map(function (r) { return [r, r]; }), st.room, function (v) { pref('room', v); })));
     var ccb = el('button', 'btn', 'Öffnen'); ccb.onclick = function () { act({ a: 'cc' }); toast('Kontrollzentrum am Fernseher'); };
     tv.appendChild(item('Kontrollzentrum', 'am Fernseher aufmachen', ccb));
+    tv.appendChild(item('Wach bleiben', 'Der Fire TV schläft sonst nach seiner Ruhezeit ein – auch während die Xbox läuft (dann geht die Handy-Fernbedienung nicht mehr). Zählt ab dem letzten Tastendruck.',
+      select([[0, 'Wie Fire TV'], [1, '1 Std'], [2, '2 Std'], [4, '4 Std'], [8, '8 Std'], [99, 'Immer']], st.awakeHours != null ? st.awakeHours : 4, function (v) { pref('awakeHours', +v); })));
     tv.appendChild(item('Leistung anzeigen', 'Bilder pro Sekunde in der Ecke des Fernsehers – zum Finden von Rucklern', toggle(!!st.perfMeter, function (v) { busy(2000); act({ a: 'perf', on: v }); })));
     tv.appendChild(item('Version', snap.version || ''));
     // start page widgets
