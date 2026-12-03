@@ -1,4 +1,4 @@
-/* Zuhause – small start-page cards: photo album, screensaver, sleep timer, dimmer, kitchen timer and
+/* TV2K – small start-page cards: photo album, screensaver, sleep timer, dimmer, kitchen timer and
  * next background. OK on a card does its thing; pressing again steps on (sleep: 30 → 60 → 90 → 120 Min → aus). */
 (function () {
   'use strict';

@@ -213,7 +213,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle("Timer abgelaufen")
-                .setContentText("Zuhause – dein Timer ist fertig.")
+                .setContentText("TV2K – dein Timer ist fertig.")
                 .setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(c, 3, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         nm.notify(7, b.build());

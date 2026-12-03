@@ -1,5 +1,5 @@
-/* Zuhause – "Einrichtung ohne Computer" (Einstellungen → System). Since Fire OS 8.1 a Fire TV may not open
- * an ADB connection to itself, so Zuhause on one Fire TV sets up the other one over the home network
+/* TV2K – "Einrichtung ohne Computer" (Einstellungen → System). Since Fire OS 8.1 a Fire TV may not open
+ * an ADB connection to itself, so TV2K on one Fire TV sets up the other one over the home network
  * (see SelfSetup.java). */
 (function () {
   'use strict';
@@ -52,7 +52,7 @@
     if (!found) return;
     if (!found.length) { box.appendChild(Z.el('span', 'sub', 'Keinen gefunden – ist dort ADB-Debugging an?')); return; }
     found.forEach(function (d) {
-      var b = Z.el('button', 'btn focusable', 'Einrichten: ' + d.ip + (d.zuhause ? ' · Zuhause' : ''));
+      var b = Z.el('button', 'btn focusable', 'Einrichten: ' + d.ip + (d.zuhause ? ' · TV2K' : ''));
       b.dataset.key = 'setup:dev:' + d.ip;
       b.addEventListener('click', function () { run(d.ip); });
       box.appendChild(b);

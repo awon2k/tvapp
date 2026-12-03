@@ -1,4 +1,4 @@
-/* Zuhause – background: built-in Aeros gradients, photos sent from the iPhone into folders on
+/* TV2K – background: built-in Aeros gradients, photos sent from the iPhone into folders on
  * the TV (a folder per page: Start, Licht, Musik, Apps, Einstellungen, Bildschirmschoner), or a
  * shared iCloud album in the old format. Changes on a timer with fade, slow zoom or slide.
  *

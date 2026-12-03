@@ -1,4 +1,4 @@
-/* Zuhause – the TV side of the phone app. The phone shows what this TV knows (a "snapshot": lights,
+/* TV2K – the TV side of the phone app. The phone shows what this TV knows (a "snapshot": lights,
  * music, sound, timers, settings) and sends actions; the TV carries them out with its own modules, so the
  * phone never needs keys or passwords. Snapshots are only made while a phone is looking. */
 (function () {
@@ -50,7 +50,7 @@
     var loop = setInterval(function () { if (Date.now() > watchUntil) clearInterval(loop); else publish(); }, 2500);
   }
 
-  // Settings the phone may change. Most of them are read when Zuhause starts, so the page reloads itself
+  // Settings the phone may change. Most of them are read when TV2K starts, so the page reloads itself
   // a moment after the last change (the phone shows the new state right after).
   var PREFS = ['favStyle', 'surface', 'glass', 'ccMenu', 'newsOutlets', 'newsTopics', 'background', 'widgets', 'goveeKey', 'calendarLinks', 'room', 'guestWifi'];
   function setPref(key, value) {
@@ -78,6 +78,12 @@
     'tv.media': function (a) { if (Z.tvMedia) Z.tvMedia.action(a.what); },
     'audio.change': function (a) { Z.audio.change(a.dir > 0 ? 1 : -1); },
     'audio.mute': function () { Z.audio.mute(); },
+    // phone remote's sound keys: the Samsung soundbar over Wi-Fi when it is on, else the chosen sound source / this Fire TV
+    'sound': function (a) {
+      var st = Z.soundbar && Z.soundbar.status(), sb = st && st.devices && st.devices[0];
+      if (sb && sb.on && !sb.offline) return (a.what === 'mute' ? Z.soundbar.act('sb', 'mute') : Z.soundbar.act('sb', 'step', a.dir > 0 ? 1 : -1)).then(publish);
+      if (a.what === 'mute') Z.audio.mute(); else Z.audio.change(a.dir > 0 ? 1 : -1);
+    },
     'audio.select': function (a) { Z.audio.select(a.id); },
     'sleep': function (a) { if (a.off) { if (N && N.setAlarm) N.setAlarm('sleep', 0); } else Z.sleep.step(); },
     'timer': function (a) { if (a.off) { if (N && N.setAlarm) N.setAlarm('timer', 0); } else Z.kitchenTimer.step(); },

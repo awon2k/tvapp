@@ -1,4 +1,4 @@
-/* Zuhause – optional frame meter (phone: Mehr → Fernseher → Leistung anzeigen). Shows frames per second and the
+/* TV2K – optional frame meter (phone: Mehr → Fernseher → Leistung anzeigen). Shows frames per second and the
  * longest frame of the last second in a corner, so stutter on the Fire TV can be measured instead of guessed. */
 (function () {
   'use strict';

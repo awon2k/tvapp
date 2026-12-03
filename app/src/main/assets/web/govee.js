@@ -1,4 +1,4 @@
-/* Zuhause – Govee lights (cloud API v2, key from the Govee Home app).
+/* TV2K – Govee lights (cloud API v2, key from the Govee Home app).
  * Shows every Govee light as a tile, OK toggles it, ☰ opens brightness and colour.
  * Keeps well inside Govee's limit of 10,000 requests a day: state is read on start,
  * when returning to the launcher (at most once a minute) and every 5 minutes while visible. */
@@ -798,7 +798,7 @@
         .then(function () { Z.toast(dev.name + ': ' + o.name); }).catch(function (e) { Z.toast(dev.name + ': ' + e.message); });
       Z.keepFocus(function () { fillMore(dev); });
     });
-    // timers (kept by Zuhause itself – they go off even while Netflix is open)
+    // timers (kept by TV2K itself – they go off even while Netflix is open)
     var t = timers[dev.id];
     var list = TIMER_STEPS.map(function (x) { return { name: (x[1] ? 'An in ' : 'Aus in ') + (x[0] >= 60 ? x[0] / 60 + ' Std' : x[0] + ' Min'), value: x }; });
     if (t && t.at > Date.now()) list.unshift({ name: 'Timer löschen', value: null });

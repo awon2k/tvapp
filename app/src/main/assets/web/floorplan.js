@@ -1,4 +1,4 @@
-/* Zuhause – floor plan of the flat on the Licht and Musik pages.
+/* TV2K – floor plan of the flat on the Licht and Musik pages.
  *
  * A cut-away model in glass, seen from the front and above: blue translucent walls and floors on a glass slab,
  * turned so you look at it as you sit in front of this TV (the Drehen button turns it by 90°, remembered per TV) –
@@ -510,7 +510,7 @@
   }
   function soundbarDev() { var st = Z.soundbar && Z.soundbar.status(); return st && st.devices && st.devices[0] || null; }
   function tvNow() { return Z.tvMedia && Z.tvMedia.get ? Z.tvMedia.get() : null; }
-  function hereRoom() { return Z.state && /schlaf|bed/i.test(Z.state.room || '') ? 'bed' : 'living'; }   // the TV Zuhause runs on
+  function hereRoom() { return Z.state && /schlaf|bed/i.test(Z.state.room || '') ? 'bed' : 'living'; }   // the TV TV2K runs on
   function isHere(pl) { return pl.kind === 'tv' && pl.room === hereRoom(); }
 
   function update() {
@@ -762,7 +762,7 @@
 
   function musicCard(pl) {
     if (pl.kind === 'tv' && !isHere(pl)) {
-      panel.appendChild(head(pl.label, 'Anderer Fire TV mit Zuhause', null, false, 'tv'));
+      panel.appendChild(head(pl.label, 'Anderer Fire TV mit TV2K', null, false, 'tv'));
       if (expanded) panel.appendChild(Z.el('p', 'fp-note', 'Steuern: in der Handy-App oben auf diesen Fernseher wechseln.'));
       return;
     }
@@ -992,7 +992,7 @@
     return true;
   }
 
-  /** CH +/− (or the volume keys, if they reach Zuhause) on a device: a light dims, a TV / soundbar / Sonos gets louder or softer. */
+  /** CH +/− (or the volume keys, if they reach TV2K) on a device: a light dims, a TV / soundbar / Sonos gets louder or softer. */
   function volumeKey(a, dir) {
     var pl = placeOf(keyOf(a));
     if (!pl) return false;

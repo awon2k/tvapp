@@ -1,4 +1,4 @@
-/* Zuhause – Wi-Fi for guests. Name and password are set in the phone app (Mehr → Start-Seite → Gäste-WLAN) and stay
+/* TV2K – Wi-Fi for guests. Name and password are set in the phone app (Mehr → Start-Seite → Gäste-WLAN) and stay
  * on this TV. The app dock gets a tile at its end; OK on it shows a large QR code that phones join the network with. */
 (function () {
   'use strict';

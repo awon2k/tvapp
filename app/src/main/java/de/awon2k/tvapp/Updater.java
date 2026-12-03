@@ -188,7 +188,7 @@ final class Updater {
         c.setConnectTimeout(10000);
         c.setReadTimeout(30000);
         c.setRequestProperty("Accept", accept);
-        c.setRequestProperty("User-Agent", "Zuhause-Launcher");
+        c.setRequestProperty("User-Agent", "TV2K-Launcher");
         return c;
     }
 

@@ -1,4 +1,4 @@
-/* Zuhause – other speakers and TVs in the Wi-Fi: anything that announces itself as a
+/* TV2K – other speakers and TVs in the Wi-Fi: anything that announces itself as a
  * DLNA/UPnP "MediaRenderer" (many Samsung soundbars, the Hisense TV, AV receivers …).
  * Shows a card per device with volume and mute (UPnP RenderingControl, local network only).
  * Sonos has its own, richer module and is skipped here. AirPlay itself is Apple's sending
@@ -221,7 +221,7 @@
     render();
     (Date.now() - lastScan > 10 * 60 * 1000 ? scan() : refresh()).then(renderAudio);
     clearInterval(audioTimer);
-    audioTimer = setInterval(function () { if (!Z.state.saverOn) pollAudio(); }, 4000);   // tiny LAN request, only while Zuhause is in front
+    audioTimer = setInterval(function () { if (!Z.state.saverOn) pollAudio(); }, 4000);   // tiny LAN request, only while TV2K is in front
   });
   Z.hooks.pause.push(function () { clearInterval(audioTimer); audioTimer = null; });
   $('speakerScan').addEventListener('click', function () {

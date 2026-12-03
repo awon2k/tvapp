@@ -1,4 +1,4 @@
-/* Zuhause – "App aktualisieren": looks for a newer release on GitHub and installs it,
+/* TV2K – "App aktualisieren": looks for a newer release on GitHub and installs it,
  * so the Downloader link is only needed once. */
 (function () {
   'use strict';
@@ -54,12 +54,12 @@
       if (p >= 0) setState(p >= 100 ? 'Installiere … bitte bestätigen' : 'Lade Update … ' + p + ' %');
     }, 400);
     Z.nativeAsync('installUpdate').then(function () {
-      setState('Installiere … „Installieren“ bestätigen, danach startet Zuhause neu');
+      setState('Installiere … „Installieren“ bestätigen, danach startet TV2K neu');
     }).catch(function (e) {
       var msg = e && e.message || String(e);
       if (msg === 'permission') {
-        setState('Einmalig erlauben: bei „Zuhause“ das Installieren unbekannter Apps einschalten, zurück, dann nochmal');
-        Z.toast('Bitte „Zuhause“ erlauben, Apps zu installieren – danach nochmal');
+        setState('Einmalig erlauben: bei „TV2K“ das Installieren unbekannter Apps einschalten, zurück, dann nochmal');
+        Z.toast('Bitte „TV2K“ erlauben, Apps zu installieren – danach nochmal');
       } else {
         setState('Update fehlgeschlagen: ' + msg);
       }

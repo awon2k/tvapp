@@ -1,7 +1,7 @@
-/* Zuhause – Samsung soundbar straight over the home network: volume, mute, on/off, input, sound mode.
+/* TV2K – Samsung soundbar straight over the home network: volume, mute, on/off, input, sound mode.
  *
  * No Samsung account, no token, no cloud. Samsung soundbars from 2024 on answer on port 1516 once
- * "IP control" is switched on for them in the SmartThings app. Zuhause looks for them in the WLAN,
+ * "IP control" is switched on for them in the SmartThings app. TV2K looks for them in the WLAN,
  * asks the soundbar for its own local key (createAccessToken) and keeps it in memory.
  * Protocol: JSON-RPC 2.0 over HTTPS (self-signed certificate) – the TV side is Soundbar.java. */
 (function () {

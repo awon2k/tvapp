@@ -1,4 +1,4 @@
-/* Zuhause – news card (tagesschau.de, free public API, no account) with topics to choose in the
+/* TV2K – news card (tagesschau.de, free public API, no account) with topics to choose in the
  * settings. OK shows the short summary inside the card; the whole tagesschau article opens from ☰. */
 (function () {
   'use strict';

@@ -1,4 +1,4 @@
-/* Zuhause – weather for Berlin-Kreuzberg (Open-Meteo, free, no account) and the weather
+/* TV2K – weather for Berlin-Kreuzberg (Open-Meteo, free, no account) and the weather
  * effect in the background: sun glow, drifting clouds, rain, snow, fog, thunder or stars.
  * The effect runs on a small canvas at ~30 fps and stops while another app is in front. */
 (function () {
