@@ -929,8 +929,8 @@ body.dock-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .control { background: linear-gradient(180deg, rgba(8, 9, 18, .82), rgba(8, 9, 18, .55)); }
 /* v20: laser pointer from the phone – a red dot with a soft glow */
-.pointer.laser { width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; background: radial-gradient(circle, #fff4f2 0 11%, #ff2d2d 12% 26%, rgba(255, 45, 45, .4) 34%, rgba(255, 45, 45, 0) 70%);
-  border: 0; box-shadow: none; mix-blend-mode: screen; }
+.pointer.laser { width: 2.8rem; height: 2.8rem; margin: -1.4rem 0 0 -1.4rem; background: rgba(255, 255, 255, .9);
+  border: .2rem solid #ff3b3b; box-shadow: 0 0 0 .5rem rgba(255, 59, 59, .25), 0 0 1.4rem rgba(255, 59, 59, .45); mix-blend-mode: normal; transform-origin: center; }
 .perf-meter { position: fixed; left: .6rem; top: .5rem; z-index: 200; padding: .25rem .6rem; border-radius: .5rem; font: 500 .7rem var(--mono);
   background: rgba(0, 0, 0, .7); color: #7fdc9a; pointer-events: none; }
 .perf-meter.meh { color: #ffd27a; } .perf-meter.bad { color: var(--coral); }

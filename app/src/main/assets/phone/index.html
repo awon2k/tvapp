@@ -161,6 +161,12 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 2px; 
 .selrow select { max-width: 62%; }
 /* settings */
 .set { padding: 4px 16px; }
+.settabs { position: sticky; top: calc(52px + max(10px, env(safe-area-inset-top))); z-index: 5; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  margin: 6px -16px 12px; padding: 8px 16px; background: linear-gradient(rgba(18,20,32,.96), rgba(18,20,32,.86)); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.settabs::-webkit-scrollbar { display: none; }
+.settabs button { flex: none; padding: 9px 15px; border-radius: 100px; background: rgba(255,255,255,.07); border: 1px solid var(--border); font-size: 14px; color: var(--c2); }
+.settabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.setpane[hidden] { display: none; }
 .set .item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--border); }
 .set .item:last-child { border-bottom: 0; }
 .set .item > span { font-size: 15px; }
@@ -172,7 +178,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 2px; 
 .wrow .mini { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.07); }
 .wrow .mini .i { width: 16px; height: 16px; }
 .wrow b { grid-area: n; } .wrow .up { grid-area: u; } .wrow .dn { grid-area: d; } .wrow .seg.small { grid-area: z; justify-self: end; } .wrow .switch { grid-area: s; justify-self: end; }
-.seg.small button { padding: 6px 9px; font-size: 13px; }
+.seg.small button { padding: 9px 10px; font-size: 13px; }
 textarea, .field { width: 100%; padding: 12px 14px; border-radius: 14px; background: rgba(0,0,0,.25); border: 1px solid var(--border); font: inherit; font-size: 15px; color: #fff; }
 textarea { min-height: 88px; resize: vertical; }
 .steps { margin: 6px 0 0 18px; padding: 0; color: var(--c2); font-size: 14px; line-height: 1.5; }
@@ -297,23 +303,24 @@ textarea { min-height: 88px; resize: vertical; }
 
 <section id="more" hidden>
   <h1>Einstellungen</h1>
+  <div class="settabs" id="setTabs">
+    <button data-p="tv">Fernseher</button><button data-p="start">Start-Seite</button><button data-p="look">Aussehen</button>
+    <button data-p="bg">Hintergrund</button><button data-p="news">Nachrichten</button><button data-p="cal">Kalender</button>
+    <button data-p="dev">Geräte</button>
+  </div>
   <div class="sub" id="moreSub">Was hier geändert wird, übernimmt der Fernseher sofort (er lädt dafür kurz neu).</div>
-  <div class="lbl">Fernseher</div>
-  <div class="card set" id="setTv"></div>
-  <div class="lbl">Start-Seite</div>
-  <div class="card set" id="setWidgets"></div>
-  <div class="lbl">Aussehen</div>
-  <div class="card set" id="setLook"></div>
-  <div class="lbl">Hintergrund</div>
-  <div class="card set" id="setBg"></div>
-  <div class="lbl">Nachrichten</div>
-  <div class="card set" id="setNews"></div>
-  <div class="lbl">Kalender</div>
-  <div class="card set" id="setCal"></div>
-  <div class="lbl">Govee-Lichter</div>
-  <div class="card set" id="setGovee"></div>
-  <div class="lbl">Samsung-Soundbar</div>
-  <div class="card set" id="setSt"></div>
+  <div class="setpane" data-p="tv"><div class="card set" id="setTv"></div></div>
+  <div class="setpane" data-p="start"><div class="note" style="margin:0 4px 10px">Karten an/aus, Größe und Reihenfolge auf der Start-Seite.</div><div class="card set" id="setWidgets"></div></div>
+  <div class="setpane" data-p="look"><div class="card set" id="setLook"></div></div>
+  <div class="setpane" data-p="bg"><div class="card set" id="setBg"></div></div>
+  <div class="setpane" data-p="news"><div class="card set" id="setNews"></div></div>
+  <div class="setpane" data-p="cal"><div class="card set" id="setCal"></div></div>
+  <div class="setpane" data-p="dev">
+    <div class="lbl">Govee-Lichter</div>
+    <div class="card set" id="setGovee"></div>
+    <div class="lbl">Samsung-Soundbar</div>
+    <div class="card set" id="setSt"></div>
+  </div>
 </section>
 </main>
 
@@ -812,7 +819,7 @@ textarea { min-height: 88px; resize: vertical; }
       return xPrev;
     };
   }
-  var fx = new OneEuro(2.5, .04), fy = new OneEuro(2.5, .04);
+  var fx = new OneEuro(3.5, .06), fy = new OneEuro(3.5, .06);   // tuned for quick response; a steady hand still stays put
   window.addEventListener('deviceorientation', function (e) {
     if (e.alpha == null || e.beta == null) return;
     orient = { alpha: e.alpha, beta: e.beta, gamma: e.gamma || 0 };
@@ -1214,6 +1221,20 @@ textarea { min-height: 88px; resize: vertical; }
     gi.appendChild(key); gi.appendChild(ks); gv.appendChild(gi);
     renderSt();
   }
+  // settings: one category at a time, chosen with the tabs on top (remembered)
+  var setTab = localStorage.getItem('zuhause_settab') || 'tv';
+  function showSetTab(t) {
+    setTab = t;
+    localStorage.setItem('zuhause_settab', t);
+    Array.prototype.forEach.call(document.querySelectorAll('.setpane'), function (p) { p.hidden = p.dataset.p !== t; });
+    Array.prototype.forEach.call($('setTabs').children, function (b) {
+      b.classList.toggle('on', b.dataset.p === t);
+      if (b.dataset.p === t && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' });
+    });
+  }
+  Array.prototype.forEach.call($('setTabs').children, function (b) { b.onclick = function () { buzz(); showSetTab(b.dataset.p); window.scrollTo(0, 0); }; });
+  showSetTab(setTab);
+
   function renderSt() {
     var box = $('setSt'), s = snap.soundbar || { state: 'none', devices: [] };
     box.innerHTML = '';

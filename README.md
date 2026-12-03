@@ -4,6 +4,17 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 20.5 verbessert
+
+- **Laser-Punkt** sieht jetzt aus wie der Zeiger vom Touchpad (weißer Kreis mit Ring), nur in Rot mit leichtem
+  Schein – und etwas größer. Reagiert schneller (weniger Glättung).
+- **Handy → Mehr** ist jetzt eine richtige Einstellungsseite mit Reitern: Fernseher, Start-Seite, Aussehen,
+  Hintergrund, Nachrichten, Kalender, Geräte (Govee, Soundbar). Der zuletzt offene Reiter bleibt gemerkt.
+- Behoben: die sichere Handy-Seite (Laser) startete nicht, wenn das WLAN beim Einschalten des Fernsehers noch nicht
+  da war, und passte nach einer neuen IP-Adresse nicht mehr zum Zertifikat. Jetzt wird das Zertifikat pro Verbindung
+  für die aktuelle Adresse gewählt.
+- Kleine Schalter in den Einstellungen sind größer (besser zu treffen).
+
 ## Was Version 20.4 verbessert
 
 - **Laser mit 5 Kalibrierpunkten**: Mitte und die vier Ecken (Ringe nacheinander, jeweils darauf zeigen und tippen).
@@ -434,6 +445,7 @@ und Beispiel-Lichtern, Pfeiltasten zum Navigieren, Enter = OK, `m` = Menü-Taste
 ## Nächste Schritte
 
 1. Govee-Lichter über Bluetooth (NEON, Schrank) mit dem Fire TV als Bluetooth-Steuerung
-2. Govee-Szenen und Lichtgruppen pro Raum
-3. Philips/WiZ Sync Box, Xbox einschalten
-4. Musik folgt von Raum zu Raum
+2. Von unterwegs: Tailscale auf dem Fire TV (Anleitung in der Handy-App)
+3. Flüssiger: Milchglas ohne teure Live-Unschärfe (nach Messung mit „Leistung anzeigen“)
+4. Govee-Szenen und Lichtgruppen pro Raum
+5. Philips/WiZ Sync Box, Xbox einschalten, Musik folgt von Raum zu Raum
