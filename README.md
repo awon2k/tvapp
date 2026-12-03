@@ -4,6 +4,11 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 22.2 ändert
+
+- **Rear-Lautsprecher an der richtigen Stelle:** beide stehen jetzt an der Wand hinter der Couch; der linke in einer Linie mit der linken Kante des Fernsehers (von der Couch aus gesehen).
+- **Plan dreht sich mit:** wer in der Liste links ein Gerät aus dem Schlafzimmer wählt, sieht den Plan vom Bett aus; ein Gerät aus dem Wohnzimmer dreht ihn zurück zur Sicht von der Couch. Die neue Ansicht blendet sanft ein. Im Plan selbst dreht sich nichts von allein, „Drehen“ geht wie bisher.
+
 ## Was Version 22.1 ändert
 
 - **Geräteliste neben dem Plan:** links stehen jetzt alle Geräte, nach Art (Licht, Musik) und Raum sortiert, jeweils mit Zustand. Ein Eintrag wählt das Gerät genauso wie ein Punkt im Plan – Karte, OK schaltet, OK halten dimmt. Die Stimmungen stehen jetzt unter dem Plan.
