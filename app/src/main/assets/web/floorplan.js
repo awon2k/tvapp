@@ -172,13 +172,15 @@
     // the Xbox Series S, white, lying flat on the floor in front of the TV wall: its big round black vent on top;
     // while it is on, its front light glows and a soft green light lies under it
     list.push({ v: V(309, 534), draw: function (g0) {
-      var g = dev(g0, 'xbox'), f = P(309, 534, 0), t = P(312, 534, 10);
+      var g = dev(g0, 'xbox'), f = P(309, 534, 0), t = P(316, 534, 7.5);
       s('ellipse', { cx: f[0], cy: f[1], rx: 26, ry: 26 * TILT, fill: '#5ee07a', opacity: 0, class: 'fp-xbox-halo' }, g);
       s('ellipse', { cx: f[0], cy: f[1], rx: 20, ry: 20 * TILT, fill: '#000', opacity: .3 }, g);
-      prism(g, 293, 527, 325, 541, 0, 10, { side: '#d9dde4', t: '#f4f5f8', n: '#e6e9ee', edge: 'rgba(0, 0, 0, .25)', ew: .5 });
-      s('ellipse', { cx: t[0], cy: t[1], rx: 6, ry: 6 * TILT, fill: '#1b1d22' }, g);
-      s('ellipse', { cx: t[0], cy: t[1], rx: 3.6, ry: 3.6 * TILT, fill: 'none', stroke: '#33363d', 'stroke-width': .8 }, g);
-      if (faces(0, -1)) { var l = P(297, 527, 6); s('circle', { cx: l[0], cy: l[1], r: 1.3, fill: '#ffffff', class: 'fp-xbox-led', opacity: .25 }, g); }
+      // 27.5 × 15.1 × 6.5 cm, lying: the vent (two thirds of the short side) towards one end of the top
+      prism(g, 293, 525, 325, 543, 0, 7.5, { side: '#d9dde4', t: '#f4f5f8', n: '#e6e9ee', edge: 'rgba(0, 0, 0, .25)', ew: .5 });
+      s('ellipse', { cx: t[0], cy: t[1], rx: 6, ry: 6 * TILT, fill: '#15161a' }, g);
+      s('ellipse', { cx: t[0], cy: t[1], rx: 4, ry: 4 * TILT, fill: 'none', stroke: '#34373e', 'stroke-width': .7 }, g);
+      s('ellipse', { cx: t[0], cy: t[1], rx: 2, ry: 2 * TILT, fill: 'none', stroke: '#34373e', 'stroke-width': .7 }, g);
+      if (faces(0, -1)) { var l = P(296, 525, 5.2); s('circle', { cx: l[0], cy: l[1], r: 1.2, fill: '#ffffff', class: 'fp-xbox-led', opacity: .25 }, g); }
     } });
     // Schlafzimmer: the 55" TV on the other side of the same wall
     // the TV backlight: a light strip round the back of the bedroom TV (a faint line until it is on)

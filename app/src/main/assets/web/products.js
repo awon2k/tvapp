@@ -91,20 +91,43 @@
         '<rect x="87" y="14" width="26" height="46" rx="4" fill="url(#' + id + 'p)"/>' +
         '<circle cx="100" cy="58" r="1.4" fill="' + (on ? '#86e3a4' : '#59606e') + '"/>';
     },
-    // Xbox Series S: a white box standing on its edge, the big round black vent on its side; a white controller beside it
+    // Xbox Series S, standing, seen from the front left: robot-white box (27.5 × 15.1 × 6.5 cm), the big round black vent
+    // in the upper part of its side, power button and USB port on the narrow front; the white controller in front of it
     xbox: function (id, c, on) {
       var holes = '';
-      for (var r = 6; r <= 20; r += 4.6) for (var a = 0; a < 360; a += 360 / Math.round(r * 1.6)) holes += '<circle cx="' + (104 + r * Math.cos(a * Math.PI / 180)).toFixed(1) + '" cy="' + (58 + r * Math.sin(a * Math.PI / 180)).toFixed(1) + '" r=".9" fill="#2c2f36"/>';
-      return '<defs><linearGradient id="' + id + 'f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dde1e7"/></linearGradient>' +
+      for (var r = 3.5; r <= 15.5; r += 3) {
+        var n = Math.round(r * 2.1);
+        for (var k = 0; k < n; k++) {
+          var a = (k + (r % 2 ? .5 : 0)) / n * 2 * Math.PI;
+          holes += '<circle cx="' + (107 + r * Math.cos(a) * .96).toFixed(1) + '" cy="' + (42 + r * Math.sin(a)).toFixed(1) + '" r=".75"/>';
+        }
+      }
+      return '<defs>' +
+        '<linearGradient id="' + id + 's" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e6eb"/></linearGradient>' +
+        '<linearGradient id="' + id + 'f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2e5ea"/><stop offset="1" stop-color="#cfd3da"/></linearGradient>' +
+        '<radialGradient id="' + id + 'v" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#202227"/><stop offset="1" stop-color="#0b0c0e"/></radialGradient>' +
         '<filter id="' + id + 'b"><feGaussianBlur stdDeviation="7"/></filter></defs>' +
-        (on ? '<ellipse cx="100" cy="110" rx="58" ry="9" fill="#5ee07a" opacity=".45" filter="url(#' + id + 'b)"/>' : '') +
-        '<ellipse cx="100" cy="113" rx="44" ry="4" fill="#000" opacity=".35"/>' +
-        '<path d="M64 14L72 10V110L64 112Z" fill="#c9ced6"/>' +
-        '<rect x="72" y="10" width="62" height="100" rx="2.5" fill="url(#' + id + 'f)" stroke="#bfc5ce"/>' +
-        '<circle cx="104" cy="58" r="24" fill="#111216"/>' + holes +
-        '<circle cx="68" cy="20" r="1.6" fill="' + (on ? '#ffffff' : '#9aa1ac') + '"' + (on ? ' style="filter:drop-shadow(0 0 3px #fff)"' : '') + '/>' +
-        '<path d="M140 94q4-10 14-10h18q10 0 14 10l4 11q2 7-5 8-4 0-7-5l-3-4h-28l-3 4q-3 5-7 5-7-1-5-8z" fill="#f2f3f6" stroke="#c3c8d0"/>' +
-        '<circle cx="176" cy="95" r="1.8" fill="#2c2f36"/><circle cx="153" cy="95" r="2.6" fill="#d5d9e0" stroke="#b5bbc4" stroke-width=".6"/>';
+        (on ? '<ellipse cx="102" cy="111" rx="62" ry="9" fill="#5ee07a" opacity=".4" filter="url(#' + id + 'b)"/>' : '') +
+        '<ellipse cx="102" cy="113" rx="48" ry="4.5" fill="#000" opacity=".35"/>' +
+        // top, front (narrow) and side faces
+        '<path d="M66 16L80 11.5L132 18L118 22.5Z" fill="#f6f7f9" stroke="#c9ced6" stroke-width=".6"/>' +
+        '<path d="M66 16L80 11.5V112.5L66 108Z" fill="url(#' + id + 'f)" stroke="#c4c9d1" stroke-width=".6"/>' +
+        '<path d="M80 11.5L132 18V108L80 112.5Z" fill="url(#' + id + 's)" stroke="#c4c9d1" stroke-width=".6"/>' +
+        // the vent: black disc with rings of holes
+        '<ellipse cx="107" cy="42" rx="17.2" ry="17.8" fill="url(#' + id + 'v)"/>' +
+        '<g fill="#34373e">' + holes + '</g>' +
+        '<ellipse cx="107" cy="42" rx="17.2" ry="17.8" fill="none" stroke="#9aa0aa" stroke-width=".5" opacity=".6"/>' +
+        // front: power button (lit while on), pairing button, USB port
+        '<circle cx="73" cy="24" r="2.9" fill="#eef0f3" stroke="#b9bec7" stroke-width=".6"/>' +
+        '<circle cx="73" cy="24" r="1.4" fill="' + (on ? '#ffffff' : '#c3c8d0') + '"' + (on ? ' style="filter:drop-shadow(0 0 2.5px #fff)"' : '') + '/>' +
+        '<circle cx="73" cy="84" r="1" fill="#b9bec7"/>' +
+        '<rect x="71" y="96" width="4" height="2" rx=".4" fill="#2b2d33"/>' +
+        // the robot-white controller
+        '<path d="M140 92c2-6 7-9 13-9h6l3 2h8l3-2h6c6 0 11 3 13 9l4 12c1.6 5-1 9-5 9-3 0-5-2-7-5l-2-3h-34l-2 3c-2 3-4 5-7 5-4 0-6.6-4-5-9z" fill="#f4f5f7" stroke="#c3c8d0" stroke-width=".7"/>' +
+        '<circle cx="165" cy="89.5" r="2.4" fill="#e3e6ea" stroke="#b5bbc4" stroke-width=".5"/>' +
+        '<circle cx="152" cy="94" r="3.2" fill="#2a2c31"/><circle cx="171" cy="100" r="2.8" fill="#2a2c31"/>' +
+        '<path d="M158 98h4M160 96v4" stroke="#2a2c31" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<g fill="#2a2c31"><circle cx="179" cy="91.5" r="1.3"/><circle cx="176.5" cy="94" r="1.3"/><circle cx="181.5" cy="94" r="1.3"/><circle cx="179" cy="96.5" r="1.3"/></g>';
     },
     // Sonos Roam: a slim triangular prism, standing
     sonos: function (id, c, on) {
