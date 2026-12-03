@@ -96,7 +96,7 @@ final class PointerLayer extends FrameLayout implements Choreographer.FrameCallb
 
         void setStyle(int s, int screenH) {
             style = s;
-            int d = Math.max(16, Math.round(screenH / (s == TARGET ? 7f : s == LASER ? 22f : 30f)));
+            int d = Math.max(16, Math.round(screenH / (s == TARGET ? 7f : s == LASER ? 20f : 30f)));
             setLayoutParams(new FrameLayout.LayoutParams(d, d));
             invalidate();
         }
@@ -114,16 +114,18 @@ final class PointerLayer extends FrameLayout implements Choreographer.FrameCallb
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(0xFFFF2D2D);
                 c.drawCircle(r, r, r * .1f, p);
-            } else if (style == LASER) {
+            } else if (style == LASER) {                              // the touch pointer's ring, in red, with a soft glow
                 p.setStyle(Paint.Style.FILL);
-                p.setShader(new RadialGradient(r, r, r, new int[] { 0xAAFF2D2D, 0x44FF2D2D, 0x00FF2D2D },
-                        new float[] { 0f, .45f, 1f }, Shader.TileMode.CLAMP));
+                p.setShader(new RadialGradient(r, r, r, new int[] { 0x00FF3B3B, 0x00FF3B3B, 0x66FF3B3B, 0x00FF3B3B },
+                        new float[] { 0f, .5f, .7f, 1f }, Shader.TileMode.CLAMP));
                 c.drawCircle(r, r, r, p);
                 p.setShader(null);
-                p.setColor(0xFFFF2D2D);
-                c.drawCircle(r, r, r * .26f, p);
-                p.setColor(0xFFFFF4F2);
-                c.drawCircle(r, r, r * .11f, p);
+                p.setColor(0xE6FFFFFF);
+                c.drawCircle(r, r, r * .44f, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setColor(0xFFFF3B3B);
+                p.setStrokeWidth(r * .14f);
+                c.drawCircle(r, r, r * .52f, p);
             } else {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(0xCCFFFFFF);

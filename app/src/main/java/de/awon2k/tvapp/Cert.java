@@ -50,6 +50,7 @@ final class Cert {
     /** TLS for the current address; rebuilt when the TV's address changed. */
     static synchronized SSLContext context(Context c) throws Exception {
         String ip = SelfSetup.ownIp();
+        if (ip.isEmpty()) throw new java.io.IOException("Kein WLAN");
         if (context != null && ip.equals(contextIp)) return context;
         ensureCa(c);
         File d = dir(c);

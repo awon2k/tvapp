@@ -86,15 +86,25 @@ final class PhoneServer {
         t.setDaemon(true);
         t.start();
         Thread st = new Thread(() -> {                          // HTTPS with the TV's own certificate (see Cert)
+            // Plain listener; TLS is put on per connection with the certificate for the TV's *current* address
+            // (Wi-Fi may not be up yet at start, and the address can change later).
             try {
-                javax.net.ssl.SSLServerSocket s = (javax.net.ssl.SSLServerSocket)
-                        Cert.context(ctx).getServerSocketFactory().createServerSocket();
+                ServerSocket s = new ServerSocket();
                 s.setReuseAddress(true);
                 s.bind(new InetSocketAddress(SECURE_PORT));
                 secure = s;
                 while (!s.isClosed()) {
-                    Socket c = s.accept();
-                    pool.execute(() -> handle(c));
+                    Socket raw = s.accept();
+                    pool.execute(() -> {
+                        try {
+                            javax.net.ssl.SSLSocket tls = (javax.net.ssl.SSLSocket) Cert.context(ctx).getSocketFactory()
+                                    .createSocket(raw, raw.getInetAddress().getHostAddress(), raw.getPort(), true);
+                            tls.setUseClientMode(false);
+                            handle(tls);
+                        } catch (Exception e) {
+                            try { raw.close(); } catch (IOException ignored) { }
+                        }
+                    });
                 }
             } catch (Exception ignored) {
                 secure = null;
