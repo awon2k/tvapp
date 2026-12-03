@@ -1262,6 +1262,7 @@ textarea { min-height: 88px; resize: vertical; }
     renderBle();
   }
   // Govee lights that only have Bluetooth (H6125 behind the wardrobe): the Fire TV next to them talks to them
+  var bleShowAll = false;
   function renderBle() {
     var box = $('setBle'), b = snap.ble;
     if (!box) return;
@@ -1288,11 +1289,18 @@ textarea { min-height: 88px; resize: vertical; }
     }
     var go = el('button', 'btn primary', b.scan === 'searching' ? 'Sucht …' : 'Suchen'); go.style.marginTop = '10px';
     go.disabled = b.scan === 'searching';
-    go.onclick = function () { buzz(); act({ a: 'ble.scan' }); toast('Suche 10 Sekunden …'); setTimeout(pollSnap, 11500); };
+    go.onclick = function () { buzz(); act({ a: 'ble.scan' }); toast('Suche 20 Sekunden …'); setTimeout(pollSnap, 1500); setTimeout(pollSnap, 21500); };
     c.appendChild(go);
     if (b.message) c.appendChild(el('div', 'note' + (b.scan === 'done' && !b.found.length ? ' err' : ''), esc(b.message)));
+    var others = (b.found || []).filter(function (f) { return !f.govee; }).length;
+    if (others) {
+      var tg = el('button', 'btn', bleShowAll ? 'Nur Govee zeigen' : 'Auch ' + others + ' andere Geräte zeigen'); tg.style.marginTop = '8px';
+      tg.onclick = function () { bleShowAll = !bleShowAll; renderBle(); };
+      c.appendChild(tg);
+    }
     (b.found || []).forEach(function (f) {
       if (b.lights.some(function (l) { return l.address === f.address; })) return;
+      if (!f.govee && !bleShowAll) return;
       var r2 = el('div', 'row'); r2.style.marginTop = '8px';
       ['Schrank Links', 'Schrank Rechts', 'Anderer Name'].forEach(function (nm) {
         var a = el('button', 'btn', nm); a.onclick = function () {

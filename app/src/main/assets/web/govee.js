@@ -185,16 +185,26 @@
     info: bleInfo,
     permission: function () { if (window.Android && Android.blePermission) Android.blePermission(); },
     scan: function () {
-      bleScan = { state: 'searching', found: [], message: 'Suche Bluetooth-Lichter (10 s) …' };
+      if (bleScan.state === 'searching') return Promise.resolve();
+      if (Date.now() - (bleScan.at || 0) < 30000) {                          // Android silently returns nothing if asked too often
+        bleScan.message = 'Bitte ' + Math.ceil((30000 - (Date.now() - bleScan.at)) / 1000) + ' s warten – Android sperrt zu häufiges Suchen.';
+        return Promise.resolve();
+      }
+      bleScan = { state: 'searching', found: [], message: 'Suche Bluetooth-Lichter (20 s) …', at: Date.now() };
       var run = DEMO || !Z.isNative ? new Promise(function (res) {
         setTimeout(function () { res('[{"address":"A4:C1:38:12:34:56","name":"GBK_H6125_3456","rssi":-62,"govee":true},{"address":"A4:C1:38:65:43:21","name":"GBK_H6125_4321","rssi":-70,"govee":true}]'); }, 1500);
-      }) : Z.nativeAsync('bleScan', 10000);
+      }) : Z.nativeAsync('bleScan', 20000);
+      var at = bleScan.at;
       return run.then(JSON.parse).then(function (list) {
-        bleScan = { state: 'done', found: list, message: list.length ? '' : 'Nichts gefunden – Streifen an Strom? Govee-App auf dem Handy schließen.' };
+        var known = bleDevs.map(function (d) { return d.ble; });
+        var fresh = list.filter(function (f) { return f.govee && known.indexOf(f.address) < 0; });
+        bleScan = { state: 'done', found: list, at: at, message: fresh.length ? fresh.length + ' neue Govee-Lichter gefunden' :
+          'Kein neues Govee-Licht gefunden. Ein Streifen, der gerade mit einem Handy verbunden ist, ist unsichtbar: Govee-App ganz schließen ' +
+          '(wegwischen) oder am Handy Bluetooth kurz aus, den Streifen 10 s vom Strom nehmen, dann in 30 s noch einmal suchen.' };
       }).catch(function (e) {
         var m = String(e && e.message || e);
-        if (m === 'permission') { Z.bleLights.permission(); m = 'Bitte am Fernseher „Zulassen“ wählen und dann noch einmal suchen.'; }
-        bleScan = { state: 'done', found: [], message: m };
+        if (m === 'permission') { Z.bleLights.permission(); m = 'Bitte am Fernseher „Zulassen“ wählen und dann noch einmal suchen.'; bleScan.at = 0; }
+        bleScan = { state: 'done', found: [], message: m, at: bleScan.at };
       });
     },
     add: function (address, name) {
@@ -214,9 +224,9 @@
       var d = byId(id); if (!d) return;
       var s = states[id] || (states[id] = {});
       s.on = true; s.rgb = 0xffffff; s.brightness = 100; render();
-      bleSend(d.ble, [pkt([0x33, 0x01, 1]), pkt([0x33, 0x04, 100])].concat(colorPackets([255, 255, 255])))
-        .then(function () { Z.toast(d.name + ': sollte jetzt weiß leuchten'); })
-        .catch(function (e) { Z.toast(d.name + ': ' + (e.message || e)); });
+      return bleSend(d.ble, [pkt([0x33, 0x01, 1]), pkt([0x33, 0x04, 100])].concat(colorPackets([255, 255, 255])))
+        .then(function () { bleScan.message = d.name + ': gesendet – leuchtet er jetzt weiß?'; Z.toast(d.name + ': sollte jetzt weiß leuchten'); })
+        .catch(function (e) { bleScan.message = d.name + ': ' + (e.message || e); Z.toast(bleScan.message); });
     }
   };
 
