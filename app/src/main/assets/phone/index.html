@@ -322,6 +322,8 @@ textarea { min-height: 88px; resize: vertical; }
   <div class="setpane" data-p="dev">
     <div class="lbl">Govee-Lichter</div>
     <div class="card set" id="setGovee"></div>
+    <div class="lbl">Bluetooth-Lichter</div>
+    <div class="card set" id="setBle"></div>
     <div class="lbl">Samsung-Soundbar</div>
     <div class="card set" id="setSt"></div>
   </div>
@@ -1245,6 +1247,58 @@ textarea { min-height: 88px; resize: vertical; }
     ks.onclick = function () { if (!key.value.trim()) return; pref('goveeKey', key.value.trim()); key.value = drafts.govee = ''; toast('Gespeichert – der Fernseher sucht die Lichter'); };
     gi.appendChild(key); gi.appendChild(ks); gv.appendChild(gi);
     renderSt();
+    renderBle();
+  }
+  // Govee lights that only have Bluetooth (H6125 behind the wardrobe): the Fire TV next to them talks to them
+  function renderBle() {
+    var box = $('setBle'), b = snap.ble;
+    if (!box) return;
+    box.innerHTML = '';
+    if (!b) { box.appendChild(item('Dieser Fernseher kann das noch nicht', 'Bitte Zuhause auf dem Fernseher aktualisieren.')); return; }
+    var st = b.status || {};
+    if (st.bluetooth === false) { box.appendChild(item('Kein Bluetooth an diesem Fernseher', '')); return; }
+    b.lights.forEach(function (l) {
+      var row = el('div', 'row');
+      var t = el('button', 'btn', 'Testen'); t.onclick = function () { buzz(); act({ a: 'ble.test', id: l.id }); };
+      var n = el('button', 'btn', 'Umbenennen'); n.onclick = function () { var v = prompt('Name', l.name); if (v) act({ a: 'ble.rename', id: l.id, name: v.trim() }); };
+      var x = el('button', 'btn danger', 'Entfernen'); x.onclick = function () { if (confirm(l.name + ' entfernen?')) act({ a: 'ble.remove', id: l.id }); };
+      row.appendChild(t); row.appendChild(n); row.appendChild(x);
+      box.appendChild(item(l.name, l.address, row));
+    });
+    var c = el('div', 'item col', '<span>' + (b.lights.length ? 'Weiteres Bluetooth-Licht' : 'Govee-Streifen ohne WLAN (z. B. H6125)') +
+      '<small>Richte sie am Fernseher ein, der ihnen am nächsten steht (Schlafzimmer). Die Govee-App auf dem Handy dabei schließen – ein Streifen spricht nur mit einem Gerät.</small></span>');
+    if (st.on === false) c.appendChild(el('div', 'note err', 'Bluetooth ist am Fernseher aus.'));
+    if (st.permission === false) {
+      var pm = el('button', 'btn', 'Am Fernseher erlauben'); pm.style.marginTop = '10px';
+      pm.onclick = function () { act({ a: 'ble.perm' }); toast('Am Fernseher „Zulassen“ wählen'); };
+      c.appendChild(el('div', 'note', 'Zum Suchen braucht Android die Erlaubnis „Standort“ (nur für Bluetooth, Zuhause fragt nie nach deinem Ort).'));
+      c.appendChild(pm);
+    }
+    var go = el('button', 'btn primary', b.scan === 'searching' ? 'Sucht …' : 'Suchen'); go.style.marginTop = '10px';
+    go.disabled = b.scan === 'searching';
+    go.onclick = function () { buzz(); act({ a: 'ble.scan' }); toast('Suche 10 Sekunden …'); setTimeout(pollSnap, 11500); };
+    c.appendChild(go);
+    if (b.message) c.appendChild(el('div', 'note' + (b.scan === 'done' && !b.found.length ? ' err' : ''), esc(b.message)));
+    (b.found || []).forEach(function (f) {
+      if (b.lights.some(function (l) { return l.address === f.address; })) return;
+      var r2 = el('div', 'row'); r2.style.marginTop = '8px';
+      ['Schrank Links', 'Schrank Rechts', 'Anderer Name'].forEach(function (nm) {
+        var a = el('button', 'btn', nm); a.onclick = function () {
+          var name = nm === 'Anderer Name' ? prompt('Name', f.name || 'Bluetooth-Licht') : nm;
+          if (name) act({ a: 'ble.add', address: f.address, name: name.trim() });
+        };
+        r2.appendChild(a);
+      });
+      var it = item((f.name || 'Ohne Namen') + (f.govee ? '' : ' (kein Govee?)'), f.address + ' · Signal ' + f.rssi + ' dBm', r2);
+      it.classList.add('col');
+      c.appendChild(it);
+    });
+    var mr = el('div', 'typerow'); mr.style.marginTop = '12px';
+    var mac = draft(el('input', 'field'), 'blemac'); mac.placeholder = 'oder Adresse aus der Govee-App (A4:C1:…)'; mac.autocapitalize = 'characters';
+    var add = el('button', 'btn', 'Hinzufügen');
+    add.onclick = function () { var v = mac.value.trim(); if (!v) return; var nm = prompt('Name', 'Schrank Links'); if (!nm) return; act({ a: 'ble.add', address: v, name: nm.trim() }); mac.value = drafts.blemac = ''; };
+    mr.appendChild(mac); mr.appendChild(add); c.appendChild(mr);
+    box.appendChild(c);
   }
   // settings: one category at a time, chosen with the tabs on top (remembered)
   var setTab = localStorage.getItem('zuhause_settab') || 'tv';

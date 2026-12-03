@@ -47,8 +47,8 @@
     { key: 'rope', room: 'bed', kind: 'rope', x: 593, y: 820, z: 36, match: /neon|rope/i, label: 'Neon Rope' },
     // the two strips behind the wardrobe: together a frame on the wall, each lighting three sides of its half – no light where
     // the halves meet. Seen from the room (facing that wall), Schrank Links is the left half (east), Schrank Rechts the right
-    { key: 'strip1', room: 'bed', kind: 'strip', x: 437, y: 1033, z: 35, inner: 400, outer: 475, match: /schrank\s*links|streifen\s*1|strip\s*1|links/i, label: 'Schrank Links', bt: true },   // H6125, Bluetooth
-    { key: 'strip2', room: 'bed', kind: 'strip', x: 363, y: 1033, z: 35, inner: 400, outer: 325, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true },
+    { key: 'strip1', room: 'bed', kind: 'strip', x: 437, y: 1033, z: 35, inner: 400, outer: 475, prefer: /schrank\s*links/i, match: /schrank\s*links|streifen\s*1|strip\s*1|links/i, label: 'Schrank Links', bt: true },   // H6125, Bluetooth
+    { key: 'strip2', room: 'bed', kind: 'strip', x: 363, y: 1033, z: 35, inner: 400, outer: 325, prefer: /schrank\s*rechts/i, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true },
     { key: 'tv-living', mode: 'musik', room: 'living', kind: 'tv', x: 189, y: 556, z: 45, label: 'Fernseher Wohnzimmer' },
     { key: 'soundbar', mode: 'musik', room: 'living', kind: 'soundbar', x: 190, y: 550, z: 12, label: 'Soundbar' },
     // the soundbar's two rear speakers, left and right of the couch against the back wall (seen from the couch, looking at the TV):
@@ -486,7 +486,8 @@
     assigned = {};
     PLACES.forEach(function (pl) {
       if (pl.mode !== 'licht') return;
-      var d = list.filter(function (l) { return !used[l.id] && pl.match.test(l.name); })[0];
+      var free = list.filter(function (l) { return !used[l.id]; });
+      var d = (pl.prefer && free.filter(function (l) { return pl.prefer.test(l.name); })[0]) || free.filter(function (l) { return pl.match.test(l.name); })[0];
       if (d) { assigned[pl.key] = d; used[d.id] = true; }
     });
     return list.filter(function (l) { return !used[l.id]; });               // lights not in the plan
@@ -699,7 +700,7 @@
 
   function lightCard(pl) {
     var d = assigned[pl.key], room = roomById(pl.room);
-    panel.appendChild(head(d ? d.name : pl.label, room.name + ' · ' + (!d ? (pl.bt ? 'Bluetooth – kommt mit dem nächsten Update' : 'nicht gefunden')
+    panel.appendChild(head(d ? d.name : pl.label, room.name + ' · ' + (!d ? (pl.bt ? 'Bluetooth – in der Handy-App einrichten (Mehr → Geräte)' : 'nicht gefunden')
       : d.offline ? 'nicht erreichbar' : d.on ? 'an' + (d.b != null ? ' · ' + d.b + ' %' : '') : 'aus'), d && d.on ? d.color : null, d && d.on, pl.kind));
     if (!d || d.offline || !expanded) return;
     var r = row();
@@ -892,7 +893,7 @@
 
   function toggle(pl) {
     var d = assigned[pl.key];
-    if (!d) return Z.toast(pl.bt ? pl.label + ': Bluetooth – kommt mit dem nächsten Update' : pl.label + ': in Govee nicht gefunden');
+    if (!d) return Z.toast(pl.bt ? pl.label + ': Bluetooth – in der Handy-App einrichten (Mehr → Geräte)' : pl.label + ': in Govee nicht gefunden');
     if (d.offline) return Z.toast(d.name + ' ist nicht erreichbar');
     Z.lights.toggle(d.id);
   }

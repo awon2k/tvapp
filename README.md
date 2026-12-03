@@ -4,6 +4,13 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 23 ändert
+
+- **Govee-Lichter über Bluetooth** (z. B. die H6125-Streifen „Schrank Links/Rechts“, die kein WLAN haben): der Fire TV spricht direkt mit ihnen – an/aus, Helligkeit (auch mit CH +/−), Farbe und Weißtöne, Stimmungen und Timer. Sie erscheinen wie alle anderen Lichter in der Liste, im Plan und in den Stimmungen.
+- **Einrichten:** Handy-App → Mehr → Geräte → Bluetooth-Lichter, mit dem Fernseher, der den Streifen am nächsten steht (Schlafzimmer). „Suchen“ (10 s), dann beim gefundenen Streifen „Schrank Links“ oder „Schrank Rechts“ tippen; „Testen“ lässt ihn weiß leuchten. Android braucht zum Suchen einmal die Erlaubnis „Standort“ (Dialog am Fernseher). Wer nichts findet, kann die Bluetooth-Adresse auch eintippen.
+- Die Govee-App auf dem Handy dabei schließen: ein Streifen spricht immer nur mit einem Gerät. Zuhause trennt die Verbindung 25 s nach dem letzten Befehl wieder.
+- Für Bluetooth-Lichter merkt sich Zuhause den Zustand selbst (Bluetooth meldet ihn nicht zurück). Szenen aus der Govee-App gehen über Bluetooth nicht.
+
 ## Was Version 22.9 ändert
 
 - **Liste: erst Fernseher, dann Ton, dann Licht** – in jedem Raum.

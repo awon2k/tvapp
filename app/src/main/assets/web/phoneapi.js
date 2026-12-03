@@ -27,6 +27,7 @@
       timer: Z.kitchenTimer ? { on: Z.kitchenTimer.on(), text: Z.kitchenTimer.text() } : null,
       dim: Z.dim ? Z.dim.text() : '',
       soundbar: Z.soundbar ? Z.soundbar.status() : null,
+      ble: Z.bleLights ? Z.bleLights.info() : null,
       settings: {
         widgets: Z.state.widgets, favStyle: Z.state.favStyle, surface: Z.state.surface, glass: Z.state.glass,
         ccMenu: Z.load('ccMenu', true), perfMeter: Z.load('perfMeter', false), newsOutlets: Z.load('newsOutlets', ['tagesschau']), newsTopics: Z.load('newsTopics', ['top', 'inland', 'ausland']),
@@ -87,7 +88,13 @@
     'sb.scan': function () { Z.soundbar.scan().then(publish); },
     'sb.ip': function (a) { Z.soundbar.useIp(String(a.ip || '')).then(publish); },
     'sb.act': function (a) { Z.soundbar.act('sb', a.what, a.value).then(publish); },
-    'sb.forget': function () { Z.soundbar.forget(); }
+    'sb.forget': function () { Z.soundbar.forget(); },
+    'ble.scan': function () { var p = Z.bleLights.scan(); publish(); p.then(publish); },
+    'ble.perm': function () { Z.bleLights.permission(); },
+    'ble.add': function (a) { Z.bleLights.add(a.address, a.name); },
+    'ble.rename': function (a) { Z.bleLights.rename(a.id, a.name); },
+    'ble.remove': function (a) { Z.bleLights.remove(a.id); },
+    'ble.test': function (a) { Z.bleLights.test(a.id); }
   };
 
   // Messages from the phone server (MainActivity → __phoneChanged). Photos and pages stay with background.js.

@@ -265,7 +265,7 @@
   Z.hooks.pause.push(function () { clearInterval(pollTimer); pollTimer = null; });
 
   // ------------------------------------------------------------ browser demo (?demo)
-  var demoState = 'PLAYING';
+  var demoState = 'PLAYING', demoVolume = 24;
   // ------------------------------------------------------------ Musik page: big "now playing" with everything a player needs
   var heroTimer = null, queue = [], queueFor = '';
   function heroSpeaker() { return speakers.length ? target() : null; }
@@ -520,8 +520,9 @@
     }
     if (action === 'Play') demoState = 'PLAYING';
     if (action === 'Pause') demoState = 'PAUSED_PLAYBACK';
+    if (action === 'SetVolume') { var dv = /<DesiredVolume>(\d+)/.exec(args || ''); if (dv) demoVolume = +dv[1]; }
     var meta = '&lt;DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/"&gt;&lt;item&gt;&lt;dc:title&gt;Sunset Drive&lt;/dc:title&gt;&lt;dc:creator&gt;Beispiel-Interpret&lt;/dc:creator&gt;&lt;/item&gt;&lt;/DIDL-Lite&gt;';
-    return xml('<r><CurrentTransportState>' + demoState + '</CurrentTransportState><TrackMetaData>' + meta + '</TrackMetaData><CurrentVolume>24</CurrentVolume>' +
+    return xml('<r><CurrentTransportState>' + demoState + '</CurrentTransportState><TrackMetaData>' + meta + '</TrackMetaData><CurrentVolume>' + demoVolume + '</CurrentVolume>' +
       '<Track>1</Track><TrackDuration>0:03:42</TrackDuration><RelTime>0:01:17</RelTime><CurrentMute>0</CurrentMute><PlayMode>SHUFFLE</PlayMode></r>');
   }
   function demoGet(path) {
