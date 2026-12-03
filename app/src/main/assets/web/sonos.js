@@ -61,7 +61,9 @@
       });
       return Promise.all(ips.map(function (ip) {
         return get(ip, '/xml/device_description.xml').then(function (d) {
-          return { ip: ip, room: tag(d, 'roomName') || 'Sonos', model: tag(d, 'displayName') || tag(d, 'modelName'), uuid: tag(d, 'UDN') };
+          var icon = /<iconList>[\s\S]*?<url>([^<]+)<\/url>/.exec(d);                 // the speaker's own product picture
+          return { ip: ip, room: tag(d, 'roomName') || 'Sonos', model: tag(d, 'displayName') || tag(d, 'modelName'), uuid: tag(d, 'UDN'),
+            icon: icon ? 'http://' + ip + ':1400' + (icon[1].charAt(0) === '/' ? '' : '/') + icon[1] : '' };
         }).catch(function () { return null; });
       }));
     }).then(function (list) {
@@ -115,7 +117,7 @@
     if (!speakers.length) return Promise.resolve();
     return Promise.all(speakers.map(readSpeaker)).then(function () {
       render(); checkBattery();
-      if (Z.state.page === 'musik' && heroSpeaker()) return readHero(heroSpeaker()).then(renderHero);
+      if (Z.state.page === 'licht' && heroSpeaker()) return readHero(heroSpeaker()).then(renderHero);
     });
   }
   function checkBattery() {
@@ -398,12 +400,12 @@
   function heroLoop() {
     clearInterval(heroTimer);
     heroTimer = setInterval(function () {
-      if (Z.state.page !== 'musik') { clearInterval(heroTimer); heroTimer = null; return; }
+      if (Z.state.page !== 'licht') { clearInterval(heroTimer); heroTimer = null; return; }
       tickHero();
     }, 1000);
   }
   Z.hooks.page.push(function (name) {
-    if (name !== 'musik') return;
+    if (name !== 'licht') return;
     renderHero(); heroLoop();
     var sp = heroSpeaker();
     if (sp) readSpeaker(sp).then(function () { return readHero(sp); }).then(renderHero);
@@ -411,7 +413,7 @@
   // for the phone
   Z.sonos = {
     list: function () {
-      return speakers.map(function (sp) { var i = info[sp.ip] || {}; return { ip: sp.ip, room: sp.room, model: sp.model, title: i.title || '', artist: i.artist || '', art: i.art || '',
+      return speakers.map(function (sp) { var i = info[sp.ip] || {}; return { ip: sp.ip, room: sp.room, model: sp.model, icon: sp.icon || '', title: i.title || '', artist: i.artist || '', art: i.art || '',
         playing: i.state === 'PLAYING', volume: i.volume, muted: !!i.muted, battery: i.battery, asleep: !!i.asleep }; });
     },
     favs: function () { return favs.map(function (f) { return { title: f.title, kind: f.kind, art: f.art }; }); },
@@ -497,7 +499,7 @@
     Z.save('sonosFavTarget', favTarget);
     renderFavs();
   });
-  Z.hooks.page.push(function (name) { if (name === 'musik') { renderFavs(); loadFavs(); } });
+  Z.hooks.page.push(function (name) { if (name === 'licht') { renderFavs(); loadFavs(); } });
 
   function demoSoap(action, args) {
     if (action === 'Browse') {
