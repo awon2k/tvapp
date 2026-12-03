@@ -24,19 +24,18 @@
   function faces(nx, ny) { return nx * sn + ny * cs > .001; }               // does a wall face with this normal look at us?
 
   var ROOMS = [
-    { id: 'living', name: 'Wohnzimmer', floor: 'wood', x: 0, y: 0, w: 595, h: 569 },
-    { id: 'kitchen', name: 'Küche', floor: 'tile', x: 595, y: 0, w: 405, h: 573 },
-    { id: 'bed', name: 'Schlafzimmer', floor: 'wood', x: 0, y: 569, w: 603, h: 471 },
-    { id: 'hall', name: 'Flur', floor: 'tile', x: 603, y: 573, w: 397, h: 182 },
-    { id: 'bath', name: 'Bad', floor: 'tile', x: 603, y: 755, w: 397, h: 285 }
+    { id: 'living', name: 'Wohnzimmer', floor: 'wood', x: 0, y: 0, w: 600, h: 570 },
+    { id: 'kitchen', name: 'Küche', floor: 'tile', x: 600, y: 0, w: 400, h: 570 },
+    { id: 'bed', name: 'Schlafzimmer', floor: 'wood', x: 0, y: 570, w: 600, h: 470 },
+    { id: 'hall', name: 'Flur', floor: 'tile', x: 600, y: 570, w: 400, h: 185 },
+    { id: 'bath', name: 'Bad', floor: 'tile', x: 600, y: 755, w: 400, h: 285 }
   ];
   var WALLS = [
     [0, 0, 1000, 0], [0, 0, 0, 1040], [0, 1040, 1000, 1040], [1000, 0, 1000, 610], [1000, 720, 1000, 1040],
-    [595, 0, 595, 320], [595, 440, 595, 569],
-    [0, 569, 370, 569], [450, 569, 603, 569],
-    [603, 571, 680, 571], [760, 571, 1000, 571],
-    [603, 571, 603, 610], [603, 700, 603, 1040],
-    [603, 755, 750, 755], [830, 755, 1000, 755]
+    // the inner walls meet in one clean cross: x = 600 and y = 570 straight through
+    [600, 0, 600, 320], [600, 440, 600, 610], [600, 700, 600, 1040],
+    [0, 570, 370, 570], [450, 570, 680, 570], [760, 570, 1000, 570],
+    [600, 755, 750, 755], [830, 755, 1000, 755]
   ];
   // windows: [wall index, from, to] along the wall
   var WINDOWS = [[1, 80, 205], [1, 313, 435], [0, 754, 842], [1, 714, 838]];
@@ -45,7 +44,7 @@
     { key: 'kitchen', room: 'kitchen', kind: 'bulb', x: 790, y: 270, z: 46, match: /k(ü|ue)che|kitchen/i, label: 'Küche' },
     { key: 'bedroom', room: 'bed', kind: 'bulb', x: 300, y: 820, z: 46, match: /schlafzimmer|bedroom/i, label: 'Schlafzimmer' },
     { key: 'ambi', room: 'bed', kind: 'ambi', x: 185, y: 578, z: 66, match: /backlight|ambi|fernseh|\btv\b/i, label: 'TV-Hintergrund' },
-    { key: 'rope', room: 'bed', kind: 'rope', x: 596, y: 820, z: 36, match: /neon|rope/i, label: 'Neon Rope' },
+    { key: 'rope', room: 'bed', kind: 'rope', x: 593, y: 820, z: 36, match: /neon|rope/i, label: 'Neon Rope' },
     { key: 'strip1', room: 'bed', kind: 'strip', x: 360, y: 1030, z: 4, match: /schrank\s*links|streifen\s*1|strip\s*1|links/i, label: 'Schrank Links', bt: true },   // H6125, Bluetooth
     { key: 'strip2', room: 'bed', kind: 'strip', x: 490, y: 1030, z: 4, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true },
     { key: 'tv-living', mode: 'musik', room: 'living', kind: 'tv', x: 189, y: 556, z: 45, label: 'Fernseher Wohnzimmer' },
@@ -54,7 +53,7 @@
     // the left one in line with the left edge of the TV
     { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 345, y: 70, z: 41, label: 'Rear links', sub: true },
     { key: 'rear-r', mode: 'musik', room: 'living', kind: 'rear', x: 40, y: 70, z: 41, label: 'Rear rechts', sub: true },
-    { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tv', x: 185, y: 580, z: 40, label: 'Fernseher Schlafzimmer' },
+    { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tv', x: 185, y: 581, z: 40, label: 'Fernseher Schlafzimmer' },
     { key: 'sonos', mode: 'musik', room: 'bath', kind: 'sonos', x: 786, y: 880, z: 8, label: 'Sonos' }
   ];
 
@@ -167,20 +166,20 @@
     // the TV backlight: a light strip round the back of the bedroom TV (a faint line until it is on)
     list.push({ v: V(185, 576) - .5, draw: function (g0) {
       var g = dev(g0, 'ambi');
-      s('polygon', { points: pts([[80, 575.5, 23], [290, 575.5, 23], [290, 575.5, 63], [80, 575.5, 63]]), fill: 'none', stroke: 'rgba(225, 238, 255, .3)', 'stroke-width': 1.6 }, g);
+      s('polygon', { points: pts([[80, 576.5, 23], [290, 576.5, 23], [290, 576.5, 63], [80, 576.5, 63]]), fill: 'none', stroke: 'rgba(225, 238, 255, .3)', 'stroke-width': 1.6 }, g);
     } });
     list.push({ v: V(185, 578), draw: function (g0) {
       var g = dev(g0, 'tv-bed');
-      prism(g, 84, 576, 286, 580, 26, 60, { side: 'url(#fpBlack)', t: '#3a3e48', s: 'url(#fpScreen)', edge: 'rgba(255, 255, 255, .12)', ew: .6 });
+      prism(g, 84, 577, 286, 581, 26, 60, { side: 'url(#fpBlack)', t: '#3a3e48', s: 'url(#fpScreen)', edge: 'rgba(255, 255, 255, .12)', ew: .6 });
       if (faces(0, 1)) {
-        s('polygon', { points: pts([[88, 580, 28], [282, 580, 28], [282, 580, 58], [88, 580, 58]]), fill: 'url(#fpLive)', class: 'fp-tvlive-bed' }, g);
-        s('polygon', { points: pts([[96, 580, 57], [170, 580, 57], [130, 580, 29], [96, 580, 29]]), fill: '#fff', opacity: .05 }, g);
+        s('polygon', { points: pts([[88, 581, 28], [282, 581, 28], [282, 581, 58], [88, 581, 58]]), fill: 'url(#fpLive)', class: 'fp-tvlive-bed' }, g);
+        s('polygon', { points: pts([[96, 581, 57], [170, 581, 57], [130, 581, 29], [96, 581, 29]]), fill: '#fff', opacity: .05 }, g);
       }
     } });
     // neon rope on the wall by the bedroom door and the strips behind the wardrobe: the tube is there when they are off too
-    list.push({ v: V(596, 820), draw: function (g0) {
+    list.push({ v: V(593, 820), draw: function (g0) {
       var g = dev(g0, 'rope');
-      var path = 'M' + [730, 760, 790, 820, 850, 880, 910].map(function (y, i) { return P(596, y, 36 + (i % 2 ? 13 : -13)).join(' '); }).join(' L');
+      var path = 'M' + [730, 760, 790, 820, 850, 880, 910].map(function (y, i) { return P(593, y, 36 + (i % 2 ? 13 : -13)).join(' '); }).join(' L');
       s('path', { d: path, fill: 'none', stroke: 'rgba(230, 238, 250, .55)', 'stroke-width': 5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
     } });
     PLACES.forEach(function (pl) {
@@ -258,15 +257,15 @@
       ell(floor, pl.x, pl.y, 0, 150, 150 * TILT, url);
       ell(wall, pl.x, pl.y, pl.z, 34, 34, url);
     } else if (pl.kind === 'ambi') {                                           // the edges of the bedroom TV light up, a little on the floor
-      var fr = 'M' + [[80, 23], [290, 23], [290, 63], [80, 63]].map(function (q) { return P(q[0], 575.5, q[1]).join(' '); }).join(' L') + ' Z';
+      var fr = 'M' + [[80, 23], [290, 23], [290, 63], [80, 63]].map(function (q) { return P(q[0], 576.5, q[1]).join(' '); }).join(' L') + ' Z';
       s('path', { d: fr, fill: 'none', stroke: '#fff', 'stroke-width': 24, 'stroke-linejoin': 'round', class: 'fp-line', filter: 'url(#fpGlowWide)' }, wall);
       s('path', { d: fr, fill: 'none', stroke: '#fff', 'stroke-width': 7, 'stroke-linejoin': 'round', class: 'fp-line', filter: 'url(#fpGlow)' }, wall);
       s('path', { d: fr, fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-linejoin': 'round', class: 'fp-core' }, wall);
       ell(floor, 185, 640, 0, 200, 200 * TILT, url);
     } else if (pl.kind === 'rope') {                                          // wavy neon on the wall next to the bedroom door
-      var path = 'M' + [730, 760, 790, 820, 850, 880, 910].map(function (y, i) { return P(596, y, 36 + (i % 2 ? 13 : -13)).join(' '); }).join(' L');
-      var len = Math.abs(U(596, 910) - U(596, 730));
-      ell(wall, 596, 820, 36, Math.max(60, len * .7), 95, url);
+      var path = 'M' + [730, 760, 790, 820, 850, 880, 910].map(function (y, i) { return P(593, y, 36 + (i % 2 ? 13 : -13)).join(' '); }).join(' L');
+      var len = Math.abs(U(593, 910) - U(593, 730));
+      ell(wall, 593, 820, 36, Math.max(60, len * .7), 95, url);
       ell(floor, 540, 820, 0, 190, 190 * TILT, url);
       s('path', { d: path, fill: 'none', stroke: '#fff', 'stroke-width': 9, 'stroke-linejoin': 'round', class: 'fp-line', filter: 'url(#fpGlow)' }, wall);
       s('path', { d: path, fill: 'none', stroke: '#fff', 'stroke-width': 3, 'stroke-linejoin': 'round', class: 'fp-core' }, wall);
@@ -503,25 +502,23 @@
     var host = document.getElementById('planList');
     if (!host) return;
     host.innerHTML = '';
-    [['licht', 'Licht'], ['musik', 'Musik']].forEach(function (grp) {
-      host.appendChild(Z.el('div', 'fpl-type', grp[1]));
-      ROOM_ORDER.forEach(function (rid) {
-        var items = PLACES.filter(function (p) { return p.mode === grp[0] && p.room === rid && !p.sub; });
-        if (!items.length) return;
-        host.appendChild(Z.el('div', 'fpl-room', roomById(rid).name));
-        items.forEach(function (pl) {
-          var b = Z.el('button', 'fpl-item focusable');
-          b.dataset.key = 'fpl:' + pl.key;
-          b.innerHTML = '<span class="fpl-ic">' + (window.icon ? icon(KIND_ICON[pl.kind] || 'bulb') : '') + '</span><span class="fpl-text"><b></b><i></i></span>';
-          b.addEventListener('focus', function () { select(pl.key); });
-          b.addEventListener('click', function () { if (pl.mode === 'licht') toggle(pl); else musicToggle(pl); });
-          if (pl.mode === 'licht') {
-            b.dataset.hold = '1';
-            b.addEventListener('hold', function () { startDim(pl); });
-          }
-          host.appendChild(b);
-          listBtns[pl.key] = b;
-        });
+    ROOM_ORDER.forEach(function (rid) {                                       // one section per room: its lights, then TV and music
+      var items = PLACES.filter(function (p) { return p.room === rid && !p.sub && p.mode === 'licht'; })
+        .concat(PLACES.filter(function (p) { return p.room === rid && !p.sub && p.mode === 'musik'; }));
+      if (!items.length) return;
+      host.appendChild(Z.el('div', 'fpl-room', roomById(rid).name));
+      items.forEach(function (pl) {
+        var b = Z.el('button', 'fpl-item focusable');
+        b.dataset.key = 'fpl:' + pl.key;
+        b.innerHTML = '<span class="fpl-ic">' + (window.icon ? icon(KIND_ICON[pl.kind] || 'bulb') : '') + '</span><span class="fpl-text"><b></b><i></i></span>';
+        b.addEventListener('focus', function () { select(pl.key); });
+        b.addEventListener('click', function () { if (pl.mode === 'licht') toggle(pl); else musicToggle(pl); });
+        if (pl.mode === 'licht') {
+          b.dataset.hold = '1';
+          b.addEventListener('hold', function () { startDim(pl); });
+        }
+        host.appendChild(b);
+        listBtns[pl.key] = b;
       });
     });
   }
