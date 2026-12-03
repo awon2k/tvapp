@@ -4,6 +4,13 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 21.3 ändert
+
+- **Grundriss im Aero-Stil:** ein Modell aus blau durchscheinendem Glas – Glaswände mit hellen Kanten, Fenster als helleres Glas, die Wohnung steht auf einer Glasplatte. Die Geräte sind realistisch gezeichnet: Fernseher mit Bildschirm, Soundbar mit Stoffbespannung und Status-Licht, Sonos Roam, Lampen als Pendel mit Glasbirne, die in ihrer Farbe leuchtet.
+- **Viel größer:** der Plan nutzt jetzt fast den ganzen Bildschirm, ohne Rahmen. Die Gerätekarte schwebt in der freiesten Ecke und ist mit einer feinen Linie mit dem Gerät verbunden.
+- **Drehen:** oben rechts dreht der Knopf den Plan um 90°. Jeder Fernseher merkt sich seine Richtung; ohne Einstellung schaut der Wohnzimmer-Fernseher von der Couch auf seine Wand, der im Schlafzimmer vom Bett.
+- ◀▶ in Richtung der Karte springt hinein, aus der Karte zurück zum Gerät.
+
 ## Was Version 21.2 ändert
 
 - **Grundriss als Mittelpunkt:** Licht- und Musik-Seite zeigen jetzt den Grundriss groß in der Mitte. Die Stimmungen stehen als schlanke Leiste links daneben.
