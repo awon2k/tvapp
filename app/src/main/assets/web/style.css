@@ -946,10 +946,16 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 #floorplan { display: none; }
 #pageLicht.has-plan #floorplan { display: block; }
 #pageLicht.has-plan #slotLicht { display: none; }                  /* the lights are controlled in the plan */
-.fp { display: grid; grid-template-columns: auto minmax(26rem, 1fr); gap: 2rem; align-items: start; }
-.fp-stage { position: relative; height: 37rem; aspect-ratio: 1110 / 1160; border-radius: 1.8rem; overflow: hidden;
-  background: radial-gradient(90% 70% at 40% 35%, rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 70%), rgba(10, 12, 22, .5);
+.fp { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; }
+.fp-stage { position: relative; height: min(42rem, calc(100vh - 14.5rem)); min-height: 30rem; aspect-ratio: 1110 / 1160; border-radius: 2rem;
+  background: radial-gradient(90% 70% at 40% 35%, rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 70%), rgba(10, 12, 22, .45);
   border: 1px solid rgba(255, 255, 255, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 2rem 4rem rgba(0, 0, 0, .4); }
+#floorplanMusik .fp-stage { height: min(44rem, calc(100vh - 13rem)); }
+#floorplanMusik { display: none; margin-bottom: 1.6rem; }
+#pageMusik.has-plan #floorplanMusik { display: block; }
+#pageMusik.has-plan #npHero { display: none; }
+.fp[data-mode="licht"] .fp-musik, .fp[data-mode="musik"] .fp-licht { display: none; }
+.fp[data-mode="musik"] .fp-glows, .fp[data-mode="musik"] .fp-count { opacity: .35; }
 .fp-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fp-glows { mix-blend-mode: screen; mix-blend-mode: plus-lighter; }   /* light adds up, like real light */
 .fp-glow { transition: opacity .6s ease; opacity: 0; }
@@ -977,22 +983,62 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .fp-spot.focusable:focus .fp-tag { opacity: 1; transform: translateX(-50%) translateY(0) scale(.77); }
 .fp-spot.dimming { animation: fp-pulse 1s ease-in-out infinite; }
 @keyframes fp-pulse { 50% { transform: scale(1.5); } }
-/* the panel next to the plan */
-.fp-panel { padding: 1.6rem; display: flex; flex-direction: column; gap: 1.2rem; }
-.fp-head { display: flex; align-items: center; gap: 1.2rem; }
-.fp-pic { width: 3.6rem; height: 3.6rem; border-radius: 50%; flex: none; --c: rgba(255, 255, 255, .25);
+/* the device card: floating glass next to the selected device, part of the model */
+.fp-pop { position: absolute; z-index: 5; width: 21rem; padding: 1.2rem 1.3rem; border-radius: 1.6rem; display: flex; flex-direction: column; gap: .9rem;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .06)) , rgba(16, 19, 32, .72);
+  border: 1px solid rgba(255, 255, 255, .28); box-shadow: 0 1.6rem 3.2rem rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .35);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); transition: top .25s var(--ease), left .25s var(--ease), right .25s var(--ease); }
+.fp-pop::before { content: ''; position: absolute; top: 50%; width: 1rem; height: 1rem; margin-top: -.5rem; transform: rotate(45deg);
+  background: rgba(30, 33, 48, .9); border: 1px solid rgba(255, 255, 255, .28); }
+.fp-pop:not(.left)::before { left: -.55rem; border-top: 0; border-right: 0; }
+.fp-pop.left::before { right: -.55rem; border-bottom: 0; border-left: 0; }
+.fp-spot.sel { box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .55), 0 .3rem .9rem rgba(0, 0, 0, .35); }
+.fp-head { display: flex; align-items: center; gap: .9rem; }
+.fp-pic { width: 2.6rem; height: 2.6rem; border-radius: 50%; flex: none; --c: rgba(255, 255, 255, .25);
   background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .9), var(--c) 55%, rgba(0, 0, 0, .35) 100%);
   border: 1px solid rgba(255, 255, 255, .35); transition: box-shadow .3s; }
-.fp-pic.on { box-shadow: 0 0 2rem var(--c); }
-.fp-title b { display: block; font-size: 1.5rem; font-weight: 500; }
-.fp-title span { font-size: 1rem; color: var(--c3); }
-.fp-note { color: var(--c3); font-size: 1rem; line-height: 1.5; margin: 0; }
-.fp-row { display: flex; align-items: center; gap: .8rem; }
-.fp-step { min-width: 3.4rem; font-size: 1.4rem; }
-.fp-bar { flex: 1; height: .8rem; border-radius: 1rem; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.fp-pic.on { box-shadow: 0 0 1.4rem var(--c); }
+.fp-title { min-width: 0; }
+.fp-title b { display: block; font-size: 1.15rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-title span { display: block; font-size: .85rem; color: var(--c3); }
+.fp-note { color: var(--c3); font-size: .85rem; line-height: 1.45; margin: 0; }
+.fp-row { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.fp-b { height: 2.4rem; padding: 0 1rem; border-radius: 100rem; font-size: .9rem; font-weight: 500; color: var(--c1, #fff);
+  background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); }
+.fp-b.on { background: rgba(255, 255, 255, .85); color: #12141f; }
+.fp-round { width: 2.4rem; padding: 0; display: grid; place-items: center; font-size: 1rem; }
+.fp-big { width: 3rem; height: 3rem; background: #fff; color: #12141f; }
+.fp-link { background: transparent; border-color: transparent; padding: 0 .4rem; color: var(--accent-text, #9fbaf7); }
+.fp-b.focusable:focus, .fp-sw.focusable:focus { outline: none; transform: scale(1.08); box-shadow: 0 0 0 .18rem #fff; }
+.fp-bar { flex: 1; min-width: 5rem; height: .55rem; border-radius: 1rem; background: rgba(255, 255, 255, .14); overflow: hidden; }
 .fp-bar i { display: block; height: 100%; border-radius: 1rem; transition: width .3s; }
-.fp-swatches { display: flex; flex-wrap: wrap; gap: .8rem; }
-.fp-sw { width: 2.6rem; height: 2.6rem; border-radius: 50%; padding: 0; border: 2px solid rgba(255, 255, 255, .25); box-shadow: inset 0 .3rem .5rem rgba(255, 255, 255, .35), 0 .3rem .6rem rgba(0, 0, 0, .35); }
-.fp-sw.focusable:focus { transform: scale(1.2); border-color: #fff; }
-.fp-more { align-self: flex-start; }
+.fp-swatches { display: flex; flex-wrap: wrap; gap: .55rem; }
+.fp-sw { width: 1.9rem; height: 1.9rem; border-radius: 50%; padding: 0; border: 2px solid rgba(255, 255, 255, .25); box-shadow: inset 0 .25rem .4rem rgba(255, 255, 255, .35), 0 .2rem .5rem rgba(0, 0, 0, .35); }
+.fp-np { display: flex; gap: .8rem; align-items: center; }
+.fp-art { width: 3.4rem; height: 3.4rem; border-radius: .8rem; overflow: hidden; flex: none; background: linear-gradient(150deg, #2a3160, #171a2c); }
+.fp-art img { width: 100%; height: 100%; object-fit: cover; }
+.fp-np-text { min-width: 0; }
+.fp-np-text b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-np-text span { display: block; font-size: .85rem; color: var(--c2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-transport { justify-content: center; }
+.tv-playing .fp-tvwaves { opacity: .9; }
 .fp-extra { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .8rem; }
+
+/* v21.2: the plan is the centre piece – moods as a slim column on the left, the device card on the right */
+#pageLicht.has-plan:not([hidden]) { display: grid; grid-template-columns: 15rem minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 2rem; align-content: start; }
+#pageLicht.has-plan > .page-head, #pageMusik.has-plan > .page-head { display: none; }   /* the nav already says where we are */
+#pageLicht.has-plan > .moods-wrap { grid-column: 1; margin: 0; align-self: center; }
+#pageLicht.has-plan > #floorplan, #pageLicht.has-plan > .page-slot { grid-column: 2; }
+#pageLicht.has-plan #lightsHint { display: none; }
+#pageLicht.has-plan .moods-head { display: none; }
+#pageLicht.has-plan .moods { display: flex; flex-direction: column; gap: .7rem; }
+#pageLicht.has-plan .mood { flex-direction: row; align-items: center; gap: .7rem; padding: .5rem 1.1rem .5rem .55rem; border-radius: 100rem; }
+#pageLicht.has-plan .mood-ic { width: 2.2rem; height: 2.2rem; }
+#pageLicht.has-plan .mood-sum { display: none; }
+.fp { align-items: flex-start; padding-left: max(0rem, calc(50% - 30rem)); }
+.fp-stage { height: calc(100vh - 11.5rem); max-height: 48rem; }
+#floorplanMusik .fp-stage { height: calc(100vh - 11.5rem); }
+/* the card sits beside the model, joined to its device by a fine dotted line */
+.fp-pop { top: 0; }
+.fp-wire { position: absolute; z-index: 4; height: 0; border-top: 2px dotted rgba(255, 255, 255, .55); pointer-events: none; transition: all .25s var(--ease); }
+.fp-spot.sel .fp-tag { display: none; }
