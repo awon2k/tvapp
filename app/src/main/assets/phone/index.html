@@ -190,6 +190,54 @@ textarea { min-height: 88px; resize: vertical; }
 .err { color: var(--coral); }
 .toast { bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 30; }
 .okc { color: #7fdc9a; }
+
+/* v25: remote in the shape of Amazon's Fire TV app, in aero glass */
+.rglass { display: grid; place-items: center; color: #eaf1ff; touch-action: manipulation;
+  background: linear-gradient(160deg, rgba(190, 212, 255, .2), rgba(120, 150, 240, .06)); border: 1px solid rgba(210, 228, 255, .22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 6px 18px rgba(0, 0, 0, .28); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.rglass:active { background: linear-gradient(160deg, rgba(210, 228, 255, .34), rgba(140, 170, 255, .14)); transform: scale(.96); }
+.rtop { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 400px; margin: 0 auto 10px; }
+.rsm { width: 44px; height: 44px; border-radius: 50%; flex: none; }
+.rsm .i { width: 20px; height: 20px; }
+.rsm.power { color: #ff9a9a; }
+.rsm.power.on { color: #fff; background: radial-gradient(circle at 35% 28%, #ff8a8f, #d6343b 70%); border-color: rgba(255, 180, 180, .5); box-shadow: 0 0 18px rgba(229, 72, 77, .45), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.rsm.power.asleep { background: rgba(229, 72, 77, .14); border-color: rgba(229, 72, 77, .45); }
+#sleepKey.on { color: #ffd88a; border-color: rgba(255, 216, 138, .5); }
+.seg.aero { background: rgba(255, 255, 255, .06); border: 1px solid rgba(210, 228, 255, .16); }
+.seg.aero button { padding: 8px 12px; font-size: 13.5px; }
+.rbig { display: flex; align-items: center; justify-content: space-between; max-width: 330px; margin: 2px auto 10px; }
+.rbtn { width: 64px; height: 64px; border-radius: 50%; }
+.rbtn .i { width: 26px; height: 26px; }
+.rsleep { font-family: 'Plex Mono', monospace; font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: #ffd88a; }
+.rpad-wrap { position: relative; max-width: 400px; margin: 0 auto; }
+.swipe.rpad { max-width: none; width: 100%; aspect-ratio: 1 / 1.05; max-height: calc(100vh - 500px); min-height: 260px; border-radius: 46px;
+  background: radial-gradient(120% 80% at 30% 0%, rgba(150, 185, 255, .16), rgba(150, 185, 255, 0) 60%), linear-gradient(170deg, rgba(40, 48, 84, .9), rgba(18, 22, 40, .95));
+  border: 1px solid rgba(210, 228, 255, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -30px 60px rgba(0, 0, 0, .25);
+  /* round notches around the corner buttons (their centres sit 30px in from each corner) */
+  -webkit-mask: radial-gradient(circle at 30px 30px, transparent 44px, #000 45.5px) top left / 51% 51% no-repeat, radial-gradient(circle at calc(100% - 30px) 30px, transparent 44px, #000 45.5px) top right / 51% 51% no-repeat, radial-gradient(circle at 30px calc(100% - 30px), transparent 44px, #000 45.5px) bottom left / 51% 51% no-repeat, radial-gradient(circle at calc(100% - 30px) calc(100% - 30px), transparent 44px, #000 45.5px) bottom right / 51% 51% no-repeat;
+  mask: radial-gradient(circle at 30px 30px, transparent 44px, #000 45.5px) top left / 51% 51% no-repeat, radial-gradient(circle at calc(100% - 30px) 30px, transparent 44px, #000 45.5px) top right / 51% 51% no-repeat, radial-gradient(circle at 30px calc(100% - 30px), transparent 44px, #000 45.5px) bottom left / 51% 51% no-repeat, radial-gradient(circle at calc(100% - 30px) calc(100% - 30px), transparent 44px, #000 45.5px) bottom right / 51% 51% no-repeat; }
+.swipe.rpad.laser { background: radial-gradient(circle at 50% 45%, rgba(255, 45, 45, .16), transparent 60%), linear-gradient(170deg, rgba(48, 36, 60, .92), rgba(18, 22, 40, .95)); }
+.rnotch { position: absolute; width: 72px; height: 72px; border-radius: 50%; z-index: 2; }
+.rnotch .i { width: 26px; height: 26px; }
+.rnotch.tl { left: -6px; top: -6px; } .rnotch.tr { right: -6px; top: -6px; }
+.rnotch.bl { left: -6px; bottom: -6px; } .rnotch.br { right: -6px; bottom: -6px; }
+.rhome { color: #fff; border: 1px solid rgba(200, 225, 255, .55); touch-action: manipulation;
+  background: radial-gradient(circle at 35% 25%, #9cc2ff 0%, #4d86f0 45%, #2556c8 100%);
+  box-shadow: 0 0 26px rgba(77, 134, 240, .55), inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -8px 16px rgba(10, 30, 90, .35); }
+.rhome::after { content: ''; position: absolute; left: 18%; right: 18%; top: 7%; height: 38%; border-radius: 50%; background: linear-gradient(rgba(255, 255, 255, .55), rgba(255, 255, 255, 0)); pointer-events: none; }
+.rhome:active { transform: scale(.95); }
+.rhandle { width: 38px; height: 5px; border-radius: 3px; margin: 10px auto 10px; background: rgba(255, 255, 255, .2); }
+.rpanel { max-width: 400px; margin: 0 auto; padding: 6px 10px 12px; border-radius: 28px;
+  background: linear-gradient(160deg, rgba(170, 200, 255, .12), rgba(120, 150, 240, .04)); border: 1px solid rgba(210, 228, 255, .14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14); }
+.rtabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 10px; border-radius: 100px; background: rgba(0, 0, 0, .22); }
+.rtabs button { flex: 1; padding: 9px 0; background: none; border: 0; border-radius: 100px; font-size: 15px; color: var(--c2); }
+.rtabs button.on { color: #fff; background: linear-gradient(160deg, rgba(190, 212, 255, .26), rgba(120, 150, 240, .1)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
+.rtab { display: flex; gap: 10px; justify-content: center; }
+.rtab[hidden] { display: none; }
+.rpill { flex: 1; height: 58px; border-radius: 100px; }
+.rpill.wide { flex: 1.5; }
+.rpill .i { width: 24px; height: 24px; }
+#laserOpts { margin: 10px 0 0; }
 </style>
 </head>
 <body>
@@ -211,7 +259,18 @@ textarea { min-height: 88px; resize: vertical; }
 </section>
 
 <section id="remote" hidden>
-  <div class="rmode"><div class="seg" id="rmodeSeg"><button data-v="swipe">Wischen</button><button data-v="pointer">Zeiger</button><button data-v="laser">Laser</button></div></div>
+  <!-- laid out like Amazon's Fire TV app, in aero glass: sleep · mode · power, menu and control center, the pad with
+       keyboard / mute / back / home in its corners, and below it media and sound -->
+  <div class="rtop">
+    <button class="rglass rsm" id="sleepKey" aria-label="Sleep-Timer"><svg viewBox="0 0 24 24" class="i"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <div class="seg aero" id="rmodeSeg"><button data-v="swipe">Wischen</button><button data-v="pointer">Zeiger</button><button data-v="laser">Laser</button></div>
+    <button class="rglass rsm power" id="powerKey" aria-label="Fernseher ein/aus"><svg viewBox="0 0 24 24" class="i"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
+  </div>
+  <div class="rbig">
+    <button class="rglass rbtn" data-k="menu" aria-label="Menü"><svg viewBox="0 0 24 24" class="i"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <span class="rsleep" id="sleepText"></span>
+    <button class="rglass rbtn" data-k="cc" aria-label="Kontrollzentrum"><svg viewBox="0 0 24 24" class="i"><path d="M7 4v16M17 4v16"/><circle cx="7" cy="15" r="2.4"/><circle cx="17" cy="9" r="2.4"/></svg></button>
+  </div>
   <div class="card laser-setup" id="laserSetup" hidden>
     <b>Laser-Zeiger einrichten</b>
     <div class="note">Das iPhone gibt die Bewegungssensoren nur sicheren Seiten. Dafür einmal das Zertifikat dieses Fernsehers installieren:</div>
@@ -223,31 +282,34 @@ textarea { min-height: 88px; resize: vertical; }
     <button class="btn primary" id="laserGo" style="width:100%;margin-top:12px">Sicher öffnen</button>
     <div class="note">Danach öffnet sich die Fernbedienung über https – am besten von dort zum Home-Bildschirm hinzufügen. Jeder Fernseher hat sein eigenes Zertifikat.</div>
   </div>
-  <div class="swipe" id="swipe">
+  <div class="rpad-wrap">
+    <div class="swipe rpad" id="swipe">
     <span class="chev u"><svg viewBox="0 0 24 24" class="i"><path d="m6 9 6 6 6-6"/></svg></span><span class="chev d"><svg viewBox="0 0 24 24" class="i"><path d="m6 9 6 6 6-6"/></svg></span><span class="chev l"><svg viewBox="0 0 24 24" class="i"><path d="m6 9 6 6 6-6"/></svg></span><span class="chev r"><svg viewBox="0 0 24 24" class="i"><path d="m6 9 6 6 6-6"/></svg></span>
     <div class="ring">OK</div>
     <div class="hint" id="swipeHint">Wischen: Pfeile · Tippen: OK</div>
     <div class="flash" id="flash"></div>
   </div>
-  <div class="rmode" id="laserOpts" hidden><button class="btn" id="laserCalib">Neu ausrichten</button><button class="btn" id="laserFull" style="margin-left:8px">Neu kalibrieren</button></div>
-  <div class="rkeys four">
-    <button class="rk power" id="powerKey" aria-label="Fernseher ein/aus"><svg viewBox="0 0 24 24" class="i"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
-    <button class="rk" data-k="back" aria-label="Zurück"><svg viewBox="0 0 24 24" class="i"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-    <button class="rk" data-k="home" aria-label="Home"><svg viewBox="0 0 24 24" class="i"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
-    <button class="rk" data-k="menu" aria-label="Menü"><svg viewBox="0 0 24 24" class="i"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button class="rglass rnotch tl" id="padKbd" aria-label="Tastatur"><svg viewBox="0 0 24 24" class="i"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
+    <button class="rglass rnotch tr" data-k="mute" aria-label="Stumm"><svg viewBox="0 0 24 24" class="i"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg></button>
+    <button class="rglass rnotch bl" data-k="back" aria-label="Zurück"><svg viewBox="0 0 24 24" class="i"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="rnotch br rhome" data-k="home" aria-label="Home"><svg viewBox="0 0 24 24" class="i"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/></svg></button>
   </div>
-  <div class="rkeys">
-    <button class="rk" data-k="rewind" aria-label="Zurückspulen"><svg viewBox="0 0 24 24" class="i"><path d="M11 19 2 12l9-7v14z"/><path d="M22 19l-9-7 9-7v14z"/></svg></button>
-    <button class="rk" data-k="playpause" aria-label="Wiedergabe"><svg viewBox="0 0 24 24" class="i"><path d="M4 4l9 8-9 8z"/><path d="M16 5v14M20 5v14"/></svg></button>
-    <button class="rk" data-k="forward" aria-label="Vorspulen"><svg viewBox="0 0 24 24" class="i"><path d="M13 19l9-7-9-7v14z"/><path d="M2 19l9-7-9-7v14z"/></svg></button>
+  <div class="rhandle"></div>
+  <div class="rpanel">
+    <div class="rtabs" id="rtabs"><button data-t="media" class="on">Medien</button><button data-t="sound">Ton</button></div>
+    <div class="rtab" data-t="media">
+      <button class="rglass rpill" data-k="rewind" aria-label="Zurückspulen"><svg viewBox="0 0 24 24" class="i"><path d="M11 19 2 12l9-7v14z"/><path d="M22 19l-9-7 9-7v14z"/></svg></button>
+      <button class="rglass rpill wide" data-k="playpause" aria-label="Wiedergabe"><svg viewBox="0 0 24 24" class="i"><path d="M4 4l9 8-9 8z"/><path d="M16 5v14M20 5v14"/></svg></button>
+      <button class="rglass rpill" data-k="forward" aria-label="Vorspulen"><svg viewBox="0 0 24 24" class="i"><path d="M13 19l9-7-9-7v14z"/><path d="M2 19l9-7-9-7v14z"/></svg></button>
+    </div>
+    <div class="rtab" data-t="sound" hidden>
+      <button class="rglass rpill" data-k="voldown" aria-label="Leiser"><svg viewBox="0 0 24 24" class="i"><path d="M5 12h14"/></svg></button>
+      <button class="rglass rpill wide" data-k="mute" aria-label="Stumm"><svg viewBox="0 0 24 24" class="i"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg></button>
+      <button class="rglass rpill" data-k="volup" aria-label="Lauter"><svg viewBox="0 0 24 24" class="i"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <div class="rmode" id="laserOpts" hidden><button class="btn" id="laserCalib">Neu ausrichten</button><button class="btn" id="laserFull" style="margin-left:8px">Neu kalibrieren</button></div>
   </div>
-  <div class="rkeys four">
-    <button class="rk" data-k="voldown" aria-label="Leiser"><svg viewBox="0 0 24 24" class="i"><path d="M5 12h14"/></svg></button>
-    <button class="rk" data-k="mute" aria-label="Stumm"><svg viewBox="0 0 24 24" class="i"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg></button>
-    <button class="rk" data-k="volup" aria-label="Lauter"><svg viewBox="0 0 24 24" class="i"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button class="rk accent" data-k="cc" aria-label="Kontrollzentrum"><svg viewBox="0 0 24 24" class="i"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="3.5"/><rect x="3" y="14" width="7" height="7" rx="3.5"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button>
-  </div>
-  <div class="note" id="modeText" style="text-align:center;margin-top:12px;font-size:12px"></div>
+  <div class="note" id="modeText" style="text-align:center;margin-top:10px;font-size:12px"></div>
   <div style="text-align:center"><span class="live-badge" id="liveBadge"></span></div>
 </section>
 
@@ -561,8 +623,8 @@ textarea { min-height: 88px; resize: vertical; }
     var logged = id !== 'login';
     $('tabbar').hidden = !logged; $('appbar').hidden = !logged;
     Array.prototype.forEach.call($('tabbar').children, function (b) { b.classList.toggle('on', b.dataset.t === TAB_OF[id]); });
-    $('mode').hidden = id !== 'remote'; $('kbdBtn').hidden = id !== 'remote';
-    if (id === 'remote') { pollMode(); connectLive(); liveBadge(); if (rmode === 'laser' && motionOk) startCalib(!scale); } else clearTimeout(modeTimer);
+    $('mode').hidden = id !== 'remote'; $('kbdBtn').hidden = true;   // the keyboard sits in the pad's corner now
+    if (id === 'remote') { pollMode(); connectLive(); liveBadge(); api('GET', '/api/snap').then(function (x) { if (x && x.at) sleepShow(x); }).catch(function () {}); if (rmode === 'laser' && motionOk) startCalib(!scale); } else clearTimeout(modeTimer);
     if (id === 'lights' || id === 'music' || id === 'more') pollSnap(); else clearTimeout(snapTimer);
     renderTab();
   }
@@ -928,6 +990,29 @@ textarea { min-height: 88px; resize: vertical; }
   });
   // keyboard sheet
   $('kbdBtn').onclick = function () { $('kbdSheet').hidden = false; setTimeout(function () { $('typeText').focus(); }, 50); };
+
+  // remote: Medien / Ton tabs, keyboard in the pad's corner, sleep timer at the top left
+  Array.prototype.forEach.call($('rtabs').children, function (b) {
+    b.onclick = function () {
+      buzz();
+      Array.prototype.forEach.call($('rtabs').children, function (x) { x.classList.toggle('on', x === b); });
+      Array.prototype.forEach.call(document.querySelectorAll('#remote .rtab'), function (t) { t.hidden = t.dataset.t !== b.dataset.t; });
+      localStorage.setItem('zuhause_rtab', b.dataset.t);
+    };
+  });
+  (function () { var t = localStorage.getItem('zuhause_rtab'); var b = t && $('rtabs').querySelector('[data-t="' + t + '"]'); if (b) b.onclick(); })();
+  $('padKbd').onclick = function () { buzz(); $('kbdBtn').onclick(); };
+  function sleepShow(s) {
+    var on = !!(s && s.sleep && s.sleep.on);
+    $('sleepKey').classList.toggle('on', on);
+    $('sleepText').textContent = on ? 'Schlaf · ' + s.sleep.text : '';
+  }
+  $('sleepKey').onclick = function () {
+    buzz();
+    api('POST', '/api/act', JSON.stringify({ a: 'sleep' }), 'application/json').then(function () { return api('GET', '/api/snap'); })
+      .then(function (s) { if (s && s.at) { snap = s; sleepShow(s); toast(s.sleep && s.sleep.on ? 'Sleep-Timer: ' + s.sleep.text : 'Sleep-Timer aus'); } })
+      .catch(function (e) { toast(e.message); });
+  };
   $('kbdSheet').onclick = function (e) { if (e.target === $('kbdSheet')) $('kbdSheet').hidden = true; };
   var typeT = null;
   $('typeText').oninput = function () {

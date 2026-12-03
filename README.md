@@ -4,6 +4,10 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 25 ändert
+
+- **Handy-Fernbedienung im Stil der Fire-TV-App, in Aero-Glas:** oben Sleep-Timer (Mond), Wischen/Zeiger/Laser und Ein/Aus; darunter die großen runden Knöpfe ☰ und Kontrollzentrum; das große Feld mit runden Aussparungen für Tastatur und Stumm (oben) sowie Zurück und Home (unten, Home leuchtend blau); darunter „Medien“ (⏪ ⏯ ⏩) und „Ton“ (− 🔇 +) zum Umschalten. Alle Funktionen von vorher sind geblieben.
+
 ## Was Version 24.1 ändert
 
 - **Kontrollzentrum rechts:** es fällt jetzt am rechten Rand unter der Uhr herunter, in klarem Aero-Glas (durchscheinend, weichgezeichnet, helle Kanten).
