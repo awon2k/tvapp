@@ -1148,11 +1148,26 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 @keyframes fpRipple { 0% { transform: scale(.12); opacity: .7; } 70% { opacity: .18; } 100% { transform: scale(1); opacity: 0; } }
 .fp-waves { display: none; }
 
-/* v23.1: guest Wi-Fi code in the bottom-left corner of the Wohnung card */
-.plan-qr { position: absolute; left: .9rem; bottom: .9rem; z-index: 2; display: flex; align-items: flex-end; gap: .45rem; pointer-events: none; }
-.plan-qr svg { width: 5.4rem; height: 5.4rem; border-radius: .6rem; box-shadow: 0 .4rem 1.2rem rgba(0, 0, 0, .45); }
-.plan-card[data-rows="2"] .plan-qr svg { width: 4.4rem; height: 4.4rem; }
-.plan-card[data-rows="4"] .plan-qr svg { width: 6.6rem; height: 6.6rem; }
-.plan-qr-ic { width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; color: #eaf1ff;
-  background: rgba(140, 180, 255, .2); border: 1px solid rgba(200, 222, 255, .35); }
-.plan-qr-ic .ic { width: 1.05rem; height: 1.05rem; }
+
+/* v23.3: guest Wi-Fi – a tile at the end of the app dock, OK shows the code large */
+.guest-pop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(4, 6, 16, .55);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); animation: guestIn .35s var(--ease); }
+@keyframes guestIn { from { opacity: 0; } to { opacity: 1; } }
+.guest-card { display: flex; align-items: center; gap: 3rem; padding: 2.6rem 3rem; border-radius: 2.4rem; max-width: 64rem;
+  background: linear-gradient(150deg, rgba(170, 200, 255, .2), rgba(120, 150, 230, .06)), rgba(16, 20, 40, .78);
+  border: 1px solid rgba(210, 228, 255, .3); box-shadow: 0 2.4rem 5rem rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .3);
+  animation: guestUp .45s var(--ease); }
+@keyframes guestUp { from { transform: translateY(1.5rem) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+.guest-qr { flex: none; width: 21rem; height: 21rem; padding: 1.1rem; border-radius: 1.6rem; background: #fff; box-shadow: 0 1rem 2.4rem rgba(0, 0, 0, .35); }
+.guest-qr svg { width: 100%; height: 100%; display: block; }
+.guest-text { display: flex; flex-direction: column; gap: 1rem; max-width: 24rem; }
+.guest-ic { width: 4.4rem; height: 4.4rem; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: radial-gradient(circle at 35% 30%, #8fb6ff, #3b6fe0 70%); box-shadow: 0 0 2.4rem rgba(90, 150, 255, .55); }
+.guest-ic .ic, .guest-ic svg { width: 2.2rem; height: 2.2rem; }
+.guest-text h2 { margin: .4rem 0 0; font-size: 2.2rem; font-weight: 500; letter-spacing: -.01em; }
+.guest-text p { margin: 0; color: var(--c2); font-size: 1.1rem; line-height: 1.5; }
+.guest-steps { display: flex; flex-direction: column; gap: .5rem; margin-top: .4rem; color: var(--c3); font-size: .95rem; }
+.guest-steps b { color: var(--c1, #fff); font-weight: 500; }
+.guest-close { align-self: flex-start; margin-top: .8rem; height: 2.8rem; padding: 0 1.4rem; border-radius: 100rem; font-size: 1rem; font-weight: 500;
+  color: #eaf1ff; background: rgba(140, 180, 255, .16); border: 1px solid rgba(200, 222, 255, .35); }
+.guest-close.focusable:focus { outline: none; background: #fff; color: #12141f; }

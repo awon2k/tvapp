@@ -278,6 +278,16 @@ var Z = (function () {
     else more.innerHTML = '<span class="tile">' + icon(open ? 'close' : 'grid') + '</span><span class="name">' + (open ? 'Weniger' : 'Alle Apps') + '</span>';
     more.addEventListener('click', function () { toggleDock(!state.dockOpen); });
     favFrag.appendChild(more);
+    var guest = window.guestWifi && window.guestWifi.ready();               // guest Wi-Fi: last tile of the dock, OK shows the code
+    if (guest) {
+      var gw = el('button', 'app focusable' + (dock ? ' dock-app' : ''));
+      gw.dataset.key = 'fav:wifi';
+      gw.setAttribute('aria-label', 'WLAN für Gäste');
+      gw.innerHTML = dock ? '<span class="dock-ic glyph">' + icon('wifi') + '</span><span class="dock-name">WLAN für Gäste</span>'
+        : '<span class="tile">' + icon('wifi') + '</span><span class="name">WLAN für Gäste</span>';
+      gw.addEventListener('click', function () { window.guestWifi.show(); });
+      favFrag.appendChild(gw);
+    }
     if (open) {
       favFrag.appendChild(el('i', 'dock-sep'));
       state.apps.forEach(function (app) {
@@ -291,7 +301,7 @@ var Z = (function () {
     fw.classList.toggle('open', !side && open);
     fw.classList.toggle('banner', !dock);
     if (!side && open) placePanel(fw);
-    var shown = (state.favorites || []).filter(byPkg).length + 1;        // icons keep the size of the closed dock
+    var shown = (state.favorites || []).filter(byPkg).length + 1 + (guest ? 1 : 0);   // icons keep the size of the closed dock
     $('favorites').style.setProperty('--n', shown);
     $('favorites').style.setProperty('--cols', shown);
     replace($('favorites'), favFrag);
@@ -922,7 +932,7 @@ var Z = (function () {
     var app = pkg && byPkg(pkg);
     var wid = state.page === 'start' ? widgetOf(a) : null;
     var own = [], title = wid ? WIDGETS[wid].name : 'Optionen';
-    if (key.indexOf('fav:') === 0 && key !== 'fav:more') {
+    if (key.indexOf('fav:') === 0 && key !== 'fav:more' && key !== 'fav:wifi') {
       title = app ? app.label : 'Favorit';
       own = [
         { label: 'Öffnen', icon: 'open', run: function () { launch(pkg); } },
