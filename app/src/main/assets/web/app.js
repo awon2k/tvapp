@@ -327,6 +327,7 @@ var Z = (function () {
       Array.prototype.forEach.call(document.querySelectorAll('.nav-btn, .nav-icon'), function (b) {
         b.classList.toggle('on', b.dataset.page === name);
       });
+      if (window.Z && Z.floorplan) Z.floorplan.page(name);                      // the floor plan moves to Licht / Musik
       var page = document.querySelector('.page[data-page="' + name + '"]');
       if (page && page.scrollTop) page.scrollTop = 0;
       if (name === 'settings') { showTab(state.tab); renderSettings(); }

@@ -41,6 +41,10 @@
     { key: 'ambi', room: 'bed', kind: 'ambi', x: 185, y: 612, match: /backlight|ambi|fernseh|\btv\b/i, label: 'TV-Hintergrund' },
     { key: 'rope', room: 'bed', kind: 'rope', x: 597, y: 810, z: 36, match: /neon|rope/i, label: 'Neon Rope' },
     { key: 'strip1', room: 'bed', kind: 'strip', x: 360, y: 1028, match: /schrank\s*links|streifen\s*1|strip\s*1|links/i, label: 'Schrank Links', bt: true },   // H6125, Bluetooth
+    { key: 'tv-living', mode: 'musik', room: 'living', kind: 'tv', x: 300, y: 532, label: 'Fernseher Wohnzimmer' },
+    { key: 'soundbar', mode: 'musik', room: 'living', kind: 'soundbar', x: 150, y: 470, label: 'Soundbar' },
+    { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tvbed', x: 185, y: 650, label: 'Fernseher Schlafzimmer' },
+    { key: 'sonos', mode: 'musik', room: 'bath', kind: 'sonos', x: 786, y: 880, label: 'Sonos' },
     { key: 'strip2', room: 'bed', kind: 'strip', x: 490, y: 1028, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true }
   ];
 
@@ -222,43 +226,63 @@
     s('rect', { x: VB[0], y: VB[1], width: VB[2], height: VB[3], fill: 'url(#fpSheen)', 'pointer-events': 'none' }, svg);
     stage.appendChild(svg);
     PLACES.forEach(function (pl) {
-      pl.glow = glowFor(pl);
+      pl.mode = pl.mode || 'licht';
+      if (pl.mode === 'licht') pl.glow = glowFor(pl);
       var p = P(pl.x, pl.y, pl.z || 0);
-      var b = Z.el('button', 'fp-spot focusable');
+      var b = Z.el('button', 'fp-spot focusable fp-' + pl.mode);
       b.dataset.key = 'fp:' + pl.key;
       b.style.left = ((p[0] - VB[0]) / VB[2] * 100) + '%';
       b.style.top = ((p[1] - VB[1]) / VB[3] * 100) + '%';
       b.innerHTML = '<i></i><span class="fp-tag"></span>';
       b.addEventListener('focus', function () { select(pl.key); });
-      b.addEventListener('click', function () { toggle(pl); });
-      b.dataset.hold = '1';
-      b.addEventListener('hold', function () { startDim(pl); });
+      b.addEventListener('click', function () { if (pl.mode === 'licht') toggle(pl); else musicToggle(pl); });
+      if (pl.mode === 'licht') {
+        b.dataset.hold = '1';
+        b.addEventListener('hold', function () { startDim(pl); });
+      }
       stage.appendChild(b);
       hot[pl.key] = b;
     });
+    panel = Z.el('div', 'fp-pop');                                             // the device card, next to the selected device
+    stage.appendChild(panel);
     box.appendChild(stage);
-    panel = Z.el('div', 'fp-panel card');
-    box.appendChild(panel);
     host.appendChild(box);
     built = true;
   }
 
   // ------------------------------------------------------------------ state
+  var mode = 'licht';
   function assign() {
     var list = Z.lights ? Z.lights.list() : [], used = {};
     assigned = {};
     PLACES.forEach(function (pl) {
+      if (pl.mode !== 'licht') return;
       var d = list.filter(function (l) { return !used[l.id] && pl.match.test(l.name); })[0];
       if (d) { assigned[pl.key] = d; used[d.id] = true; }
     });
     return list.filter(function (l) { return !used[l.id]; });               // lights not in the plan
   }
+  function bathSonos() {
+    var l = Z.sonos ? Z.sonos.list() : [];
+    return l.filter(function (sp) { return /bad|bath/i.test(sp.room); })[0] || l[0] || null;
+  }
+  function soundbarDev() { var st = Z.soundbar && Z.soundbar.status(); return st && st.devices && st.devices[0] || null; }
+  function tvNow() { return Z.tvMedia && Z.tvMedia.get ? Z.tvMedia.get() : null; }
 
   function update() {
     if (!built) return;
     var rest = assign(), perRoom = {};
     PLACES.forEach(function (pl) {
-      var d = assigned[pl.key], on = !!(d && d.on && !d.offline), b = hot[pl.key];
+      var b = hot[pl.key];
+      if (pl.mode !== 'licht') {                                               // music devices: lit while playing
+        var playing = pl.kind === 'sonos' ? !!(bathSonos() && bathSonos().playing) : pl.kind === 'tv' ? !!(tvNow() && tvNow().playing)
+          : pl.kind === 'soundbar' ? !!(soundbarDev() && soundbarDev().on) : false;
+        b.classList.toggle('on', playing);
+        b.style.setProperty('--c', '#6b9bf5');
+        b.querySelector('.fp-tag').textContent = pl.label;
+        return;
+      }
+      var d = assigned[pl.key], on = !!(d && d.on && !d.offline);
       var col = d && d.color ? d.color : '#ffd27a', k = on ? .45 + .4 * Math.min(100, d.b || 100) / 100 : 0;
       pl.glow.g.style.opacity = k;
       Array.prototype.forEach.call(pl.glow.grad.children, function (st) { st.setAttribute('stop-color', col); });
@@ -277,17 +301,14 @@
       var sh = svg.querySelector('.fp-shade[data-room="' + r.id + '"]');
       if (sh) sh.style.opacity = n ? 0 : 1;                                     // rooms without light stay in the dark
     });
-    PLACES.forEach(function (pl) {
-      var lens = svg.querySelector('.fp-fixture[data-key="' + pl.key + '"] .fp-lens'), d = assigned[pl.key];
-      if (lens) lens.setAttribute('fill', d && d.on && !d.offline ? d.color : '#ffffff');
-    });
-    var sonosOn = Z.sonos && Z.sonos.list().some(function (sp) { return sp.playing; });
-    svg.classList.toggle('sonos-playing', !!sonosOn);
-    renderExtras(rest);
-    renderPanel();
+    var sn = bathSonos();
+    svg.classList.toggle('sonos-playing', !!(sn && sn.playing));
+    svg.classList.toggle('tv-playing', !!(tvNow() && tvNow().playing));
+    renderExtras(mode === 'licht' ? rest : []);
+    renderPop();
   }
 
-  /** Lights the plan does not know yet – still controllable, below the panel. */
+  /** Lights the plan does not know yet – still controllable, below the plan. */
   function renderExtras(rest) {
     if (!extraBox) { extraBox = Z.el('div', 'fp-extra'); box.appendChild(extraBox); }
     Z.keepFocus(function () {
@@ -302,57 +323,151 @@
     });
   }
 
-  function select(key) { selected = key; renderPanel(); }
+  var wire = null;
+  function select(key) { selected = key; renderPop(); }
+  function placeOf(key) { return PLACES.filter(function (p) { return p.key === key; })[0]; }
 
-  function renderPanel() {
-    var pl = PLACES.filter(function (p) { return p.key === selected; })[0] || PLACES[0], d = assigned[pl.key];
-    var room = roomById(pl.room);
-    Z.keepFocus(function () {
-      panel.innerHTML = '';
-      var head = Z.el('div', 'fp-head');
-      var ic = Z.el('span', 'fp-pic' + (d && d.on ? ' on' : ''));                 // an orb in the light's colour
-      if (d && d.on) { ic.style.setProperty('--c', d.color); }
-      head.appendChild(ic);
-      var t = Z.el('div', 'fp-title');
-      t.appendChild(Z.el('b', '', d ? d.name : pl.label));
-      t.appendChild(Z.el('span', '', room.name + ' · ' + (!d ? (pl.bt ? 'Bluetooth – kommt mit dem nächsten Update' : 'nicht gefunden') : d.offline ? 'nicht erreichbar' : d.on ? 'an · ' + (d.b != null ? d.b + ' %' : '') : 'aus')));
-      head.appendChild(t);
-      panel.appendChild(head);
-      if (!d) {
-        panel.appendChild(Z.el('p', 'fp-note', pl.bt ? 'Die Streifen hinter dem Schrank hängen nur an Bluetooth. Der Fire TV steuert sie bald direkt.'
-          : 'In Govee kein Licht mit passendem Namen gefunden.'));
+  // ------------------------------------------------------------------ the device card next to the device
+  function btn(key, text, cls, run) {
+    var b = Z.el('button', 'focusable ' + (cls || 'fp-b'), text);
+    b.dataset.key = key;
+    b.addEventListener('click', run);
+    return b;
+  }
+  function head(title, sub, color, on) {
+    var h = Z.el('div', 'fp-head');
+    var orb = Z.el('span', 'fp-pic' + (on ? ' on' : ''));
+    if (color) orb.style.setProperty('--c', color);
+    h.appendChild(orb);
+    var t = Z.el('div', 'fp-title');
+    t.appendChild(Z.el('b', '', title));
+    t.appendChild(Z.el('span', '', sub));
+    h.appendChild(t);
+    return h;
+  }
+  function bar(pct, color) {
+    var b = Z.el('span', 'fp-bar');
+    b.innerHTML = '<i style="width:' + Math.max(0, Math.min(100, pct || 0)) + '%;background:' + (color || '#fff') + '"></i>';
+    return b;
+  }
+  function row() { return Z.el('div', 'fp-row'); }
+
+  function lightCard(pl) {
+    var d = assigned[pl.key], room = roomById(pl.room);
+    panel.appendChild(head(d ? d.name : pl.label, room.name + ' · ' + (!d ? (pl.bt ? 'Bluetooth – kommt mit dem nächsten Update' : 'nicht gefunden')
+      : d.offline ? 'nicht erreichbar' : d.on ? 'an' + (d.b != null ? ' · ' + d.b + ' %' : '') : 'aus'), d && d.on ? d.color : null, d && d.on));
+    if (!d) return;
+    var r = row();
+    r.appendChild(btn('fp-power', d.on ? 'Aus' : 'An', 'fp-b' + (d.on ? ' on' : ''), function () { Z.lights.toggle(d.id); }));
+    r.appendChild(btn('fp-b-1', '−', 'fp-b fp-round', function () { Z.lights.dim(d.id, -1); }));
+    r.appendChild(bar(d.on ? d.b : 0, d.color));
+    r.appendChild(btn('fp-b1', '+', 'fp-b fp-round', function () { Z.lights.dim(d.id, 1); }));
+    panel.appendChild(r);
+    var sw = Z.el('div', 'fp-swatches');
+    Z.lights.colors().slice(0, 7).forEach(function (c, i) {
+      var b = btn('fp-c' + i, '', 'fp-sw', function () { Z.lights.setColor(d.id, { rgb: c.rgb, ct: c.ct }); });
+      b.style.background = c.css;
+      b.setAttribute('aria-label', c.label);
+      sw.appendChild(b);
+    });
+    panel.appendChild(sw);
+    panel.appendChild(btn('fp-more', 'Szenen, Timer …', 'fp-b fp-link', function () { Z.openSheet(d.id); }));
+  }
+
+  function player(np, ctl) {                                                    // art, title and ◀◀ ▶‖ ▶▶
+    if (np && np.title) {
+      var m = Z.el('div', 'fp-np');
+      var art = Z.el('span', 'fp-art');
+      if (np.art) { var im = new Image(); im.src = np.art; im.onerror = function () { im.remove(); }; art.appendChild(im); }
+      m.appendChild(art);
+      var t = Z.el('div', 'fp-np-text');
+      t.appendChild(Z.el('b', '', np.title));
+      t.appendChild(Z.el('span', '', np.artist || ''));
+      m.appendChild(t);
+      panel.appendChild(m);
+    }
+    var r = row();
+    r.classList.add('fp-transport');
+    r.appendChild(btn('fp-prev', '⏮', 'fp-b fp-round', function () { ctl('prev'); }));
+    r.appendChild(btn('fp-play', np && np.playing ? '⏸' : '▶', 'fp-b fp-round fp-big', function () { ctl('toggle'); }));
+    r.appendChild(btn('fp-next', '⏭', 'fp-b fp-round', function () { ctl('next'); }));
+    panel.appendChild(r);
+  }
+  function volume(level, change, mute, color) {
+    var r = row();
+    r.appendChild(btn('fp-v-1', '−', 'fp-b fp-round', function () { change(-1); }));
+    r.appendChild(bar(level.volume, color || '#6b9bf5'));
+    r.appendChild(btn('fp-v1', '+', 'fp-b fp-round', function () { change(1); }));
+    if (mute) r.appendChild(btn('fp-mute', level.muted ? 'Ton an' : 'Stumm', 'fp-b' + (level.muted ? ' on' : ''), mute));
+    panel.appendChild(r);
+  }
+
+  function musicCard(pl) {
+    if (pl.kind === 'tv') {
+      var np = tvNow(), lv = Z.audio ? Z.audio.level() : { name: 'Dieser Fernseher' };
+      panel.appendChild(head(pl.label, np && np.title ? (np.app || 'Läuft') + (np.playing ? ' · spielt' : ' · pausiert') : 'Nichts läuft', '#6b9bf5', !!(np && np.playing)));
+      player(np, function (a) { Z.tvMedia.action(a === 'prev' ? 'previous' : a); setTimeout(update, 700); });
+      if (Z.audio) {
+        volume(lv, function (d) { Z.audio.change(d); setTimeout(update, 400); }, function () { Z.audio.mute(); setTimeout(update, 400); });
+        var src = Z.audio.sources(), cur = Z.audio.current(), i = src.map(function (x) { return x.id; }).indexOf(cur);
+        panel.appendChild(btn('fp-src', 'Ton über: ' + (src[i] ? src[i].name : 'Fernseher') + ' ›', 'fp-b fp-link', function () {
+          var next = src[(i + 1) % src.length]; Z.audio.select(next.id); setTimeout(update, 500);
+        }));
+      }
+    } else if (pl.kind === 'soundbar') {
+      var sb = soundbarDev();
+      if (!sb) {
+        panel.appendChild(head(pl.label, 'Samsung · nicht verbunden', null, false));
+        panel.appendChild(Z.el('p', 'fp-note', 'Handy-App → Mehr → Geräte → Samsung-Soundbar → Suchen.'));
         return;
       }
-      var row = Z.el('div', 'fp-row');
-      var pw = Z.el('button', 'btn focusable' + (d.on ? ' on' : ''), d.on ? 'Ausschalten' : 'Einschalten');
-      pw.dataset.key = 'fp-power';
-      pw.addEventListener('click', function () { Z.lights.toggle(d.id); });
-      row.appendChild(pw);
-      [['−', -1], ['+', 1]].forEach(function (x) {
-        var b = Z.el('button', 'btn focusable fp-step', x[0]);
-        b.dataset.key = 'fp-b' + x[1];
-        b.addEventListener('click', function () { Z.lights.dim(d.id, x[1]); });
-        row.appendChild(b);
-      });
-      var bar = Z.el('span', 'fp-bar');
-      bar.innerHTML = '<i style="width:' + (d.on ? d.b || 0 : 0) + '%;background:' + d.color + '"></i>';
-      row.appendChild(bar);
-      panel.appendChild(row);
-      var sw = Z.el('div', 'fp-swatches');
-      Z.lights.colors().slice(0, 10).forEach(function (c, i) {
-        var b = Z.el('button', 'fp-sw focusable');
-        b.dataset.key = 'fp-c' + i;
-        b.style.background = c.css;
-        b.setAttribute('aria-label', c.label);
-        b.addEventListener('click', function () { Z.lights.setColor(d.id, { rgb: c.rgb, ct: c.ct }); });
-        sw.appendChild(b);
-      });
-      panel.appendChild(sw);
-      var more = Z.el('button', 'btn focusable fp-more', 'Szenen, Timer und mehr …');
-      more.dataset.key = 'fp-more';
-      more.addEventListener('click', function () { Z.openSheet(d.id); });
-      panel.appendChild(more);
+      var L = function (x) { return (sb.labels || {})[x] || x; };
+      panel.appendChild(head(sb.name, sb.offline ? 'aus – geht mit dem Fernseher an' : sb.on ? (sb.muted ? 'stumm' : 'Lautstärke ' + (sb.volume != null ? sb.volume : '–')) + (sb.input ? ' · ' + L(sb.input) : '') : 'aus', '#6b9bf5', sb.on));
+      if (sb.offline) return;
+      var r = row();
+      r.appendChild(btn('fp-sb-power', sb.on ? 'Aus' : 'An', 'fp-b' + (sb.on ? ' on' : ''), function () { Z.soundbar.act('sb', 'power'); setTimeout(update, 800); }));
+      panel.appendChild(r);
+      if (!sb.on) return;
+      volume({ volume: sb.volume, muted: sb.muted }, function (d) { Z.soundbar.act('sb', 'volume', (sb.volume || 0) + d * 2); setTimeout(update, 600); },
+        function () { Z.soundbar.act('sb', 'mute'); setTimeout(update, 600); });
+      var nx = function (list, cur) { var k = list.indexOf(cur); return list[(k + 1) % list.length]; };
+      var r2 = row();
+      r2.appendChild(btn('fp-sb-in', 'Eingang: ' + L(sb.input || '–') + ' ›', 'fp-b fp-link', function () { Z.soundbar.act('sb', 'input', nx(sb.inputs, sb.input)); setTimeout(update, 800); }));
+      r2.appendChild(btn('fp-sb-mode', 'Klang: ' + L(sb.mode || '–') + ' ›', 'fp-b fp-link', function () { Z.soundbar.act('sb', 'mode', nx(sb.modes, sb.mode)); setTimeout(update, 800); }));
+      panel.appendChild(r2);
+    } else if (pl.kind === 'sonos') {
+      var sp = bathSonos();
+      if (!sp) { panel.appendChild(head('Sonos', 'Bad · nicht gefunden', null, false)); return; }
+      panel.appendChild(head('Sonos · ' + sp.room, sp.asleep ? 'schläft' : sp.playing ? 'spielt' : 'pausiert', '#6b9bf5', sp.playing));
+      player({ title: sp.title, artist: sp.artist, art: sp.art, playing: sp.playing }, function (a) { Z.sonos.act(sp.ip, a, null); setTimeout(update, 700); });
+      volume({ volume: sp.volume, muted: sp.muted }, function (d) { Z.sonos.act(sp.ip, 'volume', Math.max(0, Math.min(100, (sp.volume || 0) + d * 3))); setTimeout(update, 600); });
+    } else {
+      panel.appendChild(head(pl.label, 'Eigener Fire TV mit Zuhause', null, false));
+      panel.appendChild(Z.el('p', 'fp-note', 'Hat das TV-Hintergrundlicht. Steuern: in der Handy-App oben den Fernseher wechseln.'));
+    }
+  }
+
+  /** Shows the card for the selected device, beside it – on the side with more room. */
+  function renderPop() {
+    var pl = placeOf(selected);
+    if (!pl || pl.mode !== mode) pl = PLACES.filter(function (p) { return p.mode === mode; })[0];
+    selected = pl.key;
+    Z.keepFocus(function () {
+      panel.innerHTML = '';
+      if (pl.mode === 'licht') lightCard(pl); else musicCard(pl);
     });
+    var spot = hot[pl.key], st = spot.parentNode;
+    var left = parseFloat(spot.style.left), top = parseFloat(spot.style.top), toLeft = false;   // always on the right of the model
+    panel.classList.toggle('left', toLeft);                                   // card outside the model, on the spot's side
+    panel.style.left = toLeft ? 'auto' : 'calc(100% + 2.4rem)';
+    panel.style.right = toLeft ? 'calc(100% + 2.4rem)' : 'auto';
+    var h = panel.offsetHeight || 200, sh = st.offsetHeight || 500, y = top / 100 * sh;
+    panel.style.top = Math.max(0, Math.min(sh - h, y - h / 2)) + 'px';
+    if (!wire) { wire = Z.el('span', 'fp-wire'); st.appendChild(wire); }
+    wire.style.top = (y - 1) + 'px';
+    wire.style.left = toLeft ? '-2.4rem' : 'calc(' + left + '% + 1.2rem)';
+    wire.style.width = toLeft ? 'calc(' + left + '% + 1.2rem)' : 'calc(' + (100 - left) + '% + 1.2rem)';
+    Array.prototype.forEach.call(st.querySelectorAll('.fp-spot'), function (b) { b.classList.toggle('sel', b === spot); });
   }
 
   function toggle(pl) {
@@ -360,6 +475,11 @@
     if (!d) return Z.toast(pl.bt ? pl.label + ': Bluetooth – kommt mit dem nächsten Update' : pl.label + ': in Govee nicht gefunden');
     if (d.offline) return Z.toast(d.name + ' ist nicht erreichbar');
     Z.lights.toggle(d.id);
+  }
+  function musicToggle(pl) {                                                   // OK on a music device: play / pause
+    if (pl.kind === 'tv') { Z.tvMedia.action('toggle'); setTimeout(update, 700); }
+    else if (pl.kind === 'sonos') { var sp = bathSonos(); if (sp) { Z.sonos.act(sp.ip, 'toggle'); setTimeout(update, 700); } }
+    else if (pl.kind === 'soundbar') { if (soundbarDev()) { Z.soundbar.act('sb', 'mute'); setTimeout(update, 700); } }
   }
 
   /** Hold OK on a light: ▲▼ dims, OK or Back ends. */
@@ -377,16 +497,33 @@
     };
   }
 
+  /** The plan lives on the Licht and on the Musik page – it moves with you and shows what fits the page. */
+  function page(name) {
+    if (!built || (name !== 'licht' && name !== 'musik')) return;
+    var host = document.getElementById(name === 'licht' ? 'floorplan' : 'floorplanMusik');
+    if (host && box.parentNode !== host) host.appendChild(box);
+    mode = name;
+    box.dataset.mode = name;
+    selected = null;
+    update();
+  }
+
   Z.floorplan = {
-    mount: function (host) { if (!built) build(host); update(); },
-    update: update
+    mount: function (host) { if (!built) build(host); page('licht'); },
+    update: update,
+    page: page
   };
 })();
 
 (function () {
-  // mount once the page is there; refresh now and then while the Licht page is visible (Sonos playing, states)
+  // mount once the page is there; refresh now and then while a plan page is visible (Sonos, states)
   var host = document.getElementById('floorplan');
   if (!host || !Z.floorplan) return;
   Z.floorplan.mount(host);
-  setInterval(function () { var p = document.getElementById('pageLicht'); if (p && !p.hidden && !document.hidden) Z.floorplan.update(); }, 4000);
+  var pm = document.getElementById('pageMusik');
+  if (pm) pm.classList.add('has-plan');
+  setInterval(function () {
+    var p1 = document.getElementById('pageLicht'), p2 = document.getElementById('pageMusik');
+    if (!document.hidden && ((p1 && !p1.hidden) || (p2 && !p2.hidden))) Z.floorplan.update();
+  }, 4000);
 })();
