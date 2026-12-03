@@ -45,8 +45,10 @@
     { key: 'bedroom', room: 'bed', kind: 'bulb', x: 300, y: 820, z: 46, match: /schlafzimmer|bedroom/i, label: 'Schlafzimmer' },
     { key: 'ambi', room: 'bed', kind: 'ambi', x: 185, y: 578, z: 66, match: /backlight|ambi|fernseh|\btv\b/i, label: 'TV-Hintergrund' },
     { key: 'rope', room: 'bed', kind: 'rope', x: 593, y: 820, z: 36, match: /neon|rope/i, label: 'Neon Rope' },
-    { key: 'strip1', room: 'bed', kind: 'strip', x: 360, y: 1030, z: 4, match: /schrank\s*links|streifen\s*1|strip\s*1|links/i, label: 'Schrank Links', bt: true },   // H6125, Bluetooth
-    { key: 'strip2', room: 'bed', kind: 'strip', x: 490, y: 1030, z: 4, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true },
+    // the two strips behind the wardrobe: together a frame on the wall, each lighting three sides of its half – no light where
+    // the halves meet. Seen from the room (facing that wall), Schrank Links is the left half (east), Schrank Rechts the right
+    { key: 'strip1', room: 'bed', kind: 'strip', x: 437, y: 1033, z: 35, inner: 400, outer: 475, match: /schrank\s*links|streifen\s*1|strip\s*1|links/i, label: 'Schrank Links', bt: true },   // H6125, Bluetooth
+    { key: 'strip2', room: 'bed', kind: 'strip', x: 363, y: 1033, z: 35, inner: 400, outer: 325, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true },
     { key: 'tv-living', mode: 'musik', room: 'living', kind: 'tv', x: 189, y: 556, z: 45, label: 'Fernseher Wohnzimmer' },
     { key: 'soundbar', mode: 'musik', room: 'living', kind: 'soundbar', x: 190, y: 550, z: 12, label: 'Soundbar' },
     // the soundbar's two rear speakers, left and right of the couch against the back wall (seen from the couch, looking at the TV):
@@ -132,6 +134,9 @@
   var GLASS = { side: 'url(#fpWallFace)', t: 'url(#fpWallTop)', edge: 'rgba(225, 238, 255, .55)', tedge: 'rgba(255, 255, 255, .9)', ew: .9 };
 
   /** Everything that stands in the room, far to near: walls, TVs, soundbar, Sonos, the lamps. */
+  function stripPath(pl) {                                                     // top, outer side, bottom – not the side in the middle
+    return 'M' + [[pl.inner, 64], [pl.outer, 64], [pl.outer, 6], [pl.inner, 6]].map(function (q) { return P(q[0], 1033, q[1]).join(' '); }).join(' L');
+  }
   function dev(g, key) { return s('g', { class: 'fp-dev', 'data-dev': key }, g); }
   function solids() {
     var list = [];
@@ -184,9 +189,9 @@
     } });
     PLACES.forEach(function (pl) {
       if (pl.kind !== 'strip') return;
-      list.push({ v: V(pl.x, 1030), draw: function (g0) {
-        var g = dev(g0, pl.key), a = P(pl.x - 60, 1030, 4), b = P(pl.x + 60, 1030, 4);
-        s('path', { d: 'M' + a.join(' ') + ' L' + b.join(' '), stroke: 'rgba(240, 244, 250, .6)', 'stroke-width': 3.2, 'stroke-linecap': 'round' }, g);
+      list.push({ v: V(pl.x, 1033), draw: function (g0) {
+        var g = dev(g0, pl.key);
+        s('path', { d: stripPath(pl), fill: 'none', stroke: 'rgba(240, 244, 250, .5)', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
       } });
     });
     // Sonos Roam 2 in the bathroom (drawn a little larger than life so it can be seen)
@@ -269,11 +274,12 @@
       ell(floor, 540, 820, 0, 190, 190 * TILT, url);
       s('path', { d: path, fill: 'none', stroke: '#fff', 'stroke-width': 9, 'stroke-linejoin': 'round', class: 'fp-line', filter: 'url(#fpGlow)' }, wall);
       s('path', { d: path, fill: 'none', stroke: '#fff', 'stroke-width': 3, 'stroke-linejoin': 'round', class: 'fp-core' }, wall);
-    } else {                                                                     // strip behind the wardrobe: a line along the wall, light on the floor
-      var a = P(pl.x - 60, 1030, 4), b = P(pl.x + 60, 1030, 4), ln = 'M' + a.join(' ') + ' L' + b.join(' ');
-      ell(floor, pl.x, 990, 0, 170, 170 * TILT, url);
-      s('path', { d: ln, stroke: '#fff', 'stroke-width': 7, 'stroke-linecap': 'round', class: 'fp-line', filter: 'url(#fpGlow)' }, wall);
-      s('path', { d: ln, stroke: '#fff', 'stroke-width': 2.5, 'stroke-linecap': 'round', class: 'fp-core' }, wall);
+    } else {                                                                     // strip frame half on the wall behind the wardrobe
+      var ln = stripPath(pl);
+      ell(floor, pl.x, 985, 0, 140, 140 * TILT, url);
+      s('path', { d: ln, fill: 'none', stroke: '#fff', 'stroke-width': 9, 'stroke-linejoin': 'round', class: 'fp-line', filter: 'url(#fpGlowWide)', opacity: .8 }, wall);
+      s('path', { d: ln, fill: 'none', stroke: '#fff', 'stroke-width': 4, 'stroke-linejoin': 'round', class: 'fp-line', filter: 'url(#fpGlow)' }, wall);
+      s('path', { d: ln, fill: 'none', stroke: '#fff', 'stroke-width': 2.2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', class: 'fp-core' }, wall);
     }
     return { g: [floor, wall], grad: rg };
   }
@@ -407,7 +413,7 @@
     stage.appendChild(rotBtn);
     panel = Z.el('div', 'fp-pop');                                             // the device card, next to the selected device
     panel.hidden = true;
-    panel.addEventListener('click', function () { if (!expanded && selected) expand(hot[selected]); });
+    panel.addEventListener('click', function () { if (selected) menuKey(hot[selected]); });
     stage.appendChild(panel);
     box.appendChild(stage);
     host.appendChild(box);
@@ -497,7 +503,7 @@
 
   // ------------------------------------------------------------------ the list beside the plan: every device by type and room
   var listBtns = {}, ROOM_ORDER = ['living', 'kitchen', 'bed', 'hall', 'bath'];
-  var KIND_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'waves', strip: 'waves', tv: 'tv', soundbar: 'speaker', sonos: 'music' };
+  var KIND_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music' };
   function buildList() {
     var host = document.getElementById('planList');
     if (!host) return;
@@ -571,6 +577,7 @@
   }
   /** ▶ on a device (plan or list): the card opens up – controls, colours, Einstellungen – and the focus goes into it. */
   function expand(from) {
+    return false;                                                             // the card stays small; ☰ opens the settings
     var pl = placeOf(selected);
     if (!pl || expanded) return false;
     expanded = true;
@@ -737,7 +744,7 @@
       if (pl.mode === 'licht') lightCard(pl); else musicCard(pl);
     });
     panel.classList.toggle('compact', !expanded);
-    panel.classList.toggle('can-open', !expanded && canOpen(pl));
+    panel.classList.toggle('can-open', canOpen(pl));
     var spot = hot[pl.key], st = stage;
     var sw = st.offsetWidth || 900, sh = st.offsetHeight || 500, x = parseFloat(spot.style.left) / 100 * sw, y = parseFloat(spot.style.top) / 100 * sh;
     var dr = { l: x - 14, r: x + 14, t: y - 14, b: y + 14 };                   // the device on screen (its outline box)
@@ -853,17 +860,76 @@
     update();
   }
 
-  /** ☰ on a light (in the plan, the list or its card) opens its full settings: brightness, colour, scenes, timers. */
+  function keyOf(a) {
+    var k = (a && a.dataset && a.dataset.key) || '';
+    if (k.indexOf('fp:') === 0) return k.slice(3);
+    if (k.indexOf('fpl:') === 0) return k.slice(4);
+    return a && a.closest && a.closest('.fp-pop') ? selected : null;
+  }
+  /** ☰ on a device (in the plan, the list or its card): a light opens its full settings (brightness, colour, scenes,
+   *  timers); a TV, the soundbar or the Sonos get a menu with what they can do. */
   function menuKey(a) {
-    var k = (a && a.dataset && a.dataset.key) || '', key = null;
-    if (k.indexOf('fp:') === 0) key = k.slice(3);
-    else if (k.indexOf('fpl:') === 0) key = k.slice(4);
-    else if (a && a.closest && a.closest('.fp-pop')) key = selected;
-    var pl = PLACES.filter(function (p) { return p.key === key; })[0], d = key && assigned[key];
-    if (!pl || pl.mode !== 'licht' || !d || !Z.openSheet) return false;
-    Z.openSheet(d.id);
+    var key = keyOf(a), pl = placeOf(key);
+    if (!pl || pl.key === 'rotate') return false;
+    var later = function () { setTimeout(update, 700); };
+    if (pl.mode === 'licht') {
+      var d = assigned[key];
+      if (!d || !Z.openSheet) return false;
+      Z.openSheet(d.id);
+      return true;
+    }
+    var acts = [];
+    if (pl.kind === 'tv' && isHere(pl)) {
+      var np = tvNow();
+      acts.push({ icon: np && np.playing ? 'pause' : 'play', label: np && np.playing ? 'Pause' : 'Abspielen', run: function () { Z.tvMedia.action('toggle'); later(); } });
+      acts.push({ icon: 'next', label: 'Weiter', run: function () { Z.tvMedia.action('next'); later(); } });
+      acts.push({ icon: 'prev', label: 'Zurück', run: function () { Z.tvMedia.action('previous'); later(); } });
+      if (Z.audio) {
+        var lv = Z.audio.level();
+        acts.push({ icon: 'volume', label: lv && lv.muted ? 'Ton an' : 'Stumm', run: function () { Z.audio.mute(); later(); } });
+        var src = Z.audio.sources(), cur = Z.audio.current(), i = src.map(function (x) { return x.id; }).indexOf(cur);
+        if (src.length > 1) acts.push({ icon: 'speaker', label: 'Ton über: ' + (src[i] ? src[i].name : '–') + ' → ' + src[(i + 1) % src.length].name, run: function () { Z.audio.select(src[(i + 1) % src.length].id); later(); } });
+      }
+    } else if (pl.kind === 'soundbar' || pl.kind === 'rear') {
+      var sb = soundbarDev();
+      if (!sb || sb.offline) return false;
+      var L = function (x) { return (sb.labels || {})[x] || x; }, nx = function (list, c) { var k = (list || []).indexOf(c); return list && list.length ? list[(k + 1) % list.length] : c; };
+      acts.push({ icon: 'power', label: sb.on ? 'Ausschalten' : 'Einschalten', run: function () { Z.soundbar.act('sb', 'power'); later(); } });
+      if (sb.on) {
+        acts.push({ icon: 'volume', label: sb.muted ? 'Ton an' : 'Stumm', run: function () { Z.soundbar.act('sb', 'mute'); later(); } });
+        if (sb.inputs) acts.push({ icon: 'plug', label: 'Eingang: ' + L(sb.input || '–') + ' → ' + L(nx(sb.inputs, sb.input)), run: function () { Z.soundbar.act('sb', 'input', nx(sb.inputs, sb.input)); later(); } });
+        if (sb.modes) acts.push({ icon: 'music', label: 'Klang: ' + L(sb.mode || '–') + ' → ' + L(nx(sb.modes, sb.mode)), run: function () { Z.soundbar.act('sb', 'mode', nx(sb.modes, sb.mode)); later(); } });
+      }
+    } else if (pl.kind === 'sonos') {
+      var sp = bathSonos();
+      if (!sp) return false;
+      acts.push({ icon: sp.playing ? 'pause' : 'play', label: sp.playing ? 'Pause' : 'Abspielen', run: function () { Z.sonos.act(sp.ip, 'toggle'); later(); } });
+      acts.push({ icon: 'next', label: 'Weiter', run: function () { Z.sonos.act(sp.ip, 'next'); later(); } });
+      acts.push({ icon: 'prev', label: 'Zurück', run: function () { Z.sonos.act(sp.ip, 'prev'); later(); } });
+    }
+    if (!acts.length || !Z.options) return false;
+    Z.options(pl.kind === 'sonos' ? 'Sonos' : pl.label, acts);
     return true;
   }
+
+  /** CH +/− (or the volume keys, if they reach Zuhause) on a device: a light dims, a TV / soundbar / Sonos gets louder or softer. */
+  function volumeKey(a, dir) {
+    var pl = placeOf(keyOf(a));
+    if (!pl) return false;
+    if (pl.mode === 'licht') {
+      var d = assigned[pl.key];
+      if (!d || d.offline) return true;
+      if (!d.on) { if (dir > 0) Z.lights.toggle(d.id); return true; }
+      Z.lights.dim(d.id, dir);
+      return true;
+    }
+    if (pl.kind === 'tv') { if (isHere(pl) && Z.audio) Z.audio.change(dir); }
+    else if (pl.kind === 'soundbar' || pl.kind === 'rear') { var sb = soundbarDev(); if (sb && sb.on) Z.soundbar.act('sb', 'volume', Math.max(0, (sb.volume || 0) + dir * 2)); }
+    else if (pl.kind === 'sonos') { var sp = bathSonos(); if (sp) Z.sonos.act(sp.ip, 'volume', Math.max(0, Math.min(100, (sp.volume || 0) + dir * 3))); }
+    setTimeout(update, 500);
+    return true;
+  }
+  Z.hooks.volume.unshift(volumeKey);
 
   // leaving the devices (top bar, moods, Drehen …) puts the card away
   document.addEventListener('focusin', function (e) {

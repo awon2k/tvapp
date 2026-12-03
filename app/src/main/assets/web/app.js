@@ -963,6 +963,7 @@ var Z = (function () {
     if (!e || !e.closest) return null;
     if (e.closest('.light') && !e.closest('.setup')) return 'light';
     if (e.closest('.speaker') || e.closest('.renderer')) return 'speaker';
+    if (e.closest('.fp-spot') || e.closest('.fpl-item')) return 'plan';   // Wohnung: a light dims, a speaker / TV gets louder
     return null;
   }
   document.addEventListener('focusin', function () {
@@ -1032,8 +1033,6 @@ var Z = (function () {
       var spot = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, dir, false);
       if (spot) return focusEl(spot);
     }
-    var onDev = cur.classList.contains('fp-spot') || cur.classList.contains('fpl-item');
-    if (onDev && dir === 'right' && Z.floorplan && Z.floorplan.expand(cur)) return;   // ▶ on a device: its card opens up
     if (cur.classList.contains('fp-spot') && horizontal) {      // ◀▶ in the plan: the next device that way
       var side = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, dir, false);
       if (side) return focusEl(side);
@@ -1285,6 +1284,7 @@ var Z = (function () {
     if (state.moving) { if (name === 'menu') endMove(); return; }
     if (name === 'volup' || name === 'forward') return volumeKey(1);
     if (name === 'voldown' || name === 'rewind') return volumeKey(-1);
+    if (name === 'chup' || name === 'chdown') return volumeKey(name === 'chup' ? 1 : -1);   // CH +/− next to the volume keys
     if (name !== 'menu') return;
     if (state.optionsOpen) return closeOptions();
     if (state.sheetOpen) return Z.closeSheet && Z.closeSheet();
