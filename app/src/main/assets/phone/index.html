@@ -662,9 +662,7 @@ textarea { min-height: 88px; resize: vertical; }
     $('swipe').hidden = laser && !secure;
     $('laserSetup').hidden = !(laser && !secure);
     $('laserOpts').hidden = !(laser && secure);
-    $('swipeHint').textContent = laser ? (!motionOk ? 'Einmal tippen, um Bewegung zu erlauben'
-      : laserState === 'center' ? 'Handy wie eine Fernbedienung halten, auf die Ringe in der Mitte zeigen und tippen'
-      : laserState === 'corner' ? 'Jetzt auf die Ringe oben rechts zeigen und tippen' : 'Zeigen bewegt den Punkt · tippen: klicken')
+    $('swipeHint').textContent = laser ? (!motionOk ? 'Einmal tippen, um Bewegung zu erlauben' : laserHint())
       : rmode === 'pointer' ? 'Ziehen: Zeiger · Tippen: klicken · zwei Finger: scrollen' : 'Wischen: Pfeile · Tippen: OK';
     Array.prototype.forEach.call($('rmodeSeg').children, function (b) { b.classList.toggle('on', b.dataset.v === rmode); });
   }
@@ -674,15 +672,17 @@ textarea { min-height: 88px; resize: vertical; }
   // ---- laser: the phone points at the TV like a laser pointer (needs the secure page, see #laserSetup)
   //
   // Engine: the phone's own fused orientation (gyroscope + accelerometer, "deviceorientation") gives the direction
-  // the phone points in. Calibration (like Netflix): aim at rings in the middle, then at rings near the top right
-  // corner. The middle defines "straight ahead", the corner how large the screen looks from the sofa. Each new
-  // direction is projected onto that screen plane (perspective), so the dot lands where the phone points –
-  // up/down stays true thanks to gravity; left/right may drift slowly, "Neu ausrichten" re-aims the middle.
-  var CORNER = [.85, .15];
-  var motionOk = false, laserState = 'center', pendPoint = null, lastSent = null, calibTimer = null, lastT = 0;
+  // the phone points in. That direction is projected onto an upright plane in front of the phone. Calibration
+  // (like Netflix, with five points): aim at rings in the middle and near the four corners. From these five pairs a
+  // homography is fitted – the exact perspective mapping between that plane and the TV, so a TV that hangs off to
+  // the side, higher up or slightly turned is still hit where the phone points. Up/down stays true thanks to
+  // gravity; left/right may drift slowly – "Neu ausrichten" re-aims the middle and keeps the rest.
+  var TARGETS = [[.5, .5], [.12, .12], [.88, .12], [.88, .88], [.12, .88]];
+  var STEP_NAMES = ['in der Mitte', 'oben links', 'oben rechts', 'unten rechts', 'unten links'];
+  var motionOk = false, laserState = 'center', step = 0, pairs = [], pendPoint = null, lastSent = null, calibTimer = null, lastT = 0;
   var orient = null, basis = null, useBack = false;
-  var scale = null;
-  try { scale = JSON.parse(localStorage.getItem('zuhause_laser_' + location.hostname) || 'null'); } catch (e) { scale = null; }
+  var scale = null;                                                    // the calibration: {H: [8 numbers], back}
+  try { scale = JSON.parse(localStorage.getItem('zuhause_laser5_' + location.hostname) || 'null'); } catch (e) { scale = null; }
   function askMotion() {
     if (!secure || motionOk) return;
     var O = window.DeviceOrientationEvent, M = window.DeviceMotionEvent;
@@ -696,6 +696,12 @@ textarea { min-height: 88px; resize: vertical; }
     }).catch(function () { renderRMode(); });
   }
   function laserActive() { return rmode === 'laser' && secure && motionOk && current === 'remote' && !document.hidden; }
+  function laserHint() {
+    if (laserState === 'live') return 'Zeigen bewegt den Punkt · tippen: klicken';
+    var where = STEP_NAMES[step];
+    if (step === 0) return 'Handy wie eine Fernbedienung halten, auf die Ringe in der Mitte zeigen und tippen' + (scale ? '' : ' (1 von 5)');
+    return 'Auf die Ringe ' + where + ' zeigen und tippen (' + (step + 1) + ' von 5)';
+  }
   /** Direction the phone points in (world frame: x, y horizontal, z up): its top edge, or its back when held upright. */
   function direction(o, back) {
     var r = Math.PI / 180, a = o.alpha * r, b = o.beta * r, g = o.gamma * r;
@@ -706,11 +712,38 @@ textarea { min-height: 88px; resize: vertical; }
   function dot3(p, q) { return p[0] * q[0] + p[1] * q[1] + p[2] * q[2]; }
   function cross(p, q) { return [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]; }
   function norm(p) { var n = Math.sqrt(dot3(p, p)) || 1; return [p[0] / n, p[1] / n, p[2] / n]; }
-  /** Where a direction hits the screen plane, in units relative to "straight ahead" (x right, z up). */
+  /** Where a direction hits the upright plane in front of the phone (x right, z up). */
   function plane(v) {
     var a = dot3(v, basis.f);
     if (a < .1) return null;                                               // pointing away from the TV (or straight up/down)
     return [dot3(v, basis.r) / a, dot3(v, basis.u) / a];
+  }
+  /** Least-squares homography from plane points to screen points (h33 = 1), via the normal equations. */
+  function fitHomography(src, dst) {
+    var N = [], v = [], i, j, k;
+    for (i = 0; i < 8; i++) { N.push([0, 0, 0, 0, 0, 0, 0, 0]); v.push(0); }
+    function add(row, rhs) { for (i = 0; i < 8; i++) { v[i] += row[i] * rhs; for (j = 0; j < 8; j++) N[i][j] += row[i] * row[j]; } }
+    for (k = 0; k < src.length; k++) {
+      var X = src[k][0], Y = src[k][1], x = dst[k][0], y = dst[k][1];
+      add([X, Y, 1, 0, 0, 0, -X * x, -Y * x], x);
+      add([0, 0, 0, X, Y, 1, -X * y, -Y * y], y);
+    }
+    for (i = 0; i < 8; i++) {                                              // Gauss–Jordan with partial pivoting
+      var p = i;
+      for (j = i + 1; j < 8; j++) if (Math.abs(N[j][i]) > Math.abs(N[p][i])) p = j;
+      if (Math.abs(N[p][i]) < 1e-12) return null;
+      var t = N[i]; N[i] = N[p]; N[p] = t; t = v[i]; v[i] = v[p]; v[p] = t;
+      for (j = 0; j < 8; j++) if (j !== i) {
+        var m = N[j][i] / N[i][i];
+        for (k = i; k < 8; k++) N[j][k] -= m * N[i][k];
+        v[j] -= m * v[i];
+      }
+    }
+    return v.map(function (val, n) { return val / N[n][n]; });
+  }
+  function apply(H, p) {
+    var w = H[6] * p[0] + H[7] * p[1] + 1;
+    return [(H[0] * p[0] + H[1] * p[1] + H[2]) / w, (H[3] * p[0] + H[4] * p[1] + H[5]) / w];
   }
   function showTarget(x, y) {
     clearInterval(calibTimer);
@@ -718,41 +751,51 @@ textarea { min-height: 88px; resize: vertical; }
     show();
     calibTimer = setInterval(show, 1500);
   }
-  /** full: middle and corner (first time, "Neu kalibrieren"); otherwise only the middle ("Neu ausrichten"). */
+  /** full: all five points (first time, "Neu kalibrieren"); otherwise only the middle ("Neu ausrichten"). */
   function startCalib(full) {
     if (full) scale = null;
-    laserState = 'center';
+    laserState = 'center'; step = 0; pairs = [];
     showTarget(.5, .5);
     renderRMode();
   }
   function confirmCalib() {
     if (!orient) { toast('Noch keine Bewegungsdaten – Handy kurz bewegen'); return; }
-    if (laserState === 'center') {
+    if (step === 0) {
       var top = direction(orient, false);
-      useBack = Math.abs(top[2]) > .8;                                       // top edge points up: held upright
-      // The TV stands upright: its plane is vertical, facing the sofa. Straight ahead = the middle's direction,
-      // flattened to the horizontal; up = true up (gravity). The middle's own height stays as an offset.
+      useBack = scale ? !!scale.back : Math.abs(top[2]) > .8;              // top edge points up: held upright
+      // The TV stands upright: the plane is vertical, facing the sofa. Straight ahead = the middle's direction,
+      // flattened to the horizontal; up = true up (gravity).
       var c = direction(orient, useBack), f = norm([c[0], c[1], 0]);
       basis = { f: f, r: norm(cross(f, [0, 0, 1])), u: [0, 0, 1] };
-      basis.c = plane(c);
       buzz();
-      if (scale) { goLive(); return; }
-      laserState = 'corner';
-      showTarget(CORNER[0], CORNER[1]);
+      if (scale) { goLive(); return; }                                    // re-aimed: the fitted mapping still holds
+    }
+    var p = plane(direction(orient, useBack));
+    if (!p) { toast('Bitte auf die Ringe zeigen und tippen'); return; }
+    if (step > 0) {                                                       // each corner must lie on its side of the middle
+      var c0 = pairs[0][0], t = TARGETS[step];
+      var okX = (t[0] < .5) === (p[0] < c0[0]) && Math.abs(p[0] - c0[0]) > .02;
+      var okY = (t[1] < .5) === (p[1] > c0[1]) && Math.abs(p[1] - c0[1]) > .01;
+      if (!okX || !okY) { toast('Das war nicht ' + STEP_NAMES[step] + ' – bitte auf die Ringe zeigen und tippen'); return; }
+      buzz();
+    }
+    pairs.push([p, TARGETS[step]]);
+    if (step < TARGETS.length - 1) {
+      step++; laserState = 'corner';
+      showTarget(TARGETS[step][0], TARGETS[step][1]);
       renderRMode();
       return;
     }
-    var p = plane(direction(orient, useBack));                              // corner
-    if (!p || p[0] - basis.c[0] < .03 || p[1] - basis.c[1] < .02) { toast('Bitte auf die Ringe oben rechts zeigen und tippen'); return; }
-    scale = { x: p[0] - basis.c[0], z: p[1] - basis.c[1] };
-    try { localStorage.setItem('zuhause_laser_' + location.hostname, JSON.stringify(scale)); } catch (e) { /* ignore */ }
-    buzz();
+    var H = fitHomography(pairs.map(function (q) { return q[0]; }), pairs.map(function (q) { return q[1]; }));
+    var worst = H ? Math.max.apply(null, pairs.map(function (q) { var m = apply(H, q[0]); return Math.max(Math.abs(m[0] - q[1][0]), Math.abs(m[1] - q[1][1])); })) : 1;
+    if (!H || worst > .12) { toast('Die Punkte passen nicht zusammen – bitte noch einmal ruhig zeigen'); startCalib(true); return; }
+    scale = { H: H, back: useBack };
+    try { localStorage.setItem('zuhause_laser5_' + location.hostname, JSON.stringify(scale)); } catch (e) { /* ignore */ }
     goLive();
   }
   function goLive() {
     clearInterval(calibTimer);
     laserState = 'live'; lastSent = null; fx.reset(); fy.reset();
-    send({ type: 'point', x: .5, y: .5, laser: true });
     renderRMode();
   }
   // 1€ filter (Casiez et al.): strong smoothing while the hand is nearly still, almost none during fast moves.
@@ -773,12 +816,13 @@ textarea { min-height: 88px; resize: vertical; }
   window.addEventListener('deviceorientation', function (e) {
     if (e.alpha == null || e.beta == null) return;
     orient = { alpha: e.alpha, beta: e.beta, gamma: e.gamma || 0 };
-    if (!laserActive() || laserState !== 'live' || !basis || !scale) { lastT = 0; return; }
+    if (!laserActive() || laserState !== 'live' || !basis || !scale || !scale.H) { lastT = 0; return; }
     var now = performance.now(), dt = lastT ? Math.min(.05, Math.max(.004, (now - lastT) / 1000)) : .016;
     lastT = now;
     var p = plane(direction(orient, useBack));
     if (!p) return;
-    var x = .5 + (CORNER[0] - .5) * (p[0] - basis.c[0]) / scale.x, y = .5 + (CORNER[1] - .5) * (p[1] - basis.c[1]) / scale.z;
+    var m = apply(scale.H, p), x = m[0], y = m[1];
+    if (!isFinite(x) || !isFinite(y)) return;
     x = Math.max(-.05, Math.min(1.05, x)); y = Math.max(-.05, Math.min(1.05, y));   // the dot waits at the edge
     x = fx.filter(x * 1920, dt) / 1920; y = fy.filter(y * 1080, dt) / 1080;
     if (lastSent && Math.abs(x - lastSent[0]) < .0004 && Math.abs(y - lastSent[1]) < .0004) return;
