@@ -338,7 +338,10 @@
       if (!g) return;
       g.classList.toggle('on', !!st);
       if (!st) return;
-      var R = Math.round(40 + Math.max(0, Math.min(100, st.vol == null ? 30 : st.vol)) * 2.2);   // quiet: small rings, loud: wide
+      // v33.2: by how loud it sounds, not the number – 20 is already loud: the rings grow fast at first, then level off
+      // (5 → ~⅓, 10 → ½, 20 → ¾, 30+ → almost full width)
+      var vol = Math.max(0, Math.min(100, st.vol == null ? 30 : st.vol));
+      var R = Math.round(40 + 220 * (1 - Math.exp(-vol / 14)));
       if (g.getAttribute('data-r') === String(R)) return;
       g.setAttribute('data-r', R);
       Array.prototype.forEach.call(g.children, function (e) { e.setAttribute('rx', R); e.setAttribute('ry', (R * TILT).toFixed(1)); });
