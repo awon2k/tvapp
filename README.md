@@ -4,6 +4,11 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 31.1 ändert
+
+- **Fernseher wechseln bleibt in der App:** Die Handy-App bleibt auf der Adresse, von der sie auf den Home-Bildschirm gelegt wurde, und spricht den anderen Fernseher direkt an – kein Safari-Fenster mehr. Beim ersten Wechsel fragt sie einmal nach der PIN des anderen Fernsehers; „Zurück zum ersten Fernseher“ gibt es immer. Beide Fernseher brauchen dafür diese Version.
+- **Laser- und Zeigerpunkt verschwinden sofort,** wenn man am Handy auf „Wischen“ umschaltet oder die Fernbedienung verlässt (bisher blieb er bis zu 8 Sekunden, die Kalibrier-Ringe sogar dauerhaft).
+
 ## Was Version 31 ändert (Handy-App)
 
 - **Zuhause als Startbildschirm der Handy-App:** Begrüßung, Wetter, nächster Termin und Xbox oben; darunter der Grundriss der Wohnung von oben – leuchtende Räume in der Farbe ihrer Lichter. Licht antippen schaltet es, Halten öffnet Helligkeit, Farben und Timer; Fernseher, Soundbar, Rears, Xbox und Sonos antippen öffnet ihre Steuerung (Eingänge, Lautstärke, Spielen, Wiedergabe).

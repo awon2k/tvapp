@@ -136,6 +136,8 @@ public class MainActivity extends Activity {
     private final Runnable hoverLater = () -> hover(true);
 
     /** From the server thread: the native dot follows at once; the page hears about it at most ~14× a second. */
+    void hidePointer() { if (pointerLayer != null) pointerLayer.hide(); }
+
     void pointer(float fx, float fy, int style) {
         if (pointerLayer != null) pointerLayer.target(fx, fy, style);
         runOnUiThread(() -> {

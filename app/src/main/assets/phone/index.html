@@ -355,9 +355,10 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   <h1>TV2K</h1>
   <div class="sub">Mit dem Fernseher verbinden</div>
   <div class="card pin">
-    <div class="sub">PIN vom Fernseher (Einstellungen → System → Handy als Fernbedienung)</div>
+    <div class="sub">PIN vom Fernseher <span id="loginFor"></span> (Einstellungen → System → Handy als Fernbedienung)</div>
     <input id="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••">
     <button class="btn primary" id="pinGo">Verbinden</button>
+    <button class="btn" id="pinBack" hidden style="margin-top:10px">Zurück zum ersten Fernseher</button>
   </div>
 </section>
 
@@ -558,18 +559,32 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   Array.prototype.forEach.call(document.querySelectorAll('[data-ic]'), function (e) { e.innerHTML = ic(e.dataset.ic); });
   var startHash = location.hash;
   var hashPin = /pin=(\d{6})/.exec(startHash);
+  // v31.1: which TV this app talks to. The app stays on the address it was opened from – iOS keeps an app on the home
+  // screen on one address and shows any other in a Safari sheet – and reaches another TV directly over the network.
+  var TARGET = localStorage.getItem('zuhause_target') || '';
+  if (hashPin || TARGET === location.hostname) { TARGET = ''; localStorage.removeItem('zuhause_target'); }
+  var SECURE = location.protocol === 'https:';
+  var TV_HOST = TARGET ? TARGET + (SECURE ? ':8771' : ':8770') : location.host;
+  var BASE = TARGET ? location.protocol + '//' + TV_HOST : '';
+  function pinKey() { return TARGET ? 'zuhause_pin@' + TARGET : 'zuhause_pin'; }
   if (hashPin) { localStorage.setItem('zuhause_pin', hashPin[1]); history.replaceState(null, '', '/'); }
-  function pin() { return localStorage.getItem('zuhause_pin') || ''; }
+  function pin() { return localStorage.getItem(pinKey()) || ''; }
+  /** Talk to another TV (or back to this one): the app reloads on its own address and only the target changes. */
+  function switchTv(ip) {
+    if (!ip || ip === location.hostname) localStorage.removeItem('zuhause_target'); else localStorage.setItem('zuhause_target', ip);
+    location.replace(location.pathname + '#' + (TAB_OF[current] || 'house'));
+    location.reload();
+  }
 
   function api(method, path, body, type) {
-    return fetch(path, { method: method, headers: Object.assign({ 'X-Pin': pin() }, type ? { 'Content-Type': type } : {}), body: body })
+    return fetch(BASE + path, { method: method, headers: Object.assign({ 'X-Pin': pin() }, type ? { 'Content-Type': type } : {}), body: body })
       .then(function (r) {
-        if (r.status === 401) { localStorage.removeItem('zuhause_pin'); show('login'); throw new Error('PIN falsch'); }
+        if (r.status === 401) { localStorage.removeItem(pinKey()); show('login'); throw new Error('PIN falsch'); }
         return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; });
       });
   }
   function q(o) { return Object.keys(o).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&'); }
-  function img(url) { return url + '?pin=' + pin(); }
+  function img(url) { return BASE + url + '?pin=' + pin(); }
   var toastT;
   function toast(t) { var e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, 2400); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -747,6 +762,7 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   var TAB_OF = { house: 'house', remote: 'remote', lights: 'lights', music: 'music', home: 'home', folder: 'home', edit: 'home', more: 'more' };
   var current = '', snap = null, snapTimer = null, busyUntil = 0, expanded = {};
   function show(id) {
+    var prev = current;
     current = id;
     SECTIONS.forEach(function (s) { $(s).hidden = s !== id; });
     window.scrollTo(0, 0);
@@ -759,6 +775,7 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
     if (id === 'more') setList();
     $('mode').hidden = id !== 'remote'; $('kbdBtn').hidden = true;   // the keyboard sits in the pad's corner now
     if (id === 'remote') { pollMode(); connectLive(); liveBadge(); api('GET', '/api/snap').then(function (x) { if (x && x.at) sleepShow(x); }).catch(function () {}); if (rmode === 'laser' && motionOk) startCalib(!scale); } else clearTimeout(modeTimer);
+    if (id !== 'remote' && prev === 'remote' && rmode !== 'swipe') send({ type: 'hide' });   // leaving the remote: no dot left behind
     if (id === 'house' || id === 'lights' || id === 'music' || id === 'more' || id === 'remote') pollSnap(); else clearTimeout(snapTimer);
     renderTab();
   }
@@ -834,7 +851,7 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   var live = null, liveRetry = 0, livePing = null;
   function connectLive() {
     if (live || !pin() || !window.WebSocket) return;
-    try { live = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws?pin=' + encodeURIComponent(pin())); }
+    try { live = new WebSocket((SECURE ? 'wss://' : 'ws://') + TV_HOST + '/api/ws?pin=' + encodeURIComponent(pin())); }
     catch (e) { live = null; return; }
     live.onopen = function () { liveRetry = 0; liveBadge(); clearInterval(livePing); livePing = setInterval(function () { if (live && live.readyState === 1) live.send('{"type":"ping"}'); }, 20000); live.send('{"type":"ping"}'); };
     live.onmessage = function (m) { try { var r = JSON.parse(m.data); if (r.mode) setMode(r.mode, r.awake); } catch (e) { /* ignore */ } };
@@ -912,7 +929,13 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
     Array.prototype.forEach.call($('rmodeSeg').children, function (b) { b.classList.toggle('on', b.dataset.v === rmode); });
   }
   Array.prototype.forEach.call($('rmodeSeg').children, function (b) {
-    b.onclick = function () { rmode = b.dataset.v; localStorage.setItem('zuhause_rmode', rmode); if (rmode === 'laser') { if (motionOk) startCalib(!scale); else askMotion(); } renderRMode(); };
+    b.onclick = function () {
+      var was = rmode;
+      rmode = b.dataset.v; localStorage.setItem('zuhause_rmode', rmode);
+      if (was !== rmode && was !== 'swipe') send({ type: 'hide' });          // v31.1: the dot leaves the TV with the mode
+      if (rmode === 'laser') { if (motionOk) startCalib(!scale); else askMotion(); }
+      renderRMode();
+    };
   });
   // ---- laser: the phone points at the TV like a laser pointer (needs the secure page, see #laserSetup)
   //
@@ -927,7 +950,7 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   var motionOk = false, laserState = 'center', step = 0, pairs = [], pendPoint = null, lastSent = null, calibTimer = null, lastT = 0;
   var orient = null, basis = null, useBack = false;
   var scale = null;                                                    // the calibration: {H: [8 numbers], back}
-  try { scale = JSON.parse(localStorage.getItem('zuhause_laser5_' + location.hostname) || 'null'); } catch (e) { scale = null; }
+  try { scale = JSON.parse(localStorage.getItem('zuhause_laser5_' + (TARGET || location.hostname)) || 'null'); } catch (e) { scale = null; }
   function askMotion() {
     if (!secure || motionOk) return;
     var O = window.DeviceOrientationEvent, M = window.DeviceMotionEvent;
@@ -1035,7 +1058,7 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
     var worst = H ? Math.max.apply(null, pairs.map(function (q) { var m = apply(H, q[0]); return Math.max(Math.abs(m[0] - q[1][0]), Math.abs(m[1] - q[1][1])); })) : 1;
     if (!H || worst > .12) { toast('Die Punkte passen nicht zusammen – bitte noch einmal ruhig zeigen'); startCalib(true); return; }
     scale = { H: H, back: useBack };
-    try { localStorage.setItem('zuhause_laser5_' + location.hostname, JSON.stringify(scale)); } catch (e) { /* ignore */ }
+    try { localStorage.setItem('zuhause_laser5_' + (TARGET || location.hostname), JSON.stringify(scale)); } catch (e) { /* ignore */ }
     goLive();
   }
   function goLive() {
@@ -1078,7 +1101,7 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   $('laserCert').href = '/zuhause.crt';
   $('laserCalib').onclick = function () { buzz(); startCalib(!scale); };
   $('laserFull').onclick = function () { buzz(); startCalib(true); };
-  $('laserGo').onclick = function () { location.href = 'https://' + location.hostname + ':8771/#pin=' + encodeURIComponent(pin()) + '&remote&laser'; };
+  $('laserGo').onclick = function () { location.href = 'https://' + (TARGET || location.hostname) + ':8771/#pin=' + encodeURIComponent(pin()) + '&remote&laser'; };
   renderRMode();
   (function () {
     var pad = $('swipe'), pts = {}, start = null, moved = 0, origin = null;
@@ -1183,20 +1206,24 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 
   // ---------------------------------------------------------------- switching between the TVs
   function hello() {
-    return fetch('/api/hello').then(function (r) { return r.json(); }).then(function (h) { $('tvName').textContent = h.name || h.room || 'Fernseher'; return h; }).catch(function () {});
+    return fetch(BASE + '/api/hello').then(function (r) { return r.json(); }).then(function (h) { $('tvName').textContent = h.name || h.room || 'Fernseher'; $('loginFor').textContent = 'für ' + (h.name || h.room || 'den Fernseher'); return h; })
+      .catch(function () { if (TARGET) { $('tvName').textContent = TARGET + ' (nicht erreichbar)'; } });
   }
   $('tvPick').onclick = function () {
     $('tvSheet').hidden = false;
     var list = $('tvList');
     list.innerHTML = '<div class="note">Suche Fernseher mit TV2K …</div>';
-    Promise.all([hello(), api('GET', '/api/peers')]).then(function (r) {
-      var me = r[0] || {}, tvs = [{ ip: location.hostname, name: me.name, room: me.room, me: true }].concat((r[1] && r[1].tvs) || []);
+    Promise.all([hello(), api('GET', '/api/peers').catch(function () { return null; })]).then(function (r) {
+      var me = r[0] || {}, tvs = [{ ip: TARGET || location.hostname, name: me.name, room: me.room, me: true }].concat((r[1] && r[1].tvs) || []);
+      // the TV this app was opened from is always offered (e.g. when the other one is off)
+      if (TARGET && !tvs.some(function (t) { return t.ip === location.hostname; })) tvs.push({ ip: location.hostname, name: 'Erster Fernseher', room: '' });
+      tvs = tvs.filter(function (t, i) { return tvs.findIndex(function (u) { return u.ip === t.ip; }) === i; });
       list.innerHTML = '';
       tvs.forEach(function (t) {
         var b = el('button', 'item' + (t.me ? ' on' : ''), ic('tv') + '<span style="flex:1"><b style="font-weight:500"></b><br><span class="sub"></span></span>');
         b.querySelector('b').textContent = t.name || t.room || t.ip;
         b.querySelector('.sub').textContent = [t.name && t.room ? t.room : '', t.ip, t.me ? 'verbunden' : ''].filter(Boolean).join(' · ');
-        b.onclick = function () { if (t.me) { $('tvSheet').hidden = true; return; } location.href = 'http://' + t.ip + ':8770/#' + (TAB_OF[current] || 'remote'); };
+        b.onclick = function () { if (t.me) { $('tvSheet').hidden = true; return; } buzz(); switchTv(t.ip); };
         list.appendChild(b);
       });
       if (tvs.length === 1) list.appendChild(el('div', 'note', 'Kein anderer Fernseher mit TV2K gefunden.'));
@@ -1764,7 +1791,7 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   }
   function sendCert(file) {
     var x = new XMLHttpRequest();
-    x.open('POST', '/api/hisense/cert');
+    x.open('POST', BASE + '/api/hisense/cert');
     x.setRequestHeader('X-Pin', pin());
     x.setRequestHeader('Content-Type', 'application/octet-stream');
     x.upload.onprogress = function (e) {
@@ -1957,13 +1984,19 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 
   $('next').onclick = function () { api('POST', '/api/next').then(function () { toast('Nächstes Bild am Fernseher'); }); };
   $('pinGo').onclick = function () {
-    localStorage.setItem('zuhause_pin', $('pin').value.trim());
+    localStorage.setItem(pinKey(), $('pin').value.trim());
     load().then(function () { hello(); show(first); }).catch(function () { toast('PIN stimmt nicht'); });
   };
 
   var wanted = /zuhause|house/.test(startHash) ? 'house' : /fotos/.test(startHash) ? 'home' : /einstellungen|more/.test(startHash) ? 'more' : /lights|licht/.test(startHash) ? 'lights' : /music|musik/.test(startHash) ? 'music' : /remote/.test(startHash) ? 'remote' : '';
   var first = wanted || 'house';                                   // v31: the app opens at home (the plan)
   if (SECTIONS.indexOf(first) < 0) first = 'house';
+  // talking to another TV: name it on the PIN page, and always offer the way back to the first one
+  if (TARGET) {
+    $('pinBack').hidden = false;
+    $('pinBack').onclick = function () { buzz(); switchTv(''); };
+    hello().then(function (h) { if (!h) $('loginFor').textContent = '(' + TARGET + ' antwortet nicht – ist er an?)'; });
+  }
   if (pin()) load().then(function () { hello(); show(first); }).catch(function () { show('login'); });
   else show('login');
 })();

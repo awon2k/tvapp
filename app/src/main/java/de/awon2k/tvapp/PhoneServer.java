@@ -375,6 +375,15 @@ final class PhoneServer {
             int q = target.indexOf('?');
             if (q >= 0) { path = target.substring(0, q); query = target.substring(q + 1); }
             Map<String, String> params = parseQuery(query);
+            // v31.1: the phone app saved from another TV2K talks to this one directly (iOS keeps a home-screen app on one
+            // address). Allowed only for other TV2K pages on the home network; the PIN is still needed for everything.
+            String cors = corsFor(headers.get("origin"));
+            CORS.set(cors);
+            if ("OPTIONS".equals(method)) {
+                send(out, 204, "text/plain", new byte[0], cors.isEmpty() ? "" :
+                        "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: X-Pin, Content-Type\r\nAccess-Control-Max-Age: 600\r\n");
+                return;
+            }
             int length = 0;
             try { length = Integer.parseInt(headers.getOrDefault("content-length", "0")); } catch (NumberFormatException ignored) { }
             // The Hisense certificate comes inside the VIDAA app file (an APK of up to a few hundred MB): streamed, not kept.
@@ -582,8 +591,25 @@ final class PhoneServer {
         send(out, code, type, body, "");
     }
 
+    /** CORS headers for this request (set per connection in handle()). */
+    private static final ThreadLocal<String> CORS = new ThreadLocal<>();
+
+    /** Only pages of another TV2K on a private IPv4 address and our ports may call this TV from the browser. */
+    static String corsFor(String origin) {
+        if (origin == null) return "";
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^https?://(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3}):(8770|8771)$").matcher(origin);
+        if (!m.matches()) return "";
+        int a = Integer.parseInt(m.group(1)), b = Integer.parseInt(m.group(2));
+        for (int i = 1; i <= 4; i++) if (Integer.parseInt(m.group(i)) > 255) return "";
+        boolean priv = a == 10 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168);
+        if (!priv) return "";
+        return "Access-Control-Allow-Origin: " + origin + "\r\nVary: Origin\r\nAccess-Control-Allow-Private-Network: true\r\n";
+    }
+
     private static void send(OutputStream out, int code, String type, byte[] body, String extra) throws IOException {
-        String status = code == 200 ? "OK" : code == 400 ? "Bad Request" : code == 401 ? "Unauthorized" : code == 413 ? "Too Large" : "Not Found";
+        String cors = CORS.get();
+        if (cors != null) extra = extra + cors;
+        String status = code == 200 ? "OK" : code == 204 ? "No Content" : code == 400 ? "Bad Request" : code == 401 ? "Unauthorized" : code == 413 ? "Too Large" : "Not Found";
         String head = "HTTP/1.1 " + code + " " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.length +
                 "\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n" + extra + "\r\n";
         out.write(head.getBytes(StandardCharsets.UTF_8));
