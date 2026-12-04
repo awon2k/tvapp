@@ -340,6 +340,8 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 .setlist button:active { background: rgba(255, 255, 255, .06); }
 .sic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--tc); color: #fff; flex: none; }
 .sic .i { width: 18px; height: 18px; }
+.stxt { display: flex; flex-direction: column; min-width: 0; }
+.stxt small { font-size: 12.5px; color: var(--c3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
@@ -488,13 +490,13 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 <section id="more" hidden>
   <div class="sethead"><button class="setback" id="setBack" hidden>‹ Einstellungen</button><h1 id="setTitle">Einstellungen</h1></div>
   <div class="setlist" id="setTabs">
-    <button data-p="tv" style="--tc:#3b82f6"><span class="sic" data-ic="tv"></span><span>Fernseher</span></button>
-    <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span>Geräte &amp; Konten</span></button>
-    <button data-p="start" style="--tc:#f59e0b"><span class="sic" data-ic="layers"></span><span>Start-Seite am TV</span></button>
-    <button data-p="look" style="--tc:#8b5cf6"><span class="sic" data-ic="sparkles"></span><span>Aussehen</span></button>
-    <button data-p="bg" style="--tc:#ec4899"><span class="sic" data-ic="image"></span><span>Hintergrund</span></button>
-    <button data-p="news" style="--tc:#ef4444"><span class="sic" data-ic="layers"></span><span>Nachrichten</span></button>
-    <button data-p="cal" style="--tc:#0ea5e9"><span class="sic" data-ic="calendar"></span><span>Kalender</span></button>
+    <button data-p="tv" style="--tc:#3b82f6"><span class="sic" data-ic="tv"></span><span class="stxt"><span>Fernseher</span><small>Raum, Wach bleiben, Kontrollzentrum, Version</small></span></button>
+    <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Govee, Bluetooth-Lichter, Soundbar</small></span></button>
+    <button data-p="start" style="--tc:#f59e0b"><span class="sic" data-ic="layers"></span><span class="stxt"><span>Start-Seite am TV</span><small>Karten, Gäste-WLAN</small></span></button>
+    <button data-p="look" style="--tc:#8b5cf6"><span class="sic" data-ic="sparkles"></span><span class="stxt"><span>Aussehen</span><small>Karten-Stil, Durchsichtigkeit</small></span></button>
+    <button data-p="bg" style="--tc:#ec4899"><span class="sic" data-ic="image"></span><span class="stxt"><span>Hintergrund</span><small>Fotos, Übergang, Schwenken</small></span></button>
+    <button data-p="news" style="--tc:#ef4444"><span class="sic" data-ic="layers"></span><span class="stxt"><span>Nachrichten</span><small>Quellen, Themen</small></span></button>
+    <button data-p="cal" style="--tc:#0ea5e9"><span class="sic" data-ic="calendar"></span><span class="stxt"><span>Kalender</span><small>Kalender-Links</small></span></button>
   </div>
   <div class="sub" id="moreSub">Was hier geändert wird, übernimmt der Fernseher sofort (er lädt dafür kurz neu).</div>
   <div class="setpane" data-p="tv"><div class="card set" id="setTv"></div></div>
@@ -1941,7 +1943,7 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
     Array.prototype.forEach.call(document.querySelectorAll('.setpane'), function (p) { p.hidden = p.dataset.p !== t; });
     var b = $('setTabs').querySelector('[data-p="' + t + '"]');
     $('setTabs').hidden = true; $('moreSub').hidden = true;
-    $('setBack').hidden = false; $('setTitle').textContent = b ? b.textContent : 'Einstellungen';
+    $('setBack').hidden = false; $('setTitle').textContent = b ? b.querySelector('.stxt > span').textContent : 'Einstellungen';
   }
   /** v31: the settings open as a list (like a phone's settings); each area opens on its own with a back button. */
   function setList() {
