@@ -401,13 +401,13 @@ textarea { min-height: 88px; resize: vertical; }
 <section id="more" hidden>
   <h1>Einstellungen</h1>
   <div class="settabs" id="setTabs">
-    <button data-p="tv">Fernseher</button><button data-p="start">Start-Seite</button><button data-p="look">Aussehen</button>
+    <button data-p="tv">Fernseher</button><button data-p="start">Heute</button><button data-p="look">Aussehen</button>
     <button data-p="bg">Hintergrund</button><button data-p="news">Nachrichten</button><button data-p="cal">Kalender</button>
     <button data-p="dev">Geräte</button>
   </div>
   <div class="sub" id="moreSub">Was hier geändert wird, übernimmt der Fernseher sofort (er lädt dafür kurz neu).</div>
   <div class="setpane" data-p="tv"><div class="card set" id="setTv"></div></div>
-  <div class="setpane" data-p="start"><div class="note" style="margin:0 4px 10px">Karten an/aus, Größe und Reihenfolge auf der Start-Seite.</div><div class="card set" id="setWidgets"></div>
+  <div class="setpane" data-p="start"><div class="note" style="margin:0 4px 10px">Karten an/aus, Größe und Reihenfolge auf der Seite „Heute“.</div><div class="card set" id="setWidgets"></div>
     <div class="lbl">Gäste-WLAN</div><div class="card set" id="setGuest"></div></div>
   <div class="setpane" data-p="look"><div class="card set" id="setLook"></div></div>
   <div class="setpane" data-p="bg"><div class="card set" id="setBg"></div></div>
@@ -1343,7 +1343,7 @@ textarea { min-height: 88px; resize: vertical; }
     lk.appendChild(item('Karten', '', seg(meta.surfaces || [], st.surface, function (v) { pref('surface', v); }, true)));
     var gl = slider(Math.max(1, st.glass || 50), function (v) { pref('glass', v); });
     var glr = item('Durchsichtigkeit', 'bei Glas'); glr.classList.add('col'); glr.appendChild(gl); lk.appendChild(glr);
-    var fs = item('Favoriten', ''); fs.classList.add('col'); fs.appendChild(seg(meta.favStyles || [], st.favStyle, function (v) { pref('favStyle', v); }, true)); lk.appendChild(fs);
+    if ((meta.favStyles || []).length) { var fs = item('Favoriten', ''); fs.classList.add('col'); fs.appendChild(seg(meta.favStyles, st.favStyle, function (v) { pref('favStyle', v); }, true)); lk.appendChild(fs); }   // v30: TVs without the choice send none
     lk.appendChild(item('☰ in anderen Apps', 'öffnet das Kontrollzentrum über Netflix & Co.', toggle(st.ccMenu !== false, function (v) { pref('ccMenu', v); })));
     // background
     var bg = $('setBg'), b = st.background || {}; bg.innerHTML = '';
