@@ -1096,7 +1096,8 @@
   var host = document.getElementById('floorplan');
   if (!host || !Z.floorplan) return;
   Z.floorplan.mount(host);
-  var pc = null;                                                            // v30: no plan card on "Heute" – the plan is the home screen
+  var pc = document.getElementById('planCard');
+  if (pc) Z.floorplan.mountMini(pc);
   setInterval(function () {
     var p1 = document.getElementById('pageLicht'), p0 = document.getElementById('pageStart');
     if (!document.hidden && !(Z.away && Z.away()) && ((p1 && !p1.hidden) || (p0 && !p0.hidden && pc && !pc.hidden))) Z.floorplan.update();
