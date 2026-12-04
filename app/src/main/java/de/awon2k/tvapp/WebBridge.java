@@ -130,6 +130,7 @@ public class WebBridge {
         if (i == null) i = pm.getLaunchIntentForPackage(pkg);
         if (i == null) return false;
         i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        HomeOverrideService.launching(pkg);              // v33.3: the Amazon home may flash up while the app starts – not a reason to come back
         return startSafely(i);
     }
 
