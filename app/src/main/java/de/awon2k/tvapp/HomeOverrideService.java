@@ -50,6 +50,11 @@ public class HomeOverrideService extends AccessibilityService {
     private long lastStart;
     private String lastSaved = "";
 
+    /** v33.3: when TV2K just started an app (and which), so a short flash of the Amazon home during its start is ignored. */
+    private static volatile long launchAt;
+    private static volatile String launchPkg = "";
+    static void launching(String pkg) { launchAt = SystemClock.elapsedRealtime(); launchPkg = pkg == null ? "" : pkg; }
+
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null || event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
@@ -60,7 +65,29 @@ public class HomeOverrideService extends AccessibilityService {
         String cls = clsCs == null ? "" : clsCs.toString();
         remember(pkg + "/" + cls);
         if (paused()) return;
-        if (isAmazonHome(pkg, cls)) bringHome(0);
+        if (!isAmazonHome(pkg, cls)) return;
+        // Newer Fire OS versions start apps through a short screen of the Amazon home. Coming back at once killed
+        // those starts (Netflix went straight back to TV2K). So: never within a few seconds of starting an app
+        // ourselves, and otherwise only if the Amazon home is still in front a moment later.
+        if (SystemClock.elapsedRealtime() - launchAt < 6000) { remember("Start von " + launchPkg + " – Amazon kurz gesehen, ignoriert"); return; }
+        bringHomeIfStill(450);
+    }
+
+    /** Brings TV2K to the front only if the Amazon home is still the screen in front after the delay. */
+    private void bringHomeIfStill(long delay) {
+        main.postDelayed(() -> {
+            if (SystemClock.elapsedRealtime() - launchAt < 6000) return;
+            String front = "";
+            try {
+                AccessibilityNodeInfo root = getRootInActiveWindow();
+                CharSequence p = root == null ? null : root.getPackageName();
+                front = p == null ? "" : p.toString();
+            } catch (Exception ignored) { }
+            boolean amazon = false;
+            for (String l : AMAZON_LAUNCHERS) if (l.equals(front)) amazon = true;
+            if (!front.isEmpty() && !amazon) { remember("Amazon kurz gesehen, dann " + front + " – bleibt"); return; }
+            bringHome(0);
+        }, delay);
     }
 
     /**
