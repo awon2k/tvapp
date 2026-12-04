@@ -233,18 +233,7 @@
   var DAYS_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
   // ------------------------------------------------------------ settings & wiring
-  function renderSettings() {
-    $('calState').textContent = !links.length ? 'Noch kein Kalender verbunden'
-      : lastError ? 'Fehler: ' + lastError
-        : links.length + (links.length === 1 ? ' Kalender' : ' Kalender') + ' verbunden · ' + events.length + ' Termine in diesem Monat und den nächsten drei Wochen';
-  }
-  $('calLinks').value = links.filter(function (l) { return l !== 'demo'; }).join(' ');
-  $('calSave').addEventListener('click', function () {
-    links = $('calLinks').value.split(/\s+/).filter(function (l) { return /^(webcal|https):\/\//i.test(l); });
-    Z.save('calendarLinks', links);
-    $('calState').textContent = links.length ? 'Lade Kalender …' : 'Kein gültiger Link (beginnt mit webcal:// oder https://)';
-    load().then(function () { renderSettings(); if (links.length && !lastError) Z.toast('Kalender verbunden'); });
-  });
+  // v29: calendar links are entered on the phone (Mehr → Kalender)
   $('calendarCard').addEventListener('click', function () {
     view = VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length];
     Z.save('calendarView', view);
@@ -259,13 +248,11 @@
     var day = n.start <= now ? 'Jetzt' : days <= 0 ? 'Heute' : days === 1 ? 'Morgen' : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][n.start.getDay()] + ' ' + n.start.getDate() + '.';
     return { title: n.title, when: day + (n.allDay || n.start <= now ? (n.allDay ? ' · ganztägig' : '') : ' · ' + timeOf(n)), color: n.color };
   };
-  Z.hooks.settings.push(renderSettings);
   var weatherOptions = Z.hooks.cardOptions.today;
   Z.hooks.cardOptions.today = function (a) {
     if (a && a.id === 'calendarCard') return [
       { label: 'Ansicht wechseln (Tag · Woche · Monat)', icon: 'calendarDays', run: function () { $('calendarCard').click(); } },
-      { label: links.length ? 'Kalender aktualisieren' : 'Kalender verbinden', icon: links.length ? 'refresh' : 'calendar', run: function () { links.length ? load() : Z.openSettings('calLinks'); } },
-      { label: 'Kalender-Einstellungen', icon: 'calendar', run: function () { Z.openSettings('calLinks'); } }
+      { label: links.length ? 'Kalender aktualisieren' : 'Kalender verbinden', icon: links.length ? 'refresh' : 'calendar', run: function () { links.length ? load() : Z.toast('Den Kalender-Link am Handy eintragen: Mehr → Kalender'); } }
     ];
     return weatherOptions ? weatherOptions(a) : [];
   };

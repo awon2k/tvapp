@@ -125,10 +125,8 @@
         <button class="tab focusable" data-tab="general" data-key="tab:general"><span class="tab-ic" data-icon="sliders"></span>Allgemein</button>
         <button class="tab focusable" data-tab="cards" data-key="tab:cards"><span class="tab-ic" data-icon="layers"></span>Start-Seite</button>
         <button class="tab focusable" data-tab="background" data-key="tab:background"><span class="tab-ic" data-icon="image"></span>Hintergrund</button>
-        <button class="tab focusable" data-tab="light" data-key="tab:light"><span class="tab-ic" data-icon="bulb"></span>Licht</button>
         <button class="tab focusable" data-tab="music" data-key="tab:music"><span class="tab-ic" data-icon="music"></span>Musik</button>
         <button class="tab focusable" data-tab="news" data-key="tab:news"><span class="tab-ic" data-icon="newspaper"></span>Nachrichten</button>
-        <button class="tab focusable" data-tab="calendar" data-key="tab:calendar"><span class="tab-ic" data-icon="calendar"></span>Kalender</button>
         <button class="tab focusable" data-tab="system" data-key="tab:system"><span class="tab-ic" data-icon="monitor"></span>System<span class="tab-dot"></span></button>
       </nav>
       <div class="panes scroller">
@@ -223,18 +221,6 @@
     </div>
   </div>
 
-  <div class="pane" data-pane="light" hidden>
-    <h3 class="pane-title">Licht</h3>
-    <div class="setting col">
-      <label class="s-title" for="goveeKey">Govee API-Schlüssel</label>
-      <div class="sub">Govee Home App → Profil → Einstellungen → „API-Schlüssel beantragen“. Am bequemsten mit der Fire-TV-App am iPhone einfügen.</div>
-      <div class="input-row">
-        <input id="goveeKey" class="input focusable" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
-        <button class="btn primary focusable" id="goveeSave">Speichern</button>
-      </div>
-      <div class="sub" id="goveeState"></div>
-    </div>
-  </div>
 
   <div class="pane" data-pane="music" hidden>
     <h3 class="pane-title">Musik</h3>
@@ -265,18 +251,6 @@
     </div>
   </div>
 
-  <div class="pane" data-pane="calendar" hidden>
-    <h3 class="pane-title">Kalender</h3>
-    <div class="setting col">
-      <label class="s-title" for="calLinks">Apple-Kalender (Abo-Link)</label>
-      <div class="sub">iPhone: Kalender → Kalender → ⓘ beim gewünschten Kalender → „Öffentlicher Kalender“ → Link teilen. Mehrere Links mit Leerzeichen trennen.</div>
-      <div class="input-row">
-        <input id="calLinks" class="input focusable" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="webcal://p…-caldav.icloud.com/published/2/…">
-        <button class="btn primary focusable" id="calSave">Speichern</button>
-      </div>
-      <div class="sub" id="calState"></div>
-    </div>
-  </div>
 
   <div class="pane" data-pane="system" hidden>
     <h3 class="pane-title">System</h3>

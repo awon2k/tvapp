@@ -281,9 +281,9 @@
     Z.keepFocus(function () {
       var frag = document.createDocumentFragment();
       if (!key) {
-        frag.appendChild(setupTile('Govee verbinden', 'API-Schlüssel in den Einstellungen eintragen', function () { Z.openSettings('goveeKey'); }));
+        frag.appendChild(setupTile('Govee verbinden', 'Am Handy: Mehr → Geräte → Govee-Schlüssel', function () { Z.toast('Den Govee-Schlüssel am Handy eintragen: Mehr → Geräte'); }));
       } else if (!visible().length) {
-        frag.appendChild(setupTile('Keine Govee-Geräte gefunden', 'Einstellungen öffnen und erneut suchen', function () { Z.openSettings('goveeKey'); }));
+        frag.appendChild(setupTile('Keine Govee-Geräte gefunden', 'OK sucht erneut', function () { Z.save('goveeDevicesV', 0); location.reload(); }));
       } else {
         visible().forEach(function (dev) { frag.appendChild(lightTile(dev)); });
       }
@@ -840,34 +840,15 @@
   }
 
   // ------------------------------------------------------------ settings
-  function renderSettingsState(msg) {
-    $('goveeState').textContent = msg || (key
-      ? (devices.length ? devices.length + ' Geräte verbunden: ' + devices.map(function (d) { return d.name; }).join(', ') : 'Schlüssel gespeichert, keine Geräte gefunden')
-      : 'Noch nicht verbunden');
+  // v29: the Govee key is entered on the phone (Mehr → Geräte); the TV only shows the hidden lights
+  function renderSettingsState() {
     $('goveeUnhide').hidden = !hidden.length;
     $('hiddenLightsState').textContent = hidden.length
       ? devices.filter(function (d) { return hidden.indexOf(d.id) >= 0; }).map(function (d) { return d.name; }).join(', ')
       : 'Keine';
   }
   if (DEMO && !key) key = 'demo';
-  $('goveeKey').value = key;
   Z.hooks.settings.push(function () { renderSettingsState(); });
-  $('goveeSave').addEventListener('click', function () {
-    var v = $('goveeKey').value.trim();
-    if (!v) {
-      key = ''; devices = []; states = {};
-      Z.save('goveeKey', null); Z.save('goveeDevices', null);
-      renderSettingsState(); render();
-      return;
-    }
-    key = v;
-    Z.save('goveeKey', key);
-    renderSettingsState('Suche Geräte …');
-    loadDevices()
-      .then(function () { renderSettingsState(); render(); return refreshStates(); })
-      .then(function () { Z.toast(devices.length + ' Govee-Geräte verbunden'); })
-      .catch(function (e) { renderSettingsState('Fehler: ' + e.message); });
-  });
 
   // ------------------------------------------------------------ lifecycle
   Z.hooks.resume.push(function () {

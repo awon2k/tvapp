@@ -87,7 +87,7 @@
   // look now and then while the start page or the plan is visible (one small UDP question)
   scan().then(render);
   setInterval(function () {
-    if (document.hidden) return;
+    if (document.hidden || (Z.away && Z.away())) return;
     var p0 = document.getElementById('pageStart'), p1 = document.getElementById('pageLicht');
     if ((p0 && !p0.hidden) || (p1 && !p1.hidden) || Date.now() - wakeAt < 60000) scan();
     render();
