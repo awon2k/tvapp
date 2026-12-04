@@ -31,7 +31,7 @@ var Z = (function () {
     xbox: { name: 'Xbox', icon: 'gamepad', sizes: { S: [3, 1], M: [4, 2], L: [5, 2] }, def: 'M' }
   };
   var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'plan', 'lights', 'news', 'sleep', 'timer', 'dim', 'saver', 'nextbg', 'album', 'favorites', 'music', 'xbox'];
-  var SURFACES = [['solid', 'Deckend'], ['glass', 'Glas'], ['frost', 'Milchglas']];
+  var SURFACES = [['solid', 'Deckend'], ['glass', 'Glas']];   // v29: no live blur any more – "Milchglas" became "Glas"
 
   var hooks = { resume: [], pause: [], status: [], settings: [], volume: [], cardOptions: {}, fx: [], saver: [], page: [], menu: [] };
   var state = {
@@ -41,7 +41,7 @@ var Z = (function () {
     saverMinutes: load('saverMinutes', 5),
     room: load('room', 'Wohnzimmer'),
     weatherFx: load('weatherFx', true),
-    surface: load('surface', 'glass'),
+    surface: load('surface', 'glass') === 'solid' ? 'solid' : 'glass',
     favStyle: load('favStyle', 'dock'),          // dock (icons, bottom) | left | right (vertical dock) | banner
     hiddenApps: load('hiddenApps', []), showHidden: false,
     glass: load('glass', 50),                   // how see-through the glass cards are, 0–100 %
@@ -775,7 +775,7 @@ var Z = (function () {
   }
 
   // ------------------------------------------------------------ settings (a page of the shell)
-  var PANE_OF = { updateBtn: 'system', goveeKey: 'light', goveeSave: 'light', sonosScan: 'music', mediaAccess: 'music', calLinks: 'calendar',
+  var PANE_OF = { updateBtn: 'system', sonosScan: 'music', mediaAccess: 'music',
     fxSeg: 'background', bgAlbum: 'background', bgSourceSeg: 'background', adbGuide: 'system' };
   function openSettings(focusId, tab) {
     state.tab = tab || PANE_OF[focusId] || state.tab || 'general';
@@ -849,7 +849,7 @@ var Z = (function () {
       $('glassState').textContent = state.glass + ' % · ◀ ▶ ändern';
       $('glassRow').hidden = state.surface === 'solid';
     }
-    document.body.classList.remove('surface-solid', 'surface-glass', 'surface-frost');
+    document.body.classList.remove('surface-solid', 'surface-glass');
     document.body.classList.add('surface-' + state.surface);
   }
   function renderMediaSetting() {
@@ -1323,6 +1323,7 @@ var Z = (function () {
     menuFor(document.activeElement);
   };
   window.tvResume = function (home) {
+    state.away = false;
     hideSaver();
     refreshApps();
     hooks.resume.forEach(function (fn) { fn(); });
@@ -1343,7 +1344,8 @@ var Z = (function () {
     if (sc) sc.scrollTop = 0;
     homeFirst().focus({ preventScroll: true });
   };
-  window.tvPause = function () { if (state.moving) endMove(); hooks.pause.forEach(function (fn) { fn(); }); };
+  // v29: another app is in front – TV2K only keeps up with what the phone needs, more slowly
+  window.tvPause = function () { state.away = true; if (state.moving) endMove(); hooks.pause.forEach(function (fn) { fn(); }); };
 
   // ------------------------------------------------------------ small DOM helpers
   function el(tag, cls, text) {
@@ -1416,9 +1418,10 @@ var Z = (function () {
     refreshApps();
     hooks.resume.forEach(function (fn) { fn(); });
     tick();
-    setInterval(tick, 5000);
+    setInterval(function () { if (!state.away) tick(); }, 5000);   // no clock, no screensaver behind another app
     pollNowPlaying();
-    setInterval(pollNowPlaying, 4000);
+    var npAt = 0;
+    setInterval(function () { if (state.away && Date.now() - npAt < 15000) return; npAt = Date.now(); pollNowPlaying(); }, 4000);
     if (OVERLAY) {                                     // on top of another app: only the control center
       setTimeout(function () { if (Z.openControl) Z.openControl(); }, 30);
       return;
@@ -1436,7 +1439,7 @@ var Z = (function () {
     widgets: Object.keys(WIDGETS).map(function (id) { return { id: id, name: WIDGETS[id].name, sizes: Object.keys(WIDGETS[id].sizes) }; })
   };
   return {
-    tvMedia: tvMedia, isOverlay: OVERLAY, meta: meta,
+    tvMedia: tvMedia, isOverlay: OVERLAY, meta: meta, away: function () { return !!state.away; },
     start: start, http: http, load: load, save: save, toast: toast, hooks: hooks, state: state,
     el: el, replace: replace, keepFocus: keepFocus, focusEl: focusEl, renderStatus: renderStatus,
     openSettings: openSettings, isNative: !!native, $: $, nativeAsync: nativeAsync,

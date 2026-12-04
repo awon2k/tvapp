@@ -42,6 +42,7 @@
     if (!N || !N.setPhoneSnapshot) return;
     try { N.setPhoneSnapshot(JSON.stringify(snapshot())); } catch (e) { /* too big or not ready */ }
   }
+  Z.phoneWatching = function () { return Date.now() < watchUntil; };
   Z.phoneSnap = function () { if (Date.now() < watchUntil) { clearTimeout(pubTimer); pubTimer = setTimeout(publish, 150); } };
   function watch() {
     var was = Date.now() < watchUntil;

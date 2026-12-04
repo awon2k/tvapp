@@ -173,7 +173,7 @@
     // while it is on, its front light glows and a soft green light lies under it
     list.push({ v: V(309, 534), draw: function (g0) {
       var g = dev(g0, 'xbox'), f = P(309, 534, 0), t = P(316, 534, 7.5);
-      s('ellipse', { cx: f[0], cy: f[1], rx: 26, ry: 26 * TILT, fill: '#5ee07a', opacity: 0, class: 'fp-xbox-halo' }, g);
+      s('ellipse', { cx: f[0], cy: f[1], rx: 26, ry: 26 * TILT, fill: '#5ee07a', opacity: 0, filter: 'url(#fpGlow)', class: 'fp-xbox-halo' }, g);
       s('ellipse', { cx: f[0], cy: f[1], rx: 20, ry: 20 * TILT, fill: '#000', opacity: .3 }, g);
       // 27.5 × 15.1 × 6.5 cm, lying: the vent (two thirds of the short side) towards one end of the top
       prism(g, 293, 525, 325, 543, 0, 7.5, { side: '#d9dde4', t: '#f4f5f8', n: '#e6e9ee', edge: 'rgba(0, 0, 0, .25)', ew: .5 });
@@ -369,6 +369,10 @@
   }
 
   // ------------------------------------------------------------------ the small plan on the home screen
+  // v29: the plan is refreshed every few seconds – touch the DOM only where something really changed
+  function setA(e, k, v) { v = String(v); if (e.getAttribute(k) !== v) e.setAttribute(k, v); }
+  function setP(e, k, v) { v = String(v); if (e.style.getPropertyValue(k) !== v) e.style.setProperty(k, v); }
+  function setT(e, v) { v = String(v); if (e.textContent !== v) e.textContent = v; }
   var minis = [], miniN = 0;                                                 // small copies: Start card, control center
   /** Draws the model again into a small copy's own svg, turned for this TV's room; ids get that copy's prefix. */
   function drawMini(mini) {
@@ -392,15 +396,15 @@
   function shine(target, glow, key, on, col, k) {
     if (!glow) return;
     glow.g.forEach(function (g) {
-      g.style.opacity = k;
-      Array.prototype.forEach.call(g.querySelectorAll('.fp-line, .fp-core'), function (e) { e.setAttribute('stroke', col); });
+      setP(g, 'opacity', k);
+      Array.prototype.forEach.call(g.querySelectorAll('.fp-line, .fp-core'), function (e) { setA(e, 'stroke', col); });
     });
-    Array.prototype.forEach.call(glow.grad.children, function (st) { st.setAttribute('stop-color', col); });
+    Array.prototype.forEach.call(glow.grad.children, function (st) { setA(st, 'stop-color', col); });
     var core = target.querySelector('.fp-bulbcore[data-key="' + key + '"]');
-    if (core) { core.setAttribute('fill', on ? col : '#ffffff'); core.setAttribute('opacity', on ? 1 : .35); }
+    if (core) { setA(core, 'fill', on ? col : '#ffffff'); setA(core, 'opacity', on ? 1 : .35); }
   }
   function newMini(card) {
-    var m = { card: card, pre: 'm' + (++miniN) + '-', svg: s('svg', { class: 'fp-svg', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMid meet' }) };
+    var m = { card: card, pre: 'm' + (++miniN) + '-', svg: s('svg', { class: 'fp-svg fp-mini', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMid meet' }) };
     minis.push(m);
     return m;
   }
@@ -537,12 +541,12 @@
         if (pl.kind === 'xbox') {                                              // the console: green while it is on
           var xs = Z.xbox ? Z.xbox.status() : null, xon = !!(xs && (xs.on || xs.onTv));
           b.classList.toggle('on', xon);
-          b.style.setProperty('--c', '#5ee07a');
-          b.querySelector('.fp-tag').textContent = pl.label;
+          setP(b, '--c', '#5ee07a');
+          setT(b.querySelector('.fp-tag'), pl.label);
           [svg].concat(minis.map(function (m) { return m.svg; })).forEach(function (sv) {
             if (!sv) return;
-            Array.prototype.forEach.call(sv.querySelectorAll('.fp-xbox-halo'), function (v) { v.setAttribute('opacity', xon ? .4 : 0); v.style.filter = xon ? 'blur(4px)' : ''; });
-            Array.prototype.forEach.call(sv.querySelectorAll('.fp-xbox-led'), function (v) { v.setAttribute('opacity', xon ? 1 : .3); });
+            Array.prototype.forEach.call(sv.querySelectorAll('.fp-xbox-halo'), function (v) { setA(v, 'opacity', xon ? .4 : 0); });
+            Array.prototype.forEach.call(sv.querySelectorAll('.fp-xbox-led'), function (v) { setA(v, 'opacity', xon ? 1 : .3); });
           });
           listState(pl, xs && xs.known ? xs.name : pl.label, musicState(pl), xon, '#5ee07a', false);
           return;
@@ -550,8 +554,8 @@
         var playing = pl.kind === 'sonos' ? !!(bathSonos() && bathSonos().playing) : pl.kind === 'tv' ? isHere(pl) && !!(tvNow() && tvNow().playing)
           : pl.kind === 'soundbar' || pl.kind === 'rear' ? !!(soundbarDev() && soundbarDev().on) : false;
         b.classList.toggle('on', playing);
-        b.style.setProperty('--c', '#6b9bf5');
-        b.querySelector('.fp-tag').textContent = pl.label;
+        setP(b, '--c', '#6b9bf5');
+        setT(b.querySelector('.fp-tag'), pl.label);
         listState(pl, pl.label, musicState(pl), playing, '#6b9bf5', false);
         return;
       }
@@ -562,18 +566,18 @@
       b.classList.toggle('on', on);
       b.classList.toggle('missing', !d);
       b.classList.toggle('offline', !!(d && d.offline));
-      b.style.setProperty('--c', col);
-      b.setAttribute('aria-label', (d ? d.name : pl.label) + (on ? ', an' : ', aus'));
-      b.querySelector('.fp-tag').textContent = d ? d.name : pl.label;
+      setP(b, '--c', col);
+      setA(b, 'aria-label', (d ? d.name : pl.label) + (on ? ', an' : ', aus'));
+      setT(b.querySelector('.fp-tag'), d ? d.name : pl.label);
       listState(pl, d ? d.name : pl.label, !d ? (pl.bt ? 'Bluetooth' : 'nicht gefunden') : d.offline ? 'nicht erreichbar' : on ? 'an' + (d.b != null ? ' · ' + d.b + ' %' : '') : 'aus', on, col, !d || d.offline);
       if (on) perRoom[pl.room] = (perRoom[pl.room] || 0) + 1;
     });
     ROOMS.forEach(function (r) {
       var t = svg.querySelector('.fp-count[data-room="' + r.id + '"]'), n = perRoom[r.id] || 0;
-      if (t) t.textContent = n ? n + (n === 1 ? ' LICHT AN' : ' LICHTER AN') : '';
+      if (t) setT(t, n ? n + (n === 1 ? ' LICHT AN' : ' LICHTER AN') : '');
       var sh = svg.querySelector('.fp-shade[data-room="' + r.id + '"]');
-      if (sh) sh.style.opacity = n ? 0 : 1;
-      minis.forEach(function (m) { var msh = m.svg.querySelector('.fp-shade[data-room="' + r.id + '"]'); if (msh) msh.style.opacity = n ? 0 : 1; });                                     // rooms without light stay in the dark
+      if (sh) setP(sh, 'opacity', n ? 0 : 1);
+      minis.forEach(function (m) { var msh = m.svg.querySelector('.fp-shade[data-room="' + r.id + '"]'); if (msh) setP(msh, 'opacity', n ? 0 : 1); });                                     // rooms without light stay in the dark
     });
     var sn = bathSonos();
     svg.classList.toggle('sonos-playing', !!(sn && sn.playing));
@@ -593,10 +597,12 @@
       var parts = [nOn ? nOn + (nOn === 1 ? ' Licht an' : ' Lichter an') : 'Alle Lichter aus'];
       if (sn && sn.playing) parts.push('Sonos spielt');
       if (tvNow() && tvNow().playing) parts.push('Fernseher spielt');
-      mini.card.querySelector('.plan-sub').textContent = parts.join(' · ');
+      setT(mini.card.querySelector('.plan-sub'), parts.join(' · '));
     });
     renderExtras(rest);
-    renderPop();
+    // the open card is rebuilt (and re-placed) only when what it shows changed – not every few seconds
+    var sp = placeOf(selected), psig = JSON.stringify([selected, expanded, sp ? assigned[sp.key] || null : null, sp && sp.mode !== 'licht' ? musicState(sp) : '']);
+    if (psig !== popSig) renderPop();
   }
 
   // ------------------------------------------------------------------ the list beside the plan: every device by type and room
@@ -630,12 +636,12 @@
   function listState(pl, name, state, on, col, off) {
     var b = listBtns[pl.key];
     if (!b) return;
-    b.querySelector('b').textContent = name;
-    b.querySelector('i').textContent = state;
+    setT(b.querySelector('b'), name);
+    setT(b.querySelector('i'), state);
     b.classList.toggle('on', !!on);
     b.classList.toggle('off', !!off);
     b.classList.toggle('sel', pl.key === selected);
-    b.style.setProperty('--c', col || '#ffd27a');
+    setP(b, '--c', col || '#ffd27a');
   }
   function musicState(pl) {
     if (pl.kind === 'xbox') return Z.xbox ? Z.xbox.text() : '';
@@ -650,8 +656,12 @@
   }
 
   /** Lights the plan does not know yet – still controllable, below the plan. */
+  var extraSig = null;
   function renderExtras(rest) {
     if (!extraBox) { extraBox = Z.el('div', 'fp-extra'); box.appendChild(extraBox); }
+    var sig = JSON.stringify(rest.map(function (d) { return [d.id, d.name, !!d.on]; }));
+    if (sig === extraSig) return;
+    extraSig = sig;
     Z.keepFocus(function () {
       extraBox.innerHTML = '';
       rest.forEach(function (d) {
@@ -849,7 +859,10 @@
   }
 
   /** Shows the card for the selected device, beside it – on the side with more room. */
+  var popSig = null;
   function renderPop() {
+    var sp0 = placeOf(selected);
+    popSig = JSON.stringify([selected, expanded, sp0 ? assigned[sp0.key] || null : null, sp0 && sp0.mode !== 'licht' ? musicState(sp0) : '']);
     var pl = placeOf(selected);
     var mainEl = highlight(pl ? pl.key : null);
     panel.hidden = !pl;
@@ -1087,6 +1100,6 @@
   if (pc) Z.floorplan.mountMini(pc);
   setInterval(function () {
     var p1 = document.getElementById('pageLicht'), p0 = document.getElementById('pageStart');
-    if (!document.hidden && ((p1 && !p1.hidden) || (p0 && !p0.hidden && pc && !pc.hidden))) Z.floorplan.update();
+    if (!document.hidden && !(Z.away && Z.away()) && ((p1 && !p1.hidden) || (p0 && !p0.hidden && pc && !pc.hidden))) Z.floorplan.update();
   }, 4000);
 })();

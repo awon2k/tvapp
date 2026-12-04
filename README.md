@@ -4,6 +4,13 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 29 ändert
+
+- **Flüssiger:** keine Live-Unschärfe („Milchglas“) mehr hinter Karten, Leisten, Kontrollzentrum, Plan-Punkten und Bildschirmschoner – die musste der Fire TV bei jedem Bild neu rechnen, weil der Hintergrund darunter wandert. Flächen sind jetzt etwas deckender und sehen fast gleich aus. „Milchglas“ heißt jetzt einfach „Glas“.
+- **Plan sparsamer:** wird nur noch dort neu gezeichnet, wo sich etwas geändert hat; das gewählte Gerät leuchtet ruhig statt zu „atmen“; in den kleinen Plänen (Start, Kontrollzentrum, Bildschirmschoner) stehen die Ton-Ringe still, der Plan im Bildschirmschoner schwebt nicht mehr.
+- **Läuft eine andere App** (Netflix, Xbox-Eingang über eine App …), fragt TV2K Hisense und „Läuft gerade“ nur noch alle 15 Sekunden ab (außer das Handy schaut gerade hin), und der Bildschirmschoner startet dahinter nicht mehr.
+- **Govee-Schlüssel und Kalender-Links** nur noch am Handy (Mehr → Geräte bzw. Mehr → Kalender) – die beiden Seiten in den TV-Einstellungen sind weg.
+
 ## Was Version 28 ändert
 
 - **Neuer Bildschirmschoner:** links die große Uhr mit drei ruhigen Zeilen – Wetter (mit Höchst-/Tiefstwert), nächster Termin, was gerade läuft (Fernseher, Sonos oder Xbox). Rechts schwebt der Plan der Wohnung, live: Lichter leuchten, die Xbox glimmt, darunter eine Zeile („3 Lichter an · Xbox an“). Über Fotos sitzt der Plan auf Milchglas. Alles verschiebt sich alle paar Minuten um ein paar Pixel – schont den Bildschirm.

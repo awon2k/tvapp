@@ -1342,7 +1342,7 @@ textarea { min-height: 88px; resize: vertical; }
     var lk = $('setLook'); lk.innerHTML = '';
     lk.appendChild(item('Karten', '', seg(meta.surfaces || [], st.surface, function (v) { pref('surface', v); }, true)));
     var gl = slider(Math.max(1, st.glass || 50), function (v) { pref('glass', v); });
-    var glr = item('Durchsichtigkeit', 'bei Glas und Milchglas'); glr.classList.add('col'); glr.appendChild(gl); lk.appendChild(glr);
+    var glr = item('Durchsichtigkeit', 'bei Glas'); glr.classList.add('col'); glr.appendChild(gl); lk.appendChild(glr);
     var fs = item('Favoriten', ''); fs.classList.add('col'); fs.appendChild(seg(meta.favStyles || [], st.favStyle, function (v) { pref('favStyle', v); }, true)); lk.appendChild(fs);
     lk.appendChild(item('☰ in anderen Apps', 'öffnet das Kontrollzentrum über Netflix & Co.', toggle(st.ccMenu !== false, function (v) { pref('ccMenu', v); })));
     // background

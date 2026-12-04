@@ -201,7 +201,6 @@ body.update-ready .nav-dot { display: block; }
 
 /* app tiles */
 .app { position: relative; display: flex; flex-direction: column; gap: .5rem; flex: none; }
-.app.more { }
 #favorites .app .name { display: none; }
 .app.more .tile { color: var(--c2); }
 .app.more .tile .ic { width: 2rem; height: 2rem; }
@@ -378,18 +377,13 @@ body.saver-photos .saver::before { display: none; }
 .toast { position: fixed; left: 50%; bottom: 2.7rem; transform: translateX(-50%); z-index: 30; padding: .85rem 1.5rem; border-radius: 100rem; font-size: .95rem;
   background: var(--panel); border: 1px solid var(--border-hi); box-shadow: 0 1.2rem 3.5rem rgba(0, 0, 0, .5); }
 
-/* ------------------------------------------------------------ surfaces: glass lets the background through, frost also blurs it */
+/* ------------------------------------------------------------ surfaces: glass lets the background through */
 body.surface-glass .card, body.surface-glass .light:not(.on):not(.setup), body.surface-glass .speaker, body.surface-glass .renderer,
-body.surface-glass .setting, body.surface-glass .tile, body.surface-glass .nav,
-body.surface-frost .card, body.surface-frost .light:not(.on):not(.setup), body.surface-frost .speaker, body.surface-frost .renderer,
-body.surface-frost .setting, body.surface-frost .tile, body.surface-frost .nav {
+body.surface-glass .setting, body.surface-glass .tile, body.surface-glass .nav {
   background: linear-gradient(160deg, rgba(44, 48, 80, calc(var(--glass) * .85 + .08)), rgba(24, 27, 46, calc(var(--glass) * .75 + .04)));
   border-color: rgba(255, 255, 255, .11);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09); }
-body.surface-glass .light.on, body.surface-frost .light.on { background: rgba(59, 114, 237, .24); border-color: rgba(107, 155, 245, .4); }
-body.surface-frost .card, body.surface-frost .light, body.surface-frost .speaker, body.surface-frost .renderer, body.surface-frost .setting, body.surface-frost .nav {
-  -webkit-backdrop-filter: blur(1.4rem) saturate(150%); backdrop-filter: blur(1.4rem) saturate(150%); }
-body.surface-frost .page.scroller { -webkit-mask-image: none; mask-image: none; }
+body.surface-glass .light.on { background: rgba(59, 114, 237, .24); border-color: rgba(107, 155, 245, .4); }
 
 /* ------------------------------------------------------------ widget sizes */
 .weather.wx-compact { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 1.3rem; padding: 1rem 1.4rem; }
@@ -556,7 +550,6 @@ body.surface-frost .page.scroller { -webkit-mask-image: none; mask-image: none; 
 .control { position: fixed; inset: 0; z-index: 16; display: flex; justify-content: flex-end; align-items: flex-start; padding: 1.6rem var(--edge);
   background: linear-gradient(180deg, rgba(10, 11, 20, .75), rgba(10, 11, 20, .35)); }
 .control-card { width: 52rem; padding: 1.5rem; border-radius: 2rem; background: rgba(22, 25, 42, .97); border: 1px solid var(--border-hi);
-  -webkit-backdrop-filter: blur(32px) saturate(1.2); backdrop-filter: blur(32px) saturate(1.2);
   box-shadow: 0 2rem 6rem rgba(0, 0, 0, .55); animation: drop .25s var(--ease); }
 @keyframes drop { from { transform: translateY(-1.5rem); opacity: 0; } to { transform: none; opacity: 1; } }
 .control-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 .3rem 1rem; }
@@ -653,7 +646,6 @@ body.surface-frost .page.scroller { -webkit-mask-image: none; mask-image: none; 
 .side-dock .fav-strip { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 1.1rem; width: auto; max-height: 100%;
   padding: 1.2rem .8rem; border-radius: 2rem;
   background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .10); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
-body.surface-frost .side-dock .fav-strip { -webkit-backdrop-filter: blur(24px) saturate(1.3); backdrop-filter: blur(24px) saturate(1.3); }
 .side-dock .dock-ic { --s: min(4rem, calc((100vh - 15rem) / var(--n, 6) - 1.1rem)); width: var(--s); height: var(--s); border-radius: 1rem; }
 .side-dock .app .name { display: none; }
 .side-dock .dock-name { top: 50%; bottom: auto; transform: translateY(-50%); }
@@ -773,7 +765,7 @@ body.dock-left .page:not(.settings) { padding-left: calc(var(--edge) + 6.8rem); 
 /* a whole settings row reacts too, so you can see where you are in long lists */
 .setting { transition: background .18s ease, box-shadow .18s ease; }
 .setting:focus-within { box-shadow: 0 0 0 .09rem rgba(255, 255, 255, .22), 0 1rem 2.4rem rgba(0, 0, 0, .28); }
-body.surface-glass .setting:focus-within, body.surface-frost .setting:focus-within {
+body.surface-glass .setting:focus-within {
   background: linear-gradient(160deg, rgba(64, 70, 112, calc(var(--glass) * .85 + .12)), rgba(34, 38, 62, calc(var(--glass) * .75 + .08))); }
 .input.focusable:focus { border-color: rgba(255, 255, 255, .7); box-shadow: 0 0 0 .3rem rgba(255, 255, 255, .10); }
 .sheet-bri:focus-within { border-color: rgba(255, 255, 255, .45); box-shadow: 0 1rem 2.4rem rgba(0, 0, 0, .3); }
@@ -783,9 +775,8 @@ body.surface-glass .setting:focus-within, body.surface-frost .setting:focus-with
 /* settings → Start-Seite: the preview stays on screen while you scroll the list, in the cards' own glass */
 .preview-wrap { position: sticky; top: 0; z-index: 4; padding: .2rem 0 .6rem; margin: 0 0 .4rem; }
 .preview { margin-bottom: 0; background: var(--card); border: 1px solid var(--border); box-shadow: 0 1.2rem 2.6rem rgba(0, 0, 0, .35); }
-body.surface-glass .preview, body.surface-frost .preview {
+body.surface-glass .preview {
   background: linear-gradient(160deg, rgba(44, 48, 80, calc(var(--glass) * .85 + .2)), rgba(24, 27, 46, calc(var(--glass) * .75 + .16))); }
-body.surface-frost .preview { -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); }
 .pv { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .10); }
 .pv.hl { background: #fff; border-color: #fff; color: var(--page); }
 
@@ -848,9 +839,8 @@ body.surface-frost .preview { -webkit-backdrop-filter: blur(22px) saturate(1.3);
 .np-q-t span { font-size: .75rem; color: var(--c3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .np-controls .round { width: 3.4rem; height: 3.4rem; } .np-controls .round .ic { width: 1.4rem; height: 1.4rem; }
 .sheet-card.scroller > * { flex-shrink: 0; }
-body.surface-glass .preview, body.surface-frost .preview {
+body.surface-glass .preview {
   background: linear-gradient(160deg, rgba(40, 44, 74, .94), rgba(24, 27, 46, .92)); }
-body.surface-frost .preview { background: linear-gradient(160deg, rgba(40, 44, 74, .78), rgba(24, 27, 46, .74)); }
 /* a small card that had to grow taller: icon above the text */
 .quick[data-rows="2"] { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1.1rem; padding: 0 1.6rem; }
 .quick[data-rows="2"] .q-ic { width: 3.6rem; height: 3.6rem; }
@@ -889,13 +879,15 @@ html.overlay-mode, html.overlay-mode body { background: transparent !important; 
 html.overlay-mode .bg, html.overlay-mode #app > .shell, html.overlay-mode #pages, html.overlay-mode .side-dock { visibility: hidden; }
 html.overlay-mode .control { background: linear-gradient(90deg, transparent 30%, rgba(6, 7, 15, .55)); }
 
-/* v19.1: "all apps" keeps the dock exactly as it is – it only gets taller and scrolls; soft blur at the bottom */
+/* v19.1: "all apps" keeps the dock exactly as it is – it only gets taller and scrolls; soft fade at the bottom */
 .dock-float { position: fixed; z-index: 40; opacity: 1; transform: none; left: auto; right: auto; top: auto; bottom: auto; pointer-events: none; }
 .dock-float[hidden] { display: none; }
 .side-dock.open { z-index: 12; }
 .side-dock.open .fav-strip { height: 100%; overflow-y: auto; scrollbar-width: none; justify-content: flex-start; padding-bottom: 3.4rem; }
 .side-dock.open .fav-strip::-webkit-scrollbar { display: none; }
 .side-dock .dock-sep { width: 2.6rem; margin: .1rem 0; }
+/* v29: the open dock covers the page – solid enough to read without a live blur behind it */
+.side-dock.open .fav-strip, #favWidget.dock.open .fav-strip { background: rgba(20, 23, 38, .94); }
 #favWidget.dock.open { z-index: 12; }
 #favWidget.dock.open .fav-strip { position: fixed; left: var(--pl); bottom: var(--pb); width: var(--pw); max-height: var(--ph); z-index: 1;
   display: grid; grid-template-columns: repeat(var(--cols), auto); grid-auto-rows: max-content; justify-content: space-between; align-content: start;
@@ -905,9 +897,8 @@ html.overlay-mode .control { background: linear-gradient(90deg, transparent 30%,
 #favWidget.dock.open .dock-sep { grid-column: 1 / -1; margin: 0; }
 /* while open, names show beside the selected icon in a floating label (the scroll area would cut them off) */
 .side-dock.open .dock-name, #favWidget.dock.open .dock-name { display: none; }
-.side-dock.open .fav-strip, #favWidget.dock.open .fav-strip { -webkit-backdrop-filter: blur(24px) saturate(1.3); backdrop-filter: blur(24px) saturate(1.3); }
 #favWidget.dock.open::after, .side-dock.open::after { content: ''; position: absolute; z-index: 2; pointer-events: none; height: 4.5rem;
-  -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+  background: rgba(20, 23, 38, .94);
   -webkit-mask-image: linear-gradient(transparent, #000 70%); mask-image: linear-gradient(transparent, #000 70%); transition: opacity .25s; }
 .side-dock.open::after { left: 1px; right: 1px; bottom: 1px; border-radius: 0 0 2rem 2rem; }
 #favWidget.dock.open::after { position: fixed; left: calc(var(--pl) + 1px); width: calc(var(--pw) - 2px); bottom: calc(var(--pb) + 1px); border-radius: 0 0 2rem 2rem; }
@@ -917,7 +908,7 @@ html.overlay-mode .control { background: linear-gradient(90deg, transparent 30%,
 #favWidget.banner.open { z-index: 12; }
 #favWidget.banner.open .fav-strip { position: fixed; left: var(--pl); bottom: var(--pb); width: var(--pw); max-height: var(--ph); z-index: 1;
   overflow-y: auto; scrollbar-width: none; align-content: start; padding: .8rem .8rem 2rem; margin: -.8rem; border-radius: 1.6rem;
-  background: rgba(20, 23, 38, .55); -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3); }
+  background: rgba(20, 23, 38, .92); }
 #favWidget.banner.open.grow-down .fav-strip { top: var(--pt); bottom: auto; }
 #favWidget.banner.open .fav-strip::-webkit-scrollbar { display: none; }
 #favWidget.banner .dock-sep { grid-column: 1 / -1; margin: 0; }
@@ -957,21 +948,16 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .fp-room { font: 600 15px var(--sans, sans-serif); letter-spacing: 3px; fill: rgba(255, 255, 255, .78); paint-order: stroke; stroke: rgba(30, 24, 18, .35); stroke-width: 3px; }
 .fp-count { font: 600 12px var(--mono, monospace); letter-spacing: 1.5px; fill: #fff2cf; paint-order: stroke; stroke: rgba(30, 24, 18, .4); stroke-width: 3px; }
 .fp-lens { transition: fill .4s; }
-.fp-waves { opacity: 0; }
-.sonos-playing .fp-waves { opacity: .9; animation: fp-waves 1.6s ease-in-out infinite; }
-@keyframes fp-waves { 50% { opacity: .2; } }
 /* the lights in the plan: small, quiet markers – a ring, filled with the light's colour when on */
 .fp-spot { position: absolute; width: 2.2rem; height: 2.2rem; margin: -1.1rem 0 0 -1.1rem; border-radius: 50%; padding: 0; display: grid; place-items: center;
-  background: rgba(255, 255, 255, .18); border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 .3rem .9rem rgba(0, 0, 0, .35);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: transform .2s var(--ease), box-shadow .3s, background .3s; }
+  background: rgba(255, 255, 255, .18); border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 .3rem .9rem rgba(0, 0, 0, .35); transition: transform .2s var(--ease), box-shadow .3s, background .3s; }
 .fp-spot i { width: .7rem; height: .7rem; border-radius: 50%; background: rgba(255, 255, 255, .9); transition: background .3s; }
 .fp-spot.on { background: color-mix(in srgb, var(--c) 35%, transparent); box-shadow: 0 0 1.4rem var(--c), 0 .3rem .9rem rgba(0, 0, 0, .3); }
 .fp-spot.on i { background: var(--c); box-shadow: 0 0 .6rem var(--c); }
 .fp-spot.missing { border-style: dashed; opacity: .7; }
 .fp-spot.offline { opacity: .45; }
 .fp-tag { position: absolute; left: 50%; bottom: calc(100% + .6rem); transform: translateX(-50%) translateY(.3rem); white-space: nowrap; pointer-events: none;
-  padding: .35rem .8rem; border-radius: 100rem; font-size: .85rem; font-weight: 500; color: #fff; background: rgba(12, 14, 24, .82);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: 0; transition: opacity .2s, transform .2s; }
+  padding: .35rem .8rem; border-radius: 100rem; font-size: .85rem; font-weight: 500; color: #fff; background: rgba(12, 14, 24, .82); opacity: 0; transition: opacity .2s, transform .2s; }
 .fp-spot.focusable:focus { transform: scale(1.3); outline: none; box-shadow: 0 0 0 .2rem #fff, 0 .4rem 1.2rem rgba(0, 0, 0, .45); z-index: 2; }
 .fp-spot.on.focusable:focus { box-shadow: 0 0 0 .2rem #fff, 0 0 1.8rem var(--c); }
 .fp-spot.focusable:focus .fp-tag { opacity: 1; transform: translateX(-50%) translateY(0) scale(.77); }
@@ -979,9 +965,8 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 @keyframes fp-pulse { 50% { transform: scale(1.5); } }
 /* the device card: floating glass next to the selected device, part of the model */
 .fp-pop { position: absolute; z-index: 5; width: 21rem; padding: 1.2rem 1.3rem; border-radius: 1.6rem; display: flex; flex-direction: column; gap: .9rem;
-  background: linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .06)) , rgba(16, 19, 32, .72);
-  border: 1px solid rgba(255, 255, 255, .28); box-shadow: 0 1.6rem 3.2rem rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .35);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); transition: top .25s var(--ease), left .25s var(--ease), right .25s var(--ease); }
+  background: linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .06)) , rgba(16, 19, 32, .9);
+  border: 1px solid rgba(255, 255, 255, .28); box-shadow: 0 1.6rem 3.2rem rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .35); transition: top .25s var(--ease), left .25s var(--ease), right .25s var(--ease); }
 .fp-pop::before { content: ''; position: absolute; top: 50%; width: 1rem; height: 1rem; margin-top: -.5rem; transform: rotate(45deg);
   background: rgba(30, 33, 48, .9); border: 1px solid rgba(255, 255, 255, .28); }
 .fp-pop::before { top: var(--ay, 50%); }
@@ -1048,12 +1033,10 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .fp-tvlive { opacity: 0; transition: opacity .6s; }
 .tv-playing .fp-tvlive { opacity: .85; }
 .fp-bulbcore { transition: fill .4s, opacity .4s; }
-.fp-spot { width: 2rem; height: 2rem; margin: -1rem 0 0 -1rem; background: rgba(140, 180, 255, .14); border: 1.5px solid rgba(220, 235, 255, .75);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.fp-spot { width: 2rem; height: 2rem; margin: -1rem 0 0 -1rem; background: rgba(140, 180, 255, .14); border: 1.5px solid rgba(220, 235, 255, .75); }
 .fp-spot i { width: .55rem; height: .55rem; }
 .fp-rot { position: absolute; top: .4rem; right: .4rem; z-index: 6; display: flex; align-items: center; gap: .5rem; height: 2.6rem; padding: 0 1.1rem 0 .8rem; border-radius: 100rem;
-  font-size: .9rem; font-weight: 500; color: #eaf1ff; background: rgba(140, 180, 255, .14); border: 1px solid rgba(200, 222, 255, .35);
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
+  font-size: .9rem; font-weight: 500; color: #eaf1ff; background: rgba(28, 38, 70, .82); border: 1px solid rgba(200, 222, 255, .35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
 .fp-rot svg { width: 1.2rem; height: 1.2rem; transition: transform .4s var(--ease); }
 .fp-rot.focusable:focus { outline: none; transform: scale(1.06); box-shadow: 0 0 0 .18rem #fff; }
 .fp-rot.focusable:focus svg { transform: rotate(90deg); }
@@ -1118,14 +1101,11 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .fp-pop { gap: .75rem; padding: 1rem 1.1rem; }
 
 /* v22.5: no markers over the devices – the chosen device itself glows along its outline in aero blue and breathes */
-.fp-spot, .fp-spot.on, .fp-spot.sel, .fp-spot.focusable:focus { width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; background: transparent; border: 0; box-shadow: none;
-  -webkit-backdrop-filter: none; backdrop-filter: none; outline: none; transform: none; }
+.fp-spot, .fp-spot.on, .fp-spot.sel, .fp-spot.focusable:focus { width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; background: transparent; border: 0; box-shadow: none; outline: none; transform: none; }
 .fp-spot i, .fp-spot .fp-tag, .fp-spot.focusable:focus .fp-tag { display: none; }
 .fp-dev { transform-box: fill-box; transform-origin: 50% 50%; }
 .fp-xray { pointer-events: none; }
-.fp-xray .fp-dev.sel { filter: drop-shadow(0 0 1.5px #d8ecff) drop-shadow(0 0 5px #6fb0ff) drop-shadow(0 0 14px rgba(80, 150, 255, .8));
-  animation: fpBreathe 2.8s ease-in-out infinite; }
-@keyframes fpBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.fp-xray .fp-dev.sel { filter: drop-shadow(0 0 1.5px #d8ecff) drop-shadow(0 0 5px #6fb0ff) drop-shadow(0 0 14px rgba(80, 150, 255, .8)); }
 .fp-tvlive-bed { opacity: 0; transition: opacity .6s; }
 .tvbed-playing .fp-tvlive-bed { opacity: .85; }
 /* the card: small (picture, name, on/off) until ▶ opens it up */
@@ -1145,13 +1125,16 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .fp-ripple ellipse { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; animation: fpRipple 3.6s ease-out infinite; }
 .fp-ripple ellipse:nth-child(2) { animation-delay: 1.2s; }
 .fp-ripple ellipse:nth-child(3) { animation-delay: 2.4s; }
+/* v29: in the small plans the rings stand still – a moving ring repaints the whole plan with its glows every frame */
+.fp-mini .fp-ripple ellipse { animation: none; transform: scale(.45); opacity: .4; }
+.fp-mini .fp-ripple ellipse:nth-child(2) { transform: scale(.72); opacity: .24; }
+.fp-mini .fp-ripple ellipse:nth-child(3) { transform: scale(1); opacity: .12; }
 @keyframes fpRipple { 0% { transform: scale(.12); opacity: .7; } 70% { opacity: .18; } 100% { transform: scale(1); opacity: 0; } }
 .fp-waves { display: none; }
 
 
 /* v23.3: guest Wi-Fi – a tile at the end of the app dock, OK shows the code large */
-.guest-pop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(4, 6, 16, .55);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); animation: guestIn .35s var(--ease); }
+.guest-pop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(4, 6, 16, .86); animation: guestIn .35s var(--ease); }
 @keyframes guestIn { from { opacity: 0; } to { opacity: 1; } }
 .guest-card { display: flex; align-items: center; gap: 3rem; padding: 2.6rem 3rem; border-radius: 2.4rem; max-width: 64rem;
   background: linear-gradient(150deg, rgba(170, 200, 255, .2), rgba(120, 150, 230, .06)), rgba(16, 20, 40, .78);
@@ -1175,8 +1158,7 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 /* v24: the control center drops down from the top edge – narrow, glassy, an overlay rather than a page */
 .control { justify-content: center; align-items: flex-start; padding: 0; background: linear-gradient(180deg, rgba(4, 6, 16, .45), rgba(4, 6, 16, 0) 60%); }
 .control-card, .control-card.scroller { width: 40rem; max-height: 78vh; margin: 0; padding: 1.2rem 1.3rem 1.4rem; border-radius: 0 0 2rem 2rem; border-top: 0;
-  background: linear-gradient(160deg, rgba(170, 200, 255, .14), rgba(120, 150, 230, .04)), rgba(16, 20, 38, .86);
-  -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4);
+  background: linear-gradient(160deg, rgba(170, 200, 255, .14), rgba(120, 150, 230, .04)), rgba(16, 20, 38, .975);
   box-shadow: 0 1.6rem 3.6rem rgba(0, 0, 0, .5), inset 0 -1px 0 rgba(255, 255, 255, .12); animation: ccDrop .32s var(--ease); transform-origin: 50% 0; }
 @keyframes ccDrop { from { transform: translateY(-100%); } to { transform: none; } }
 .control-card::before { content: ''; display: block; width: 3.2rem; height: .3rem; border-radius: 1rem; margin: 0 auto .9rem; background: rgba(255, 255, 255, .25); }
@@ -1209,8 +1191,7 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 /* v24.1: the control center sits on the right, under the clock – dropped from the top edge, in clear aero glass */
 .control { justify-content: flex-end; padding: 0 var(--edge, 2.4rem) 0 0; background: linear-gradient(255deg, rgba(4, 6, 16, .4), rgba(4, 6, 16, 0) 45%); }
 .control-card, .control-card.scroller {
-  background: linear-gradient(165deg, rgba(190, 215, 255, .22) 0%, rgba(150, 180, 255, .08) 40%, rgba(120, 150, 240, .05) 100%), rgba(18, 24, 48, .56);
-  -webkit-backdrop-filter: blur(34px) saturate(1.7) brightness(1.05); backdrop-filter: blur(34px) saturate(1.7) brightness(1.05);
+  background: linear-gradient(165deg, rgba(190, 215, 255, .22) 0%, rgba(150, 180, 255, .08) 40%, rgba(120, 150, 240, .05) 100%), rgba(18, 24, 48, .975);
   border: 1px solid rgba(220, 235, 255, .32); border-top: 0;
   box-shadow: 0 2rem 4rem rgba(0, 0, 0, .45), inset 0 -1px 0 rgba(255, 255, 255, .18), inset 1px 0 0 rgba(255, 255, 255, .12), inset -1px 0 0 rgba(255, 255, 255, .06); }
 .control .cc-section, .control .cc-tile { background: rgba(255, 255, 255, .07); border: 1px solid rgba(220, 235, 255, .14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1); }
@@ -1254,14 +1235,12 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sv-right { position: relative; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: center; }
 .sv-plan { position: relative; width: 100%; height: 72vh; }
-.sv-plan .fp-svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: svFloat 18s ease-in-out infinite alternate; will-change: transform;
+.sv-plan .fp-svg { position: absolute; inset: 0; width: 100%; height: 100%;
   filter: drop-shadow(0 2.4rem 3rem rgba(0, 0, 0, .45)); }
-@keyframes svFloat { from { transform: translateY(-.8%); } to { transform: translateY(.8%); } }
 .sv-cap { margin-top: .4rem; font-family: var(--mono); font-size: .72rem; letter-spacing: .2rem; text-transform: uppercase; color: var(--c2); }
 .saver .saver-hint { left: 7rem; }
 /* over photos the plan sits on frosted glass so it stays readable */
-body.saver-photos .sv-right { background: rgba(10, 14, 28, .34); border: 1px solid rgba(255, 255, 255, .12); border-radius: 2rem; height: auto; padding: 1.2rem 1.4rem 1.4rem;
-  -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2rem 4rem rgba(0, 0, 0, .35); }
+body.saver-photos .sv-right { background: rgba(10, 14, 28, .66); border: 1px solid rgba(255, 255, 255, .12); border-radius: 2rem; height: auto; padding: 1.2rem 1.4rem 1.4rem; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2rem 4rem rgba(0, 0, 0, .35); }
 body.saver-photos .sv-plan { height: 62vh; }
 body.saver-photos .sv-txt span { color: rgba(255, 255, 255, .62); }
 /* the Xbox app's own icon where it is installed: fills its round spot */

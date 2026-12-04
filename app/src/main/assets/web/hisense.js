@@ -155,5 +155,10 @@
     }
   };
   read();
-  if (!DEMO) setInterval(read, 3000);
+  // every 3 s while TV2K is in front or the phone looks; behind another app every 15 s
+  var readAt = 0;
+  if (!DEMO) setInterval(function () {
+    if (Z.away && Z.away() && !(Z.phoneWatching && Z.phoneWatching()) && Date.now() - readAt < 15000) return;
+    readAt = Date.now(); read();
+  }, 3000);
 })();
