@@ -4,6 +4,10 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 31.3 ändert
+
+- **Handy-App: das Dock unten bleibt stehen** – beim Tab-Wechsel scrollt nur noch das Dock zur Seite, nie die Seite; die Seite federt am Ende nicht mehr nach; solange die Tastatur offen ist, ist das Dock ausgeblendet (iOS schiebt es sonst mitten ins Bild).
+
 ## Was Version 31.2 ändert
 
 - **Einstellungen am Handy:** jede Zeile der Liste zeigt jetzt, was drin ist – z. B. „Geräte & Konten: Hisense, Govee, Bluetooth-Lichter, Soundbar“.
