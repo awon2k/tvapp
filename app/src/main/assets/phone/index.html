@@ -273,6 +273,10 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 .dock { display: flex; gap: 4px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: 6px; border-radius: 26px;
   background: rgba(22, 25, 41, .95); border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 14px 40px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .06); }
 .dock::-webkit-scrollbar { display: none; }
+/* v31.3: the dock stays put – its own layer, no rubber-band of the page, and out of the way while the keyboard is open */
+html, body { overscroll-behavior-y: none; }
+.tabbar { -webkit-transform: translateZ(0); transform: translateZ(0); }
+body.typing .tabbar { display: none; }
 .dock button { flex: none; min-width: 76px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 10px; border-radius: 20px;
   background: none; color: var(--c3); font-size: 11px; font-weight: 500; scroll-snap-align: center; transition: background .2s, color .2s; }
 .dock button .i { width: 22px; height: 22px; }
@@ -772,7 +776,8 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
     $('tabbar').hidden = !logged; $('appbar').hidden = !logged;
     Array.prototype.forEach.call($('dock').children, function (b) {
       b.classList.toggle('on', b.dataset.t === TAB_OF[id]);
-      if (b.dataset.t === TAB_OF[id] && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      // only the dock scrolls sideways – scrollIntoView could also move the page on iOS and drag the dock with it
+      if (b.dataset.t === TAB_OF[id]) { var d = $('dock'); d.scrollTo({ left: Math.max(0, b.offsetLeft - (d.clientWidth - b.offsetWidth) / 2), behavior: 'smooth' }); }
     });
     if (id === 'more') setList();
     $('mode').hidden = id !== 'remote'; $('kbdBtn').hidden = true;   // the keyboard sits in the pad's corner now
@@ -1993,6 +1998,9 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
   var wanted = /zuhause|house/.test(startHash) ? 'house' : /fotos/.test(startHash) ? 'home' : /einstellungen|more/.test(startHash) ? 'more' : /lights|licht/.test(startHash) ? 'lights' : /music|musik/.test(startHash) ? 'music' : /remote/.test(startHash) ? 'remote' : '';
   var first = wanted || 'house';                                   // v31: the app opens at home (the plan)
   if (SECTIONS.indexOf(first) < 0) first = 'house';
+  // the keyboard moves fixed bars on iOS – hide the dock while typing
+  document.addEventListener('focusin', function (e) { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !/^(range|checkbox|radio|button|file)$/.test(e.target.type)) document.body.classList.add('typing'); });
+  document.addEventListener('focusout', function () { setTimeout(function () { var a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA)$/.test(a.tagName)) document.body.classList.remove('typing'); }, 50); });
   // talking to another TV: name it on the PIN page, and always offer the way back to the first one
   if (TARGET) {
     $('pinBack').hidden = false;
