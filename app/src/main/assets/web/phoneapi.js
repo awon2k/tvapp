@@ -30,6 +30,11 @@
       guestWifi: (Z.load('guestWifi', null) || {}).ssid || '',     // the password stays on the TV
       ble: Z.bleLights ? Z.bleLights.info() : null,
       hisense: Z.hisense ? Z.hisense.snap() : null,
+      // v31: for the phone app's home screen
+      plan: Z.floorplan && Z.floorplan.geometry ? Z.floorplan.geometry() : null,
+      weather: Z.weatherNow ? Z.weatherNow() : null,
+      next: Z.calendarNext ? Z.calendarNext() : null,
+      xbox: Z.xbox ? Z.xbox.status() : null,
       settings: {
         widgets: Z.state.widgets, favStyle: Z.state.favStyle, surface: Z.state.surface, glass: Z.state.glass,
         ccMenu: Z.load('ccMenu', true), awakeHours: +Z.load('awakeHours', 4), perfMeter: Z.load('perfMeter', false), newsOutlets: Z.load('newsOutlets', ['tagesschau']), newsTopics: Z.load('newsTopics', ['top', 'inland', 'ausland']),
@@ -92,6 +97,7 @@
     // the Hisense: inputs, Xbox and back, pairing (PIN on the TV), address, which HDMI is what
     'hs.source': function (a) { Z.hisense.selectId(a.id); },
     'hs.xbox': function () { Z.hisense.xbox(); },
+    'xbox.play': function () { if (Z.xbox) Z.xbox.play(); },
     'hs.fire': function () { Z.hisense.fire(); },
     'hs.key': function (a) { Z.hisense.key(String(a.key || '')); },
     'hs.power': function (a) { Z.hisense.power(!!a.on); },

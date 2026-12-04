@@ -1086,6 +1086,12 @@
     mountMini: mountMini,
     miniInto: miniInto,
     mount: function (host) { if (!built) build(host); page('licht'); },
+    /** v31: the plan as data for the phone app's home screen – rooms, walls, windows and the places with the light each one shows. */
+    geometry: function () {
+      assign();
+      return { w: W, h: H, rooms: ROOMS.map(function (r) { return { id: r.id, name: r.name, x: r.x, y: r.y, w: r.w, h: r.h }; }), walls: WALLS, windows: WINDOWS,
+        places: PLACES.map(function (p) { var d = assigned[p.key]; return { key: p.key, room: p.room, kind: p.kind, x: p.x, y: p.y, label: p.label, mode: p.mode || 'licht', light: d ? d.id : null }; }) };
+    },
     update: update,
     page: page
   };
