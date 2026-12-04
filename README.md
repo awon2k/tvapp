@@ -4,6 +4,14 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 31 ändert (Handy-App)
+
+- **Zuhause als Startbildschirm der Handy-App:** Begrüßung, Wetter, nächster Termin und Xbox oben; darunter der Grundriss der Wohnung von oben – leuchtende Räume in der Farbe ihrer Lichter. Licht antippen schaltet es, Halten öffnet Helligkeit, Farben und Timer; Fernseher, Soundbar, Rears, Xbox und Sonos antippen öffnet ihre Steuerung (Eingänge, Lautstärke, Spielen, Wiedergabe).
+- **Szenen** (die Stimmungen) als Karten, **Läuft gerade** mit Wiedergabe, und **Schnell**-Kacheln: Fernbedienung, Alles aus/an, Xbox, Musik.
+- **Navigation:** ein schwebendes Dock unten, das seitlich scrollt – Zuhause · Fernbedienung · Licht · Musik · Fotos · Einstellungen. Die App öffnet immer auf Zuhause.
+- **Einstellungen** als Liste mit farbigen Symbolen wie beim Handy; jeder Bereich öffnet sich einzeln mit „‹ Einstellungen“ zurück.
+- Der Fernseher selbst sieht aus wie bisher – er liefert dem Handy nur zusätzlich den Plan, das Wetter, den nächsten Termin und den Xbox-Status.
+
 ## Was Version 30.1 ändert
 
 - Der TV sieht wieder aus wie in Version 29 (Start-Seite, Wohnung, Navigation oben) – die Neugestaltung aus Version 30 war für die Handy-App gedacht und kommt dort hin. Die Tempo-Verbesserungen aus Version 29 bleiben.
