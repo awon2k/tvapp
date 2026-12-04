@@ -1436,7 +1436,7 @@ var Z = (function () {
   /** Option lists for the phone app (names as shown on the TV). Other modules add theirs. */
   var meta = {
     rooms: ROOMS, surfaces: SURFACES, favStyles: [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']],
-    widgets: Object.keys(WIDGETS).map(function (id) { return { id: id, name: WIDGETS[id].name, sizes: Object.keys(WIDGETS[id].sizes) }; })
+    widgets: Object.keys(WIDGETS).map(function (id) { return { id: id, name: WIDGETS[id].name, sizes: Object.keys(WIDGETS[id].sizes), dims: WIDGETS[id].sizes, icon: WIDGETS[id].icon }; })
   };
   return {
     tvMedia: tvMedia, isOverlay: OVERLAY, meta: meta, away: function () { return !!state.away; },
