@@ -4,6 +4,11 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 32 ändert (Handy-App)
+
+- **Der Plan auf „Zuhause“ ist jetzt 3D:** schräg von oben, mit stehenden Wänden (vorne niedriger, damit man hineinsieht), Glasfenstern, einer Bodenplatte und Geräten auf kleinen Stielen mit Schatten; Licht färbt den Boden des Raums.
+- **Drehen:** seitlich über den Plan wischen dreht ihn frei, der Knopf ↻ dreht um eine Vierteldrehung. Der Winkel bleibt gespeichert.
+
 ## Was Version 31.3 ändert
 
 - **Handy-App: das Dock unten bleibt stehen** – beim Tab-Wechsel scrollt nur noch das Dock zur Seite, nie die Seite; die Seite federt am Ende nicht mehr nach; solange die Tastatur offen ist, ist das Dock ausgeblendet (iOS schiebt es sonst mitten ins Bild).
