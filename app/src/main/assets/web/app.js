@@ -1158,6 +1158,12 @@ var Z = (function () {
       if (rv.top < sv.top + 8) strip.scrollBy({ top: rv.top - sv.top - 24, behavior: 'smooth' });
       else if (rv.bottom > sv.bottom - 70) strip.scrollBy({ top: rv.bottom - sv.bottom + 90, behavior: 'smooth' });   // clear of the blur
     }
+    // up into the top bar: the page under it goes back to its top too, so nothing stays hidden above
+    if ($('shell').contains(e)) {
+      var pg = document.querySelector('.page.scroller:not([hidden])');
+      if (pg && pg.scrollTop > 0) pg.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     var w = e.closest('.w') || e.closest('.setting');
     scrollIntoPage(w && w.getBoundingClientRect().height < window.innerHeight * .55 ? w : e);
   }
@@ -1168,8 +1174,16 @@ var Z = (function () {
     var b = box.getBoundingClientRect(), r = e.getBoundingClientRect(), pad = 24;
     var sticky = Array.prototype.filter.call(box.querySelectorAll('.preview-wrap'), visible)[0];   // keep rows clear of a sticky header
     var top = pad + (sticky && !sticky.contains(e) ? sticky.getBoundingClientRect().height : 0);
-    if (r.top < b.top + top) box.scrollBy({ top: r.top - b.top - top, behavior: 'smooth' });
-    else if (r.bottom > b.bottom - pad) box.scrollBy({ top: r.bottom - b.bottom + pad, behavior: 'smooth' });
+    // v33.1: the first row of a page brings back everything above it (titles, headings), not just the row itself
+    var above = Array.prototype.some.call(box.querySelectorAll('.focusable'), function (f) {
+      if (f === e || e.contains(f) || f.contains(e)) return false;
+      var fr = f.getBoundingClientRect();
+      return fr.height > 0 && fr.bottom <= r.top + 4;
+    });
+    // absolute targets: several quick presses in a row add up correctly even while the page is still gliding
+    if (!above && r.top < b.bottom) return box.scrollTo({ top: 0, behavior: 'smooth' });
+    if (r.top < b.top + top) box.scrollTo({ top: Math.max(0, box.scrollTop + r.top - b.top - top), behavior: 'smooth' });
+    else if (r.bottom > b.bottom - pad) box.scrollTo({ top: box.scrollTop + r.bottom - b.bottom + pad, behavior: 'smooth' });
   }
   /** Re-render something while keeping the remote's position (by data-key). */
   function keepFocus(render, preferKey) {
