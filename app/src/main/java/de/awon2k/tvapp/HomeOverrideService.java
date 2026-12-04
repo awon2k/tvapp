@@ -303,6 +303,8 @@ public class HomeOverrideService extends AccessibilityService {
         pointer(x / size.x, y / size.y, style);
     }
 
+    void hidePointer() { main.post(this::hideCursor); }
+
     private void hideCursor() {
         if (cursor == null) return;
         try { ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(cursor); } catch (Exception ignored) { }

@@ -67,6 +67,13 @@ final class Remote {
                 else if (s != null) s.pointer(px, py, st);
                 return mode;
             }
+            case "hide": {                                    // v31.1: the phone left the pointer/laser – take the dot away now
+                MainActivity a = front;
+                HomeOverrideService s = service;
+                if (a != null) a.hidePointer();
+                if (s != null) s.hidePointer();
+                return mode;
+            }
             case "click": case "scroll": case "text": case "key":
                 break;
             default:

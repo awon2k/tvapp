@@ -77,7 +77,7 @@ final class PointerLayer extends FrameLayout implements Choreographer.FrameCallb
         float d = dot.getWidth();
         dot.setTranslationX(x * w - d / 2f);
         dot.setTranslationY(y * h - d / 2f);
-        if ((now - lastInput) > 8_000_000_000L && style != TARGET) {   // still for 8 s: fade away
+        if ((now - lastInput) > (style == TARGET ? 60_000_000_000L : 8_000_000_000L)) {   // still for 8 s (calibration rings: 60 s): fade away
             running = false;
             dot.setVisibility(GONE);
             x = -1;
