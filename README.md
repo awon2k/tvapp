@@ -4,6 +4,14 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 30 ändert
+
+- **Der Plan ist der Startbildschirm („Zuhause“):** groß in der Mitte, rechts daneben der Überblick – Wetter, nächster Termin, was gerade läuft (OK pausiert), Xbox (OK: spielen) und eine Zeile zur Wohnung (OK: Kontrollzentrum). Darunter die Stimmungen als Szenen.
+- **Navigation unten wie in einer Handy-App:** eine Leiste mit Zuhause · Heute · Medien · Apps · Einstellungen, dahinter die Lieblings-Apps, Xbox und Gäste-WLAN – die Leiste scrollt seitlich. ▼ führt in die Leiste, ▲ zurück; die Seite wechselt, sobald die Auswahl auf ihr ruht. ▲ ganz oben öffnet weiterhin das Kontrollzentrum.
+- **Oben** steht jetzt nur noch, wo man ist (zu Hause eine Begrüßung mit dem Raum), rechts Status und Uhr.
+- **Heute** (früher Start-Seite) hat Wetter, Kalender, Nachrichten, Lichter, Timer & Co.; **Medien** hat Lautsprecher, Sonos und Sonos-Favoriten.
+- **Einstellungen** mit farbigen Symbolen pro Bereich. Die Wahl „Favoriten als Dock/Leiste/Banner“ entfällt – die Favoriten sitzen immer in der unteren Leiste.
+
 ## Was Version 29 ändert
 
 - **Flüssiger:** keine Live-Unschärfe („Milchglas“) mehr hinter Karten, Leisten, Kontrollzentrum, Plan-Punkten und Bildschirmschoner – die musste der Fire TV bei jedem Bild neu rechnen, weil der Hintergrund darunter wandert. Flächen sind jetzt etwas deckender und sehen fast gleich aus. „Milchglas“ heißt jetzt einfach „Glas“.

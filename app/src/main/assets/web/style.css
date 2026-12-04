@@ -1247,3 +1247,85 @@ body.saver-photos .sv-txt span { color: rgba(255, 255, 255, .62); }
 .xb-appic { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
 .xb-ic.has-app, .cc-ic.has-app { overflow: hidden; padding: 0; background: none !important; }
 .fpl-ic .xb-appic { border-radius: 30%; }
+
+/* ============================================================ v30: a modern home – the plan is the home screen,
+   one tab bar at the bottom (pages, then the favourite apps, scrolls sideways), a slim title bar at the top */
+.shell { padding: 1.9rem var(--edge) .4rem; }
+.shell-title { min-width: 0; }
+.greet { margin: 0; font-size: 2.4rem; font-weight: 300; letter-spacing: -.07rem; line-height: 1.05; }
+.greet-sub { font-size: .7rem; letter-spacing: .16rem; text-transform: uppercase; color: var(--c3); margin-top: .4rem; min-height: .8rem; }
+.shell .room { display: none; }                                   /* the room is under the greeting at home */
+.page { padding-bottom: 8.6rem; }                                 /* room for the tab bar */
+.page.settings { padding-bottom: 0; }
+.tabs h2 { display: none; }                                       /* the title bar already says "Einstellungen" */
+.tabs, .pane { padding-bottom: 8.6rem; }
+
+.tabbar { position: fixed; left: 50%; bottom: 1.4rem; transform: translateX(-50%); z-index: 11; max-width: calc(100vw - 2 * var(--edge)); }
+.tb-row { display: flex; align-items: center; gap: .3rem; padding: .5rem; border-radius: 2.3rem; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  background: rgba(17, 20, 35, .95); border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 1.4rem 3rem rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .07); }
+.tb-row::-webkit-scrollbar { display: none; }
+.tb-tab { flex: none; position: relative; display: flex; align-items: center; gap: .6rem; height: 3.7rem; padding: 0 1.3rem; border-radius: 1.85rem;
+  font-size: 1rem; font-weight: 500; color: var(--c2); transition: background .18s ease, color .18s ease; }
+.tb-tab .ic { width: 1.4rem; height: 1.4rem; }
+.tb-tab.on { background: rgba(255, 255, 255, .12); color: #fff; }
+.tb-tab.focusable:focus { transform: none; background: #f2f5ff; color: #0d1120; }
+.tb-tab .nav-dot { top: .55rem; right: .7rem; }
+.tb-sep { flex: none; width: 1px; height: 2.3rem; margin: 0 .55rem; background: rgba(255, 255, 255, .14); }
+.tb-apps { display: flex; align-items: center; gap: .55rem; padding-right: .15rem; }
+.tb-apps .dock-ic { width: 3.7rem; height: 3.7rem; border-radius: .95rem; }
+.tb-apps .dock-ic.glyph .ic { width: 1.5rem; height: 1.5rem; }
+.tb-apps .dock-name { display: none; }
+.tb-apps .dock-app.focusable:focus { transform: none; }
+.tb-apps .dock-app.focusable:focus .dock-ic { box-shadow: 0 0 0 .2rem #f2f5ff, 0 .5rem 1.2rem rgba(0, 0, 0, .45); }
+.tb-tip { position: fixed; z-index: 12; padding: .35rem .85rem; border-radius: 100rem; font-size: .85rem; font-weight: 500; white-space: nowrap; pointer-events: none;
+  color: #0d1120; background: #f2f5ff; box-shadow: 0 .6rem 1.4rem rgba(0, 0, 0, .4); }
+html.overlay-mode .tabbar { visibility: hidden; }
+
+/* home: the live plan, the overview beside it, scenes underneath */
+#pageLicht.has-plan:not([hidden]) { grid-template-columns: minmax(0, 1fr) 21rem; grid-template-rows: auto auto; column-gap: 2.4rem; align-content: start; }
+#pageLicht.has-plan > #planList { display: none; }
+#pageLicht.has-plan > #floorplan { grid-column: 1; grid-row: 1; }
+#pageLicht.has-plan .fp-stage { width: min(100%, calc((100vh - 21rem) * var(--ar, 1.7))); margin: 0 auto; }
+#pageLicht.has-plan > .home-side { grid-column: 2; grid-row: 1; align-self: center; }
+#pageLicht.has-plan > .moods-wrap { grid-column: 1 / -1; grid-row: 2; margin: .6rem 0 0; }
+#pageLicht.has-plan .moods-head { display: none; }
+#pageLicht.has-plan .moods { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: .7rem; }
+#pageLicht.has-plan .mood { flex-direction: row; align-items: center; gap: .7rem; padding: .5rem 1.25rem .5rem .55rem; border-radius: 100rem; }
+#pageLicht.has-plan .mood-sum { display: none; }
+#pageLicht.has-plan > .page-slot { grid-column: 1 / -1; }
+.home-side { display: flex; flex-direction: column; gap: .75rem; }
+.hs-item { display: flex; align-items: center; gap: 1rem; width: 100%; padding: .95rem 1.1rem; border-radius: 1.4rem; text-align: left;
+  background: rgba(30, 34, 58, .82); border: 1px solid rgba(255, 255, 255, .08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+  transition: transform .16s var(--ease), background .16s ease; }
+.hs-ic { flex: none; width: 2.8rem; height: 2.8rem; border-radius: .9rem; display: grid; place-items: center; color: var(--c, #9cc0ff); background: rgba(255, 255, 255, .07); }
+.hs-ic .ic { width: 1.35rem; height: 1.35rem; }
+.hs-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hs-txt i { font-style: normal; font-size: .62rem; letter-spacing: .13rem; text-transform: uppercase; color: var(--c3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-txt b { margin-top: .2rem; font-size: 1.15rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-txt span { margin-top: .12rem; font-size: .85rem; color: var(--c2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-txt span:empty { display: none; }
+.hs-weather .hs-txt b { font-size: 1.55rem; font-weight: 300; letter-spacing: -.02rem; }
+.hs-act { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #0d1120; }
+.hs-act .ic { width: 1.1rem; height: 1.1rem; }
+.hs-item.focusable:focus { transform: scale(1.03); background: rgba(48, 55, 92, .96); box-shadow: 0 0 0 .14rem #f2f5ff, 0 1rem 2.2rem rgba(0, 0, 0, .4); }
+
+/* Medien: speakers, Sonos, favourites on their own page */
+#pageMedien .sec-head:first-child { margin-top: .4rem; }
+
+/* settings: grouped like a phone's settings – coloured symbols per area */
+.tab-ic { border-radius: .7rem; color: #fff; background: var(--tc, #475569); }
+.tab.on .tab-ic, .tab.focusable:focus .tab-ic { background: var(--tc, #475569); color: #fff; }
+.tab[data-tab="general"] { --tc: #64748b; }
+.tab[data-tab="cards"] { --tc: #f59e0b; }
+.tab[data-tab="background"] { --tc: #8b5cf6; }
+.tab[data-tab="music"] { --tc: #ec4899; }
+.tab[data-tab="news"] { --tc: #ef4444; }
+.tab[data-tab="system"] { --tc: #10b981; }
+.setting { border-radius: 1.3rem; }
+/* pages fade out above the tab bar instead of running under it */
+.page.scroller, .panes.scroller { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 .9rem, #000 calc(100% - 8.4rem), transparent calc(100% - 3.4rem));
+  mask-image: linear-gradient(to bottom, transparent 0, #000 .9rem, #000 calc(100% - 8.4rem), transparent calc(100% - 3.4rem)); }
+body.dock-open .page.scroller, body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
+#pageApps .page-title { display: none; }                         /* the title bar already says "Apps" */
+#pageApps .page-head { margin-top: 0; }
+.toast { bottom: 8.4rem; }                                        /* above the tab bar */
