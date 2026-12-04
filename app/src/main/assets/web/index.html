@@ -15,9 +15,12 @@
 </div>
 
 <div id="app">
-  <!-- Shell (v30): where you are on the left, status and clock on the right; the pages are in the tab bar at the bottom -->
+  <!-- Shell: pages on the left, status, clock and settings on the right (stays on every page) -->
   <header class="shell" id="shell">
-    <div class="shell-title"><h1 class="greet" id="greet">Zuhause</h1><div class="greet-sub" id="greetSub"></div></div>
+    <nav class="nav" id="nav" aria-label="Seiten">
+      <button class="nav-btn focusable" data-page="start" data-key="nav:start"><span data-icon="home"></span>Start</button>
+      <button class="nav-btn focusable" data-page="licht" data-key="nav:licht"><span data-icon="plan"></span>Wohnung</button>
+    </nav>
     <div class="shell-right">
       <div class="shell-status">
         <div class="room" id="roomName">Wohnzimmer</div>
@@ -30,6 +33,7 @@
         <div class="time" id="time">--:--</div>
         <div class="date" id="date"></div>
       </div>
+      <button class="nav-icon focusable" data-page="settings" data-key="nav:settings" aria-label="Einstellungen"><span data-icon="settings"></span><i class="nav-dot"></i></button>
     </div>
   </header>
 
@@ -65,7 +69,7 @@
         </div>
         <div class="w card weather focusable" data-w="weather" id="weatherCard" data-key="card:weather" tabindex="0"></div>
         <div class="w card calendar focusable" data-w="calendar" id="calendarCard" data-key="card:calendar" tabindex="0"></div>
-        <button class="w card plan-card focusable" data-w="plan" id="planCard" data-key="card:plan" hidden></button>
+        <button class="w card plan-card focusable" data-w="plan" id="planCard" data-key="card:plan"></button>
         <div class="w w-strip" data-w="lights" id="lightsWidget">
           <div class="lights-strip" id="lights"></div>
         </div>
@@ -80,7 +84,7 @@
         <button class="w card quick focusable" data-w="saver" id="saverCard" data-key="card:saver"></button>
         <button class="w card quick focusable" data-w="nextbg" id="nextBgCard" data-key="card:nextbg"></button>
         <button class="w card album focusable" data-w="album" id="albumCard" data-key="card:album"></button>
-        <div class="w w-strip" data-w="favorites" id="favWidget" hidden>
+        <div class="w w-strip" data-w="favorites" id="favWidget">
           <div class="fav-strip" id="favorites"></div>
         </div>
       </div>
@@ -94,14 +98,9 @@
       </div>
       <div class="fp-list" id="planList"></div>
       <div id="floorplan"></div>
-      <aside class="home-side" id="homeSide" aria-label="Überblick"></aside>
       <div class="moods-wrap"><div class="sec-head moods-head"><h2 class="sec-title">Stimmungen</h2><span class="hint">OK: an · ☰: bearbeiten</span>
         <button class="btn focusable" id="moodEdit" data-key="mood:edit">Stimmungen bearbeiten</button></div><div class="moods" id="moods"></div></div>
       <div class="page-slot" id="slotLicht"></div>
-    </section>
-
-
-    <section class="page scroller" data-page="medien" id="pageMedien" hidden>
       <div class="sec-head plan-sec" id="speakersHead"><h2 class="sec-title">Lautsprecher</h2>
         <span class="hint">Sonos und Lautsprecher, die sich im WLAN melden (DLNA/UPnP). AirPlay selbst geht nur vom iPhone aus.</span>
         <button class="btn focusable" id="speakerScan" data-key="speaker:scan">Neu suchen</button></div>
@@ -113,6 +112,7 @@
       <div class="sfav-grid" id="sonosFavs"></div>
     </section>
 
+
     <section class="page scroller" data-page="apps" id="pageApps" hidden>
       <div class="page-head"><h1 class="page-title">Apps</h1><span class="hint">☰ auf einer App: Favorit oder ausblenden</span>
         <div class="label-actions"><button class="btn focusable" id="appsHidden" data-key="apps:hidden">Ausgeblendete zeigen</button></div></div>
@@ -123,7 +123,7 @@
       <nav class="tabs" id="tabs" aria-label="Bereiche">
         <h2>Einstellungen</h2>
         <button class="tab focusable" data-tab="general" data-key="tab:general"><span class="tab-ic" data-icon="sliders"></span>Allgemein</button>
-        <button class="tab focusable" data-tab="cards" data-key="tab:cards"><span class="tab-ic" data-icon="layers"></span>Heute</button>
+        <button class="tab focusable" data-tab="cards" data-key="tab:cards"><span class="tab-ic" data-icon="layers"></span>Start-Seite</button>
         <button class="tab focusable" data-tab="background" data-key="tab:background"><span class="tab-ic" data-icon="image"></span>Hintergrund</button>
         <button class="tab focusable" data-tab="music" data-key="tab:music"><span class="tab-ic" data-icon="music"></span>Musik</button>
         <button class="tab focusable" data-tab="news" data-key="tab:news"><span class="tab-ic" data-icon="newspaper"></span>Nachrichten</button>
@@ -133,8 +133,12 @@
   <div class="pane" data-pane="general">
     <h3 class="pane-title">Allgemein</h3>
     <div class="setting">
-      <div><div class="s-title">Karten-Stil</div><div class="sub">Glas lässt den Hintergrund durchscheinen, Deckend nicht.</div></div>
+      <div><div class="s-title">Karten-Stil</div><div class="sub">Glas lässt den Hintergrund durchscheinen. Milchglas zeichnet ihn zusätzlich weich – sieht am schönsten aus, braucht aber mehr Leistung.</div></div>
       <div class="seg" id="surfaceSeg"></div>
+    </div>
+    <div class="setting">
+      <div><div class="s-title">Favoriten</div><div class="sub">Dock: App-Symbole ohne Kacheln, unten auf der Start-Seite oder als feste Leiste am linken oder rechten Rand (auf jeder Seite). Banner: die großen Bilder der Apps.</div></div>
+      <div class="seg" id="favStyleSeg"></div>
     </div>
     <div class="setting" id="glassRow">
       <div><div class="s-title">Durchsichtigkeit</div><div class="sub" id="glassState">–</div></div>
@@ -207,8 +211,8 @@
   </div>
 
   <div class="pane" data-pane="cards" hidden>
-    <h3 class="pane-title">Heute</h3>
-    <div class="sub pane-intro">So sieht die Seite „Heute“ aus. ▲▼ verschiebt, Größe und An/Aus pro Widget. Direkt auf der Seite geht es mit ☰ → Verschieben.</div>
+    <h3 class="pane-title">Start-Seite</h3>
+    <div class="sub pane-intro">So sieht die Start-Seite aus. ▲▼ verschiebt, Größe und An/Aus pro Widget. Direkt auf der Start-Seite geht es mit ☰ → Verschieben.</div>
     <div class="preview-wrap"><div class="preview" id="widgetPreview" aria-hidden="true"></div></div>
     <div id="sectionList"></div>
     <div class="setting">
@@ -293,18 +297,6 @@
       </div>
     </section>
   </main>
-
-  <nav class="tabbar" id="tabbar" aria-label="Navigation">
-    <div class="tb-row" id="tbRow">
-      <button class="nav-btn tb-tab focusable" data-page="licht" data-key="nav:licht"><span class="tb-ic" data-icon="home"></span><span class="tb-label">Zuhause</span></button>
-      <button class="nav-btn tb-tab focusable" data-page="start" data-key="nav:start"><span class="tb-ic" data-icon="sun"></span><span class="tb-label">Heute</span></button>
-      <button class="nav-btn tb-tab focusable" data-page="medien" data-key="nav:medien"><span class="tb-ic" data-icon="music"></span><span class="tb-label">Medien</span></button>
-      <button class="nav-btn tb-tab focusable" data-page="apps" data-key="nav:apps"><span class="tb-ic" data-icon="grid"></span><span class="tb-label">Apps</span></button>
-      <button class="nav-btn tb-tab focusable" data-page="settings" data-key="nav:settings"><span class="tb-ic" data-icon="settings"></span><span class="tb-label">Einstellungen</span><i class="nav-dot"></i></button>
-      <i class="tb-sep" id="tbSep"></i>
-      <div class="tb-apps" id="tbApps"></div>
-    </div>
-  </nav>
 </div>
 
 <!-- Light detail: brightness, colour, position -->
@@ -452,7 +444,6 @@
 <script src="perf.js"></script>
   <script src="products.js"></script>
   <script src="floorplan.js"></script>
-  <script src="home.js"></script>
   <script src="saver.js"></script>
 <script>Z.start();</script>
 </body>

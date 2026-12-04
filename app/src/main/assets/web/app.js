@@ -17,8 +17,10 @@ var Z = (function () {
     playing: { name: 'Läuft gerade', icon: 'play', sizes: { S: [3, 1], M: [4, 2], L: [6, 2] } },
     weather: { name: 'Wetter', icon: 'cloudSun', sizes: { S: [3, 1], M: [3, 2], L: [3, 4] } },
     calendar: { name: 'Kalender', icon: 'calendar', sizes: { S: [3, 1], M: [3, 2], L: [5, 2] } },
+    plan: { name: 'Wohnung', icon: 'plan', sizes: { S: [3, 2], M: [5, 3], L: [7, 4] }, def: 'M' },
     lights: { name: 'Licht', icon: 'bulb', sizes: { S: [6, 1], M: [12, 1] }, fit: ['lights', '.light'] },
     news: { name: 'Nachrichten', icon: 'newspaper', sizes: { S: [4, 1], M: [6, 1], L: [4, 4] } },
+    favorites: { name: 'Favoriten', icon: 'star', sizes: { S: [6, 1], M: [12, 1] }, fit: ['favorites', '.app'] },
     music: { name: 'Musik', icon: 'speaker', sizes: { S: [6, 1], M: [12, 1] }, fit: ['speakersWrap', '.speaker, .renderer'] },
     album: { name: 'Album', icon: 'image', sizes: { S: [3, 2], M: [4, 2], L: [6, 3] }, def: 'M' },
     sleep: { name: 'Sleep-Timer', icon: 'moon', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
@@ -28,8 +30,7 @@ var Z = (function () {
     nextbg: { name: 'Nächstes Bild', icon: 'image', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
     xbox: { name: 'Xbox', icon: 'gamepad', sizes: { S: [3, 1], M: [4, 2], L: [5, 2] }, def: 'M' }
   };
-  // v30: the plan is the home screen and the favourites sit in the tab bar – both are no longer cards on "Heute"
-  var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'lights', 'news', 'sleep', 'timer', 'dim', 'saver', 'nextbg', 'album', 'music', 'xbox'];
+  var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'plan', 'lights', 'news', 'sleep', 'timer', 'dim', 'saver', 'nextbg', 'album', 'favorites', 'music', 'xbox'];
   var SURFACES = [['solid', 'Deckend'], ['glass', 'Glas']];   // v29: no live blur any more – "Milchglas" became "Glas"
 
   var hooks = { resume: [], pause: [], status: [], settings: [], volume: [], cardOptions: {}, fx: [], saver: [], page: [], menu: [] };
@@ -47,7 +48,7 @@ var Z = (function () {
     overlay: null, overlayClose: null,
     widgets: loadWidgets(),
     empty: {},
-    page: '', lastPage: 'licht', tab: 'general',
+    page: 'start', lastPage: 'start', tab: 'general',
     moving: null,
     optionsOpen: false, settingsOpen: false, sheetOpen: false,
     nowPlaying: null,
@@ -207,8 +208,7 @@ var Z = (function () {
     b.addEventListener('click', function () { launch(app.pkg); });
     return b;
   }
-  var HOME = 'licht';                                                        // v30: the plan is the home screen
-  function isSideDock() { return false; }                                   // v30: favourites live in the tab bar
+  function isSideDock() { return state.favStyle === 'left' || state.favStyle === 'right'; }
   /** Bottom dock / banner live in the start grid; the side dock stays put at the screen edge on every page. */
   function placeFavorites() {
     var side = isSideDock(), box = $('favorites'), dock = $('sideDock');
@@ -319,7 +319,6 @@ var Z = (function () {
     replace($('favorites'), favFrag);
     $('favorites').scrollTop = 0;
     fadeEnd();
-    renderTabApps(guest);
 
     var allFrag = document.createDocumentFragment();
     state.apps.forEach(function (app) {
@@ -336,64 +335,11 @@ var Z = (function () {
     replace($('allApps'), allFrag);
   }
 
-  /** v30: the favourite apps in the tab bar, after the pages (then Xbox and guest Wi-Fi). The row scrolls sideways. */
-  function renderTabApps(guest) {
-    var box = $('tbApps');
-    if (!box) return;
-    var frag = document.createDocumentFragment();
-    (state.favorites || []).forEach(function (pkg) { var app = byPkg(pkg); if (app) frag.appendChild(dockIcon(app, 'tb:' + pkg)); });
-    if (Z.hisense && Z.hisense.status().cert) {
-      var xb = el('button', 'app dock-app xbox-tile focusable');
-      xb.dataset.key = 'tb:xbox'; xb.setAttribute('aria-label', 'Xbox');
-      var xi = Z.xbox && Z.xbox.appIcon();
-      xb.innerHTML = '<span class="dock-ic' + (xi ? '' : ' glyph') + '">' + (xi ? '<img alt="" src="' + xi.replace(/"/g, '&quot;') + '">' : icon('gamepad')) + '</span><span class="dock-name">Xbox</span>';
-      xb.addEventListener('click', function () { Z.hisense.xbox(); });
-      frag.appendChild(xb);
-    }
-    if (guest) {
-      var gw = el('button', 'app dock-app guest-wifi focusable');
-      gw.dataset.key = 'tb:wifi'; gw.setAttribute('aria-label', 'WLAN für Gäste');
-      gw.innerHTML = '<span class="dock-ic glyph"><span class="gw-ic">' + icon('wifi') + '</span><span class="gw-qr">' + window.guestWifi.qr() + '</span></span><span class="dock-name">WLAN für Gäste</span>';
-      gw.addEventListener('click', function () { window.guestWifi.show(); });
-      frag.appendChild(gw);
-    }
-    replace(box, frag);
-    $('tbSep').hidden = !box.children.length;
-  }
-  /** Keeps the focused tab-bar item in view while the row scrolls. */
-  document.addEventListener('focusin', function (e) {
-    var row = $('tbRow');
-    if (!row || !row.contains(e.target)) return;
-    var r = e.target.getBoundingClientRect(), b = row.getBoundingClientRect();
-    if (r.left < b.left + 24) row.scrollBy({ left: r.left - b.left - 48, behavior: 'smooth' });
-    else if (r.right > b.right - 24) row.scrollBy({ left: r.right - b.right + 48, behavior: 'smooth' });
-  });
-  /** The name of the focused app above it (the row clips anything that sticks out). */
-  var tbTip = null;
-  function showTip(e) {
-    if (!tbTip) { tbTip = el('span', 'tb-tip'); tbTip.hidden = true; document.body.appendChild(tbTip); }
-    var on = e && $('tbApps') && $('tbApps').contains(e) && e.getAttribute('aria-label');
-    if (!on) { tbTip.hidden = true; return; }
-    tbTip.textContent = on; tbTip.hidden = false;
-    var r = e.getBoundingClientRect(), t = tbTip.getBoundingClientRect();
-    tbTip.style.left = Math.max(8, Math.min(window.innerWidth - t.width - 8, r.left + r.width / 2 - t.width / 2)) + 'px';
-    tbTip.style.top = (r.top - t.height - 14) + 'px';
-  }
-  document.addEventListener('focusin', function (e) { showTip(e.target); setTimeout(function () { showTip(document.activeElement); }, 320); });
-  /** The title in the shell: a greeting at home, otherwise the page's name. */
-  var TITLES = { start: 'Heute', medien: 'Medien', apps: 'Apps', settings: 'Einstellungen' };
-  function greeting() { var h = new Date().getHours(); return h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : h < 22 ? 'Guten Abend' : 'Gute Nacht'; }
-  function renderTitle() {
-    if (!$('greet')) return;
-    $('greet').textContent = state.page === HOME ? greeting() : TITLES[state.page] || '';
-    $('greetSub').textContent = state.page === HOME ? state.room : '';
-  }
-
   // ------------------------------------------------------------ shell & pages
-  var SLOTS = { medien: [['speakersWrap', 'slotMusik', 'musicWidget']] };   // the speakers move between the Heute widget and the Medien page
+  var SLOTS = { licht: [['lights', 'slotLicht', 'lightsWidget'], ['speakersWrap', 'slotMusik', 'musicWidget']] };   // Licht and Musik are one page: Wohnung
   /** Shows a page. Lights and speakers are rendered once and move between the Start widget and their page. */
   function showPage(name, focusFirst) {
-    if (name === 'musik') name = 'medien';                                  // old name of the music page
+    if (name === 'musik') name = 'licht';                                   // old name of the music page
     if (state.moving) endMove();
     var prev = state.page;
     if (name !== prev) {
@@ -412,12 +358,11 @@ var Z = (function () {
       if (name === 'settings') { showTab(state.tab); renderSettings(); }
       if (name === 'start') layoutWidgets();
       placeFavorites();
-      document.body.dataset.page = name;
-      renderTitle();
       hooks.page.forEach(function (fn) { fn(name); });
     }
     if (focusFirst) {
-      var first = name === HOME ? homeFirst() : firstIn(document.querySelector('.page[data-page="' + name + '"]'));
+      var item = name === 'licht' && navBtn('licht');                     // Wohnung: no device chosen yet – the focus waits in the menu
+      var first = name === 'start' ? homeFirst() : item && visible(item) ? item : firstIn(document.querySelector('.page[data-page="' + name + '"]'));
       if (first) focusEl(first);
     }
   }
@@ -426,10 +371,7 @@ var Z = (function () {
     list.sort(function (a, b) { var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return (ra.top - rb.top) || (ra.left - rb.left); });
     return list[0] || null;
   }
-  /** Where the focus starts at home: the first item of the side panel (or the Zuhause tab). */
-  function homeFirst() { return ($('homeSide') && firstIn($('homeSide'))) || navBtn(HOME); }
-  /** The first item of the page on screen (or its tab). */
-  function pageFirst() { var p = document.querySelector('.page[data-page="' + state.page + '"]'); return (state.page === HOME ? homeFirst() : p && firstIn(p)) || navBtn(state.page) || navBtn(HOME); }
+  function homeFirst() { return firstIn($('pageStart')) || navBtn('start'); }
   function navBtn(page) { return document.querySelector('[data-key="nav:' + page + '"]'); }
 
   // ------------------------------------------------------------ widgets (Start page grid)
@@ -689,10 +631,10 @@ var Z = (function () {
     });
     items.push({ label: 'Ausblenden', icon: 'eyeOff', run: function () {
       setWidget(id, function (x) { x.on = false; });
-      toast(def.name + ' ausgeblendet – unter Einstellungen → Heute wieder einblendbar');
-      pageFirst().focus({ preventScroll: true });
+      toast(def.name + ' ausgeblendet – unter Einstellungen → Start-Seite wieder einblendbar');
+      homeFirst().focus({ preventScroll: true });
     } });
-    items.push({ label: 'Heute einrichten', icon: 'settings', run: function () { openSettings(null, 'cards'); } });
+    items.push({ label: 'Start-Seite einrichten', icon: 'settings', run: function () { openSettings(null, 'cards'); } });
     return items;
   }
 
@@ -871,6 +813,7 @@ var Z = (function () {
     renderSeg('ccMenuSeg', [[true, 'An'], [false, 'Aus']], load('ccMenu', true), function (v) { save('ccMenu', v); });
     renderSeg('roomSeg', ROOMS.map(function (r) { return [r, r]; }), state.room, function (v) { state.room = v; save('room', v); $('roomName').textContent = v; });
     renderSeg('surfaceSeg', SURFACES, state.surface, function (v) { state.surface = v; save('surface', v); applySurface(); });
+    renderSeg('favStyleSeg', [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']], state.favStyle, function (v) { state.favStyle = v; save('favStyle', v); renderApps(); applyWidgets(); });
     renderSeg('fxSeg', [[true, 'An'], [false, 'Aus']], state.weatherFx, function (v) {
       state.weatherFx = v; save('weatherFx', v); hooks.fx.forEach(function (fn) { fn(); });
     });
@@ -889,7 +832,7 @@ var Z = (function () {
     replace($(id), frag);
   }
   function closeSettings() {
-    var back = state.lastPage && state.lastPage !== 'settings' ? state.lastPage : HOME;
+    var back = state.lastPage && state.lastPage !== 'settings' ? state.lastPage : 'start';
     showPage(back);
     navBtn('settings').focus({ preventScroll: true });
   }
@@ -955,7 +898,7 @@ var Z = (function () {
       if (src) { var img = document.createElement('img'); img.alt = ''; img.src = src; art.appendChild(img); }
     }
     renderContinue();
-    if (hadFocus && !visible(document.activeElement)) pageFirst().focus({ preventScroll: true });
+    if (hadFocus && !visible(document.activeElement)) homeFirst().focus({ preventScroll: true });
   }
   function media(action) {
     if (!native) return toast('Nur auf dem Fire TV');
@@ -991,7 +934,7 @@ var Z = (function () {
     state.optionsOpen = false;
     $('options').hidden = true;
     if (optionsReturn && document.body.contains(optionsReturn) && visible(optionsReturn)) optionsReturn.focus({ preventScroll: true });
-    else if (!silent) pageFirst().focus({ preventScroll: true });
+    else if (!silent) homeFirst().focus({ preventScroll: true });
   }
   var CARD_OPTIONS = { weather: 'today', calendar: 'today', music: 'music', favorites: 'favorites', news: 'news', album: 'album', nextbg: 'nextbg', sleep: 'sleep', timer: 'timer' };
   function menuFor(a) {
@@ -1090,11 +1033,11 @@ var Z = (function () {
     // from the tabs into a settings page: start at its top, not wherever the tab happens to be level with
     var pane = target.closest && target.closest('.pane');
     if (pane && $('tabs').contains(cur)) { var top = firstIn(pane); if (top) return top; }
-    var groups = [$('tabbar'), $('tabs')];
+    var groups = [$('shell'), $('tabs')];
     for (var i = 0; i < groups.length; i++) {
       var g = groups[i];
       if (!g.contains(target) || g.contains(cur)) continue;
-      var active = g === $('tabbar') ? navBtn(state.page) || navBtn(HOME) : g.querySelector('.tab.on');
+      var active = g === $('shell') ? navBtn(state.page) || navBtn('start') : g.querySelector('.tab.on');
       return active && visible(active) ? active : target;
     }
     return target;
@@ -1107,6 +1050,7 @@ var Z = (function () {
     // Sideways: first within the same row; if that row has nothing more, the nearest element in that
     // direction – but never up into the top bar (that is what ▲ is for).
     // ▲ in the top bar: nothing is above it – pull down the control center
+    if (dir === 'up' && $('shell').contains(cur) && !state.overlay) { if (Z.openControl) Z.openControl(); return; }
     if (cur.classList.contains('fp-spot') && (dir === 'up' || dir === 'down')) {   // floor plan: ▲▼ go to the next light in the plan
       var spot = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, dir, false);
       if (spot) return focusEl(spot);
@@ -1118,8 +1062,8 @@ var Z = (function () {
       if (rotB && visible(rotB)) return focusEl(rotB);
     }
     if (cur === rotB) {                                         // Drehen: ▼ into the plan, ▲ to the menu
-      if (dir === 'down' || dir === 'left') { var d0 = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, 'down', false); if (d0) return focusEl(d0); }   // ◀ too: into the plan
-      if (dir === 'up') { if (Z.openControl && !state.overlay) Z.openControl(); return; }
+      if (dir === 'down') { var d0 = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, 'down', false); if (d0) return focusEl(d0); }
+      if (dir === 'up') return focusEl(navBtn(state.page) || cur);
     }
     if (cur.classList.contains('fp-spot') && horizontal) {      // ◀▶ in the plan: the next device that way
       var side = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, dir, false);
@@ -1148,9 +1092,7 @@ var Z = (function () {
     }
     var best = pick(list, cur, dir, true);
     if (!best && horizontal) best = pick(list, cur, dir, false);
-    if (best) return focusEl(entryPoint(best, cur));
-    // ▲ with nothing above: pull down the control center (as before from the top bar)
-    if (dir === 'up' && !state.overlay && state.page !== 'settings' && Z.openControl) Z.openControl();
+    if (best) focusEl(entryPoint(best, cur));
   }
   /** Where an element sits without its focus zoom (dock icons grow and shift when selected). */
   function restingRect(e) {
@@ -1171,12 +1113,12 @@ var Z = (function () {
     var a = restingRect(cur);
     var ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     var horizontal = dir === 'left' || dir === 'right';
-    var inShell = $('tabbar').contains(cur), tabs = $('tabs');
+    var inShell = $('shell').contains(cur), tabs = $('tabs');
     var best = null;
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (e === cur) continue;
-      if (horizontal && !sameRow && !inShell && $('tabbar').contains(e)) continue;
+      if (horizontal && !sameRow && !inShell && $('shell').contains(e)) continue;
       // settings: up/down stays in the column it is in (the tab list or the page next to it)
       if (!horizontal && tabs.contains(cur) !== tabs.contains(e)) continue;
       var r = e.getBoundingClientRect();
@@ -1334,8 +1276,8 @@ var Z = (function () {
   // Pages switch when the remote rests on their entry in the shell (like Fire TV).
   document.addEventListener('focusin', function (e) {
     var b = e.target, from = e.relatedTarget;
-    if (!b.classList || !b.classList.contains('nav-btn') || !b.dataset.page || b.dataset.page === 'settings' || state.page === 'settings') return;
-    if (from && $('tabbar').contains(from)) showPage(b.dataset.page);
+    if (!b.classList || !b.classList.contains('nav-btn') || !b.dataset.page || state.page === 'settings') return;
+    if (from && $('shell').contains(from)) showPage(b.dataset.page);
   });
 
   // Called from Android (MainActivity)
@@ -1353,15 +1295,19 @@ var Z = (function () {
     if (OVERLAY) return native && native.finishOverlay ? native.finishOverlay() : null;
     if (state.page === 'settings') return closeSettings();
     var a = document.activeElement;
-    var onNav = a && a.closest && a.closest('#tabbar');
-    if (state.page !== HOME) {
-      if (onNav || !navBtn(state.page)) { showPage(HOME); return navBtn(HOME).focus({ preventScroll: true }); }
+    var onNav = a && a.closest && a.closest('#shell');
+    if (state.page !== 'start') {
+      if (onNav || !navBtn(state.page)) {
+        var from = state.page;
+        showPage('start');
+        var more = from === 'apps' && document.querySelector('[data-key="fav:more"]');
+        return (more && visible(more) ? focusEl(more) : navBtn('start').focus({ preventScroll: true }));
+      }
       return navBtn(state.page).focus({ preventScroll: true });
     }
     var first = homeFirst();
-    if (a === first || onNav) return navBtn(HOME).focus({ preventScroll: true });
-    var hp = document.querySelector('.page[data-page="' + HOME + '"]');
-    if (hp) hp.scrollTo({ top: 0, behavior: 'smooth' });
+    if (a === first || onNav) return navBtn('start').focus({ preventScroll: true });
+    $('pageStart').scrollTo({ top: 0, behavior: 'smooth' });
     first.focus({ preventScroll: true });
   };
   window.tvKey = function (name) {
@@ -1393,8 +1339,8 @@ var Z = (function () {
     if (state.sheetOpen && Z.closeSheet) Z.closeSheet();
     if (state.overlay) closeOverlay();
     if (state.page === 'settings') closeSettings();
-    if (state.page !== HOME) showPage(HOME);
-    var sc = document.querySelector('.page[data-page="' + HOME + '"]');
+    if (state.page !== 'start') showPage('start');
+    var sc = $('pageStart');
     if (sc) sc.scrollTop = 0;
     homeFirst().focus({ preventScroll: true });
   };
@@ -1465,7 +1411,7 @@ var Z = (function () {
     $('roomName').textContent = state.room;
     applySurface();
     applyWidgets();
-    showPage(HOME);
+    navBtn('start').classList.add('on');
     renderApps();
     renderContinue();
     renderStatus();
@@ -1489,7 +1435,7 @@ var Z = (function () {
   var tvMedia = { get: function () { return state.nowPlaying; }, action: function (a) { media(a); } };
   /** Option lists for the phone app (names as shown on the TV). Other modules add theirs. */
   var meta = {
-    rooms: ROOMS, surfaces: SURFACES, favStyles: [],                      // v30: the favourites always sit in the tab bar
+    rooms: ROOMS, surfaces: SURFACES, favStyles: [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']],
     widgets: Object.keys(WIDGETS).map(function (id) { return { id: id, name: WIDGETS[id].name, sizes: Object.keys(WIDGETS[id].sizes) }; })
   };
   return {
