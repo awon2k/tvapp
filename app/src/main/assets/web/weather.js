@@ -26,12 +26,14 @@
     if (c === 2) return { text: 'Teilweise bewölkt', icon: day ? 'cloudSun' : 'cloudMoon', fx: 'clouds' };
     if (c === 3) return { text: 'Bedeckt', icon: 'cloud', fx: 'overcast' };
     if (c === 45 || c === 48) return { text: 'Nebel', icon: 'fog', fx: 'fog' };
+    if (c === 56 || c === 57) return { text: 'Gefrierender Niesel', icon: 'drizzle', fx: 'drizzle', ice: true };
     if (c >= 51 && c <= 57) return { text: 'Nieselregen', icon: 'drizzle', fx: 'drizzle' };
     if (c === 61 || c === 80) return { text: 'Leichter Regen', icon: 'rain', fx: 'drizzle' };
-    if (c === 63 || c === 81 || c === 66) return { text: 'Regen', icon: 'rain', fx: 'rain' };
+    if (c === 66 || c === 67) return { text: 'Gefrierender Regen', icon: 'rain', fx: c === 67 ? 'heavy' : 'rain', ice: true };
+    if (c === 63 || c === 81) return { text: 'Regen', icon: 'rain', fx: 'rain' };
     if (c === 65 || c === 82 || c === 67) return { text: 'Starker Regen', icon: 'rain', fx: 'heavy' };
     if (c >= 71 && c <= 77 || c === 85 || c === 86) return { text: c === 75 || c === 86 ? 'Starker Schneefall' : 'Schnee', icon: 'snow', fx: 'snow' };
-    if (c >= 95) return { text: c > 95 ? 'Gewitter mit Hagel' : 'Gewitter', icon: 'storm', fx: 'storm' };
+    if (c >= 95) return { text: c > 95 ? 'Gewitter mit Hagel' : 'Gewitter', icon: 'storm', fx: c > 95 ? 'hail' : 'storm' };
     return { text: '–', icon: 'cloud', fx: 'overcast' };
   }
 
@@ -149,6 +151,10 @@
     card.classList.toggle('wx-compact', rows <= 1);
     card.innerHTML = body;
     card.setAttribute('aria-label', 'Wetter ' + PLACE.name + ': ' + Math.round(cur.temperature_2m) + ' Grad, ' + sub);
+    var frost = !!(Z.state.weatherFx && (d.ice || cur.temperature_2m <= 0 || /[?&]frost\b/.test(location.search)));
+    var windy = !!(Z.state.weatherFx && (cur.wind_speed_10m >= 30 || /[?&]wind\b/.test(location.search)));
+    document.body.classList.toggle('frosty', frost);
+    setExtras(frost, windy);
     setFx(DEMO_FX || d.fx);
   }
 
@@ -158,20 +164,39 @@
   var W = canvas.width, H = canvas.height;
   var fx = null, parts = [], raf = null, frame = 0, flash = 0, nextFlash = 0;
 
+  // v36: frost (ice crystals glinting at the edges) and wind (streaks) on top of whatever the sky does
+  var frostOn = false, windOn = false, glints = [], gusts = [];
+  function setExtras(frost, windy) {
+    if (frost !== frostOn) { frostOn = frost; glints = []; if (frost) for (var i = 0; i < 46; i++) glints.push(glint()); }
+    if (windy !== windOn) { windOn = windy; gusts = []; if (windy) for (var j = 0; j < 9; j++) gusts.push(gust(true)); }
+    if ((frostOn || windOn) && !fx) { fx = 'clear'; start(); }
+  }
+  function glint() {
+    var r = Math.random, edge = r();
+    var x = edge < .5 ? (edge < .25 ? r() * W * .16 : W - r() * W * .16) : r() * W;
+    var y = edge < .5 ? r() * H : (edge < .75 ? r() * H * .14 : H - r() * H * .14);
+    return { x: x, y: y, s: 1.2 + r() * 2.6, p: r() * 6.28, w: .02 + r() * .05 };
+  }
+  function gust(initial) {
+    var r = Math.random;
+    return { x: initial ? r() * W : -160 - r() * 200, y: r() * H * .9, l: 60 + r() * 120, v: 9 + r() * 8, a: .05 + r() * .09 };
+  }
   function setFx(kind) {
     if (!Z.state.weatherFx) kind = null;
     canvas.className = 'weather-fx' + (kind ? ' fx-' + kind : '');
     if (kind === fx) { if (kind) start(); return; }
     fx = kind;
     parts = [];
-    var n = { rain: 70, drizzle: 36, heavy: 110, storm: 100, snow: 55, stars: 70, clouds: 4, overcast: 5, fog: 4, sun: 18 }[kind] || 0;
+    var n = { rain: 70, drizzle: 36, heavy: 110, storm: 100, hail: 90, snow: 55, stars: 70, clouds: 4, overcast: 5, fog: 6, sun: 18 }[kind] || 0;
     for (var i = 0; i < n; i++) parts.push(spawn(true));
     ctx.clearRect(0, 0, W, H);
-    if (kind) start(); else stop();
+    if (kind || frostOn || windOn) start(); else stop();
   }
   function spawn(initial) {
     var r = Math.random;
     switch (fx) {
+      case 'hail':
+        return { x: r() * W, y: initial ? r() * H : -10, v: 9 + r() * 5, s: 1.2 + r() * 1.6, a: .55 + r() * .4, b: 0 };
       case 'rain': case 'drizzle': case 'heavy': case 'storm':
         return { x: r() * W * 1.2, y: initial ? r() * H : -20, v: 7 + r() * 6, l: 8 + r() * 10, a: .15 + r() * .3 };
       case 'snow':
@@ -182,8 +207,8 @@
         return { x: r() * W, y: initial ? r() * H : H + 5, v: .08 + r() * .2, s: .6 + r() * 1.4, a: .08 + r() * .18 };
       default:   // clouds, overcast, fog: big soft blobs
         var fog = fx === 'fog';
-        return { x: initial ? r() * W : -260, y: (fog ? .35 : .05) * H + r() * H * (fog ? .6 : .45), v: .06 + r() * .12,
-          rx: 140 + r() * 160, a: fx === 'clouds' ? .07 + r() * .06 : .09 + r() * .08 };
+        return { x: initial ? r() * W : -260, y: (fog ? .4 : .05) * H + r() * H * (fog ? .6 : .45), v: fog ? .04 + r() * .07 : .06 + r() * .12,
+          rx: 140 + r() * 160, a: fx === 'clouds' ? .07 + r() * .06 : fog ? .07 + r() * .07 : .09 + r() * .08 };
     }
   }
   // v35: about 20 pictures a second (each step scaled to the time that passed), and none at all while the remote
@@ -192,7 +217,7 @@
   function draw(t) {
     raf = 0;
     var wait = Math.max(0, STEP_MS - ((t || 0) - lastDraw));
-    var rest = (Z.navBusy && Z.navBusy()) || Z.state.saverOn;
+    var rest = Z.navBusy && Z.navBusy();
     if (rest) { wait = 200; lastDraw = 0; }
     else if (wait <= 4) { paint(lastDraw ? Math.min(3, (t - lastDraw) / 33.3) : 1); lastDraw = t; wait = STEP_MS; }
     if (!fx) return;
@@ -216,6 +241,18 @@
         if (Date.now() > nextFlash) { flash = .35; nextFlash = Date.now() + 6000 + Math.random() * 9000; }
         if (flash > .01) { ctx.fillStyle = 'rgba(220,230,255,' + flash + ')'; ctx.fillRect(0, 0, W, H); flash *= Math.pow(.82, k); }
       }
+    } else if (fx === 'hail') {
+      for (i = 0; i < parts.length; i++) {
+        p = parts[i];
+        p.y += p.v * k; p.x -= p.v * .12 * k;
+        if (p.y > H - 4 && !p.b) { p.b = 1; p.v = -p.v * .35; }            // a little bounce off the bottom
+        else if (p.b) p.v += .9 * k;
+        ctx.fillStyle = 'rgba(235,242,255,' + p.a + ')';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.283); ctx.fill();
+        if (p.y > H + 10 || (p.b && p.y > H + 2)) parts[i] = spawn(false);
+      }
+      if (Date.now() > nextFlash) { flash = .3; nextFlash = Date.now() + 7000 + Math.random() * 9000; }
+      if (flash > .01) { ctx.fillStyle = 'rgba(220,230,255,' + flash + ')'; ctx.fillRect(0, 0, W, H); flash *= Math.pow(.82, k); }
     } else if (fx === 'snow') {
       for (i = 0; i < parts.length; i++) {
         p = parts[i];
@@ -239,7 +276,7 @@
         ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.283); ctx.fill();
         if (p.y < -5) parts[i] = spawn(false);
       }
-    } else if (fx) {
+    } else if (fx && fx !== 'clear') {
       for (i = 0; i < parts.length; i++) {
         p = parts[i];
         p.x += p.v * k;
@@ -251,6 +288,28 @@
         ctx.fillRect(p.x - p.rx, p.y - p.rx, p.rx * 2, p.rx * 2);
         if (p.x - p.rx > W) parts[i] = spawn(false);
       }
+    }
+    if (windOn) {                                                           // wind: long faint streaks
+      ctx.lineCap = 'round'; ctx.lineWidth = 1;
+      for (i = 0; i < gusts.length; i++) {
+        p = gusts[i]; p.x += p.v * k;
+        ctx.strokeStyle = 'rgba(230,238,255,' + p.a + ')';
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.quadraticCurveTo(p.x + p.l * .5, p.y - 4, p.x + p.l, p.y); ctx.stroke();
+        if (p.x > W + 20) gusts[i] = gust(false);
+      }
+    }
+    if (frostOn) {                                                          // frost: ice crystals glinting at the edges
+      ctx.strokeStyle = 'rgba(230,245,255,.9)'; ctx.lineWidth = .7;
+      for (i = 0; i < glints.length; i++) {
+        p = glints[i]; p.p += p.w * k;
+        var g = Math.max(0, Math.sin(p.p)), s = p.s * (.4 + g);
+        if (g < .05) continue;
+        ctx.globalAlpha = .25 + .75 * g;
+        ctx.beginPath(); ctx.moveTo(p.x - s, p.y); ctx.lineTo(p.x + s, p.y); ctx.moveTo(p.x, p.y - s); ctx.lineTo(p.x, p.y + s);
+        ctx.moveTo(p.x - s * .5, p.y - s * .5); ctx.lineTo(p.x + s * .5, p.y + s * .5); ctx.moveTo(p.x + s * .5, p.y - s * .5); ctx.lineTo(p.x - s * .5, p.y + s * .5);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
     }
   }
   function start() { if (!raf && !tmr && fx && !document.hidden) { lastDraw = 0; raf = requestAnimationFrame(draw); } }
@@ -281,6 +340,7 @@
     var html = '<div class="svw-now">' + icon(d.icon, 'svw-big') + '<span class="svw-t">' + Math.round(cur.temperature_2m) + '°</span>' +
       '<span class="svw-d"><b>' + d.text + '</b><span>' + PLACE.name + ' · H ' + Math.round(dl.temperature_2m_max[0]) + '° · T ' + Math.round(dl.temperature_2m_min[0]) + '°</span>' +
       (note ? '<em>' + note + '</em>' : '') + '</span></div>';
+    if (Z.weatherSaver.simple) return html;   // v36: on the screensaver only the top line – the sky does the rest
     html += '<div class="svw-facts">' + facts.map(function (f) { return '<span><i>' + f[0] + '</i>' + f[1] + '</span>'; }).join('') + '</div>';
     html += '<div class="svw-hours">';
     for (var j = start; j < Math.min(start + 8, h.time.length); j++) {
@@ -294,6 +354,7 @@
     }
     return html + '</div>';
   };
+  Z.weatherSaver.simple = true;
   /** For the screensaver: {temp, text, icon, hi, lo, place} or null. */
   Z.weatherNow = function () {
     if (!data || !data.current || !data.daily) return null;
@@ -302,6 +363,16 @@
       hi: Math.round(data.daily.temperature_2m_max[0]), lo: Math.round(data.daily.temperature_2m_min[0]) };
   };
   Z.hooks.fx.push(function () { fx = '__'; render(); });
+  // v36: the weather effect also over the screensaver – the canvas moves in there while it shows
+  var frostEl = document.createElement('div'); frostEl.className = 'wx-frost';
+  canvas.parentNode.insertBefore(frostEl, canvas.nextSibling);
+  var homeSpot = canvas.parentNode;
+  Z.hooks.saver.push(function (shown) {
+    var sv = $('saver'), after = $('saverCover');
+    if (shown && sv) { sv.insertBefore(canvas, after ? after.nextSibling : sv.firstChild); sv.insertBefore(frostEl, canvas.nextSibling); }
+    else { homeSpot.appendChild(canvas); homeSpot.appendChild(frostEl); }
+    lastDraw = 0;
+  });
   if (!Z.isOverlay) Z.hooks.resume.push(function () {
     render();
     var age = data && data.current ? Date.now() - new Date(data.current.time).getTime() : Infinity;

@@ -1091,7 +1091,7 @@
     expanded: function () { return expanded; },
     mountMini: mountMini,
     miniInto: miniInto,
-    /** v35.8: a small plan that turns slowly (the screensaver) – about one turn in 100 s, 8 pictures a second. */
+    /** v35.8/36: a small plan that turns slowly (the screensaver) – one turn in 4 minutes, 10 pictures a second (tiny steps look smooth). */
     spinInto: function (host) {
       var m = newMini(null);
       m.svg.classList.add('fp-spin');
@@ -1100,12 +1100,12 @@
       if (built) { drawMini(m); update(); }
       var last = 0, t = setInterval(function () {
         if (document.hidden || !built) return;
-        var now = performance.now(), dt = last ? Math.min(300, now - last) : 125; last = now;
-        m.angle = (m.angle + dt * .0036) % 360;
+        var now = performance.now(), dt = last ? Math.min(300, now - last) : 100; last = now;
+        m.angle = (m.angle + dt * .0015) % 360;
         m.svg.style.setProperty('--rp', -Math.round(now % 3600) + 'ms');   // the sound waves go on where they were
         drawMini(m);
         update();
-      }, 125);
+      }, 100);
       return function () { clearInterval(t); minis = minis.filter(function (x) { return x !== m; }); if (m.svg.parentNode) m.svg.parentNode.removeChild(m.svg); };
     },
     mount: function (host) { if (!built) build(host); page('licht'); },

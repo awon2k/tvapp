@@ -1395,3 +1395,95 @@ body.saver-art .sv-art { filter: blur(3rem) saturate(1.2) brightness(.42); }
 /* v35.8: the now-playing card opens its app with the app's own small icon, no blue button */
 .np-app { margin-left: .4rem; padding: 0; overflow: hidden; }
 .np-app img { width: 62%; height: 62%; object-fit: contain; border-radius: 22%; filter: saturate(.9); }
+/* ------------------------------------------------------------ v36: Leo the lion */
+.pet { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; will-change: transform; }
+.pet-flip { width: 100%; height: 100%; transition: transform .25s ease; }
+.pet.left .pet-flip { transform: scaleX(-1); }
+.pet svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 .3rem .5rem rgba(0, 0, 0, .25)); }
+.lion * { transform-box: view-box; }
+.lion .ln-all { transform-origin: 70px 141px; transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+.lion .ln-head { transform-origin: 140px 92px; transform: scale(calc(1.3 - .3 * var(--t, 0))); transition: transform .35s ease; }
+.lion .ln-mane { transform-origin: 150px 66px; transform: scale(calc(.45 + .55 * var(--t, 0))); opacity: clamp(0, calc((var(--t, 0) - .18) * 2.4), 1); }
+.lion .ln-tuft { opacity: clamp(0, calc(1 - var(--t, 0) * 2.2), 1); }
+.lion .ln-legs { transform-origin: 100px 141px; transform: scaleY(calc(.8 + .2 * var(--t, 0))); transition: transform .35s ease, opacity .3s; }
+.lion .ln-torso { transform-origin: 98px 112px; transform: scaleX(calc(.86 + .14 * var(--t, 0))); }
+.lion .ln-shut, .lion .ln-yawn, .lion .ln-zzz, .lion .ln-heart { opacity: 0; transition: opacity .3s; }
+.lion .ln-haunch { opacity: 0; transition: opacity .3s; }
+.lion .ln-leg { transition: transform .3s ease, opacity .3s; }
+.lion .ln-bf { transform-origin: 82px 108px; } .lion .ln-ff { transform-origin: 138px 108px; }
+.lion .ln-bn { transform-origin: 70px 108px; } .lion .ln-fn { transform-origin: 127px 108px; }
+.lion .ln-tail { transform-origin: 56px 98px; transform: rotate(4deg); }
+.pet[data-act="walk"] .ln-tail, .pet[data-act="dance"] .ln-tail, .pet[data-act="happy"] .ln-tail, .pet[data-act="sleep"] .ln-tail, .pet[data-act="paw"] .ln-tail { animation: lnTail 2.6s ease-in-out infinite alternate; }
+.lion .ln-eyes { transform-origin: 150px 64px; animation: lnBlink 5.5s infinite; transition: opacity .2s; }
+@keyframes lnTail { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+@keyframes lnBlink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+/* walking */
+.pet[data-act="walk"] .ln-fn, .pet[data-act="walk"] .ln-bf { animation: lnStep .42s ease-in-out infinite alternate; }
+.pet[data-act="walk"] .ln-bn, .pet[data-act="walk"] .ln-ff { animation: lnStep .42s ease-in-out -.42s infinite alternate; }
+.pet[data-act="walk"] .ln-all { animation: lnBob .21s ease-in-out infinite alternate; }
+.pet[data-act="walk"] .ln-tail { animation-duration: .9s; }
+@keyframes lnStep { from { transform: rotate(22deg); } to { transform: rotate(-22deg); } }
+@keyframes lnBob { to { transform: translateY(-2.5px); } }
+/* jumping and landing */
+.pet[data-act="jump"] .ln-fn, .pet[data-act="jump"] .ln-ff { transform: rotate(-42deg); }
+.pet[data-act="jump"] .ln-bn, .pet[data-act="jump"] .ln-bf { transform: rotate(42deg); }
+.pet[data-act="jump"] .ln-tail { animation: none; transform: rotate(-30deg); }
+.pet[data-act="jump"] .ln-shadow { opacity: 0; }
+.pet[data-act="land"] .ln-all { animation: lnLand .35s ease-out; }
+@keyframes lnLand { 0% { transform: scale(1.08, .86); } 60% { transform: scale(.97, 1.04); } 100% { transform: none; } }
+/* sitting */
+.pet[data-act="sit"] .ln-all, .pet[data-act="yawn"] .ln-all { transform: rotate(-17deg); }
+.pet[data-act="sit"] .ln-head, .pet[data-act="yawn"] .ln-head { transform: rotate(14deg) scale(calc(1.3 - .3 * var(--t, 0))); }
+.pet[data-act="sit"] .ln-bn, .pet[data-act="sit"] .ln-bf, .pet[data-act="yawn"] .ln-bn, .pet[data-act="yawn"] .ln-bf { opacity: 0; }
+.pet[data-act="sit"] .ln-haunch, .pet[data-act="yawn"] .ln-haunch { opacity: 1; }
+.pet[data-act="sit"] .ln-fn, .pet[data-act="sit"] .ln-ff, .pet[data-act="yawn"] .ln-fn, .pet[data-act="yawn"] .ln-ff { transform: rotate(17deg) scaleY(1.4); }
+/* yawning */
+.pet[data-act="yawn"] .ln-eyes, .pet[data-act="yawn"] .ln-mouth { opacity: 0; }
+.pet[data-act="yawn"] .ln-shut, .pet[data-act="yawn"] .ln-yawn { opacity: 1; }
+.pet[data-act="yawn"] .ln-yawn { transform-origin: 150px 84px; animation: lnYawn 1.8s ease-in-out; }
+@keyframes lnYawn { 0% { transform: scale(.2); } 40%, 70% { transform: scale(1.15); } 100% { transform: scale(.3); } }
+/* sleeping */
+.pet[data-act="sleep"] .ln-all { transform: translateY(13px); }
+.pet[data-act="sleep"] .ln-legs { opacity: 0; }
+.pet[data-act="sleep"] .ln-head { transform: translate(-4px, 16px) rotate(9deg) scale(calc(1.3 - .3 * var(--t, 0))); }
+.pet[data-act="sleep"] .ln-eyes { opacity: 0; animation: none; }
+.pet[data-act="sleep"] .ln-shut { opacity: 1; }
+.pet[data-act="sleep"] .ln-tail { animation-duration: 6s; }
+.pet[data-act="sleep"] .ln-zzz { opacity: 1; }
+.pet[data-act="sleep"] .ln-zzz text { animation: lnZ 3s ease-in-out infinite; font-family: var(--mono); font-weight: 700; }
+.pet[data-act="sleep"] .ln-zzz text:nth-child(2) { animation-delay: -1s; } .pet[data-act="sleep"] .ln-zzz text:nth-child(3) { animation-delay: -2s; }
+@keyframes lnZ { 0% { opacity: 0; transform: translate(0, 6px); } 30%, 70% { opacity: .9; } 100% { opacity: 0; transform: translate(6px, -8px); } }
+.pet[data-act="sleep"] .ln-torso { animation: lnBreathe 3.4s ease-in-out infinite; }
+@keyframes lnBreathe { 0%, 100% { transform: scaleX(calc(.86 + .14 * var(--t, 0))) scaleY(1); } 50% { transform: scaleX(calc(.86 + .14 * var(--t, 0))) scaleY(1.05); } }
+/* pawing at the card under him */
+.pet[data-act="paw"] .ln-fn { animation: lnPaw .65s ease-in-out 2; }
+@keyframes lnPaw { 0%, 100% { transform: rotate(0); } 45% { transform: rotate(-72deg) translateY(-3px); } }
+/* bobbing to music, happy */
+.pet[data-act="dance"] .ln-head { animation: lnHead .45s ease-in-out infinite alternate; }
+.pet[data-act="dance"] .ln-tail { animation-duration: .45s; }
+.pet[data-act="dance"] .ln-all { animation: lnBob .45s ease-in-out infinite alternate; }
+@keyframes lnHead { from { transform: rotate(-8deg) scale(calc(1.3 - .3 * var(--t, 0))); } to { transform: rotate(7deg) scale(calc(1.3 - .3 * var(--t, 0))); } }
+.pet[data-act="happy"] .ln-heart { opacity: 1; animation: lnHeart 2.2s ease-out; transform-origin: 180px 30px; }
+.pet[data-act="happy"] .ln-all { animation: lnHop .55s ease-in-out 3; }
+.pet[data-act="happy"] .ln-tail { animation-duration: .35s; }
+@keyframes lnHeart { 0% { transform: scale(.2); opacity: 0; } 25% { transform: scale(1.1); opacity: 1; } 100% { transform: translateY(-18px) scale(.9); opacity: 0; } }
+@keyframes lnHop { 0%, 100% { transform: none; } 40% { transform: translateY(-9px); } }
+/* resting: nothing moves while TV2K is not on screen or the focus is moving */
+.pet.rest *, .nav-busy .pet-home * { animation-play-state: paused !important; }
+.pet.rest { visibility: hidden; }
+/* the card he paws at gives a little */
+.pet-poke { animation: petPoke .6s ease; }
+@keyframes petPoke { 30% { translate: 0 .3rem; } 65% { translate: 0 -.12rem; } }
+/* in the screensaver: asleep at the bottom, in the middle */
+.pet-saver { z-index: 3; }
+.saver .pet-saver svg { filter: drop-shadow(0 .6rem 1rem rgba(0, 0, 0, .45)); }
+/* v36: frost at the edges of the screen when it freezes (a fine ice texture, drawn once), the weather over the screensaver */
+.wx-frost { position: absolute; inset: 0; pointer-events: none; z-index: 4; opacity: 0; transition: opacity 3s ease;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='270'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .88 0 0 0 0 .94 0 0 0 0 1 0 0 0 3 -1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+    radial-gradient(130% 95% at 50% 50%, transparent 55%, rgba(215, 235, 255, .22) 80%, rgba(235, 245, 255, .45) 100%);
+  background-size: 480px 270px, 100% 100%;
+  -webkit-mask-image: radial-gradient(125% 100% at 50% 50%, transparent 55%, #000 92%); mask-image: radial-gradient(125% 100% at 50% 50%, transparent 55%, #000 92%); }
+body.frosty .wx-frost { opacity: .85; }
+.saver > canvas.weather-fx, .saver > .wx-frost { position: absolute; inset: 0; z-index: 1; }
+.saver > .sv-wrap, .saver > .sv-nowsong, .saver > .saver-hint { z-index: 2; }
+.saver .sv-weather { margin-top: 2.2rem; }
