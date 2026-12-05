@@ -4,6 +4,10 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 36.2 ändert (Fernseher)
+
+- **Bildschirmschoner:** der drehende Plan steht jetzt unten links unter Uhr, Wetter und Terminen; „Beliebige Taste weckt" klein oben rechts.
+
 ## Was Version 36.1 ändert (Fernseher + Handy)
 
 - **Haustier nur noch im Bildschirmschoner** – auswählbar: Löwe Leo, Glückskatze (Maneki-neko: weißes Porzellan, rote Ohren und Halsband, goldenes Glöckchen, winkt mit der Pfote) oder Aus. Einstellungen → Allgemein bzw. Aussehen am Handy.
