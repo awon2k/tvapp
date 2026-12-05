@@ -257,9 +257,9 @@
     var n = (dev.name + ' ' + dev.sku).toLowerCase();
     if (/rope|neon|schlauch/.test(n)) return 'rope';
     if (/tv|backlight|ambi|sync|kamera|camera/.test(n)) return 'tv';
-    if (/strip|streifen|led/.test(n)) return 'strip';
+    if (/strip|streifen|led|schrank/.test(n)) return 'strip';   // v35.1: the wardrobe lights are LED strips
     if (/plug|stecker|steckdose/.test(n)) return 'plug';
-    if (/lamp|lampe|schrank/.test(n)) return 'lamp';
+    if (/lamp|lampe/.test(n)) return 'lamp';
     return 'bulb';
   }
   function colorOf(s) {

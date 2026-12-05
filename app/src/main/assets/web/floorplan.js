@@ -47,8 +47,8 @@
     { key: 'rope', room: 'bed', kind: 'rope', x: 593, y: 820, z: 36, match: /neon|rope/i, label: 'Neon Rope' },
     // the two strips behind the wardrobe: together a frame on the wall, each lighting three sides of its half – no light where
     // the halves meet. Seen from the room (facing that wall), Schrank Links is the left half (east), Schrank Rechts the right
-    { key: 'strip1', room: 'bed', kind: 'strip', x: 437, y: 1033, z: 35, inner: 400, outer: 475, prefer: /schrank\s*links/i, match: /schrank\s*links|streifen\s*1|strip\s*1|links/i, label: 'Schrank Links', bt: true },   // H6125, Bluetooth
-    { key: 'strip2', room: 'bed', kind: 'strip', x: 363, y: 1033, z: 35, inner: 400, outer: 325, prefer: /schrank\s*rechts/i, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true },
+    { key: 'strip1', room: 'bed', kind: 'strip', x: 475, y: 1033, z: 35, inner: 400, outer: 550, prefer: /schrank\s*links/i, match: /schrank\s*links|streifen\s*1|strip\s*1|links/i, label: 'Schrank Links', bt: true },   // H6125, Bluetooth
+    { key: 'strip2', room: 'bed', kind: 'strip', x: 325, y: 1033, z: 35, inner: 400, outer: 250, prefer: /schrank\s*rechts/i, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true },
     { key: 'tv-living', mode: 'musik', room: 'living', kind: 'tv', x: 189, y: 556, z: 45, label: 'Fernseher Wohnzimmer' },
     { key: 'soundbar', mode: 'musik', room: 'living', kind: 'soundbar', x: 190, y: 550, z: 12, label: 'Soundbar' },
     // the Xbox Series S (white) lying on the floor in front of the TV wall, right of the soundbar
