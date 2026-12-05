@@ -31,7 +31,14 @@ var Z = (function () {
     xbox: { name: 'Xbox', icon: 'gamepad', sizes: { S: [3, 1], M: [4, 2], L: [5, 2] }, def: 'M' }
   };
   var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'plan', 'lights', 'news', 'sleep', 'timer', 'dim', 'saver', 'nextbg', 'album', 'favorites', 'music', 'xbox'];
-  var SURFACES = [['solid', 'Deckend'], ['glass', 'Glas']];   // v29: no live blur any more – "Milchglas" became "Glas"
+  var SURFACES = [['solid', 'Deckend'], ['glass', 'Glas']];
+  // v35.3: card colours – [id, name, top colour, bottom colour]; glass and solid both use them
+  var TINTS = [['night', 'Nacht', [44, 48, 80], [24, 27, 46]], ['graphite', 'Graphit', [58, 60, 66], [28, 29, 33]],
+    ['beige', 'Beige', [130, 114, 92], [80, 68, 54]], ['sepia', 'Sepia', [106, 80, 54], [60, 43, 29]],
+    ['mocha', 'Mokka', [86, 64, 50], [46, 34, 27]], ['sage', 'Salbei', [72, 90, 76], [38, 50, 42]],
+    ['petrol', 'Petrol', [34, 76, 88], [16, 42, 50]], ['bordeaux', 'Bordeaux', [94, 40, 54], [50, 20, 30]],
+    ['lavender', 'Lavendel', [84, 72, 114], [44, 38, 64]]];
+  function tintOf(id) { for (var i = 0; i < TINTS.length; i++) if (TINTS[i][0] === id) return TINTS[i]; return TINTS[0]; }   // v29: no live blur any more – "Milchglas" became "Glas"
 
   var hooks = { resume: [], pause: [], status: [], settings: [], volume: [], cardOptions: {}, fx: [], saver: [], page: [], menu: [] };
   var state = {
@@ -45,6 +52,7 @@ var Z = (function () {
     favStyle: load('favStyle', 'dock'),          // dock (icons, bottom) | left | right (vertical dock) | banner
     hiddenApps: load('hiddenApps', []), showHidden: false,
     glass: load('glass', 50),                   // how see-through the glass cards are, 0–100 %
+    tint: load('cardTint', 'night'),            // v35.3: card colour (TINTS)
     overlay: null, overlayClose: null,
     widgets: loadWidgets(),
     empty: {},
@@ -851,6 +859,25 @@ var Z = (function () {
     }
     document.body.classList.remove('surface-solid', 'surface-glass');
     document.body.classList.add('surface-' + state.surface);
+    var t = tintOf(state.tint), a = t[2], b = t[3], root = document.documentElement.style;
+    root.setProperty('--tint-a', a.join(', '));
+    root.setProperty('--tint-b', b.join(', '));
+    root.setProperty('--card', 'rgb(' + b.map(function (v, i) { return Math.round(v + (a[i] - v) * .2); }).join(', ') + ')');
+    if ($('tintSwatches')) renderTints();
+  }
+  function renderTints() {
+    var box = $('tintSwatches'), frag = document.createDocumentFragment();
+    TINTS.forEach(function (t) {
+      var b = el('button', 'swatch tint focusable' + (t[0] === state.tint ? ' active' : ''));
+      b.dataset.key = 'tint:' + t[0];
+      b.setAttribute('aria-label', t[1]);
+      b.style.background = 'linear-gradient(160deg, rgb(' + t[2].join(',') + '), rgb(' + t[3].join(',') + '))';
+      b.addEventListener('click', function () { state.tint = t[0]; save('cardTint', t[0]); keepFocus(applySurface); });
+      b.addEventListener('focus', function () { $('tintName').textContent = t[1] + (t[0] === state.tint ? ' · gewählt' : ' · OK wählen'); });
+      frag.appendChild(b);
+    });
+    replace(box, frag);
+    $('tintName').textContent = tintOf(state.tint)[1];
   }
   function renderMediaSetting() {
     var ok = native && native.hasMediaAccess();
@@ -1456,7 +1483,7 @@ var Z = (function () {
   var tvMedia = { get: function () { return state.nowPlaying; }, action: function (a) { media(a); } };
   /** Option lists for the phone app (names as shown on the TV). Other modules add theirs. */
   var meta = {
-    rooms: ROOMS, surfaces: SURFACES, favStyles: [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']],
+    rooms: ROOMS, surfaces: SURFACES, tints: TINTS.map(function (t) { return [t[0], t[1], 'rgb(' + t[2].join(',') + ')']; }), favStyles: [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']],
     widgets: Object.keys(WIDGETS).map(function (id) { return { id: id, name: WIDGETS[id].name, sizes: Object.keys(WIDGETS[id].sizes), dims: WIDGETS[id].sizes, icon: WIDGETS[id].icon }; })
   };
   return {

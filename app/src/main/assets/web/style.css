@@ -380,7 +380,7 @@ body.saver-photos .saver::before { display: none; }
 /* ------------------------------------------------------------ surfaces: glass lets the background through */
 body.surface-glass .card, body.surface-glass .light:not(.on):not(.setup), body.surface-glass .speaker, body.surface-glass .renderer,
 body.surface-glass .setting, body.surface-glass .tile, body.surface-glass .nav {
-  background: linear-gradient(160deg, rgba(44, 48, 80, calc(var(--glass) * .85 + .08)), rgba(24, 27, 46, calc(var(--glass) * .75 + .04)));
+  background: linear-gradient(160deg, rgba(var(--tint-a, 44, 48, 80), calc(var(--glass) * .85 + .08)), rgba(var(--tint-b, 24, 27, 46), calc(var(--glass) * .75 + .04)));
   border-color: rgba(255, 255, 255, .11);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09); }
 body.surface-glass .light.on { background: rgba(59, 114, 237, .24); border-color: rgba(107, 155, 245, .4); }
@@ -766,7 +766,7 @@ body.dock-left .page:not(.settings) { padding-left: calc(var(--edge) + 6.8rem); 
 .setting { transition: background .18s ease, box-shadow .18s ease; }
 .setting:focus-within { box-shadow: 0 0 0 .09rem rgba(255, 255, 255, .22), 0 1rem 2.4rem rgba(0, 0, 0, .28); }
 body.surface-glass .setting:focus-within {
-  background: linear-gradient(160deg, rgba(64, 70, 112, calc(var(--glass) * .85 + .12)), rgba(34, 38, 62, calc(var(--glass) * .75 + .08))); }
+  background: linear-gradient(rgba(255, 255, 255, .07), rgba(255, 255, 255, .07)), linear-gradient(160deg, rgba(var(--tint-a, 44, 48, 80), calc(var(--glass) * .85 + .12)), rgba(var(--tint-b, 24, 27, 46), calc(var(--glass) * .75 + .08))); }
 .input.focusable:focus { border-color: rgba(255, 255, 255, .7); box-shadow: 0 0 0 .3rem rgba(255, 255, 255, .10); }
 .sheet-bri:focus-within { border-color: rgba(255, 255, 255, .45); box-shadow: 0 1rem 2.4rem rgba(0, 0, 0, .3); }
 .chip.focusable:focus { background: #fff; color: var(--page); border-color: #fff; transform: scale(1.06); }
@@ -776,7 +776,7 @@ body.surface-glass .setting:focus-within {
 .preview-wrap { position: sticky; top: 0; z-index: 4; padding: .2rem 0 .6rem; margin: 0 0 .4rem; }
 .preview { margin-bottom: 0; background: var(--card); border: 1px solid var(--border); box-shadow: 0 1.2rem 2.6rem rgba(0, 0, 0, .35); }
 body.surface-glass .preview {
-  background: linear-gradient(160deg, rgba(44, 48, 80, calc(var(--glass) * .85 + .2)), rgba(24, 27, 46, calc(var(--glass) * .75 + .16))); }
+  background: linear-gradient(160deg, rgba(var(--tint-a, 44, 48, 80), calc(var(--glass) * .85 + .2)), rgba(var(--tint-b, 24, 27, 46), calc(var(--glass) * .75 + .16))); }
 .pv { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .10); }
 .pv.hl { background: #fff; border-color: #fff; color: var(--page); }
 
@@ -840,7 +840,7 @@ body.surface-glass .preview {
 .np-controls .round { width: 3.4rem; height: 3.4rem; } .np-controls .round .ic { width: 1.4rem; height: 1.4rem; }
 .sheet-card.scroller > * { flex-shrink: 0; }
 body.surface-glass .preview {
-  background: linear-gradient(160deg, rgba(40, 44, 74, .94), rgba(24, 27, 46, .92)); }
+  background: linear-gradient(160deg, rgba(var(--tint-a, 40, 44, 74), .94), rgba(var(--tint-b, 24, 27, 46), .92)); }
 /* a small card that had to grow taller: icon above the text */
 .quick[data-rows="2"] { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1.1rem; padding: 0 1.6rem; }
 .quick[data-rows="2"] .q-ic { width: 3.6rem; height: 3.6rem; }
@@ -1277,3 +1277,7 @@ html.overlay-mode .control { background: linear-gradient(270deg, rgba(4, 6, 16, 
 .control .cc-q .cc-ic { width: 2rem; height: 2rem; }
 /* v35: sound waves rest while the focus moves or the plan is scrolled away (they are redrawn every frame) */
 .nav-busy .fp-ripple ellipse, .offscreen .fp-ripple ellipse { animation-play-state: paused; }
+/* v35.3: the weather effect (and the dimming) above the background photos – the photos take z-index 1/2 while they change */
+.bg-dim { z-index: 3; }
+.weather-fx { z-index: 4; }
+.swatch.tint { border-radius: .8rem; }
