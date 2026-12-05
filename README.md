@@ -4,6 +4,12 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 35.1 ändert (Fernseher)
+
+- **Wohnung-Seite:** ▲ ganz oben öffnet das Kontrollzentrum nicht mehr (auf der Startseite weiterhin).
+- **Schrank-Licht doppelt so breit** im Plan (Fernseher und Handy), beide Hälften.
+- **Schrank-Lichter mit LED-Streifen-Symbol** statt Lampe – auf den Karten, im Kontrollzentrum und auf dem Handy.
+
 ## Was Version 35 ändert (Fernseher – nur Tempo)
 
 - **Kontrollzentrum über anderen Apps bleibt geladen:** es wird einmal im Hintergrund vorbereitet, während TV2K ruhig dasteht, und danach nur noch ein- und ausgeblendet. Auch der allererste Start ist rund 2½-mal schneller, weil es nur noch Lichter, Musik und Eingänge lädt (keine App-Liste, kein Wetter, keine Nachrichten, kein Hintergrund).

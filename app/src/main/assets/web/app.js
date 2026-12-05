@@ -1050,7 +1050,7 @@ var Z = (function () {
     // Sideways: first within the same row; if that row has nothing more, the nearest element in that
     // direction – but never up into the top bar (that is what ▲ is for).
     // ▲ in the top bar: nothing is above it – pull down the control center
-    if (dir === 'up' && $('shell').contains(cur) && !state.overlay) { if (Z.openControl) Z.openControl(); return; }
+    if (dir === 'up' && $('shell').contains(cur) && !state.overlay) { if (Z.openControl && state.page !== 'licht') Z.openControl(); return; }   // v35.1: not on the Wohnung page
     if (cur.classList.contains('fp-spot') && (dir === 'up' || dir === 'down')) {   // floor plan: ▲▼ go to the next light in the plan
       var spot = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, dir, false);
       if (spot) return focusEl(spot);
