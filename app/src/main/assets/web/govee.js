@@ -307,6 +307,7 @@
     if (isOn(dev.id)) {
       var c = colorOf(s); dot.style.background = c; dot.style.boxShadow = '0 0 1.2rem ' + c;
       b.style.setProperty('--lc', c);                         // v35.4: the ring around the icon shows the brightness
+      b.style.setProperty('--lcs', c + '3d');                 // v35.5: a soft glow of the light's colour in the card
       b.style.setProperty('--lb', s && s.brightness != null ? s.brightness : 100);
     }
     b.appendChild(dot);

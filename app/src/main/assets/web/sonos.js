@@ -146,7 +146,7 @@
     var sp = speakers[0];
     if (!sp) return null;
     var i = info[sp.ip] || {};
-    return { name: sp.room, title: [i.title, i.artist].filter(Boolean).join(' · '), playing: i.state === 'PLAYING', toggle: function () { toggle(sp); }, next: function () { skip(sp, 1); }, prev: function () { skip(sp, -1); } };
+    return { name: sp.room, title: [i.title, i.artist].filter(Boolean).join(' · '), track: i.title || '', artist: i.artist || '', art: i.line ? '' : i.art || '', playing: i.state === 'PLAYING', toggle: function () { toggle(sp); }, next: function () { skip(sp, 1); }, prev: function () { skip(sp, -1); } };
   };
   function skip(sp, dir) { act(sp, function () { return soap(sp.ip, 'AVTransport', dir > 0 ? 'Next' : 'Previous', I0); }); }
   function volume(sp, step) {

@@ -1291,3 +1291,43 @@ html.overlay-mode .control { background: linear-gradient(270deg, rgba(4, 6, 16, 
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - .17rem), #000 calc(100% - .16rem)); mask: radial-gradient(farthest-side, transparent calc(100% - .17rem), #000 calc(100% - .16rem)); }
 .light.on .ldot::after { opacity: 1; }
 .light.offline .ldot { box-shadow: inset 0 0 0 .09rem rgba(255, 120, 100, .35); }
+/* ------------------------------------------------------------ v35.5 screensaver: plan small at the top right without a box,
+   the full weather under the clock, the cover of the music as background */
+.saver .sv-wrap { display: block; }
+.saver .sv-left { position: absolute; left: 7rem; top: 50%; transform: translateY(-50%); width: 54rem; max-width: 52vw; }
+.saver .saver-time { font-size: 9.5rem; letter-spacing: -.4rem; }
+.saver .sv-right, body.saver-photos .sv-right { position: absolute; right: 4rem; top: 3rem; width: 30vw; height: auto; padding: 0; background: radial-gradient(closest-side, rgba(6, 8, 16, .45), rgba(6, 8, 16, 0)); border: 0; border-radius: 0; box-shadow: none; }
+.saver .sv-plan, body.saver-photos .sv-plan { height: 36vh; }
+.saver .sv-cap { text-shadow: 0 1px .6rem rgba(0, 0, 0, .7); font-size: .64rem; }
+.saver::before { display: none; }
+.sv-weather { margin-top: 1.8rem; display: flex; flex-direction: column; gap: 1.1rem; }
+.sv-weather:empty { display: none; }
+.svw-now { display: flex; align-items: center; gap: 1.2rem; }
+.svw-now .svw-big { width: 3.6rem; height: 3.6rem; color: #fff; }
+.svw-t { font-size: 3.6rem; font-weight: 200; line-height: 1; }
+.svw-d { display: flex; flex-direction: column; min-width: 0; }
+.svw-d b { font-size: 1.35rem; font-weight: 400; }
+.svw-d span { font-family: var(--mono); font-size: .66rem; letter-spacing: .14rem; text-transform: uppercase; color: rgba(255, 255, 255, .62); margin-top: .25rem; }
+.svw-d em { font-style: normal; font-size: .9rem; color: #ffd27a; margin-top: .3rem; }
+.svw-facts { display: flex; flex-wrap: wrap; gap: .45rem 1.6rem; }
+.svw-facts span { font-size: 1rem; color: rgba(255, 255, 255, .88); }
+.svw-facts i { font-style: normal; font-family: var(--mono); font-size: .6rem; letter-spacing: .12rem; text-transform: uppercase; color: rgba(255, 255, 255, .5); margin-right: .45rem; }
+.svw-hours, .svw-days { display: flex; gap: .4rem; padding: .7rem .5rem; border-radius: 1.2rem; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .08); }
+.svw-hours > span, .svw-days > span { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 0; }
+.svw-hours i, .svw-days i { font-style: normal; font-family: var(--mono); font-size: .62rem; letter-spacing: .08rem; color: rgba(255, 255, 255, .6); }
+.svw-hours .ic, .svw-days .ic { width: 1.4rem; height: 1.4rem; color: #fff; }
+.svw-hours b, .svw-days b { font-size: 1.05rem; font-weight: 500; }
+.svw-days b small { font-weight: 400; color: rgba(255, 255, 255, .55); font-size: .85rem; }
+.svw-hours > span > small, .svw-days > span > small { font-family: var(--mono); font-size: .58rem; color: #8fb6ff; min-height: .75rem; }
+.saver .sv-info { margin-top: 1.4rem; gap: .9rem; }
+.sv-song .sv-cover { flex: none; width: 4.4rem; height: 4.4rem; border-radius: .8rem; background: center / cover no-repeat; box-shadow: 0 .8rem 2rem rgba(0, 0, 0, .45); }
+.sv-art { position: absolute; inset: -10%; background: #07080f center / cover no-repeat; filter: blur(3.4rem) saturate(1.35) brightness(.5); transform: scale(1.1); opacity: 0; transition: opacity 1.4s ease; }
+.sv-art.on { opacity: 1; }
+body.saver-art .saver { background: #07080f; }
+/* v35.5: switched-on light cards take the card colour (a little brighter) with a soft glow of the light's own colour */
+.light.on, body.surface-glass .light.on {
+  background: radial-gradient(16rem 11rem at 1.6rem 1.6rem, var(--lcs, rgba(255, 255, 255, .12)), transparent 70%),
+    linear-gradient(160deg, rgba(var(--tint-a, 44, 48, 80), calc(var(--glass) * .85 + .32)), rgba(var(--tint-b, 24, 27, 46), calc(var(--glass) * .75 + .26)));
+  border-color: rgba(255, 255, 255, .24); }
+body.surface-solid .light.on { background: radial-gradient(16rem 11rem at 1.6rem 1.6rem, var(--lcs, rgba(255, 255, 255, .12)), transparent 70%), rgb(var(--tint-a, 44, 48, 80)); }
+.light.on .lstate { color: rgba(255, 255, 255, .78); }
