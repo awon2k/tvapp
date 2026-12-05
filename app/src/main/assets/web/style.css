@@ -1331,3 +1331,14 @@ body.saver-art .saver { background: #07080f; }
   border-color: rgba(255, 255, 255, .24); }
 body.surface-solid .light.on { background: radial-gradient(16rem 11rem at 1.6rem 1.6rem, var(--lcs, rgba(255, 255, 255, .12)), transparent 70%), rgb(var(--tint-a, 44, 48, 80)); }
 .light.on .lstate { color: rgba(255, 255, 255, .78); }
+/* v35.7: the cover of the music big on the right (under the plan), the softened copy fills the screen behind it */
+.sv-cover-big { position: absolute; right: 7rem; bottom: 7rem; width: 46vh; height: 46vh; border-radius: 1.6rem; background: center / cover no-repeat;
+  box-shadow: 0 2.4rem 5rem rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .12); opacity: 0; transform: translateY(1rem) scale(.97); transition: opacity 1.2s ease, transform 1.2s ease; }
+.sv-cover-big.on { opacity: 1; transform: none; }
+body.saver-art .saver .sv-right { top: 2rem; }
+body.saver-art .saver .sv-plan { height: 28vh; }
+body.saver-art .sv-art { filter: blur(2.4rem) saturate(1.25) brightness(.45); }
+/* v35.7: switched-on lights in the control center in the card colour too */
+.control .cc-lights .cc-light.active {
+  background: linear-gradient(160deg, rgba(var(--tint-a, 44, 48, 80), .95), rgba(var(--tint-b, 24, 27, 46), .9)); border-color: rgba(255, 255, 255, .22); }
+.control .cc-lights .cc-light.active .cc-txt span { color: rgba(255, 255, 255, .75); }

@@ -37,7 +37,6 @@
     var p = playing();
     if (p) {
       var r = row(p.ic, p.main, p.sub, p.color);
-      if (p.art) { r.classList.add('sv-song'); r.querySelector('.sv-ic').outerHTML = '<span class="sv-cover" style="background-image:url(&quot;' + p.art.replace(/"/g, '%22') + '&quot;)"></span>'; }
       f.appendChild(r);
     }
     Z.replace(box, f);
@@ -62,12 +61,14 @@
     artNow = src;
     var layer = $('saverArt');
     if (!layer) return;
-    if (!src) { layer.classList.remove('on'); document.body.classList.remove('saver-art'); return; }
+    var big = $('saverCover');
+    if (!src) { layer.classList.remove('on'); if (big) big.classList.remove('on'); document.body.classList.remove('saver-art'); return; }
     var img = new Image();
     img.onload = function () {
       if (artNow !== src) return;
       layer.style.backgroundImage = 'url("' + src.replace(/"/g, '%22') + '")';
       layer.classList.add('on'); document.body.classList.add('saver-art');
+      if (big) { big.style.backgroundImage = layer.style.backgroundImage; big.classList.add('on'); }   // v35.7: the cover itself, big
     };
     img.src = src;
   }
