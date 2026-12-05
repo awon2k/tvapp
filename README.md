@@ -4,6 +4,10 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 36.5 ändert (Fernseher)
+
+- **Plan im Bildschirmschoner wieder wie zuvor:** der gezeichnete Plan mit Wänden, der sich langsam dreht und die Farbe des Covers annimmt (das Glasmodell aus 36.3/36.4 zeigte am Fernseher keine Wände). Etwas kleiner, unten links.
+
 ## Was Version 36.4 ändert (Fernseher)
 
 - **Glasmodell im Bildschirmschoner gut sichtbar auf jedem Cover:** dunkel getönter Boden, kräftigere Glaswände mit hellen Kanten – vorher verschwanden Boden und Wände auf hellen Covern, nur die Lichter waren zu sehen.
