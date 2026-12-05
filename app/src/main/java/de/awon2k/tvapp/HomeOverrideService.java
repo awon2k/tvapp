@@ -102,11 +102,45 @@ public class HomeOverrideService extends AccessibilityService {
             if (e.getAction() == KeyEvent.ACTION_UP) { remember("Taste ☰ → Kontrollzentrum"); OverlayActivity.open(this); }
             return true;                                   // the app behind does not get this ☰
         }
+        // v35.4: ⏪ ⏩ (left and right of ⏯) in Spotify: previous / next track instead of seeking
+        int code = e.getKeyCode();
+        if (code == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || code == KeyEvent.KEYCODE_MEDIA_REWIND) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN) {
+                if (e.getRepeatCount() > 0) return skipKey == code;
+                skipKey = 0;
+                if (!zuhauseInFront() && skipTrack(code == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)) skipKey = code;
+                return skipKey == code;
+            }
+            if (e.getAction() == KeyEvent.ACTION_UP && skipKey == code) { skipKey = 0; return true; }
+        }
         if (e.getKeyCode() == KeyEvent.KEYCODE_HOME && e.getAction() == KeyEvent.ACTION_UP && !paused()) {
             remember("Taste HOME");
             bringHome(350);
             bringHome(1400);                      // once more, in case the Amazon home took a moment to open
         }
+        return false;
+    }
+
+    private int skipKey;
+    private static final String[] SKIP_APPS = { "com.spotify.tv.android", "com.spotify.music" };
+
+    /** Next / previous track in the music app in front (Spotify), through its media session. */
+    private boolean skipTrack(boolean next) {
+        try {
+            AccessibilityNodeInfo root = getRootInActiveWindow();
+            CharSequence front = root == null ? null : root.getPackageName();
+            if (front == null) return false;
+            boolean music = false;
+            for (String p : SKIP_APPS) if (p.contentEquals(front)) music = true;
+            if (!music) return false;
+            android.media.session.MediaSessionManager msm = (android.media.session.MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
+            for (android.media.session.MediaController c : msm.getActiveSessions(new android.content.ComponentName(this, MediaListener.class))) {
+                if (!front.toString().equals(c.getPackageName())) continue;
+                if (next) c.getTransportControls().skipToNext(); else c.getTransportControls().skipToPrevious();
+                remember(next ? "⏩ → nächster Titel" : "⏪ → voriger Titel");
+                return true;
+            }
+        } catch (Exception ignored) { }                         // no media access: the app gets the key as before
         return false;
     }
 

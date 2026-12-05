@@ -304,9 +304,12 @@
     b.setAttribute('aria-label', dev.name + ', ' + stateText(dev, s));
     var dot = Z.el('span', 'ldot');
     dot.innerHTML = icon(iconFor(dev));
-    if (isOn(dev.id)) { var c = colorOf(s); dot.style.background = c; dot.style.boxShadow = '0 0 1.2rem ' + c; }
+    if (isOn(dev.id)) {
+      var c = colorOf(s); dot.style.background = c; dot.style.boxShadow = '0 0 1.2rem ' + c;
+      b.style.setProperty('--lc', c);                         // v35.4: the ring around the icon shows the brightness
+      b.style.setProperty('--lb', s && s.brightness != null ? s.brightness : 100);
+    }
     b.appendChild(dot);
-    b.appendChild(Z.el('span', 'tgl'));
     var text = Z.el('span', 'ltext');
     text.appendChild(Z.el('span', 'lname', dev.name));
     text.appendChild(Z.el('span', 'lstate', stateText(dev, s)));
