@@ -416,7 +416,7 @@ public class WebBridge {
                 o.put("artist", artist == null ? "" : artist);
                 Bitmap art = md.getBitmap(MediaMetadata.METADATA_KEY_ART);
                 if (art == null) art = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
-                if (art == null) art = md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
+                // v36.3: not DISPLAY_ICON – that is the app's logo (Spotify shows it while the next cover loads)
                 if (art != null) {
                     String k = "art:" + pkg + ":" + title + ":" + art.getGenerationId();
                     o.put("art", image(k, new BitmapDrawable(activity.getResources(), art), 800));   // v35.7: big on the screensaver

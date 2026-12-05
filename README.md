@@ -4,6 +4,12 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 36.3 ändert (Fernseher + Handy)
+
+- **Haustiere entfernt** (Löwe und Glückskatze) – samt Einstellung und Code.
+- **Plan im Bildschirmschoner als Glasmodell:** etwas kleiner, dreht sich butterweich (eine Runde in 4 Minuten), weil der Grafikchip das Drehen ganz allein macht – nichts wird mehr neu gezeichnet. Räume mit Licht leuchten in dessen Farbe, das Modell nimmt die Farbe des Covers an. Der Bildschirmschoner braucht damit nur noch einen Bruchteil der Rechenzeit.
+- **Cover-Wechsel:** der neue Titel steht sofort da, das alte Cover wird ganz weich, bis das neue da ist, und wird dann scharf. Kein Spotify-Logo mehr zwischendurch.
+
 ## Was Version 36.2 ändert (Fernseher)
 
 - **Bildschirmschoner:** der drehende Plan steht jetzt unten links unter Uhr, Wetter und Terminen; „Beliebige Taste weckt" klein oben rechts.

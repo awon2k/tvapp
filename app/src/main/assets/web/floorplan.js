@@ -17,7 +17,6 @@
 
   /** View: the plan turned by rot × 90° (+30° so we see two sides of every wall), seen from the front and above. */
   function setRot(r) { rot = (r + 4) % 4; var a = (rot * 90 + 30) * Math.PI / 180; cs = Math.cos(a); sn = Math.sin(a); }
-  function setAngle(deg) { var a = deg * Math.PI / 180; cs = Math.cos(a); sn = Math.sin(a); }   // v35.8: any angle (the turning plan)
   function U(x, y) { return (x - CX) * cs - (y - CY) * sn; }
   function V(x, y) { return (x - CX) * sn + (y - CY) * cs; }                // depth: small = far away
   function P(x, y, z) { return [U(x, y), V(x, y) * TILT - (z || 0) * KZ]; }
@@ -384,9 +383,7 @@
     var keep = { svg: svg, glowLayer: glowLayer, wallGlow: wallGlow, VB: VB, rot: rot };
     svg = mini.svg;
     setRot(rotFor(hereRoom()));
-    if (mini.angle != null) setAngle(mini.angle);
     view();
-    if (mini.angle != null) { VB = [-760, -520, 1520, 960]; svg.setAttribute('viewBox', VB.join(' ')); }   // the same frame at every angle
     paint(false);
     mini.glow = {};
     PLACES.forEach(function (pl) { if (pl.mode === 'licht') mini.glow[pl.key] = glowFor(pl); });
@@ -593,7 +590,7 @@
     svg.classList.toggle('tv-playing', tvp && hereRoom() === 'living');
     svg.classList.toggle('tvbed-playing', tvp && hereRoom() === 'bed');
     minis.forEach(function (mini) {
-      if (mini.angle == null && mini.rot !== rotFor(hereRoom())) drawMini(mini);   // the TV's room changed
+      if (mini.rot !== rotFor(hereRoom())) drawMini(mini);                    // the TV's room changed
       mini.svg.classList.toggle('sonos-playing', !!(sn && sn.playing));
       mini.svg.classList.toggle('tv-playing', tvp && hereRoom() === 'living');
       mini.svg.classList.toggle('tvbed-playing', tvp && hereRoom() === 'bed');
@@ -1091,23 +1088,6 @@
     expanded: function () { return expanded; },
     mountMini: mountMini,
     miniInto: miniInto,
-    /** v35.8/36: a small plan that turns slowly (the screensaver) – one turn in 4 minutes, 10 pictures a second (tiny steps look smooth). */
-    spinInto: function (host) {
-      var m = newMini(null);
-      m.svg.classList.add('fp-spin');
-      m.angle = rotFor(hereRoom()) * 90 + 30;
-      host.appendChild(m.svg);
-      if (built) { drawMini(m); update(); }
-      var last = 0, t = setInterval(function () {
-        if (document.hidden || !built) return;
-        var now = performance.now(), dt = last ? Math.min(300, now - last) : 100; last = now;
-        m.angle = (m.angle + dt * .0015) % 360;
-        m.svg.style.setProperty('--rp', -Math.round(now % 3600) + 'ms');   // the sound waves go on where they were
-        drawMini(m);
-        update();
-      }, 100);
-      return function () { clearInterval(t); minis = minis.filter(function (x) { return x !== m; }); if (m.svg.parentNode) m.svg.parentNode.removeChild(m.svg); };
-    },
     mount: function (host) { if (!built) build(host); page('licht'); },
     /** v31: the plan as data for the phone app's home screen – rooms, walls, windows and the places with the light each one shows. */
     geometry: function () {
