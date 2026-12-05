@@ -249,7 +249,7 @@ public class MainActivity extends Activity {
         wakeIfAsked(intent);
         if (intent != null && (intent.getBooleanExtra(EXTRA_HOME, false) || intent.hasCategory(Intent.CATEGORY_HOME))) goHome = true;
         String page = intent == null ? null : intent.getStringExtra(EXTRA_PAGE);
-        if ("settings".equals(page)) openPage = "settings";
+        if ("settings".equals(page) || (page != null && page.startsWith("saver:"))) openPage = page;
     }
     private String openPage;
 
@@ -263,6 +263,8 @@ public class MainActivity extends Activity {
             web.requestFocus();
             js("window.tvResume && window.tvResume(" + goHome + ")");
             if ("settings".equals(openPage)) js("window.Z && Z.openSettings()");
+            // v35.8: started by the service after a while without keys over Spotify / the Amazon home
+            if (openPage != null && openPage.startsWith("saver:")) js("window.Z && Z.showSaver(" + JSONObject.quote(openPage.substring(6)) + ")");
         }
         goHome = false;
         openPage = null;

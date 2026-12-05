@@ -109,4 +109,5 @@
   if (Z.isOverlay) return;                       // v35: the TV2K page behind does this
   keepAwake();
   setInterval(keepAwake, 60000);
+  Z.touchAwake = function () { lastInput = Date.now(); keepAwake(); };   // v35.8: the screensaver started over Spotify counts as use
 })();
