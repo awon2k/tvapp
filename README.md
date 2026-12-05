@@ -4,6 +4,12 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 37 ändert (Fernseher + Handy)
+
+- **Saugroboter (Roborock, gebaut für den S5 Max):** einmal am Handy mit dem Roborock-Konto anmelden (Mehr → Geräte & Konten → Saugroboter: E-Mail, Code aus der Mail). Danach spricht TV2K direkt im WLAN mit dem Roboter – ohne Cloud. Anmeldung und Schlüssel bleiben nur auf dem Fernseher.
+- **Am Fernseher:** Karte „Saugroboter" auf der Start-Seite (OK: saugen/pausieren, Akku als Ring), im Kontrollzentrum Saugen/Pause und Zur Station, im Bildschirmschoner eine Zeile, solange er saugt oder Hilfe braucht.
+- **Am Handy:** auf der Startseite Saugen/Pause, Zur Station, Finden und Räume antippen → nur diese Räume saugen (Räume kommen aus der Karte des Roboters, sobald er die Wohnung kennt).
+
 ## Was Version 36.5 ändert (Fernseher)
 
 - **Plan im Bildschirmschoner wieder wie zuvor:** der gezeichnete Plan mit Wänden, der sich langsam dreht und die Farbe des Covers annimmt (das Glasmodell aus 36.3/36.4 zeigte am Fernseher keine Wände). Etwas kleiner, unten links.

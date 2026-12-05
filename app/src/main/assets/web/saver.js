@@ -34,6 +34,8 @@
     if (wx) { var wh = Z.weatherSaver ? Z.weatherSaver() : ''; if (wx.dataset.sig !== wh) { wx.dataset.sig = wh; wx.innerHTML = wh; } }
     var c = Z.calendarNext && Z.calendarNext();
     if (c) f.appendChild(row('calendar', c.title, c.when, c.color));
+    var rb = Z.robot && Z.robot.status();                  // v37: the robot vacuum, while it works or needs help
+    if (rb && rb.configured && (rb.cleaning || rb.error || rb.state === 6)) f.appendChild(row('vacuum', rb.name, rb.text + (rb.detail ? ' · ' + rb.detail : '')));
     var p = playing();
     if (p && !p.art) f.appendChild(row(p.ic, p.main, p.sub, p.color));
     var song = $('saverSong');                            // v35.8: with a cover the song stands on the cover itself

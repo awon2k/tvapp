@@ -187,6 +187,18 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 2px; 
 .seg.small button { padding: 9px 10px; font-size: 13px; }
 textarea, .field { width: 100%; padding: 12px 14px; border-radius: 14px; background: rgba(0,0,0,.25); border: 1px solid var(--border); font: inherit; font-size: 15px; color: #fff; }
 textarea { min-height: 88px; resize: vertical; }
+.rbcard { margin-top: 12px; padding: 14px; }
+.rbhead { display: flex; align-items: center; gap: 12px; }
+.rbhead .qic { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.08); }
+.rbhead .qic.on { background: linear-gradient(160deg, #6fe48b, #1f9e45); color: #fff; }
+.rbhead .qic.on .i { stroke: #fff; }
+.rbhead .qic .i { width: 22px; height: 22px; }
+.rbtxt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.rbtxt b { font-size: 16px; } .rbtxt span { font-size: 13px; color: var(--muted, rgba(255,255,255,.6)); }
+.rbbat { width: 44px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+.rbbat i { display: block; height: 100%; background: #8ff0a6; }
+.rbrow { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+.rbrooms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .tints { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
 .tint { height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); color: #fff; font: inherit; font-size: 13px; }
 .tint.on { box-shadow: 0 0 0 2px #fff inset; font-weight: 600; }
@@ -456,6 +468,7 @@ body.typing .tabbar { display: none; }
   <div id="hNow"></div>
   <div class="lbl">Schnell</div>
   <div class="qtiles" id="hTiles"></div>
+  <div class="card rbcard" id="hRobot" hidden></div>
 </section>
 
 <section id="remote" hidden>
@@ -573,7 +586,7 @@ body.typing .tabbar { display: none; }
   <div class="sethead"><button class="setback" id="setBack" hidden>‹ Einstellungen</button><h1 id="setTitle">Einstellungen</h1></div>
   <div class="setlist" id="setTabs">
     <button data-p="tv" style="--tc:#3b82f6"><span class="sic" data-ic="tv"></span><span class="stxt"><span>Fernseher</span><small>Raum, Wach bleiben, Kontrollzentrum, Version</small></span></button>
-    <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Govee, Bluetooth-Lichter, Soundbar</small></span></button>
+    <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Govee, Bluetooth-Lichter, Soundbar, Saugroboter</small></span></button>
     <button data-p="start" style="--tc:#f59e0b"><span class="sic" data-ic="layers"></span><span class="stxt"><span>Start-Seite am TV</span><small>Karten, Gäste-WLAN</small></span></button>
     <button data-p="look" style="--tc:#8b5cf6"><span class="sic" data-ic="sparkles"></span><span class="stxt"><span>Aussehen</span><small>Karten-Stil, Farbe, Durchsichtigkeit</small></span></button>
     <button data-p="bg" style="--tc:#ec4899"><span class="sic" data-ic="image"></span><span class="stxt"><span>Hintergrund</span><small>Fotos, Übergang, Schwenken</small></span></button>
@@ -597,6 +610,8 @@ body.typing .tabbar { display: none; }
     <div class="card set" id="setBle"></div>
     <div class="lbl">Samsung-Soundbar</div>
     <div class="card set" id="setSt"></div>
+    <div class="lbl">Saugroboter (Roborock)</div>
+    <div class="card set" id="setRobot"></div>
   </div>
 </section>
 </main>
@@ -637,7 +652,7 @@ body.typing .tabbar { display: none; }
   var MAX = 2560;            // long edge sent to the TV – plenty for 4K backgrounds, quick to decode
   var state = { folders: [], pages: {} }, open = null, selected = {};
   var IC = {"remote": "<rect x=\"7\" y=\"2\" width=\"10\" height=\"20\" rx=\"5\"/><circle cx=\"12\" cy=\"8\" r=\"2\"/><path d=\"M12 14v.01M12 17v.01\"/>", "bulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>", "music": "<path d=\"M9 18V5l12-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/>", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21\"/>", "more": "<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>", "back": "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 0 11H11\"/>", "home": "<path d=\"M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "rew": "<path d=\"M11 19 2 12l9-7v14z\"/><path d=\"M22 19l-9-7 9-7v14z\"/>", "play": "<path d=\"M6 4l14 8-14 8z\"/><path d=\"M0 0\"/>", "pause": "<rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/>", "playpause": "<path d=\"M4 4l9 8-9 8z\"/><path d=\"M16 5v14M20 5v14\"/>", "ff": "<path d=\"M13 19l9-7-9-7v14z\"/><path d=\"M2 19l9-7-9-7v14z\"/>", "minus": "<path d=\"M5 12h14\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "mute": "<path d=\"M11 5 6 9H3v6h3l5 4z\"/><path d=\"m22 9-6 6M16 9l6 6\"/>", "vol": "<path d=\"M11 5 6 9H3v6h3l5 4z\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7\"/><path d=\"M19 5a10 10 0 0 1 0 14\"/>", "cc": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"3.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"3.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"2\"/>", "kbd": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><path d=\"M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10\"/>", "prev": "<path d=\"M19 20 9 12l10-8v16z\"/><path d=\"M5 19V5\"/>", "next": "<path d=\"m5 4 10 8-10 8V4z\"/><path d=\"M19 5v14\"/>", "power": "<path d=\"M12 2v10\"/><path d=\"M18.4 6.6a9 9 0 1 1-12.77.04\"/>", "tv": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"13\" rx=\"2\"/><path d=\"m17 2-5 5-5-5\"/>", "chev": "<path d=\"m6 9 6 6 6-6\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>"};
-  var IC2 = {"sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/> <path d=\"M12 2v2\"/> <path d=\"M12 20v2\"/> <path d=\"m4.93 4.93 1.41 1.41\"/> <path d=\"m17.66 17.66 1.41 1.41\"/> <path d=\"M2 12h2\"/> <path d=\"M20 12h2\"/> <path d=\"m6.34 17.66-1.41 1.41\"/> <path d=\"m19.07 4.93-1.41 1.41\"/>", "flame": "<path d=\"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z\"/>", "book": "<path d=\"M12 7v14\"/> <path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>", "film": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/> <path d=\"M7 3v18\"/> <path d=\"M3 7.5h4\"/> <path d=\"M3 12h18\"/> <path d=\"M3 16.5h4\"/> <path d=\"M17 3v18\"/> <path d=\"M17 7.5h4\"/> <path d=\"M17 16.5h4\"/>", "moon": "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>", "power": "<path d=\"M12 2v10\"/> <path d=\"M18.4 6.6a9 9 0 1 1-12.77.04\"/>", "gamepad": "<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\"/> <line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\"/> <line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\"/> <line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\"/> <path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z\"/>", "calendar": "<path d=\"M8 2v3\"/> <path d=\"M16 2v3\"/> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/> <path d=\"M3 9h18\"/>", "rain": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/> <path d=\"M16 14v6\"/> <path d=\"M8 14v6\"/> <path d=\"M12 16v6\"/>", "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z\"/>", "snow": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/> <path d=\"M8 15h.01\"/> <path d=\"M8 19h.01\"/> <path d=\"M12 17h.01\"/> <path d=\"M12 21h.01\"/> <path d=\"M16 15h.01\"/> <path d=\"M16 19h.01\"/>", "storm": "<path d=\"M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973\"/> <path d=\"m13 12-3 5h4l-3 5\"/>", "fog": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/> <path d=\"M16 17H7\"/> <path d=\"M17 21H9\"/>", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/>", "speaker": "<rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\"/> <path d=\"M12 6h.01\"/> <circle cx=\"12\" cy=\"14\" r=\"4\"/> <path d=\"M12 14h.01\"/>", "plan": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/> <path d=\"M3 12h6\"/> <path d=\"M13 3v5\"/> <path d=\"M9 12v4\"/> <path d=\"M13 12h8\"/>", "home": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/> <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>", "grid": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/> <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/> <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/> <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>", "tv": "<path d=\"m17 2-5 5-5-5\"/> <rect width=\"20\" height=\"15\" x=\"2\" y=\"7\" rx=\"2\"/>", "music": "<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\"/> <circle cx=\"18\" cy=\"16\" r=\"3\"/> <circle cx=\"6\" cy=\"19\" r=\"3\"/>", "bulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/> <path d=\"M9 18h6\"/> <path d=\"M10 22h4\"/>", "layers": "<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/> <path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/> <path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/>", "wifi": "<path d=\"M12 20h.01\"/> <path d=\"M2 8.82a15 15 0 0 1 20 0\"/> <path d=\"M5 12.859a10 10 0 0 1 14 0\"/> <path d=\"M8.5 16.429a5 5 0 0 1 7 0\"/>", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/>", "drizzle": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/> <path d=\"M8 19v1\"/> <path d=\"M8 14v1\"/> <path d=\"M16 19v1\"/> <path d=\"M16 14v1\"/> <path d=\"M12 21v1\"/> <path d=\"M12 16v1\"/>", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/> <circle cx=\"9\" cy=\"9\" r=\"2\"/> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>", "cloudSun": "<path d=\"M12 2v2\"/> <path d=\"m4.93 4.93 1.41 1.41\"/> <path d=\"M20 12h2\"/> <path d=\"m19.07 4.93-1.41 1.41\"/> <path d=\"M15.947 12.65a4 4 0 0 0-5.925-4.128\"/> <path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z\"/>", "cloudMoon": "<path d=\"M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6z\"/> <path d=\"M18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36\"/>"};
+  var IC2 = {"vacuum": "<circle cx=\"12\" cy=\"12\" r=\"9\"/> <path d=\"M5.2 9.2a7.6 7.6 0 0 1 13.6 0\"/> <circle cx=\"12\" cy=\"13.2\" r=\"2.6\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/> <path d=\"M12 2v2\"/> <path d=\"M12 20v2\"/> <path d=\"m4.93 4.93 1.41 1.41\"/> <path d=\"m17.66 17.66 1.41 1.41\"/> <path d=\"M2 12h2\"/> <path d=\"M20 12h2\"/> <path d=\"m6.34 17.66-1.41 1.41\"/> <path d=\"m19.07 4.93-1.41 1.41\"/>", "flame": "<path d=\"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z\"/>", "book": "<path d=\"M12 7v14\"/> <path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>", "film": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/> <path d=\"M7 3v18\"/> <path d=\"M3 7.5h4\"/> <path d=\"M3 12h18\"/> <path d=\"M3 16.5h4\"/> <path d=\"M17 3v18\"/> <path d=\"M17 7.5h4\"/> <path d=\"M17 16.5h4\"/>", "moon": "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>", "power": "<path d=\"M12 2v10\"/> <path d=\"M18.4 6.6a9 9 0 1 1-12.77.04\"/>", "gamepad": "<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\"/> <line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\"/> <line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\"/> <line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\"/> <path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z\"/>", "calendar": "<path d=\"M8 2v3\"/> <path d=\"M16 2v3\"/> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/> <path d=\"M3 9h18\"/>", "rain": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/> <path d=\"M16 14v6\"/> <path d=\"M8 14v6\"/> <path d=\"M12 16v6\"/>", "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z\"/>", "snow": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/> <path d=\"M8 15h.01\"/> <path d=\"M8 19h.01\"/> <path d=\"M12 17h.01\"/> <path d=\"M12 21h.01\"/> <path d=\"M16 15h.01\"/> <path d=\"M16 19h.01\"/>", "storm": "<path d=\"M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973\"/> <path d=\"m13 12-3 5h4l-3 5\"/>", "fog": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/> <path d=\"M16 17H7\"/> <path d=\"M17 21H9\"/>", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/>", "speaker": "<rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\"/> <path d=\"M12 6h.01\"/> <circle cx=\"12\" cy=\"14\" r=\"4\"/> <path d=\"M12 14h.01\"/>", "plan": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/> <path d=\"M3 12h6\"/> <path d=\"M13 3v5\"/> <path d=\"M9 12v4\"/> <path d=\"M13 12h8\"/>", "home": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/> <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>", "grid": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/> <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/> <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/> <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>", "tv": "<path d=\"m17 2-5 5-5-5\"/> <rect width=\"20\" height=\"15\" x=\"2\" y=\"7\" rx=\"2\"/>", "music": "<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\"/> <circle cx=\"18\" cy=\"16\" r=\"3\"/> <circle cx=\"6\" cy=\"19\" r=\"3\"/>", "bulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/> <path d=\"M9 18h6\"/> <path d=\"M10 22h4\"/>", "layers": "<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/> <path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/> <path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/>", "wifi": "<path d=\"M12 20h.01\"/> <path d=\"M2 8.82a15 15 0 0 1 20 0\"/> <path d=\"M5 12.859a10 10 0 0 1 14 0\"/> <path d=\"M8.5 16.429a5 5 0 0 1 7 0\"/>", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/>", "drizzle": "<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/> <path d=\"M8 19v1\"/> <path d=\"M8 14v1\"/> <path d=\"M16 19v1\"/> <path d=\"M16 14v1\"/> <path d=\"M12 21v1\"/> <path d=\"M12 16v1\"/>", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/> <circle cx=\"9\" cy=\"9\" r=\"2\"/> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>", "cloudSun": "<path d=\"M12 2v2\"/> <path d=\"m4.93 4.93 1.41 1.41\"/> <path d=\"M20 12h2\"/> <path d=\"m19.07 4.93-1.41 1.41\"/> <path d=\"M15.947 12.65a4 4 0 0 0-5.925-4.128\"/> <path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z\"/>", "cloudMoon": "<path d=\"M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6z\"/> <path d=\"M18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36\"/>"};
   Object.keys(IC2).forEach(function (k) { if (!IC[k]) IC[k] = IC2[k]; });
   IC.clock = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
   IC.tilt = '<path d="M4 17l8 4 8-4"/><path d="M4 12l8 4 8-4"/><path d="M12 3v8"/><path d="m9 6 3-3 3 3"/>';
@@ -1730,6 +1745,44 @@ body.typing .tabbar { display: none; }
       if (cur.kind && cur.kind !== 'fire') tile('tv', 'Zu Fire TV', 'Eingang wechseln', function () { act({ a: 'hs.fire' }); });
     }
     tile('music', 'Musik', (snap.sonos || []).length ? 'Sonos & Ton' : 'Ton', function () { show('music'); });
+    renderRobot();
+  }
+  // v37: the robot vacuum on the home view – state, start/pause, back to the station, rooms to pick
+  var pickRooms = {};
+  function renderRobot() {
+    var box = $('hRobot'), r = snap.robot;
+    if (!box) return;
+    box.innerHTML = '';
+    if (!r || !r.configured) { box.hidden = true; return; }
+    box.hidden = false;
+    var head = el('div', 'rbhead', '<span class="qic' + (r.cleaning ? ' on' : '') + '">' + ic('vacuum') + '</span><span class="rbtxt"><b></b><span></span></span>' +
+      (r.battery != null ? '<span class="rbbat"><i style="width:' + r.battery + '%"></i></span>' : ''));
+    head.querySelector('b').textContent = r.name;
+    head.querySelector('.rbtxt span').textContent = r.text + (r.detail ? ' · ' + r.detail : '');
+    box.appendChild(head);
+    var row = el('div', 'rbrow');
+    function b(label, cls, run) { var x = el('button', 'btn ' + (cls || ''), label); x.onclick = function () { buzz(); busy(2500); run(); }; row.appendChild(x); }
+    b(r.cleaning ? 'Pause' : r.paused ? 'Weiter' : 'Saugen', 'primary', function () { act({ a: 'robot', what: 'toggle' }); });
+    b('Zur Station', '', function () { act({ a: 'robot', what: 'home' }); });
+    b('Finden', '', function () { act({ a: 'robot', what: 'find' }); toast('Roboter piept'); });
+    box.appendChild(row);
+    if (r.rooms && r.rooms.length) {
+      var chips = el('div', 'rbrooms');
+      r.rooms.forEach(function (room) {
+        var c = el('button', 'chip' + (pickRooms[room.seg] ? ' on' : ''));
+        c.textContent = room.name;
+        c.onclick = function () { buzz(); if (pickRooms[room.seg]) delete pickRooms[room.seg]; else pickRooms[room.seg] = 1; renderRobot(); };
+        chips.appendChild(c);
+      });
+      box.appendChild(chips);
+      var picked = Object.keys(pickRooms).map(Number);
+      if (picked.length) {
+        var go = el('button', 'btn primary wide', picked.length === 1 ? 'Diesen Raum saugen' : picked.length + ' Räume saugen');
+        go.style.marginTop = '10px';
+        go.onclick = function () { buzz(); busy(2500); act({ a: 'robot', what: 'rooms', rooms: picked }); pickRooms = {}; };
+        box.appendChild(go);
+      }
+    }
   }
   /** Details of one device in a sheet from the bottom (hold a light, or tap any other device). */
   function devSheet(p) {
@@ -1942,7 +1995,7 @@ body.typing .tabbar { display: none; }
     function commit() { pendingWidgets = widgets; clearTimeout(wTimer); busy(3000); renderWidgetRows(); wTimer = setTimeout(function () { pref('widgets', widgets); pendingWidgets = null; }, 1400); }
     // v32.1: the TV's start page as a small picture – tap a card to change its size, move it or hide it
     var WICON = { playing: 'play', weather: 'cloudSun', calendar: 'calendar', plan: 'plan', lights: 'bulb', news: 'layers', favorites: 'grid', music: 'music',
-      album: 'image', sleep: 'moon', timer: 'clock', dim: 'moon', saver: 'sparkles', nextbg: 'image', xbox: 'gamepad' };
+      album: 'image', sleep: 'moon', timer: 'clock', dim: 'moon', saver: 'sparkles', nextbg: 'image', xbox: 'gamepad', robot: 'vacuum' };
     var SIZE_NAME = { S: 'Klein', M: 'Mittel', L: 'Groß' };
     // v35.6: everything on the picture itself – tap a card (or its ⋯) for size, order and hiding, hold and drag to move it,
     // the + card brings hidden cards back
@@ -2138,6 +2191,7 @@ body.typing .tabbar { display: none; }
     gi.appendChild(key); gi.appendChild(ks); gv.appendChild(gi);
     renderHs();
     renderSt();
+    renderRobotSet();
     renderBle();
   }
   // Govee lights that only have Bluetooth (H6125 behind the wardrobe): the Fire TV next to them talks to them
@@ -2406,6 +2460,42 @@ body.typing .tabbar { display: none; }
     use.onclick = function () { if (!ip.value.trim()) return; busy(800); act({ a: 'sb.ip', ip: ip.value.trim() }); ip.value = drafts.sbip = ''; };
     ipRow.appendChild(ip); ipRow.appendChild(use); c.appendChild(ipRow);
     if (s.message) c.appendChild(el('div', 'note err', esc(s.message)));
+    box.appendChild(c);
+  }
+  // v37: the Roborock robot vacuum – sign in with the Roborock account (code by e-mail), find the robot
+  function renderRobotSet() {
+    var box = $('setRobot'), r = snap.robot;
+    if (!box) return;
+    box.innerHTML = '';
+    if (!r) { box.appendChild(item('TV2K am Fernseher aktualisieren', '')); return; }
+    var note = r.msg ? el('div', 'note' + (/^⚠/.test(r.msg) ? ' err' : ''), esc(r.msg)) : null;
+    if (r.configured) {
+      box.appendChild(item(r.name, (r.online ? 'verbunden · ' + r.text : r.text) + (r.ip ? ' · ' + r.ip : '') + ' · Konto ' + r.email));
+      var row = el('div', 'row');
+      var f = el('button', 'btn', r.ip ? 'Neu suchen' : 'Im WLAN suchen'); f.onclick = function () { busy(4000); act({ a: 'robot.find' }); toast('Suche den Roboter …'); };
+      var rm = el('button', 'btn', 'Räume laden'); rm.onclick = function () { busy(2000); act({ a: 'robot.rooms' }); };
+      var off = el('button', 'btn danger', 'Abmelden'); off.onclick = function () { if (confirm('Roborock-Konto aus TV2K entfernen?')) act({ a: 'robot.logout' }); };
+      row.appendChild(f); row.appendChild(rm); row.appendChild(off);
+      box.appendChild(item('', '', row));
+      if (note) box.appendChild(note);
+      return;
+    }
+    var c = el('div', 'item col', '<span>Mit dem Roborock-Konto verbinden<small>Einmal anmelden – danach spricht TV2K direkt im WLAN mit dem Roboter. Die Anmeldung bleibt nur auf dem Fernseher.</small></span>');
+    c.appendChild(el('ol', 'steps', '<li>E-Mail-Adresse des <b>Roborock-Kontos</b> eingeben, <b>Code senden</b>.</li><li>Den Code aus der E-Mail eingeben, <b>Anmelden</b>.</li><li>Ist der Roboter an und im WLAN, findet TV2K ihn von selbst.</li>'));
+    var mailRow = el('div', 'typerow'); mailRow.style.marginTop = '10px';
+    var mail = draft(el('input', 'field'), 'rrmail'); mail.type = 'email'; mail.placeholder = 'E-Mail (Roborock-Konto)'; mail.autocomplete = 'email';
+    if (!mail.value && r.email) mail.value = r.email;
+    var send = el('button', 'btn' + (r.codeSent ? '' : ' primary'), r.codeSent ? 'Neu senden' : 'Code senden');
+    send.onclick = function () { var v = mail.value.trim(); if (!v) return; busy(3000); act({ a: 'robot.code', email: v }); };
+    mailRow.appendChild(mail); mailRow.appendChild(send); c.appendChild(mailRow);
+    if (r.codeSent) {
+      var codeRow = el('div', 'typerow'); codeRow.style.marginTop = '10px';
+      var code = draft(el('input', 'field'), 'rrcode'); code.placeholder = 'Code aus der E-Mail'; code.inputMode = 'numeric'; code.autocomplete = 'one-time-code';
+      var go = el('button', 'btn primary', 'Anmelden');
+      go.onclick = function () { var v = code.value.trim(); if (!v) return; busy(6000); act({ a: 'robot.login', code: v }); code.value = drafts.rrcode = ''; };
+      codeRow.appendChild(code); codeRow.appendChild(go); c.appendChild(codeRow);
+    }
+    if (note) c.appendChild(note);
     box.appendChild(c);
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && (current === 'house' || current === 'lights' || current === 'music' || current === 'more')) pollSnap(); });

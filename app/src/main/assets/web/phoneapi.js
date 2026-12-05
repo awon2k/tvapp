@@ -27,6 +27,7 @@
       timer: Z.kitchenTimer ? { on: Z.kitchenTimer.on(), text: Z.kitchenTimer.text() } : null,
       dim: Z.dim ? Z.dim.text() : '',
       soundbar: Z.soundbar ? Z.soundbar.status() : null,
+      robot: Z.robot ? Object.assign(Z.robot.status(), { msg: robotMsg }) : null,
       guestWifi: (Z.load('guestWifi', null) || {}).ssid || '',     // the password stays on the TV
       ble: Z.bleLights ? Z.bleLights.info() : null,
       hisense: Z.hisense ? Z.hisense.snap() : null,
@@ -74,7 +75,21 @@
     reloadTimer = setTimeout(function () { if (!DEMO) location.reload(); }, 1500);
   }
 
+  // v37: the robot vacuum – sign-in steps report back to the phone (robot.msg) as well as on the TV
+  var robotMsg = '';
+  function robotStep(p, okText) {
+    robotMsg = '…';
+    publish();
+    return p.then(function () { robotMsg = okText || ''; publish(); }, function (e) { robotMsg = '⚠ ' + (e && e.message || e); Z.toast('Saugroboter: ' + (e && e.message || e)); publish(); });
+  }
+
   var ACTIONS = {
+    'robot': function (a) { if (Z.robot) Z.robot.act(String(a.what || ''), a.rooms).then(publish); },
+    'robot.code': function (a) { robotStep(Z.robot.code(String(a.email || '')), 'Code ist unterwegs – E-Mail prüfen'); },
+    'robot.login': function (a) { robotStep(Z.robot.login(String(a.code || '')), 'Verbunden'); },
+    'robot.find': function () { robotStep(Z.robot.find(), ''); },
+    'robot.rooms': function () { robotStep(Z.robot.rooms(), ''); },
+    'robot.logout': function () { robotStep(Z.robot.logout(), ''); },
     'light.toggle': function (a) { Z.lights.toggle(a.id); },
     'light.brightness': function (a) { Z.lights.setBrightness(a.id, a.b); },
     'light.color': function (a) { Z.lights.setColor(a.id, a.rgb ? { rgb: a.rgb } : { ct: a.ct }); },

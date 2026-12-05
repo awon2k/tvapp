@@ -72,6 +72,7 @@ public class WebBridge {
     private volatile Activity activity;                     // v35: the kept control center moves from one window to the next
     private final WebView web;
     private final ExecutorService worker = Executors.newFixedThreadPool(3);
+    private final ExecutorService robotWorker = Executors.newSingleThreadExecutor();   // v37: one robot call after the other
     private final Map<String, String> imageCache = new ConcurrentHashMap<>();
 
     WebBridge(Activity activity, WebView web) {
@@ -86,6 +87,7 @@ public class WebBridge {
 
     void shutdown() {
         worker.shutdownNow();
+        robotWorker.shutdownNow();
     }
 
     // ------------------------------------------------------------------ apps
@@ -525,6 +527,35 @@ public class WebBridge {
             if (startNow(view)) return true;
         }
         return false;
+    }
+
+    /**
+     * v37 – the Roborock robot vacuum ({@link Roborock}): status · info · code (e-mail) · login (code) · logout · find ·
+     * rooms · cmd (start/pause/stop/home/find/rooms/fan/consumables, arg). Keys never leave the native side.
+     */
+    @JavascriptInterface
+    public void robot(final int id, final String what, final String arg, final String extra) {
+        robotWorker.execute(() -> {
+            try {
+                Context c = activity.getApplicationContext();
+                String out;
+                switch (what == null ? "" : what) {
+                    case "status": out = Roborock.status(c); break;
+                    case "info": out = Roborock.info(c).toString(); break;
+                    case "code": out = Roborock.requestCode(c, arg == null ? "" : arg); break;
+                    case "login": out = Roborock.login(c, arg == null ? "" : arg); break;
+                    case "logout": Roborock.logout(c); out = "ok"; break;
+                    case "find": out = Roborock.find(c); break;
+                    case "refresh": Roborock.refreshHome(c); out = Roborock.info(c).toString(); break;
+                    case "rooms": out = Roborock.rooms(c); break;
+                    case "cmd": out = Roborock.command(c, arg == null ? "" : arg, extra == null ? "" : extra); break;
+                    default: throw new IllegalArgumentException("unbekannt");
+                }
+                deliver(id, true, out);
+            } catch (Exception e) {
+                deliver(id, false, e.getMessage() == null ? e.toString() : e.getMessage());
+            }
+        });
     }
 
     /** Samsung soundbars with IP control on: addresses in the home network with port 1516 open (JSON array). */
