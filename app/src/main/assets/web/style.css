@@ -1342,3 +1342,56 @@ body.saver-art .sv-art { filter: blur(2.4rem) saturate(1.25) brightness(.45); }
 .control .cc-lights .cc-light.active {
   background: linear-gradient(160deg, rgba(var(--tint-a, 44, 48, 80), .95), rgba(var(--tint-b, 24, 27, 46), .9)); border-color: rgba(255, 255, 255, .22); }
 .control .cc-lights .cc-light.active .cc-txt span { color: rgba(255, 255, 255, .75); }
+/* v35.8 screensaver: open layout (nothing boxed in), turning plan in a dashboard ring, colours from the cover */
+.saver .sv-left { top: 5.5rem; bottom: 4.5rem; transform: none; display: flex; flex-direction: column; width: 56rem; }
+.saver .saver-date { letter-spacing: .4rem; color: rgba(255, 255, 255, .7); }
+.saver .saver-time { font-size: 10.5rem; letter-spacing: -.45rem; margin-top: .3rem; text-shadow: 0 .4rem 3rem rgba(0, 0, 0, .35); }
+.saver .sv-weather { margin-top: auto; gap: 1.3rem; }
+.saver .sv-info { margin-top: auto; padding-top: 1.6rem; }
+.saver .saver-hint { bottom: 2rem; opacity: .6; }
+.svw-hours, .svw-days { background: none; border: 0; border-radius: 0; padding: .9rem 0 0; border-top: 1px solid rgba(255, 255, 255, .14); gap: 0; justify-content: space-between; }
+.svw-hours > span, .svw-days > span { flex: 0 1 auto; min-width: 3.4rem; }
+.svw-days > span { align-items: flex-start; }
+.svw-days { justify-content: flex-start; gap: 3.4rem; }
+.svw-now .svw-t { font-size: 4.2rem; }
+.saver .sv-right, body.saver-photos .sv-right { background: none; }
+.saver .sv-plan, body.saver-photos .sv-plan, body.saver-art .saver .sv-plan { height: 40vh; }
+.sv-plan .fp-svg.fp-spin { filter: var(--plan-filter, none); }
+.sv-plan::before, .sv-plan::after { content: ''; position: absolute; left: 50%; top: 56%; width: 92%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  transform: translate(-50%, -50%) scaleY(.5); border: 1px solid rgba(150, 200, 255, .22); filter: var(--plan-filter, none); }
+.sv-plan::after { width: 104%; border: 1px dashed rgba(150, 200, 255, .3); animation: svRing 90s linear infinite; }
+@keyframes svRing { to { transform: translate(-50%, -50%) scaleY(.5) rotate(-360deg); } }
+.saver .sv-cap { margin-top: -.6rem; }
+/* sound waves: only where they move */
+.fp-mini .fp-ripple.on { display: none; }
+.saver .fp-spin .fp-ripple.on { display: inline; }
+.saver .fp-spin .fp-ripple ellipse { animation: fpRipple 3.6s ease-out infinite; animation-delay: var(--rp, 0ms); transform: none; opacity: 0; }
+.saver .fp-spin .fp-ripple ellipse:nth-child(2) { animation-delay: calc(var(--rp, 0ms) + 1.2s); }
+.saver .fp-spin .fp-ripple ellipse:nth-child(3) { animation-delay: calc(var(--rp, 0ms) + 2.4s); }
+.nav-busy .fp-ripple, .offscreen .fp-ripple { visibility: hidden; }
+/* v35.8: the cover is part of the picture – big on the right half, fading into the background, the song on it with moving EQ bars */
+.sv-cover-big { right: 0; top: 0; bottom: 0; width: 58vw; height: auto; border-radius: 0; box-shadow: none; transform: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 38%), linear-gradient(0deg, transparent 0%, #000 30%);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0%, #000 38%), linear-gradient(0deg, transparent 0%, #000 30%); mask-composite: intersect;
+  transition: opacity 1.6s ease; }
+.sv-cover-big.on { transform: none; }
+.sv-nowsong { position: absolute; right: 5rem; bottom: 5rem; max-width: 44vw; display: flex; flex-direction: column; align-items: flex-end; text-align: right;
+  opacity: 0; transition: opacity 1.6s ease; text-shadow: 0 .2rem 1.6rem rgba(0, 0, 0, .6); }
+body.saver-art .sv-nowsong { opacity: 1; }
+.sv-nowsong b { font-size: 3.2rem; font-weight: 300; line-height: 1.05; margin-top: .9rem; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sv-nowsong > span:last-child { font-family: var(--mono); font-size: .8rem; letter-spacing: .22rem; text-transform: uppercase; color: rgba(255, 255, 255, .75); margin-top: .5rem; }
+.sv-eq { display: flex; align-items: flex-end; gap: .28rem; height: 2.2rem; }
+.sv-eq i { width: .42rem; height: 100%; border-radius: .2rem; background: rgba(255, 255, 255, .9); transform-origin: 50% 100%; animation: svEq 1.1s ease-in-out infinite alternate; }
+.sv-eq i:nth-child(2) { animation-duration: .8s; animation-delay: -.3s; }
+.sv-eq i:nth-child(3) { animation-duration: 1.3s; animation-delay: -.6s; }
+.sv-eq i:nth-child(4) { animation-duration: .9s; animation-delay: -.2s; }
+.sv-eq i:nth-child(5) { animation-duration: 1.2s; animation-delay: -.8s; }
+@keyframes svEq { 0% { transform: scaleY(.18); } 50% { transform: scaleY(.85); } 100% { transform: scaleY(.4); } }
+body:not(.saver-art) .sv-eq i { animation: none; }
+body.saver-art .saver .sv-right { top: 2.5rem; right: 3rem; width: 26vw; }
+body.saver-art .saver .sv-plan { height: 30vh; }
+body.saver-art .sv-art { filter: blur(3rem) saturate(1.2) brightness(.42); }
+.sv-cover-big { filter: brightness(.88) saturate(1.05); }
+/* v35.8: the now-playing card opens its app with the app's own small icon, no blue button */
+.np-app { margin-left: .4rem; padding: 0; overflow: hidden; }
+.np-app img { width: 62%; height: 62%; object-fit: contain; border-radius: 22%; filter: saturate(.9); }

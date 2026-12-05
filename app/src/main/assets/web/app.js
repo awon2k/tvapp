@@ -771,7 +771,9 @@ var Z = (function () {
         Date.now() - state.lastKey > state.saverMinutes * 60000) showSaver();
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function showSaver() {
+  function showSaver(from) {
+    state.saverReturn = typeof from === 'string' && from && from.indexOf('com.amazon.') !== 0 ? from : null;   // v35.8: started over Spotify: a key goes back there
+    if (state.saverReturn && Z.touchAwake) Z.touchAwake();
     state.saverOn = true; $('saver').hidden = false; document.body.classList.add('saver-on');
     hooks.saver.forEach(function (fn) { fn(true); });
   }
@@ -780,6 +782,8 @@ var Z = (function () {
     if (!state.saverOn) return;
     state.saverOn = false; $('saver').hidden = true; document.body.classList.remove('saver-on');
     hooks.saver.forEach(function (fn) { fn(false); });
+    var back = state.saverReturn; state.saverReturn = null;
+    if (back) launch(back);
   }
 
   // ------------------------------------------------------------ settings (a page of the shell)
@@ -923,6 +927,13 @@ var Z = (function () {
       art.textContent = '';
       var src = np.art || (byPkg(np.pkg) || {}).banner;
       if (src) { var img = document.createElement('img'); img.alt = ''; img.src = src; art.appendChild(img); }
+      // v35.8: no blue button – the app's own small icon opens it
+      var appIc = (byPkg(np.pkg) || {}).icon, open = $('npOpen');
+      open.setAttribute('aria-label', (np.app || 'App') + ' öffnen');
+      if (open.dataset.pkg !== np.pkg + !!appIc) {
+        open.dataset.pkg = np.pkg + !!appIc;
+        open.innerHTML = appIc ? '<img alt="" src="' + appIc + '">' : icon('grid');
+      }
     }
     renderContinue();
     if (hadFocus && !visible(document.activeElement)) homeFirst().focus({ preventScroll: true });
@@ -1367,6 +1378,7 @@ var Z = (function () {
   };
   window.tvResume = function (home) {
     state.away = false;
+    state.saverReturn = null;
     hideSaver();
     if (!OVERLAY) refreshApps();
     hooks.resume.forEach(function (fn) { fn(); });
@@ -1391,7 +1403,7 @@ var Z = (function () {
   window.tvShow = function () { window.tvResume(); if (Z.openControl) Z.openControl(); };
   window.tvHide = function () { state.hiding = true; if (state.overlay) closeOverlay(); state.hiding = false; window.tvPause(); };
   // v29: another app is in front – TV2K only keeps up with what the phone needs, more slowly
-  window.tvPause = function () { state.away = true; if (state.moving) endMove(); hooks.pause.forEach(function (fn) { fn(); }); };
+  window.tvPause = function () { state.away = true; state.saverReturn = null; if (state.saverOn) hideSaver(); if (state.moving) endMove(); hooks.pause.forEach(function (fn) { fn(); }); };
 
   // ------------------------------------------------------------ small DOM helpers
   function el(tag, cls, text) {

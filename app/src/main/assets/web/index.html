@@ -51,10 +51,10 @@
               <span class="hero-title" id="npTitle"></span>
               <span class="hero-sub" id="npArtist"></span>
               <div class="np-controls">
-                <button class="pill-btn primary focusable" id="npOpen" data-key="np:open">App öffnen</button>
                 <button class="icon-btn focusable" id="npPrev" data-key="np:prev" aria-label="Zurück" data-icon="prev"></button>
                 <button class="icon-btn focusable" id="npToggle" data-key="np:toggle" aria-label="Wiedergabe" data-icon="pause"></button>
                 <button class="icon-btn focusable" id="npNext" data-key="np:next" aria-label="Weiter" data-icon="next"></button>
+                <button class="icon-btn np-app focusable" id="npOpen" data-key="np:open" aria-label="App öffnen"></button>
               </div>
             </div>
           </div>
@@ -410,6 +410,7 @@
 <div id="saver" class="saver" hidden>
   <div class="sv-art" id="saverArt"></div>
   <div class="sv-cover-big" id="saverCover"></div>
+  <div class="sv-nowsong" id="saverSong"><span class="sv-eq"><i></i><i></i><i></i><i></i><i></i></span><b></b><span></span></div>
   <div class="sv-wrap">
     <div class="sv-left">
       <div class="saver-date" id="saverDate"></div>

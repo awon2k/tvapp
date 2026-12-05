@@ -35,10 +35,9 @@
     var c = Z.calendarNext && Z.calendarNext();
     if (c) f.appendChild(row('calendar', c.title, c.when, c.color));
     var p = playing();
-    if (p) {
-      var r = row(p.ic, p.main, p.sub, p.color);
-      f.appendChild(r);
-    }
+    if (p && !p.art) f.appendChild(row(p.ic, p.main, p.sub, p.color));
+    var song = $('saverSong');                            // v35.8: with a cover the song stands on the cover itself
+    if (song && p && p.art) { song.querySelector('b').textContent = p.main; song.querySelector('span:last-child').textContent = p.sub; }
     Z.replace(box, f);
     setArt(p && p.art);
 
@@ -62,15 +61,41 @@
     var layer = $('saverArt');
     if (!layer) return;
     var big = $('saverCover');
-    if (!src) { layer.classList.remove('on'); if (big) big.classList.remove('on'); document.body.classList.remove('saver-art'); return; }
+    if (!src) { layer.classList.remove('on'); if (big) big.classList.remove('on'); document.body.classList.remove('saver-art'); tintPlan(null); return; }
     var img = new Image();
     img.onload = function () {
       if (artNow !== src) return;
       layer.style.backgroundImage = 'url("' + src.replace(/"/g, '%22') + '")';
       layer.classList.add('on'); document.body.classList.add('saver-art');
+      tintPlan(img);
       if (big) { big.style.backgroundImage = layer.style.backgroundImage; big.classList.add('on'); }   // v35.7: the cover itself, big
     };
     img.src = src;
+  }
+
+  // v35.8: the plan takes on the colour of the cover (its strongest hue); the plan itself is drawn in blue (~220°)
+  function tintPlan(img) {
+    var s = $('saver');
+    if (!s) return;
+    var f = '';
+    try {
+      if (img) {
+        var c = document.createElement('canvas'); c.width = c.height = 24;
+        var x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
+        var d = x.getImageData(0, 0, 24, 24).data, bins = {}, best = null;
+        for (var i = 0; i < d.length; i += 4) {
+          var r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
+          if (sat < .25 || mx < .2) continue;
+          var h = mx === mn ? 0 : mx === r ? 60 * (((g - b) / (mx - mn)) % 6) : mx === g ? 60 * ((b - r) / (mx - mn) + 2) : 60 * ((r - g) / (mx - mn) + 4);
+          h = (h + 360) % 360;
+          var k = Math.round(h / 20); bins[k] = (bins[k] || 0) + sat * mx;
+          if (!best || bins[k] > bins[best]) best = k;
+        }
+        if (best != null && bins[best] > 6) f = 'hue-rotate(' + Math.round(best * 20 - 220) + 'deg) saturate(1.15)';
+        else f = 'saturate(.35) brightness(1.1)';                     // a grey cover: a silvery plan
+      }
+    } catch (e) { f = ''; }                                         // a picture from elsewhere cannot be read – stays blue
+    s.style.setProperty('--plan-filter', f || 'none');
   }
 
   function shift() {                                      // a few pixels, slowly – kinder to the panel
@@ -80,7 +105,7 @@
 
   function start() {
     var host = $('saverPlan');
-    if (host && Z.floorplan && Z.floorplan.miniInto && !planOff) planOff = Z.floorplan.miniInto(host);
+    if (host && Z.floorplan && Z.floorplan.spinInto && !planOff) planOff = Z.floorplan.spinInto(host);   // v35.8: turning slowly
     info();
     if (Z.floorplan && Z.floorplan.update) Z.floorplan.update();
     clearInterval(timer);

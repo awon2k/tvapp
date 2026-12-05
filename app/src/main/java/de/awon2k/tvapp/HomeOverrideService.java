@@ -97,6 +97,8 @@ public class HomeOverrideService extends AccessibilityService {
      */
     @Override
     protected boolean onKeyEvent(KeyEvent e) {
+        lastInputAt = SystemClock.uptimeMillis();
+        saverStarted = false;
         // ☰ in another app: the control center on top of it (the app keeps playing behind)
         if (e.getKeyCode() == KeyEvent.KEYCODE_MENU && ccOnMenu() && !zuhauseInFront()) {
             if (e.getAction() == KeyEvent.ACTION_UP) { remember("Taste ☰ → Kontrollzentrum"); OverlayActivity.open(this); }
@@ -209,6 +211,43 @@ public class HomeOverrideService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         Remote.service = this;
+        main.removeCallbacks(saverCheck);
+        main.postDelayed(saverCheck, 20000);
+    }
+
+    // v35.8: TV2K's screensaver also over Spotify and the Amazon home, before Fire OS shows its own Ambient picture.
+    // Not over video apps (Netflix & co. are watched without pressing keys).
+    private static final String[] SAVER_OVER = { "com.spotify.tv.android", "com.spotify.music", "com.amazon.tv.launcher", "com.amazon.firehomestarter" };
+    private long lastInputAt = SystemClock.uptimeMillis();
+    private boolean saverStarted;
+    private final Runnable saverCheck = new Runnable() {
+        @Override public void run() {
+            try { checkSaver(); } catch (Exception ignored) { }
+            main.postDelayed(this, 20000);
+        }
+    };
+    private void checkSaver() {
+        if (saverStarted || paused()) return;
+        int minutes = 5;
+        try {
+            String v = getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE).getString("web_saverMinutes", null);
+            if (v != null) minutes = (int) Double.parseDouble(v);
+        } catch (Exception ignored) { }
+        if (minutes <= 0 || SystemClock.uptimeMillis() - lastInputAt < minutes * 60000L) return;
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (pm != null && !pm.isInteractive()) return;
+        if (zuhauseInFront()) return;                              // there the page itself starts it
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        CharSequence front = root == null ? null : root.getPackageName();
+        if (front == null) return;
+        boolean ok = false;
+        for (String p : SAVER_OVER) if (p.contentEquals(front)) ok = true;
+        if (!ok) return;
+        saverStarted = true;
+        remember("Bildschirmschoner über " + front);
+        Intent i = new Intent(this, MainActivity.class).putExtra(MainActivity.EXTRA_PAGE, "saver:" + front)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        try { startActivity(i); } catch (Exception ignored) { saverStarted = false; }
     }
 
     @Override
@@ -220,6 +259,7 @@ public class HomeOverrideService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        main.removeCallbacks(saverCheck);
         if (Remote.service == this) Remote.service = null;
         hideCursor();
         super.onDestroy();
