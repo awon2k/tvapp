@@ -4,6 +4,10 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 35.6 ändert (Handy)
+
+- **Start-Seite am TV direkt im Bild bearbeiten:** Karte antippen (oder ⋯) → Größe, früher/später, ausblenden. Halten und ziehen verschiebt sie. Die Karte „+ Hinzufügen" holt ausgeblendete Karten zurück. Die Listen darunter sind weg.
+
 ## Was Version 35.5 ändert (Fernseher)
 
 - **Bildschirmschoner:** der Plan klein oben rechts, ohne grauen Kasten. Unter der Uhr das ganze Wetter: jetzt (mit Gefühlt, Wind, Feuchte, Regen, Sonne, UV, Hinweis „Regen ab …"), die nächsten 8 Stunden und die nächsten 4 Tage.

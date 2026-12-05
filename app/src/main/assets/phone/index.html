@@ -378,6 +378,24 @@ body.typing .tabbar { display: none; }
 .tvmove { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
 .tvmove .btn { padding-left: 6px; padding-right: 6px; font-size: 14px; }
 .wrapchips { flex-wrap: wrap; }
+/* v35.6: the editor is the picture */
+.tvgrid { grid-auto-rows: 34px; gap: 5px; }
+.tvw { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
+.tvw .tvmenu { position: absolute; top: 2px; right: 2px; width: 22px; height: 18px; border-radius: 6px; border: 0; background: rgba(255, 255, 255, .12); color: #fff; font-size: 13px; line-height: 14px; padding: 0; pointer-events: none; }
+.tvw.h1 .tvmenu { top: 50%; margin-top: -9px; }
+.tvw.narrow .tvmenu { display: none; }
+.tvw.drag { z-index: 5; background: var(--accent); box-shadow: 0 12px 28px rgba(0, 0, 0, .55); transition: none; }
+.tvw.target { box-shadow: 0 0 0 2px #fff; }
+.tvw.flash { animation: tvflash 1s ease; }
+@keyframes tvflash { 0% { background: var(--accent); } 100% { background: rgba(255, 255, 255, .09); } }
+.tvadd { align-items: center; justify-content: center; flex-direction: row; gap: 6px; border: 1.5px dashed rgba(255, 255, 255, .35); background: transparent; color: var(--accent-text); }
+.tvadd > span:first-child { font-size: 18px; font-weight: 300; line-height: 1; }
+.tvmove.two { grid-template-columns: 1fr 1fr; margin-top: 6px; }
+.addlist { display: flex; flex-direction: column; gap: 8px; }
+.addrow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .06); border: 1px solid var(--border); color: #fff; font: inherit; font-size: 16px; text-align: left; }
+.addrow span:nth-child(2) { flex: 1; }
+.addrow b { color: var(--accent-text); font-size: 22px; font-weight: 300; }
+.addrow .tvwi .i { width: 18px; height: 18px; color: var(--accent-text); }
 .wrapchips .chip { display: inline-flex; align-items: center; gap: 6px; }
 .wrapchips .chip .i { width: 15px; height: 15px; }
 
@@ -564,7 +582,7 @@ body.typing .tabbar { display: none; }
   </div>
   <div class="sub" id="moreSub">Was hier geändert wird, übernimmt der Fernseher sofort (er lädt dafür kurz neu).</div>
   <div class="setpane" data-p="tv"><div class="card set" id="setTv"></div></div>
-  <div class="setpane" data-p="start"><div class="note" style="margin:0 4px 10px">So sieht die Start-Seite am Fernseher aus.</div><div id="setWidgets"></div>
+  <div class="setpane" data-p="start"><div class="note" style="margin:0 4px 10px">So sieht die Start-Seite am Fernseher aus – direkt hier ändern.</div><div id="setWidgets"></div>
     <div class="lbl">Gäste-WLAN</div><div class="card set" id="setGuest"></div></div>
   <div class="setpane" data-p="look"><div class="card set" id="setLook"></div></div>
   <div class="setpane" data-p="bg"><div class="card set" id="setBg"></div></div>
@@ -1926,58 +1944,120 @@ body.typing .tabbar { display: none; }
     var WICON = { playing: 'play', weather: 'cloudSun', calendar: 'calendar', plan: 'plan', lights: 'bulb', news: 'layers', favorites: 'grid', music: 'music',
       album: 'image', sleep: 'moon', timer: 'clock', dim: 'moon', saver: 'sparkles', nextbg: 'image', xbox: 'gamepad' };
     var SIZE_NAME = { S: 'Klein', M: 'Mittel', L: 'Groß' };
+    // v35.6: everything on the picture itself – tap a card (or its ⋯) for size, order and hiding, hold and drag to move it,
+    // the + card brings hidden cards back
+    function sheetOpen(title, icon, build) {
+      var body = $('devBody'); body.innerHTML = '';
+      var h = el('div', 'dhead', '<span class="ddot">' + ic(icon) + '</span><div><h2></h2></div>');
+      h.querySelector('h2').textContent = title; body.appendChild(h);
+      build(body);
+      var done = el('button', 'btn wide', 'Fertig'); done.style.marginTop = '14px';
+      done.onclick = function () { $('devSheet').hidden = true; };
+      body.appendChild(done);
+      $('devSheet').hidden = false;
+    }
+    function cardMenu(w) {
+      var m = names[w.id] || { name: w.id, sizes: ['M'] };
+      sheetOpen(m.name, WICON[w.id] || 'grid', function (body) {
+        if (m.sizes.length > 1) {
+          body.appendChild(el('div', 'lbl', 'Größe'));
+          body.appendChild(seg(m.sizes.map(function (s2) { return [s2, SIZE_NAME[s2] || s2]; }), w.size, function (v) { w.size = v; commit(); cardMenu(w); }, true));
+        }
+        body.appendChild(el('div', 'lbl', 'Reihenfolge'));
+        var mv = el('div', 'tvmove two');
+        var b1 = el('button', 'btn', '← Früher'), b2 = el('button', 'btn', 'Später →');
+        b1.onclick = function () { buzz(); moveBy(w, -1); }; b2.onclick = function () { buzz(); moveBy(w, 1); };
+        mv.appendChild(b1); mv.appendChild(b2); body.appendChild(mv);
+        var hide = el('button', 'btn danger wide', 'Von der Start-Seite nehmen'); hide.style.marginTop = '14px';
+        hide.onclick = function () { buzz(); w.on = false; commit(); $('devSheet').hidden = true; toast(m.name + ' ausgeblendet – über + wieder hinzufügen'); };
+        body.appendChild(hide);
+      });
+    }
+    function addMenu() {
+      var hidden = widgets.filter(function (x) { return !x.on; });
+      sheetOpen('Karte hinzufügen', 'plus', function (body) {
+        if (!hidden.length) { body.appendChild(el('div', 'note', 'Alle Karten sind schon auf der Start-Seite.')); return; }
+        var list = el('div', 'addlist');
+        hidden.forEach(function (x) {
+          var b = el('button', 'addrow', '<span class="tvwi">' + ic(WICON[x.id] || 'grid') + '</span><span></span><b>+</b>');
+          b.querySelector('span:nth-child(2)').textContent = (names[x.id] || { name: x.id }).name;
+          b.onclick = function () { buzz(); x.on = true; widgets.splice(widgets.indexOf(x), 1); widgets.push(x); commit(); $('devSheet').hidden = true; flash = x.id; };
+          list.appendChild(b);
+        });
+        body.appendChild(list);
+      });
+    }
+    function moveBy(w, dir) {
+      var i = widgets.indexOf(w), j = i + dir;
+      while (j >= 0 && j < widgets.length && !widgets[j].on) j += dir;      // jump over hidden cards so every tap visibly moves it
+      if (j < 0 || j >= widgets.length) return;
+      widgets.splice(i, 1); widgets.splice(j, 0, w); flash = w.id; commit();
+    }
+    function moveTo(w, target, after) {
+      if (w === target) return;
+      widgets.splice(widgets.indexOf(w), 1);
+      widgets.splice(widgets.indexOf(target) + (after ? 1 : 0), 0, w);
+      flash = w.id; commit();
+    }
+    var flash = null;
     function renderWidgetRows() {
       wl.innerHTML = '';
       var tvf = el('div', 'tvframe'), grid = el('div', 'tvgrid');
       tvf.appendChild(grid);
       var vis = widgets.filter(function (w) { return w.on; });
-      if (!vis.some(function (w) { return w.id === selW; })) selW = null;
       vis.forEach(function (w) {
         var m = names[w.id] || { name: w.id, sizes: ['M'] }, d = (m.dims && m.dims[w.size]) || [4, 2];
-        var t = el('button', 'tvw' + (d[1] === 1 ? ' h1' : '') + (w.id === selW ? ' sel' : ''), '<span class="tvwi">' + ic(WICON[w.id] || 'grid') + '</span><span class="tvwn"></span>');
+        var t = el('div', 'tvw' + (d[1] === 1 ? ' h1' : '') + (d[0] <= 2 ? ' narrow' : '') + (w.id === flash ? ' flash' : ''), '<span class="tvwi">' + ic(WICON[w.id] || 'grid') + '</span><span class="tvwn"></span><button class="tvmenu" aria-label="Optionen">⋯</button>');
         t.querySelector('.tvwn').textContent = m.name;
         t.style.gridColumn = 'span ' + d[0]; t.style.gridRow = 'span ' + d[1];
-        t.onclick = function () { buzz(); selW = selW === w.id ? null : w.id; renderWidgetRows(); };
+        t._w = w;
+        dragAble(t, w);
         grid.appendChild(t);
       });
+      var add = el('button', 'tvw tvadd', '<span>+</span><span class="tvwn">Hinzufügen</span>');
+      add.style.gridColumn = 'span 3'; add.style.gridRow = 'span 1';
+      add.onclick = function () { buzz(); addMenu(); };
+      grid.appendChild(add);
+      flash = null;
       wl.appendChild(tvf);
-      var hint = el('div', 'note', vis.length ? 'Karte antippen, um sie zu ändern. Die Anordnung am Fernseher füllt Lücken selbst.' : 'Alle Karten sind ausgeblendet.');
+      var hint = el('div', 'note', 'Karte antippen: Größe, Reihenfolge, ausblenden · Halten und ziehen: verschieben · +: Karte hinzufügen');
       hint.style.margin = '10px 4px 0';
-      // editing the chosen card
-      var w = widgets.filter(function (x) { return x.id === selW; })[0];
-      if (w) {
-        var m = names[w.id] || { name: w.id, sizes: ['M'] }, i = widgets.indexOf(w);
-        var ed = el('div', 'tvedit', '<div class="tvedh"><span class="tvwi">' + ic(WICON[w.id] || 'grid') + '</span><b></b></div>');
-        ed.querySelector('b').textContent = m.name;
-        if (m.sizes.length > 1) ed.appendChild(seg(m.sizes.map(function (s2) { return [s2, SIZE_NAME[s2] || s2]; }), w.size, function (v) { w.size = v; commit(); }, true));
-        var mv = el('div', 'tvmove');
-        function move(dir) {
-          // jump over hidden cards so every tap visibly moves the card
-          var j = i + dir;
-          while (j >= 0 && j < widgets.length && !widgets[j].on) j += dir;
-          if (j < 0 || j >= widgets.length) return;
-          widgets.splice(i, 1); widgets.splice(j, 0, w); commit();
+      wl.appendChild(hint);
+    }
+    // hold ~0.3 s, then the card follows the finger; let go over another card to put it there
+    function dragAble(t, w) {
+      var holdT = 0, dragging = false, sx = 0, sy = 0, over = null, moved = false;
+      t.addEventListener('pointerdown', function (e) {
+        sx = e.clientX; sy = e.clientY; moved = false;
+        holdT = setTimeout(function () { dragging = true; buzz(); t.classList.add('drag'); try { t.setPointerCapture(e.pointerId); } catch (x) { } }, 320);
+      });
+      t.addEventListener('pointermove', function (e) {
+        if (!dragging) { if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 10) { clearTimeout(holdT); moved = true; } return; }
+        e.preventDefault();
+        t.style.transform = 'translate(' + (e.clientX - sx) + 'px,' + (e.clientY - sy) + 'px) scale(1.06)';
+        t.style.pointerEvents = 'none';
+        var under = document.elementFromPoint(e.clientX, e.clientY);
+        t.style.pointerEvents = '';
+        var card = under && under.closest && under.closest('.tvw');
+        if (card && (!card._w || card === t)) card = null;
+        if (over && over !== card) over.classList.remove('target');
+        over = card; if (over) over.classList.add('target');
+      });
+      function end(e) {
+        clearTimeout(holdT);
+        if (dragging) {
+          dragging = false; t.classList.remove('drag'); t.style.transform = '';
+          if (over) {
+            var r = over.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
+            over.classList.remove('target'); moveTo(w, over._w, after); over = null;
+          }
+          return;
         }
-        var b1 = el('button', 'btn', '← Früher'), b2 = el('button', 'btn', 'Später →'), b3 = el('button', 'btn danger', 'Ausblenden');
-        b1.onclick = function () { buzz(); move(-1); }; b2.onclick = function () { buzz(); move(1); };
-        b3.onclick = function () { buzz(); w.on = false; selW = null; commit(); };
-        mv.appendChild(b1); mv.appendChild(b2); mv.appendChild(b3);
-        ed.appendChild(mv);
-        wl.appendChild(ed);
-      } else wl.appendChild(hint);
-      // hidden cards: tap to show again
-      var hidden = widgets.filter(function (x) { return !x.on; });
-      if (hidden.length) {
-        wl.appendChild(el('div', 'lbl', 'Ausgeblendet – antippen zum Zeigen'));
-        var hc = el('div', 'chips wrapchips');
-        hidden.forEach(function (x) {
-          var c = el('button', 'chip', ic(WICON[x.id] || 'grid') + '<span></span>');
-          c.querySelector('span').textContent = (names[x.id] || { name: x.id }).name;
-          c.onclick = function () { buzz(); x.on = true; selW = x.id; commit(); };
-          hc.appendChild(c);
-        });
-        wl.appendChild(hc);
+        if (e.type === 'pointerup' && !moved) { buzz(); cardMenu(w); }
       }
+      t.addEventListener('pointerup', end);
+      t.addEventListener('pointercancel', end);
+      t.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     }
     renderWidgetRows();
     // guest Wi-Fi: QR code in the corner of the Wohnung card
