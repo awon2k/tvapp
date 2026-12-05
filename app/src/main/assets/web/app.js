@@ -826,6 +826,10 @@ var Z = (function () {
     renderSeg('roomSeg', ROOMS.map(function (r) { return [r, r]; }), state.room, function (v) { state.room = v; save('room', v); $('roomName').textContent = v; });
     renderSeg('surfaceSeg', SURFACES, state.surface, function (v) { state.surface = v; save('surface', v); applySurface(); });
     renderSeg('favStyleSeg', [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']], state.favStyle, function (v) { state.favStyle = v; save('favStyle', v); renderApps(); applyWidgets(); });
+    if (Z.pet) {                                                   // v36: the lion on the start page
+      renderSeg('petSeg', [[true, 'An'], [false, 'Aus']], Z.pet.on(), function (v) { Z.pet.set(v); });
+      $('petInfo').textContent = Z.pet.info() + ' – wächst in etwa 6 Wochen zum großen Löwen';
+    }
     renderSeg('fxSeg', [[true, 'An'], [false, 'Aus']], state.weatherFx, function (v) {
       state.weatherFx = v; save('weatherFx', v); hooks.fx.forEach(function (fn) { fn(); });
     });
