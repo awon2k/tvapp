@@ -4,6 +4,11 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 34 ändert (Fernseher)
+
+- **Kontrollzentrum als schmales Dock vom rechten Rand:** über die volle Höhe, gleitet herein, eine Spalte – Wiedergabe, Lichter (2 Spalten), Eingänge, Schnellknöpfe. Der kleine Plan ist raus.
+- **Schneller über anderen Apps:** das Kontrollzentrum über Netflix & Co. baut den Plan gar nicht mehr auf und startet dadurch deutlich schneller.
+
 ## Was Version 33.3 ändert (Fernseher)
 
 - **Apps starten wieder (Netflix sprang zurück zu TV2K):** Neuere Fire-OS-Versionen zeigen beim Start einer App kurz den Amazon-Startbildschirm. TV2K hielt das für „Home“ und holte sich sofort zurück. Jetzt ignoriert TV2K diesen kurzen Moment nach einem App-Start und kommt nur noch, wenn der Amazon-Startbildschirm wirklich stehen bleibt. Die Home-Taste führt weiterhin sofort zu TV2K.

@@ -1247,3 +1247,31 @@ body.saver-photos .sv-txt span { color: rgba(255, 255, 255, .62); }
 .xb-appic { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
 .xb-ic.has-app, .cc-ic.has-app { overflow: hidden; padding: 0; background: none !important; }
 .fpl-ic .xb-appic { border-radius: 30%; }
+
+/* ============================================================ v34: the control center as a slim dock from the right edge */
+.control { justify-content: flex-end; align-items: stretch; padding: 0; background: linear-gradient(270deg, rgba(4, 6, 16, .5), rgba(4, 6, 16, 0) 38%); }
+html.overlay-mode .control { background: linear-gradient(270deg, rgba(4, 6, 16, .55), rgba(4, 6, 16, 0) 40%); }
+.control-card, .control-card.scroller { width: 25rem; height: 100vh; max-height: none; margin: 0; padding: 1.7rem 1.2rem 2rem 1.3rem; border-radius: 1.8rem 0 0 1.8rem;
+  border: 1px solid rgba(255, 255, 255, .1); border-right: 0; background: rgba(17, 20, 35, .97); box-shadow: -1.2rem 0 3rem rgba(0, 0, 0, .45);
+  animation: ccIn .22s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
+@keyframes ccIn { from { transform: translateX(100%); } }
+.control-card::before { display: none; }
+.control-head { flex-direction: column; align-items: flex-start; gap: .25rem; padding: 0 .2rem .9rem; }
+.control-head .hint { font-size: .72rem; }
+.control-grid { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+.control .cc-section, .control .cc-section.wide { grid-column: auto; padding: .75rem .8rem; gap: .55rem; border-radius: 1.1rem; }
+.control .cc-lgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.control .cc-light { padding: .45rem .55rem; gap: .5rem; border-radius: .9rem; }
+.control .cc-light .cc-ic { width: 2rem; height: 2rem; }
+.control .cc-light .cc-txt b { font-size: .85rem; }
+.control .cc-light .cc-txt span { font-size: .68rem; }
+.control .cc-quick { grid-column: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+.control .cc-q { padding: .55rem .3rem .5rem; border-radius: .95rem; }
+.control .cc-q b { font-size: .72rem; }
+.control .cc-q span:last-child { font-size: .62rem; }
+.control .cc-player .cc-art { width: 3rem; height: 3rem; }
+.control .cc-row { gap: .35rem; }
+.control .cc-row .mini { width: 2.5rem; height: 2.5rem; min-width: 0; padding: 0; }
+.control .cc-row .mini .ic { width: 1.05rem; height: 1.05rem; }
+.control .cc-player { gap: .65rem; }
+.control .cc-q .cc-ic { width: 2rem; height: 2rem; }

@@ -1103,7 +1103,7 @@
 (function () {
   // mount once the page is there; refresh now and then while a plan page is visible (Sonos, states)
   var host = document.getElementById('floorplan');
-  if (!host || !Z.floorplan) return;
+  if (!host || !Z.floorplan || Z.isOverlay) return;            // v34: the control center over other apps needs no plan – it starts much faster
   Z.floorplan.mount(host);
   var pc = document.getElementById('planCard');
   if (pc) Z.floorplan.mountMini(pc);
