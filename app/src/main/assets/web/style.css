@@ -1505,3 +1505,10 @@ body.frosty .wx-frost { opacity: 1; }
 /* v36.1: background layers (photos, weather, frost) stay behind the app – one stacking level, cheaper to compose */
 .bg { z-index: 0; }
 #app { z-index: 1; }
+/* v36.2 screensaver: the plan at the bottom left (under clock and weather), the hint at the top right */
+.saver .sv-right, body.saver-photos .sv-right, body.saver-art .saver .sv-right { left: 5rem; right: auto; top: auto; bottom: 2.6rem; width: 32vw; align-items: flex-start; }
+.saver .sv-plan, body.saver-photos .sv-plan, body.saver-art .saver .sv-plan { height: 34vh; width: 100%; }
+.saver .sv-cap { align-self: center; }
+.saver .sv-left { bottom: calc(34vh + 6.5rem); }
+.saver .sv-info { margin-top: 1.6rem; padding-top: 0; }
+.saver .saver-hint { left: auto; right: 4rem; top: 2.6rem; bottom: auto; }
