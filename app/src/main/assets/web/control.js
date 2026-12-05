@@ -42,10 +42,7 @@
     if (lights.length) {
       var on = lights.filter(function (l) { return l.on; }).length;
       var ls = section('Licht · ' + (on ? on + ' an' : 'alle aus'), 'cc-lights');
-      if (Z.floorplan && Z.floorplan.miniInto) {                 // made once per opening, kept live by the plan itself
-        if (!planBox) { planBox = Z.el('div', 'cc-plan'); planOff = Z.floorplan.miniInto(planBox); }
-        ls.appendChild(planBox);
-      }
+      // v34: no plan here any more – the control center is a slim dock; the plan lives on its own page
       var lg = Z.el('div', 'cc-lgrid');
       lights.forEach(function (l) {
         var b = tile('l:' + l.id, 'cc-light' + (l.on ? ' active' : '') + (l.offline ? ' off' : ''),
