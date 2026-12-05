@@ -1050,7 +1050,7 @@ var Z = (function () {
     // Sideways: first within the same row; if that row has nothing more, the nearest element in that
     // direction – but never up into the top bar (that is what ▲ is for).
     // ▲ in the top bar: nothing is above it – pull down the control center
-    if (dir === 'up' && $('shell').contains(cur) && !state.overlay) { if (Z.openControl && state.page !== 'licht') Z.openControl(); return; }   // v35.1: not on the Wohnung page
+    if (dir === 'up' && $('shell').contains(cur) && !state.overlay) { if (Z.openControl && state.page !== 'licht' && state.page !== 'settings') Z.openControl(); return; }   // v35.1/35.2: not on the Wohnung page or in the settings
     if (cur.classList.contains('fp-spot') && (dir === 'up' || dir === 'down')) {   // floor plan: ▲▼ go to the next light in the plan
       var spot = pick(list.filter(function (e) { return e.classList.contains('fp-spot'); }), cur, dir, false);
       if (spot) return focusEl(spot);
@@ -1121,6 +1121,7 @@ var Z = (function () {
       if (horizontal && !sameRow && !inShell && $('shell').contains(e)) continue;
       // settings: up/down stays in the column it is in (the tab list or the page next to it)
       if (!horizontal && tabs.contains(cur) !== tabs.contains(e)) continue;
+      if (!horizontal && state.page === 'settings' && !inShell && $('shell').contains(e)) continue;   // v35.2: ▲▼ stay in the settings
       var r = e.getBoundingClientRect();
       // sideways with nothing more in this row: only the row right next to it, never a jump far up or down
       if (horizontal && !sameRow && !inShell && !tabs.contains(cur) && Math.max(r.top - a.bottom, a.top - r.bottom) > Math.max(a.height, 40)) continue;
