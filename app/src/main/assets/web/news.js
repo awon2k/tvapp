@@ -136,7 +136,7 @@
     card.classList.toggle('reading', reading);
     card.dataset.shape = rows >= 4 ? 'list' : rows >= 2 ? 'tall' : 'line';
     var qr = reading ? qrSvg(linkOf(top)) : '';
-    var hint = '<span class="news-hint">' + (reading ? 'OK zurück' : 'OK Kurzfassung') + '</span>';
+    var hint = '<span class="news-hint">' + (reading ? 'OK zurück' : 'OK nächste') + '</span>';
     if (rows >= 4 && !reading) {                         // tall: a list with pictures, like the iOS news widget
       card.innerHTML = '<div class="news-list-head"><span class="eyebrow">Nachrichten</span>' + hint + '</div>' +
         items.slice(0, 6).map(function (it, k) {
@@ -159,7 +159,7 @@
           '<div class="news-foot"><span class="news-dots">' + items.slice(0, 6).map(function (_, k) { return '<i' + (k === index % 6 ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' + hint + '</div>' +
         '</div>';
     }
-    card.setAttribute('aria-label', 'Nachrichten: ' + top.title + (reading ? '. ' + (top.firstSentence || '') : ' – OK für die Kurzfassung'));
+    card.setAttribute('aria-label', 'Nachrichten: ' + top.title + (reading ? '. ' + (top.firstSentence || '') : ' – OK für die nächste Meldung'));
   }
   function startRotate() {
     clearInterval(rotate);
@@ -248,7 +248,12 @@
   }
 
   // ------------------------------------------------------------ wiring
-  $('newsCard').addEventListener('click', function () { if (items.length) { reading = !reading; render(); } else load(); });
+  $('newsCard').addEventListener('click', function () {   // v35.2: OK shows the next headline (no QR code)
+    if (!items.length) return load();
+    reading = false;
+    index = (index + 1) % Math.min(items.length, 6);
+    render();
+  });
   $('newsCard').addEventListener('blur', function () { if (reading) { reading = false; render(); } });
   $('newsCard').addEventListener('wresize', render);
   $('readerPrev').addEventListener('click', function () { openReader(readerAt - 1); });
