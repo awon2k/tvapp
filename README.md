@@ -4,6 +4,13 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 36.1 ändert (Fernseher + Handy)
+
+- **Haustier nur noch im Bildschirmschoner** – auswählbar: Löwe Leo, Glückskatze (Maneki-neko: weißes Porzellan, rote Ohren und Halsband, goldenes Glöckchen, winkt mit der Pfote) oder Aus. Einstellungen → Allgemein bzw. Aussehen am Handy.
+- **Frost schlicht und scharf:** ein paar feine Eiskristalle als Vektorzeichnung in den Ecken, ein Hauch Reif – kein Glitzern mehr, kostet keine Rechenzeit.
+- **Wieder schneller:** Hintergrund, Wetter und Frost liegen wieder hinter den Karten (eine Ebene weniger zu mischen), der Löwe läuft nicht mehr auf der Start-Seite.
+- **Bildschirmschoner aus dem Kontrollzentrum** blieb nicht an: das OK, das ihn startet, beendet ihn nicht mehr sofort.
+
 ## Was Version 36 ändert (Fernseher + Handy)
 
 - **Leo der Löwe:** ein Löwenbaby wohnt auf der Start-Seite. Es läuft über die Karten, springt von einer zur nächsten, stupst die Karte an, die du auswählst, sitzt, gähnt, wippt zur Musik und schläft ein, wenn länger nichts passiert. Im Bildschirmschoner schläft es unten in der Mitte. In etwa 6 Wochen wächst es zum großen Löwen mit Mähne. Ein/aus: Einstellungen → Allgemein (Fernseher) bzw. Aussehen (Handy).

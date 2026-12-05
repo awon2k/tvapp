@@ -1479,11 +1479,29 @@ body.saver-art .sv-art { filter: blur(3rem) saturate(1.2) brightness(.42); }
 .saver .pet-saver svg { filter: drop-shadow(0 .6rem 1rem rgba(0, 0, 0, .45)); }
 /* v36: frost at the edges of the screen when it freezes (a fine ice texture, drawn once), the weather over the screensaver */
 .wx-frost { position: absolute; inset: 0; pointer-events: none; z-index: 4; opacity: 0; transition: opacity 3s ease;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='270'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .88 0 0 0 0 .94 0 0 0 0 1 0 0 0 3 -1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
-    radial-gradient(130% 95% at 50% 50%, transparent 55%, rgba(215, 235, 255, .22) 80%, rgba(235, 245, 255, .45) 100%);
-  background-size: 480px 270px, 100% 100%;
-  -webkit-mask-image: radial-gradient(125% 100% at 50% 50%, transparent 55%, #000 92%); mask-image: radial-gradient(125% 100% at 50% 50%, transparent 55%, #000 92%); }
-body.frosty .wx-frost { opacity: .85; }
+  background: radial-gradient(38rem 26rem at 0 0, rgba(225, 240, 255, .16), transparent 70%), radial-gradient(38rem 26rem at 100% 100%, rgba(225, 240, 255, .14), transparent 70%),
+    radial-gradient(24rem 16rem at 100% 0, rgba(225, 240, 255, .08), transparent 70%), radial-gradient(24rem 16rem at 0 100%, rgba(225, 240, 255, .08), transparent 70%); }
+.wx-frost svg { display: block; }
+body.frosty .wx-frost { opacity: 1; }
 .saver > canvas.weather-fx, .saver > .wx-frost { position: absolute; inset: 0; z-index: 1; }
 .saver > .sv-wrap, .saver > .sv-nowsong, .saver > .saver-hint { z-index: 2; }
 .saver .sv-weather { margin-top: 2.2rem; }
+/* v36.1: the lucky cat (maneki-neko) in the screensaver – beckons with its raised paw */
+.mkcat { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 .8rem 1.2rem rgba(0, 0, 0, .45)); }
+.mkcat * { transform-box: view-box; }
+.mkcat .mk-arm { transform-origin: 70px 174px; }
+.mkcat .mk-paw { transform-origin: 41px 126px; }
+.pet-cat[data-act^="beckon"] .mk-arm { animation: mkArm 1.7s ease-in-out infinite; }
+.pet-cat[data-act^="beckon"] .mk-paw { animation: mkPaw 1.7s ease-in-out infinite; }
+.pet-cat[data-act="beckon-fast"] .mk-arm, .pet-cat[data-act="beckon-fast"] .mk-paw { animation-duration: .85s; }
+@keyframes mkArm { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(14deg); } }
+@keyframes mkPaw { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(38deg) translateY(2px); } }
+.mkcat .mk-shut { opacity: 0; }
+.mkcat .mk-eyes { transform-origin: 100px 92px; animation: lnBlink 6.5s infinite; }
+.mkcat .mk-head { transform-origin: 100px 140px; animation: mkHead 7s ease-in-out infinite; }
+@keyframes mkHead { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(2.5deg); } }
+.mkcat .mk-bell { transform-origin: 100px 154px; animation: mkBell 1.7s ease-in-out infinite; }
+@keyframes mkBell { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+/* v36.1: background layers (photos, weather, frost) stay behind the app – one stacking level, cheaper to compose */
+.bg { z-index: 0; }
+#app { z-index: 1; }

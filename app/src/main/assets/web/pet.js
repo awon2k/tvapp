@@ -1,13 +1,14 @@
-/* TV2K – Leo, the lion. A cub that lives on the start page: walks along the tops of the cards, jumps from one to the
- * next, paws at the card you select, sits, yawns, bobs to music and naps. He grows into a grown lion over about six
- * weeks (mane, proportions, size). In the screensaver he sleeps at the bottom. Drawn as vector art; moves on the
- * graphics chip (transforms only) and rests whenever TV2K is not on screen or the remote is moving the focus. */
+/* TV2K – a pet in the screensaver (Einstellungen → Allgemein): Leo the lion – a cub that sleeps, wakes, yawns and bobs
+ * to music, and grows into a grown lion over about six weeks – or the lucky cat (maneki-neko): white porcelain, red
+ * ears and collar, golden bell, beckoning with its raised paw. Vector art, animated with transforms only. */
 (function () {
   'use strict';
 
   if (Z.isOverlay) return;
   var GROW_DAYS = 42;
-  var on = Z.load('pet', true);
+  // v36.1: only in the screensaver; which one: Leo the lion, the lucky cat, or none
+  var kind = Z.load('petKind', Z.load('pet', true) === false ? 'off' : 'lion');
+  if (['lion', 'cat', 'off'].indexOf(kind) < 0) kind = 'lion';
   var born = Z.load('petBorn', 0);
   if (!born) { born = Date.now(); Z.save('petBorn', born); }
 
@@ -127,119 +128,110 @@
     return me;
   }
 
-  // ------------------------------------------------------------ on the start page
-  var page = document.getElementById('pageStart'), leo = null, timer = null, perch = null, lastFocus = 0;
-  function cards() {
-    var sr = page.getBoundingClientRect(), out = [];
-    Array.prototype.forEach.call(document.querySelectorAll('#widgets > .w'), function (e) {
-      if (e.hidden || e.offsetParent === null) return;
-      var r = e.getBoundingClientRect();
-      if (r.width < 160 || r.top < sr.top + 40 || r.top > sr.bottom - 30) return;   // only tops that can be seen
-      out.push({ el: e, x0: r.left - sr.left + page.scrollLeft, x1: r.right - sr.left + page.scrollLeft, y: r.top - sr.top + page.scrollTop });
-    });
-    return out;
-  }
-  function spotOn(c, frac) {
-    var m = leo.w * .4;
-    return { x: c.x0 + m + (c.x1 - c.x0 - 2 * m) * frac, y: c.y + 1 };
-  }
-  function music() {
-    var np = Z.tvMedia && Z.tvMedia.get(), sp = Z.sonosMain && Z.sonosMain();
-    return !!((np && np.playing) || (sp && sp.playing));
-  }
-  function pokeCard(el) {
-    if (!el) return;
-    el.classList.remove('pet-poke'); void el.offsetWidth; el.classList.add('pet-poke');
-    setTimeout(function () { el.classList.remove('pet-poke'); }, 700);
-  }
-  function busy() { return !leo || !!leo.moving || /^(jump|land|paw|yawn)$/.test(leo.act); }
-  function pickNext() {
-    if (!leo || !visibleNow()) return;
-    if (Z.navBusy && Z.navBusy()) return;
-    if (busy()) return;
-    var cs = cards();
-    if (!cs.length) return;
-    // still standing on something? (cards move when the page changes)
-    if (perch && perch.el) {
-      var c0 = cs.filter(function (c) { return c.el === perch.el; })[0];
-      if (!c0) perch = null;
-      else if (Math.abs(c0.y + 1 - leo.y) > 4 || leo.x < c0.x0 || leo.x > c0.x1) { var p0 = spotOn(c0, .5); leo.go(p0.x, p0.y); return; }
-    }
-    if (!perch) { var c1 = cs[Math.floor(Math.random() * cs.length)], p1 = spotOn(c1, Math.random()); perch = { el: c1.el }; leo.place(p1.x, p1.y); leo.doing('land', 350); return; }
-    var idleMin = (Date.now() - (Z.state.lastKey || 0)) / 60000, r = Math.random();
-    if (leo.act === 'sleep' && idleMin > 1 && r < .8) return;                // let him sleep
-    if (music() && r < .12) { leo.doing('dance', 5000); return; }
-    if (idleMin > 2 && r < .3) { leo.doing('sleep'); return; }
-    if (r < .62) {                                                           // walk along this card or jump to a neighbour
-      var here = cs.filter(function (c) { return c.el === perch.el; })[0] || cs[0];
-      var near = cs.filter(function (c) { return c !== here && Math.abs(c.y - here.y) < 420 && Math.min(Math.abs(c.x0 - here.x1), Math.abs(here.x0 - c.x1), Math.abs(c.x0 - here.x0)) < 700; });
-      var target = Math.random() < .55 || !near.length ? here : near[Math.floor(Math.random() * near.length)];
-      var p = spotOn(target, Math.random());
-      perch = { el: target.el };
-      leo.go(p.x, p.y, function () { if (Math.random() < .3) leo.doing('sit', 5000); });
-      return;
-    }
-    if (r < .74) { leo.doing('sit', 6000); return; }
-    if (r < .8) { leo.doing('yawn', 1800); return; }
-    if (r < .88) { leo.doing('paw', 1300); pokeCard(perch.el); return; }
-    if (r < .94) { leo.doing('happy', 2200); return; }
-    leo.doing('idle');
-  }
-  // selecting a card now and then makes him come over and paw at it
-  document.addEventListener('focusin', function (e) {
-    if (!leo || !visibleNow() || Date.now() - lastFocus < 6000) return;
-    var card = e.target.closest && e.target.closest('#widgets > .w');
-    if (!card || Math.random() > .5) return;
-    lastFocus = Date.now();
-    setTimeout(function () {
-      if (!leo || busy() || (Z.navBusy && Z.navBusy())) return;
-      var c = cards().filter(function (x) { return x.el === card; })[0];
-      if (!c) return;
-      var p = spotOn(c, leo.x < c.x0 ? .15 : leo.x > c.x1 ? .85 : .5);
-      perch = { el: card };
-      leo.go(p.x, p.y, function () { leo.facing(c.x0 + (c.x1 - c.x0) / 2 - leo.x || 1); leo.doing('paw', 1300); pokeCard(card); });
-    }, 1000);
-  });
-  function visibleNow() { return on && !Z.state.saverOn && !Z.away() && !page.hidden && Z.state.page === 'start'; }
-  function mount() {
-    if (leo || !on) return;
-    leo = Lion(page, { cls: 'pet-home' });
-    perch = null;
-    clearInterval(timer);
-    timer = setInterval(function () { if (leo) { leo.el.classList.toggle('rest', !visibleNow()); pickNext(); } }, 4500);
-    setTimeout(pickNext, 1500);
-  }
-  function unmount() {
-    clearInterval(timer); timer = null;
-    if (leo) { if (leo.moving) leo.moving.cancel(); leo.el.remove(); leo = null; }
+  // ------------------------------------------------------------ the lucky cat (maneki-neko), front view, sitting
+  function svgCat() {
+    var p = 'mk' + (++uid) + '-';
+    var claws = function (x, y, n, w) {
+      var out = '';
+      for (var i = 0; i < n; i++) { var cx = x - w / 2 + w * (i + .5) / n; out += '<path d="M' + cx.toFixed(1) + ' ' + y + 'q.8 6 0 9" stroke="#c8202a" stroke-width="2.3" stroke-linecap="round" fill="none"/>'; }
+      return out;
+    };
+    return '<svg class="mkcat" viewBox="0 0 200 250" xmlns="' + NS + '" aria-hidden="true"><defs>' +
+      '<radialGradient id="' + p + 'por" cx="38%" cy="28%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f5f4f1"/><stop offset=".85" stop-color="#e3e1dc"/><stop offset="1" stop-color="#cfccc6"/></radialGradient>' +
+      '<radialGradient id="' + p + 'head" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f6f5f2"/><stop offset="1" stop-color="#dcd9d3"/></radialGradient>' +
+      '<radialGradient id="' + p + 'gold" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff0b8"/><stop offset=".5" stop-color="#e2b04a"/><stop offset="1" stop-color="#a8761e"/></radialGradient>' +
+      '<radialGradient id="' + p + 'iris" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#f2e15a"/><stop offset="1" stop-color="#b9a21c"/></radialGradient>' +
+      '<linearGradient id="' + p + 'gloss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '</defs>' +
+      '<ellipse cx="100" cy="242" rx="58" ry="6" fill="rgba(0,0,0,.35)"/>' +
+      '<g class="mk-all">' +
+        // body (a pear shape), feet, resting paw
+        '<path d="M50 238C42 196 52 150 100 136C148 150 158 196 150 238Z" fill="url(#' + p + 'por)"/>' +
+        '<ellipse cx="80" cy="236" rx="16" ry="7" fill="url(#' + p + 'head)"/><ellipse cx="120" cy="236" rx="16" ry="7" fill="url(#' + p + 'head)"/>' +
+        '<path d="M73 233v4M80 233v5M87 233v4M113 233v4M120 233v5M127 233v4" stroke="#d4d0ca" stroke-width="1.2" stroke-linecap="round"/>' +
+        '<g class="mk-rest"><ellipse cx="128" cy="184" rx="15" ry="13" fill="url(#' + p + 'head)"/>' + claws(128, 172, 3, 18) + '</g>' +
+        '<path d="M70 158q-8 30 2 64" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".7"/>' +
+        // collar and bell
+        '<path d="M58 140Q100 168 142 140" fill="none" stroke="#c41f28" stroke-width="10" stroke-linecap="round"/>' +
+        '<path d="M60 137Q100 162 140 137" fill="none" stroke="#e0464d" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>' +
+        '<g class="mk-bell"><circle cx="100" cy="162" r="9" fill="url(#' + p + 'gold)"/><path d="M93 160h14M100 164v5" stroke="#7a5414" stroke-width="1.4" stroke-linecap="round"/><circle cx="97" cy="158" r="2" fill="#fff" opacity=".7"/></g>' +
+        // head
+        '<g class="mk-head">' +
+          '<path d="M46 76L52 26Q55 18 62 24L90 50Z" fill="url(#' + p + 'head)"/><path d="M53 66L57 32Q59 27 63 31L82 52Z" fill="#c8202a"/>' +
+          '<path d="M154 76L148 26Q145 18 138 24L110 50Z" fill="url(#' + p + 'head)"/><path d="M147 66L143 32Q141 27 137 31L118 52Z" fill="#c8202a"/>' +
+          '<ellipse cx="100" cy="92" rx="58" ry="48" fill="url(#' + p + 'head)"/>' +
+          '<ellipse cx="78" cy="62" rx="16" ry="8" fill="url(#' + p + 'gloss)" opacity=".8" transform="rotate(-18 78 62)"/>' +
+          '<path d="M68 74q8-5 16-1M116 73q8-4 16 1" fill="none" stroke="#8d8a86" stroke-width="1.6" stroke-linecap="round"/>' +
+          '<g class="mk-eyes">' +
+            '<path d="M66 92q11-12 23 0q-11 8-23 0z" fill="url(#' + p + 'iris)" stroke="#2b2622" stroke-width="1.6"/><ellipse cx="78" cy="91.5" rx="2.6" ry="5.2" fill="#1d1916"/><circle cx="81" cy="89" r="1.3" fill="#fff"/>' +
+            '<path d="M111 92q11-12 23 0q-11 8-23 0z" fill="url(#' + p + 'iris)" stroke="#2b2622" stroke-width="1.6"/><ellipse cx="122" cy="91.5" rx="2.6" ry="5.2" fill="#1d1916"/><circle cx="125" cy="89" r="1.3" fill="#fff"/></g>' +
+          '<path class="mk-shut" d="M66 93q11 6 23 0M111 93q11 6 23 0" fill="none" stroke="#2b2622" stroke-width="1.8" stroke-linecap="round"/>' +
+          '<path d="M95 104q5-3 10 0q-2 5-5 5t-5-5z" fill="#f08c9a"/>' +
+          '<path d="M100 109v3m0 0q-4 4-8 1m8-1q4 4 8 1" fill="none" stroke="#9a5560" stroke-width="1.4" stroke-linecap="round"/>' +
+          '<path d="M84 106l-26-5M84 110l-27 1M85 114l-24 7M116 106l26-5M116 110l27 1M115 114l24 7" stroke="#6d6a66" stroke-width="1" stroke-linecap="round"/>' +
+          '<ellipse cx="72" cy="108" rx="7" ry="4" fill="#f7a8b4" opacity=".35"/><ellipse cx="128" cy="108" rx="7" ry="4" fill="#f7a8b4" opacity=".35"/>' +
+        '</g>' +
+        // the beckoning arm (the cat's right paw, raised beside its face), bends at the elbow and the wrist
+        '<g class="mk-arm"><path d="M72 176C58 166 44 148 40 126" fill="none" stroke="#f2f0ec" stroke-width="24" stroke-linecap="round"/>' +
+          '<path d="M66 170C55 160 46 146 43 130" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>' +
+          '<g class="mk-paw"><ellipse cx="40" cy="112" rx="16" ry="18" fill="url(#' + p + 'head)" stroke="#e2dfda" stroke-width="1"/>' + claws(40, 96, 4, 24) +
+          '<ellipse cx="40" cy="117" rx="6" ry="5" fill="#f4b8bf" opacity=".75"/></g></g>' +
+      '</g></svg>';
   }
 
-  // ------------------------------------------------------------ asleep in the screensaver
+  // ------------------------------------------------------------ in the screensaver
   var nap = null, napT = null;
   function napStart() {
     var s = document.getElementById('saver');
-    if (!s || !on || nap) return;
+    if (!s || kind === 'off' || nap) return;
+    if (kind === 'cat') {                                                     // the lucky cat beckons, now and then a little faster
+      var el = document.createElement('div');
+      el.className = 'pet pet-saver pet-cat';
+      el.innerHTML = '<div class="pet-flip">' + svgCat() + '</div>';
+      s.appendChild(el);
+      el.style.width = '250px'; el.style.height = '312px';
+      el.style.transform = 'translate(' + (window.innerWidth * .5 - 125) + 'px,' + (window.innerHeight - 330) + 'px)';
+      nap = { el: el, doing: function (a) { el.dataset.act = a; } };
+      nap.doing('beckon');
+      var n = 0;
+      napT = setInterval(function () { n++; nap.doing(n % 6 === 3 || music() ? 'beckon-fast' : 'beckon'); }, 6000);
+      return;
+    }
     nap = Lion(s, { cls: 'pet-saver', scale: 1.1 });
     nap.place(window.innerWidth * .5, window.innerHeight - 40);
     nap.doing('sleep');
     var step = 0;
-    napT = setInterval(function () {                                          // now and then: wakes, yawns, stretches, back to sleep
+    napT = setInterval(function () {                                          // now and then: wakes, yawns, back to sleep
       step++;
       if (step % 9 === 4) { nap.doing('sit', 0); setTimeout(function () { if (nap) nap.doing('yawn', 1800); }, 2500); setTimeout(function () { if (nap) nap.doing('sleep'); }, 6500); }
       if (music() && step % 9 === 7) { nap.doing('dance', 5000); setTimeout(function () { if (nap) nap.doing('sleep'); }, 5200); }
     }, 5000);
   }
   function napStop() { clearInterval(napT); napT = null; if (nap) { nap.el.remove(); nap = null; } }
+  function music() {
+    var np = Z.tvMedia && Z.tvMedia.get(), sp = Z.sonosMain && Z.sonosMain();
+    return !!((np && np.playing) || (sp && sp.playing));
+  }
 
   Z.hooks.saver.push(function (shown) { if (shown) napStart(); else napStop(); });
-  Z.hooks.resume.push(function () { if (on) mount(); if (leo) leo.size(); });
-  window.addEventListener('resize', function () { perch = null; });
 
-  /** For the settings (TV and phone): on/off, name, age. */
+  var NAMES = { lion: 'Löwe Leo', cat: 'Glückskatze', off: 'Aus' };
+  /** For the settings (TV and phone): which pet, and a line about it. */
   Z.pet = {
-    on: function () { return on; },
-    set: function (v) { on = !!v; Z.save('pet', on); if (on) mount(); else { unmount(); napStop(); } },
-    info: function () { var d = Math.floor(ageDays()); return 'Leo · ' + (d === 0 ? 'heute geboren' : d === 1 ? '1 Tag alt' : d + ' Tage alt') + ' · ' + stage(); }
+    kinds: [['lion', NAMES.lion], ['cat', NAMES.cat], ['off', NAMES.off]],
+    kind: function () { return kind; },
+    on: function () { return kind !== 'off'; },
+    set: function (v) {
+      if (v === true) v = 'lion'; else if (v === false) v = 'off';
+      if (!NAMES[v]) return;
+      kind = v; Z.save('petKind', kind);
+      if (Z.state.saverOn) { napStop(); napStart(); }
+    },
+    info: function () {
+      if (kind === 'off') return 'Kein Haustier im Bildschirmschoner';
+      if (kind === 'cat') return 'Glückskatze · winkt im Bildschirmschoner';
+      var d = Math.floor(ageDays());
+      return 'Leo · ' + (d === 0 ? 'heute geboren' : d === 1 ? '1 Tag alt' : d + ' Tage alt') + ' · ' + stage() + ' · schläft im Bildschirmschoner';
+    }
   };
-  if (on) mount();
 })();

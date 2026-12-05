@@ -165,17 +165,44 @@
   var fx = null, parts = [], raf = null, frame = 0, flash = 0, nextFlash = 0;
 
   // v36: frost (ice crystals glinting at the edges) and wind (streaks) on top of whatever the sky does
-  var frostOn = false, windOn = false, glints = [], gusts = [];
+  var frostOn = false, windOn = false, gusts = [], frostEl = null;
   function setExtras(frost, windy) {
-    if (frost !== frostOn) { frostOn = frost; glints = []; if (frost) for (var i = 0; i < 46; i++) glints.push(glint()); }
+    if (frost !== frostOn) { frostOn = frost; if (frost) drawFrost(); }
     if (windy !== windOn) { windOn = windy; gusts = []; if (windy) for (var j = 0; j < 9; j++) gusts.push(gust(true)); }
-    if ((frostOn || windOn) && !fx) { fx = 'clear'; start(); }
+    if (windOn && !fx) { fx = 'clear'; start(); }
   }
-  function glint() {
-    var r = Math.random, edge = r();
-    var x = edge < .5 ? (edge < .25 ? r() * W * .16 : W - r() * W * .16) : r() * W;
-    var y = edge < .5 ? r() * H : (edge < .75 ? r() * H * .14 : H - r() * H * .14);
-    return { x: x, y: y, s: 1.2 + r() * 2.6, p: r() * 6.28, w: .02 + r() * .05 };
+  /** v36.1: frost – a few fine ice crystals in the corners, drawn once as vector lines (sharp at any size, costs nothing). */
+  function crystal(cx, cy, L, rot) {
+    var d = '';
+    for (var k = 0; k < 6; k++) {
+      var a = (rot + k * 60) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+      d += 'M' + cx.toFixed(1) + ' ' + cy.toFixed(1) + 'l' + (ca * L).toFixed(1) + ' ' + (sa * L).toFixed(1);
+      [[.36, .28], [.58, .2], [.78, .12]].forEach(function (b) {
+        var bx = cx + ca * L * b[0], by = cy + sa * L * b[0];
+        [-1, 1].forEach(function (side) {
+          var a2 = a + side * Math.PI / 3, l = L * b[1];
+          d += 'M' + bx.toFixed(1) + ' ' + by.toFixed(1) + 'l' + (Math.cos(a2) * l).toFixed(1) + ' ' + (Math.sin(a2) * l).toFixed(1);
+        });
+      });
+    }
+    return d;
+  }
+  function drawFrost() {
+    if (!frostEl || frostEl.firstChild) return;
+    var seed = 11, rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    var fine = '', bold = '';
+    [[0, 0, 1], [1920, 1080, 1], [1920, 0, .6], [0, 1080, .6]].forEach(function (c) {          // the corners, two of them stronger
+      var n = c[2] === 1 ? 2 : 1;
+      for (var i = 0; i < n; i++) {
+        var r = 30 + rnd() * 90 * c[2], ang = .2 + rnd() * (Math.PI / 2 - .4);
+        var x = Math.abs(c[0] - Math.cos(ang) * r), y = Math.abs(c[1] - Math.sin(ang) * r);
+        var L = (14 + rnd() * 30) * (c[2] === 1 ? 1 : .8);
+        if (L > 30) bold += crystal(x, y, L, rnd() * 60); else fine += crystal(x, y, L, rnd() * 60);
+      }
+    });
+    frostEl.innerHTML = '<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">' +
+      '<path d="' + bold + '" fill="none" stroke="rgba(236,246,255,.62)" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<path d="' + fine + '" fill="none" stroke="rgba(236,246,255,.45)" stroke-width="1" stroke-linecap="round"/></svg>';
   }
   function gust(initial) {
     var r = Math.random;
@@ -190,7 +217,7 @@
     var n = { rain: 70, drizzle: 36, heavy: 110, storm: 100, hail: 90, snow: 55, stars: 70, clouds: 4, overcast: 5, fog: 6, sun: 18 }[kind] || 0;
     for (var i = 0; i < n; i++) parts.push(spawn(true));
     ctx.clearRect(0, 0, W, H);
-    if (kind || frostOn || windOn) start(); else stop();
+    if (kind || windOn) start(); else stop();
   }
   function spawn(initial) {
     var r = Math.random;
@@ -298,19 +325,6 @@
         if (p.x > W + 20) gusts[i] = gust(false);
       }
     }
-    if (frostOn) {                                                          // frost: ice crystals glinting at the edges
-      ctx.strokeStyle = 'rgba(230,245,255,.9)'; ctx.lineWidth = .7;
-      for (i = 0; i < glints.length; i++) {
-        p = glints[i]; p.p += p.w * k;
-        var g = Math.max(0, Math.sin(p.p)), s = p.s * (.4 + g);
-        if (g < .05) continue;
-        ctx.globalAlpha = .25 + .75 * g;
-        ctx.beginPath(); ctx.moveTo(p.x - s, p.y); ctx.lineTo(p.x + s, p.y); ctx.moveTo(p.x, p.y - s); ctx.lineTo(p.x, p.y + s);
-        ctx.moveTo(p.x - s * .5, p.y - s * .5); ctx.lineTo(p.x + s * .5, p.y + s * .5); ctx.moveTo(p.x + s * .5, p.y - s * .5); ctx.lineTo(p.x - s * .5, p.y + s * .5);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-    }
   }
   function start() { if (!raf && !tmr && fx && !document.hidden) { lastDraw = 0; raf = requestAnimationFrame(draw); } }
   function stop() { if (raf) cancelAnimationFrame(raf); clearTimeout(tmr); raf = null; tmr = 0; }
@@ -364,7 +378,8 @@
   };
   Z.hooks.fx.push(function () { fx = '__'; render(); });
   // v36: the weather effect also over the screensaver – the canvas moves in there while it shows
-  var frostEl = document.createElement('div'); frostEl.className = 'wx-frost';
+  frostEl = document.createElement('div'); frostEl.className = 'wx-frost';
+  if (frostOn) drawFrost();
   canvas.parentNode.insertBefore(frostEl, canvas.nextSibling);
   var homeSpot = canvas.parentNode;
   Z.hooks.saver.push(function (shown) {

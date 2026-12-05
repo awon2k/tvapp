@@ -774,6 +774,7 @@ var Z = (function () {
   function showSaver(from) {
     state.saverReturn = typeof from === 'string' && from && from.indexOf('com.amazon.') !== 0 ? from : null;   // v35.8: started over Spotify: a key goes back there
     if (state.saverReturn && Z.touchAwake) Z.touchAwake();
+    state.saverAt = Date.now();
     state.saverOn = true; $('saver').hidden = false; document.body.classList.add('saver-on');
     hooks.saver.forEach(function (fn) { fn(true); });
   }
@@ -827,8 +828,8 @@ var Z = (function () {
     renderSeg('surfaceSeg', SURFACES, state.surface, function (v) { state.surface = v; save('surface', v); applySurface(); });
     renderSeg('favStyleSeg', [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']], state.favStyle, function (v) { state.favStyle = v; save('favStyle', v); renderApps(); applyWidgets(); });
     if (Z.pet) {                                                   // v36: the lion on the start page
-      renderSeg('petSeg', [[true, 'An'], [false, 'Aus']], Z.pet.on(), function (v) { Z.pet.set(v); });
-      $('petInfo').textContent = Z.pet.info() + ' – wächst in etwa 6 Wochen zum großen Löwen';
+      renderSeg('petSeg', Z.pet.kinds, Z.pet.kind(), function (v) { Z.pet.set(v); });
+      $('petInfo').textContent = Z.pet.info();
     }
     renderSeg('fxSeg', [[true, 'An'], [false, 'Aus']], state.weatherFx, function (v) {
       state.weatherFx = v; save('weatherFx', v); hooks.fx.forEach(function (fn) { fn(); });
@@ -1253,7 +1254,7 @@ var Z = (function () {
   var moveQueued = false, lastRepeatMove = 0;
   document.addEventListener('keydown', function (e) {
     state.lastKey = Date.now();
-    if (state.saverOn) { hideSaver(); e.preventDefault(); return; }
+    if (state.saverOn) { e.preventDefault(); if (Date.now() - (state.saverAt || 0) > 1200) hideSaver(); return; }   // v36.1: the OK that started it does not end it
     var a = document.activeElement;
     var dir = ARROWS[e.key] || ARROWS[e.keyCode];
     var inInput = a && a.tagName === 'INPUT';
