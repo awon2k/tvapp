@@ -1356,6 +1356,7 @@ var Z = (function () {
     state.lastKey = Date.now();
     if (state.saverOn) return hideSaver();
     if (state.moving) { if (name === 'menu') endMove(); return; }
+    if ((name === 'forward' || name === 'rewind') && state.nowPlaying) return media(name === 'forward' ? 'next' : 'previous');   // v35.4: ⏪ ⏩ skip tracks while music plays
     if (name === 'volup' || name === 'forward') return volumeKey(1);
     if (name === 'voldown' || name === 'rewind') return volumeKey(-1);
     if (name === 'chup' || name === 'chdown') return volumeKey(name === 'chup' ? 1 : -1);   // CH +/− next to the volume keys

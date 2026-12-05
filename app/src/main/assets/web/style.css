@@ -1281,3 +1281,13 @@ html.overlay-mode .control { background: linear-gradient(270deg, rgba(4, 6, 16, 
 .bg-dim { z-index: 3; }
 .weather-fx { z-index: 4; }
 .swatch.tint { border-radius: .8rem; }
+/* v35.4: no separate switch on the light cards – the icon is the switch: dark when off, filled with the light's
+   colour and ringed by its brightness when on */
+.light .tgl { display: none; }
+.light .ldot { position: relative; width: 2.6rem; height: 2.6rem; margin: .1rem 0 0 .1rem; box-shadow: inset 0 0 0 .09rem rgba(255, 255, 255, .16); transition: background .25s ease, box-shadow .25s ease; }
+.light .ldot .ic { width: 1.25rem; height: 1.25rem; }
+.light .ldot::after { content: ''; position: absolute; inset: -.34rem; border-radius: 50%; opacity: 0; transition: opacity .25s ease;
+  background: conic-gradient(var(--lc, #fff) calc(var(--lb, 0) * 1%), rgba(255, 255, 255, .1) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - .17rem), #000 calc(100% - .16rem)); mask: radial-gradient(farthest-side, transparent calc(100% - .17rem), #000 calc(100% - .16rem)); }
+.light.on .ldot::after { opacity: 1; }
+.light.offline .ldot { box-shadow: inset 0 0 0 .09rem rgba(255, 120, 100, .35); }

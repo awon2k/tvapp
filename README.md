@@ -4,6 +4,11 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 35.4 ändert (Fernseher)
+
+- **⏪ ⏩ wechseln den Titel:** in Spotify (braucht den Medien-Zugriff, wie die Titelanzeige) und in TV2K, solange Musik läuft. Sonst bleiben sie wie bisher.
+- **Licht-Karten ohne Schalter:** das Symbol ist der Schalter – aus: dunkel, an: in der Farbe des Lichts mit einem Ring, der die Helligkeit zeigt.
+
 ## Was Version 35.3 ändert (Fernseher + Handy)
 
 - **Kartenfarbe:** Einstellungen → Allgemein (Fernseher) bzw. Aussehen (Handy): Nacht, Graphit, Beige, Sepia, Mokka, Salbei, Petrol, Bordeaux, Lavendel – für Glas und Deckend.
