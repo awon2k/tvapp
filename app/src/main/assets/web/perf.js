@@ -25,4 +25,22 @@
   set(Z.load('perfMeter', false));
   Z.hooks.pause.push(function () { if (box) { cancelAnimationFrame(raf); raf = 0; } });
   Z.hooks.resume.push(function () { if (box && !raf) { last = 0; since = performance.now(); raf = requestAnimationFrame(step); } });
+
+  // v35: while the remote moves the focus, decorative motion pauses (weather, sound waves) so every frame goes to
+  // the focus; motion that is scrolled out of view stops altogether.
+  var busyT = 0, root = document.documentElement;
+  Z.navBusy = function () { return busyT !== 0; };
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (k < 37 || k > 40) return;
+    if (!busyT) root.classList.add('nav-busy');
+    clearTimeout(busyT);
+    busyT = setTimeout(function () { busyT = 0; root.classList.remove('nav-busy'); }, 900);
+  }, true);
+  if (window.IntersectionObserver) {
+    var io = new IntersectionObserver(function (list) {
+      list.forEach(function (e) { e.target.classList.toggle('offscreen', !e.isIntersecting); });
+    });
+    ['planCard', 'albumCard'].forEach(function (id) { var e = document.getElementById(id); if (e) io.observe(e); });
+  }
 })();

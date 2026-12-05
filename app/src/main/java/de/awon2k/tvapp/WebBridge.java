@@ -69,7 +69,7 @@ public class WebBridge {
     volatile boolean volumeContext;
     private static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
-    private final Activity activity;
+    private volatile Activity activity;                     // v35: the kept control center moves from one window to the next
     private final WebView web;
     private final ExecutorService worker = Executors.newFixedThreadPool(3);
     private final Map<String, String> imageCache = new ConcurrentHashMap<>();
@@ -77,6 +77,11 @@ public class WebBridge {
     WebBridge(Activity activity, WebView web) {
         this.activity = activity;
         this.web = web;
+    }
+
+    /** The window the page is shown in now (the control center over other apps is kept and shown again). */
+    void attach(Activity a) {
+        if (a != null) activity = a;
     }
 
     void shutdown() {
@@ -492,7 +497,8 @@ public class WebBridge {
     /** Closes the control center that was opened on top of another app. */
     @JavascriptInterface
     public void finishOverlay() {
-        if (activity instanceof OverlayActivity) activity.runOnUiThread(activity::finish);
+        Activity a = activity;
+        if (a instanceof OverlayActivity) a.runOnUiThread(a::finish);
     }
 
     /** From the control center over another app: open Zuhause itself (optionally its settings). */
@@ -501,7 +507,8 @@ public class WebBridge {
         Intent i = new Intent(activity, MainActivity.class).putExtra(MainActivity.EXTRA_PAGE, page == null ? "" : page);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         startNow(i);
-        if (activity instanceof OverlayActivity) activity.runOnUiThread(activity::finish);
+        Activity a = activity;
+        if (a instanceof OverlayActivity) a.runOnUiThread(a::finish);
     }
 
     /** Searches YouTube (the TV app) for a music video, e.g. "Sunset Drive Artist official video". */

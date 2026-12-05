@@ -417,7 +417,7 @@
   Z.hooks.settings.push(renderSettings);
   Z.hooks.page.push(pageChanged);
   Z.hooks.saver.push(pageChanged);
-  Z.hooks.resume.push(function () {
+  if (!Z.isOverlay) Z.hooks.resume.push(function () {
     loadPhone();
     applyLook();
     var due = waitingForPhoto || cfg.every === 0 || (cfg.every > 0 && Date.now() - changedAt > cfg.every * 60000) || keyOf(pageNow()) !== poolKey;
@@ -427,6 +427,7 @@
   Z.hooks.pause.push(function () { clearTimeout(timer); timer = null; });
 
   // first picture right away, without a transition (photos follow on the first resume)
+  if (Z.isOverlay) return;                                  // v35: no background behind the control center over other apps
   loadPhone();
   var first = find(current);
   var waitingForPhoto = !!(first && !first.css);

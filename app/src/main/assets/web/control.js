@@ -139,7 +139,7 @@
     render();
     if (Z.hisense && !hsOff) hsOff = Z.hisense.onChange(function () { if (!$('control').hidden) Z.keepFocus(render); });
     document.body.classList.add('cc-open');
-    Z.overlay($('control'), function () { if (hsOff) { hsOff(); hsOff = null; } if (planOff) { planOff(); planOff = null; planBox = null; } Z.state.capture = null; document.body.classList.remove('cc-open'); if (Z.isOverlay && window.Android && Android.finishOverlay) Android.finishOverlay(); });
+    Z.overlay($('control'), function () { if (hsOff) { hsOff(); hsOff = null; } if (planOff) { planOff(); planOff = null; planBox = null; } Z.state.capture = null; document.body.classList.remove('cc-open'); if (Z.isOverlay && !Z.state.hiding && window.Android && Android.finishOverlay) Android.finishOverlay(); });
     if (Z.audio) Z.audio.refresh().then(function () { if (!$('control').hidden) Z.keepFocus(render); });
   };
 })();

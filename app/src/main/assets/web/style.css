@@ -876,7 +876,7 @@ body.surface-glass .preview {
 .cc-tile.focusable:focus { box-shadow: 0 .8rem 2rem rgba(0, 0, 0, .35); }
 /* on top of another app: nothing of Zuhause but the control center (the app shows through) */
 html.overlay-mode, html.overlay-mode body { background: transparent !important; }
-html.overlay-mode .bg, html.overlay-mode #app > .shell, html.overlay-mode #pages, html.overlay-mode .side-dock { visibility: hidden; }
+html.overlay-mode .bg, html.overlay-mode #app > .shell, html.overlay-mode #pages, html.overlay-mode .side-dock { display: none; }   /* v35: not laid out at all */
 html.overlay-mode .control { background: linear-gradient(90deg, transparent 30%, rgba(6, 7, 15, .55)); }
 
 /* v19.1: "all apps" keeps the dock exactly as it is – it only gets taller and scrolls; soft fade at the bottom */
@@ -1275,3 +1275,5 @@ html.overlay-mode .control { background: linear-gradient(270deg, rgba(4, 6, 16, 
 .control .cc-row .mini .ic { width: 1.05rem; height: 1.05rem; }
 .control .cc-player { gap: .65rem; }
 .control .cc-q .cc-ic { width: 2rem; height: 2rem; }
+/* v35: sound waves rest while the focus moves or the plan is scrolled away (they are redrawn every frame) */
+.nav-busy .fp-ripple ellipse, .offscreen .fp-ripple ellipse { animation-play-state: paused; }

@@ -256,7 +256,7 @@
     ];
     return weatherOptions ? weatherOptions(a) : [];
   };
-  Z.hooks.resume.push(function () {
+  if (!Z.isOverlay) Z.hooks.resume.push(function () {
     render();
     load();
     clearInterval(timer);

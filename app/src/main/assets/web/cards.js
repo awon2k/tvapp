@@ -151,7 +151,8 @@
   function startAlbum() {
     clearInterval(albumTimer);
     albumTimer = setInterval(function () {
-      if (Z.state.saverOn || Z.state.page !== 'start') return;
+      var c = $('albumCard');
+      if (Z.state.saverOn || Z.state.page !== 'start' || (c && c.classList.contains('offscreen'))) return;   // v35: not while scrolled away
       renderAlbum(1);
     }, ALBUM_MS);
   }
@@ -193,7 +194,7 @@
   Z.kitchenTimer = { text: function () { var e = alarmEnd('timer'); return e ? left(e) : 'Aus'; }, on: function () { return !!alarmEnd('timer'); }, step: stepTimer };
   var tick = null;
   function renderAll() { renderSleep(); renderTimer(); renderDim(); renderSaver(); renderBg(); }
-  Z.hooks.resume.push(function () {
+  if (!Z.isOverlay) Z.hooks.resume.push(function () {
     renderAll();
     renderAlbum(0);
     startAlbum();

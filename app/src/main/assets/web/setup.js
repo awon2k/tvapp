@@ -94,6 +94,6 @@
     else Z.toast('Fire TV Einstellungen → Mein Fire TV');
   });
   Z.hooks.settings.push(render);
-  Z.hooks.resume.push(function () { if (!busy) $('setupState').dataset.keep = ''; render(); });
+  if (!Z.isOverlay) Z.hooks.resume.push(function () { if (!busy) $('setupState').dataset.keep = ''; render(); });
   render();
 })();
