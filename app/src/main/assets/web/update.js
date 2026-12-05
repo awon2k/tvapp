@@ -77,7 +77,7 @@
 
   $('updateBtn').addEventListener('click', run);
   Z.hooks.settings.push(function () { setState(describe()); renderButton(); });
-  Z.hooks.resume.push(function () {
+  if (!Z.isOverlay) Z.hooks.resume.push(function () {
     if (Date.now() - lastCheck > CHECK_EVERY_MS) setTimeout(function () { check(true); }, 5000);
   });
   var previous = Z.hooks.cardOptions.favorites;

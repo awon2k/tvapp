@@ -85,8 +85,8 @@
   if (Z.hisense) Z.hisense.onChange(render);
 
   // look now and then while the start page or the plan is visible (one small UDP question)
-  scan().then(render);
-  setInterval(function () {
+  if (!Z.isOverlay) scan().then(render);
+  if (!Z.isOverlay) setInterval(function () {
     if (document.hidden || (Z.away && Z.away())) return;
     var p0 = document.getElementById('pageStart'), p1 = document.getElementById('pageLicht');
     if ((p0 && !p0.hidden) || (p1 && !p1.hidden) || Date.now() - wakeAt < 60000) scan();
@@ -106,6 +106,7 @@
     var want = !(c && c.kind === 'off') && (h >= 99 || (h > 0 && (Date.now() - lastInput < h * 3600000 || otherInput)));
     if (want !== awake && N && N.keepAwake) { awake = want; N.keepAwake(want); }
   }
+  if (Z.isOverlay) return;                       // v35: the TV2K page behind does this
   keepAwake();
   setInterval(keepAwake, 60000);
 })();

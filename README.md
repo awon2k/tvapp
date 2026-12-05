@@ -4,6 +4,14 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 35 ändert (Fernseher – nur Tempo)
+
+- **Kontrollzentrum über anderen Apps bleibt geladen:** es wird einmal im Hintergrund vorbereitet, während TV2K ruhig dasteht, und danach nur noch ein- und ausgeblendet. Auch der allererste Start ist rund 2½-mal schneller, weil es nur noch Lichter, Musik und Eingänge lädt (keine App-Liste, kein Wetter, keine Nachrichten, kein Hintergrund).
+- **Fokus zuerst:** solange die Fernbedienung den Fokus bewegt, ruhen Wetter-Effekt und Schallwellen – jeder Frame gehört dem Fokus.
+- **Wetter-Effekt sparsamer:** 20 statt 30 Bilder pro Sekunde, Bewegung gleich schnell; spart im Leerlauf etwa ein Drittel Rechenzeit.
+- **Nichts läuft unsichtbar:** Schallwellen im Plan und das Album wechseln nicht, wenn sie aus dem Bild gescrollt sind.
+- **Stabiler:** wenn Fire OS bei knappem Speicher (z. B. hinter Netflix) den Zeichenprozess beendet, baut TV2K die Seite neu auf statt abzustürzen.
+
 ## Was Version 34 ändert (Fernseher)
 
 - **Kontrollzentrum als schmales Dock vom rechten Rand:** über die volle Höhe, gleitet herein, eine Spalte – Wiedergabe, Lichter (2 Spalten), Eingänge, Schnellknöpfe. Der kleine Plan ist raus.

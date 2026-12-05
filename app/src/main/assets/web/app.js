@@ -1339,7 +1339,7 @@ var Z = (function () {
   window.tvResume = function (home) {
     state.away = false;
     hideSaver();
-    refreshApps();
+    if (!OVERLAY) refreshApps();
     hooks.resume.forEach(function (fn) { fn(); });
     var a = document.activeElement;
     pollNowPlaying();
@@ -1358,6 +1358,9 @@ var Z = (function () {
     if (sc) sc.scrollTop = 0;
     homeFirst().focus({ preventScroll: true });
   };
+  // v35: the control center over other apps stays loaded between openings – OverlayActivity only shows and hides it
+  window.tvShow = function () { window.tvResume(); if (Z.openControl) Z.openControl(); };
+  window.tvHide = function () { state.hiding = true; if (state.overlay) closeOverlay(); state.hiding = false; window.tvPause(); };
   // v29: another app is in front – TV2K only keeps up with what the phone needs, more slowly
   window.tvPause = function () { state.away = true; if (state.moving) endMove(); hooks.pause.forEach(function (fn) { fn(); }); };
 
@@ -1424,6 +1427,13 @@ var Z = (function () {
 
     $('roomName').textContent = state.room;
     applySurface();
+    if (OVERLAY) {                                     // on top of another app: only the control center – no app grid,
+      hooks.resume.forEach(function (fn) { fn(); });   // widgets, clock or screensaver (v35: much quicker to open)
+      pollNowPlaying();
+      setInterval(function () { if (!state.away) pollNowPlaying(); }, 4000);
+      setTimeout(function () { if (Z.openControl) Z.openControl(); }, 30);
+      return;
+    }
     applyWidgets();
     navBtn('start').classList.add('on');
     renderApps();
@@ -1436,10 +1446,6 @@ var Z = (function () {
     pollNowPlaying();
     var npAt = 0;
     setInterval(function () { if (state.away && Date.now() - npAt < 15000) return; npAt = Date.now(); pollNowPlaying(); }, 4000);
-    if (OVERLAY) {                                     // on top of another app: only the control center
-      setTimeout(function () { if (Z.openControl) Z.openControl(); }, 30);
-      return;
-    }
     setTimeout(function () { homeFirst().focus({ preventScroll: true }); }, 30);
   }
   /** Started by OverlayActivity: the control center over Netflix & co. */

@@ -263,7 +263,7 @@
       { label: 'Themen wählen', icon: 'sliders', run: function () { Z.openSettings(null, 'news'); } },
       { label: 'Aktualisieren', icon: 'refresh', run: load }]);
   };
-  Z.hooks.resume.push(function () {
+  if (!Z.isOverlay) Z.hooks.resume.push(function () {
     render();
     if (Date.now() - lastLoad > REFRESH_MS) load();
     clearInterval(timer);

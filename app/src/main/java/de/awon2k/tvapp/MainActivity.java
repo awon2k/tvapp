@@ -26,11 +26,9 @@ public class MainActivity extends Activity {
     private WebBridge bridge;
     private PhoneServer phone;
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        wakeIfAsked(getIntent());
+    private android.widget.FrameLayout root;
 
+    private void makeWeb() {
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#06070F"));
         web.setFocusable(true);
@@ -56,12 +54,45 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return !url.startsWith("file:///android_asset/web/");
             }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {   // rebuilt while another app is in front: stay quiet
+                if (view == web && Remote.front != MainActivity.this) { view.onPause(); js("window.tvPause && window.tvPause()"); }
+            }
+
+            // v35: Fire OS may end the page's drawing process when memory runs short (e.g. behind Netflix).
+            // Unhandled, that takes the whole app down; now the page is simply built again.
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                if (view == web) rebuildWeb();
+                else view.destroy();
+                return true;
+            }
         });
         web.setWebChromeClient(new WebChromeClient());
+        web.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);           // v35: no edge glow to draw
 
         bridge = new WebBridge(this, web);
         web.addJavascriptInterface(bridge, "Android");
         web.loadUrl(START_PAGE);
+    }
+
+    private void rebuildWeb() {
+        WebView old = web;
+        if (bridge != null) bridge.shutdown();
+        if (root != null) root.removeView(old);
+        old.destroy();
+        makeWeb();
+        if (root != null) root.addView(web, 0);
+        if (Remote.front == this) web.requestFocus();
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        wakeIfAsked(getIntent());
+
+        makeWeb();
 
         // Phone page (photos, folders): tells the launcher when something changed
         phone = new PhoneServer(this, what -> {
@@ -70,7 +101,7 @@ public class MainActivity extends Activity {
         });
         phone.start();
 
-        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root = new android.widget.FrameLayout(this);
         root.addView(web);
         pointerLayer = new PointerLayer(this);                 // the phone's pointer, drawn natively above the page
         root.addView(pointerLayer, new android.widget.FrameLayout.LayoutParams(-1, -1));
@@ -80,6 +111,7 @@ public class MainActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        lastKeyAt = android.os.SystemClock.uptimeMillis();
         int code = event.getKeyCode();
         // Media keys and the Menu key are passed to the page as named events,
         // because the WebView does not turn all of them into keyboard events.
@@ -234,6 +266,28 @@ public class MainActivity extends Activity {
         }
         goHome = false;
         openPage = null;
+        prepareOverlaySoon();
+    }
+
+    // v35: the control center over other apps is loaded ahead once, while Zuhause sits idle (no key for a few seconds)
+    private long lastKeyAt;
+    private final Runnable prepareOverlay = new Runnable() {
+        @Override public void run() {
+            if (Remote.front != MainActivity.this || isFinishing()) return;
+            if (android.os.SystemClock.uptimeMillis() - lastKeyAt < 4000) { prepareOverlaySoon(); return; }
+            OverlayActivity.prepare(MainActivity.this);
+        }
+    };
+    private void prepareOverlaySoon() {
+        if (web == null) return;
+        web.removeCallbacks(prepareOverlay);
+        web.postDelayed(prepareOverlay, 6000);
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        OverlayActivity.release(level);
     }
 
     static final String EXTRA_HOME = "de.awon2k.tvapp.HOME";

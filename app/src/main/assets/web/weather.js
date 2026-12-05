@@ -186,9 +186,20 @@
           rx: 140 + r() * 160, a: fx === 'clouds' ? .07 + r() * .06 : .09 + r() * .08 };
     }
   }
-  function draw() {
-    raf = requestAnimationFrame(draw);
-    if (++frame % 2) return;                 // ~30 fps is plenty for weather
+  // v35: about 20 pictures a second (each step scaled to the time that passed), and none at all while the remote
+  // is moving the focus or the screensaver is up – so the focus always gets the graphics chip to itself.
+  var lastDraw = 0, STEP_MS = 50, tmr = 0;
+  function draw(t) {
+    raf = 0;
+    var wait = Math.max(0, STEP_MS - ((t || 0) - lastDraw));
+    var rest = (Z.navBusy && Z.navBusy()) || Z.state.saverOn;
+    if (rest) { wait = 200; lastDraw = 0; }
+    else if (wait <= 4) { paint(lastDraw ? Math.min(3, (t - lastDraw) / 33.3) : 1); lastDraw = t; wait = STEP_MS; }
+    if (!fx) return;
+    tmr = setTimeout(function () { tmr = 0; raf = requestAnimationFrame(draw); }, wait);
+  }
+  function paint(k) {
+    frame++;
     ctx.clearRect(0, 0, W, H);
     var i, p;
     if (fx === 'rain' || fx === 'drizzle' || fx === 'heavy' || fx === 'storm') {
@@ -198,17 +209,17 @@
         p = parts[i];
         ctx.strokeStyle = 'rgba(190,210,255,' + p.a + ')';
         ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.l * .25, p.y + p.l); ctx.stroke();
-        p.y += p.v; p.x -= p.v * .25;
+        p.y += p.v * k; p.x -= p.v * .25 * k;
         if (p.y > H + 20) parts[i] = spawn(false);
       }
       if (fx === 'storm') {
         if (Date.now() > nextFlash) { flash = .35; nextFlash = Date.now() + 6000 + Math.random() * 9000; }
-        if (flash > .01) { ctx.fillStyle = 'rgba(220,230,255,' + flash + ')'; ctx.fillRect(0, 0, W, H); flash *= .82; }
+        if (flash > .01) { ctx.fillStyle = 'rgba(220,230,255,' + flash + ')'; ctx.fillRect(0, 0, W, H); flash *= Math.pow(.82, k); }
       }
     } else if (fx === 'snow') {
       for (i = 0; i < parts.length; i++) {
         p = parts[i];
-        p.p += .02; p.y += p.v; p.x += Math.sin(p.p) * .35;
+        p.p += .02 * k; p.y += p.v * k; p.x += Math.sin(p.p) * .35 * k;
         ctx.fillStyle = 'rgba(255,255,255,' + p.a + ')';
         ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.283); ctx.fill();
         if (p.y > H + 5) parts[i] = spawn(false);
@@ -216,14 +227,14 @@
     } else if (fx === 'stars') {
       for (i = 0; i < parts.length; i++) {
         p = parts[i];
-        p.p += p.w;
+        p.p += p.w * k;
         ctx.fillStyle = 'rgba(255,255,255,' + (.25 + .6 * Math.abs(Math.sin(p.p))) + ')';
         ctx.fillRect(p.x, p.y, p.s, p.s);
       }
     } else if (fx === 'sun') {
       for (i = 0; i < parts.length; i++) {
         p = parts[i];
-        p.y -= p.v; p.x += Math.sin((p.y + i * 40) / 60) * .1;
+        p.y -= p.v * k; p.x += Math.sin((p.y + i * 40) / 60) * .1 * k;
         ctx.fillStyle = 'rgba(255,220,160,' + p.a + ')';
         ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.283); ctx.fill();
         if (p.y < -5) parts[i] = spawn(false);
@@ -231,7 +242,7 @@
     } else if (fx) {
       for (i = 0; i < parts.length; i++) {
         p = parts[i];
-        p.x += p.v;
+        p.x += p.v * k;
         var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.rx);
         var c = fx === 'fog' ? '225,230,240' : '200,210,230';
         g.addColorStop(0, 'rgba(' + c + ',' + p.a + ')');
@@ -242,8 +253,8 @@
       }
     }
   }
-  function start() { if (!raf && fx && !document.hidden) raf = requestAnimationFrame(draw); }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = null; }
+  function start() { if (!raf && !tmr && fx && !document.hidden) { lastDraw = 0; raf = requestAnimationFrame(draw); } }
+  function stop() { if (raf) cancelAnimationFrame(raf); clearTimeout(tmr); raf = null; tmr = 0; }
 
   // ------------------------------------------------------------ wiring
   /** For the screensaver: {temp, text, icon, hi, lo, place} or null. */
@@ -254,7 +265,7 @@
       hi: Math.round(data.daily.temperature_2m_max[0]), lo: Math.round(data.daily.temperature_2m_min[0]) };
   };
   Z.hooks.fx.push(function () { fx = '__'; render(); });
-  Z.hooks.resume.push(function () {
+  if (!Z.isOverlay) Z.hooks.resume.push(function () {
     render();
     var age = data && data.current ? Date.now() - new Date(data.current.time).getTime() : Infinity;
     if (age > 15 * 60 * 1000) load();
