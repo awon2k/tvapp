@@ -8,9 +8,9 @@
   var PLACE = { name: 'Kreuzberg', lat: 52.4986, lon: 13.4030 };   // 10965 Kreuzberg
   var REFRESH_MS = 30 * 60 * 1000;
   var API_URL = 'https://api.open-meteo.com/v1/forecast?latitude=' + PLACE.lat + '&longitude=' + PLACE.lon +
-    '&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m' +
+    '&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,relative_humidity_2m' +
     '&hourly=temperature_2m,weather_code,is_day,precipitation_probability' +
-    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max' +
     '&timezone=Europe%2FBerlin&forecast_days=8';
   var DEMO = !Z.isNative && /[?&]demo\b/.test(location.search);
   var DEMO_FX = (/[?&]fx=(\w+)/.exec(location.search) || [])[1];
@@ -257,6 +257,43 @@
   function stop() { if (raf) cancelAnimationFrame(raf); clearTimeout(tmr); raf = null; tmr = 0; }
 
   // ------------------------------------------------------------ wiring
+  // v35.5: the screensaver's weather – now, the next hours and the coming days, with wind, humidity, sun and UV
+  var DIRS = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
+  function hhmm(s) { var m = /T(\d\d:\d\d)/.exec(s || ''); return m ? m[1] : ''; }
+  Z.weatherSaver = function () {
+    if (!data || !data.current || !data.daily || !data.hourly) return '';
+    var cur = data.current, dl = data.daily, h = data.hourly, d = describe(cur.weather_code, cur.is_day);
+    var now = new Date(), start = 0;
+    for (var i = 0; i < h.time.length; i++) { if (new Date(h.time[i]) > now) { start = Math.max(0, i - 1); break; } }
+    var rainAt = -1, prob = h.precipitation_probability || [];
+    for (var k = start + 1; k < Math.min(start + 12, h.time.length); k++) if (rainAt < 0 && (prob[k] || 0) >= 60) rainAt = k;
+    var note = '';
+    if (rainAt > 0 && !/rain|drizzle|heavy|storm|snow/.test(d.fx)) {
+      var snowy = h.weather_code[rainAt] >= 71 && h.weather_code[rainAt] <= 86;
+      note = (snowy ? 'Schnee' : 'Regen') + ' ab ' + new Date(h.time[rainAt]).getHours() + ' Uhr';
+    }
+    var facts = [['Gefühlt', Math.round(cur.apparent_temperature) + '°']];
+    if (cur.wind_speed_10m != null) facts.push(['Wind', Math.round(cur.wind_speed_10m) + ' km/h' + (cur.wind_direction_10m != null ? ' ' + DIRS[Math.round(cur.wind_direction_10m / 45) % 8] : '')]);
+    if (cur.relative_humidity_2m != null) facts.push(['Feuchte', Math.round(cur.relative_humidity_2m) + ' %']);
+    if (dl.precipitation_probability_max) facts.push(['Regen heute', (dl.precipitation_probability_max[0] || 0) + ' %']);
+    if (dl.sunrise && dl.sunrise[0]) facts.push(['Sonne', hhmm(dl.sunrise[0]) + ' – ' + hhmm(dl.sunset[0])]);
+    if (dl.uv_index_max && dl.uv_index_max[0] != null) facts.push(['UV', Math.round(dl.uv_index_max[0])]);
+    var html = '<div class="svw-now">' + icon(d.icon, 'svw-big') + '<span class="svw-t">' + Math.round(cur.temperature_2m) + '°</span>' +
+      '<span class="svw-d"><b>' + d.text + '</b><span>' + PLACE.name + ' · H ' + Math.round(dl.temperature_2m_max[0]) + '° · T ' + Math.round(dl.temperature_2m_min[0]) + '°</span>' +
+      (note ? '<em>' + note + '</em>' : '') + '</span></div>';
+    html += '<div class="svw-facts">' + facts.map(function (f) { return '<span><i>' + f[0] + '</i>' + f[1] + '</span>'; }).join('') + '</div>';
+    html += '<div class="svw-hours">';
+    for (var j = start; j < Math.min(start + 8, h.time.length); j++) {
+      var w = describe(h.weather_code[j], h.is_day[j]), p = prob[j] || 0;
+      html += '<span><i>' + (j === start ? 'Jetzt' : new Date(h.time[j]).getHours()) + '</i>' + icon(w.icon) + '<b>' + Math.round(h.temperature_2m[j]) + '°</b><small>' + (p >= 30 ? p + ' %' : '') + '</small></span>';
+    }
+    html += '</div><div class="svw-days">';
+    for (var n = 1; n < Math.min(5, dl.time.length); n++) {
+      var dd = describe(dl.weather_code[n], 1), pp = dl.precipitation_probability_max ? dl.precipitation_probability_max[n] : 0;
+      html += '<span><i>' + WD[new Date(dl.time[n]).getDay()] + '</i>' + icon(dd.icon) + '<b>' + Math.round(dl.temperature_2m_max[n]) + '°<small> / ' + Math.round(dl.temperature_2m_min[n]) + '°</small></b><small>' + (pp >= 30 ? pp + ' %' : '') + '</small></span>';
+    }
+    return html + '</div>';
+  };
   /** For the screensaver: {temp, text, icon, hi, lo, place} or null. */
   Z.weatherNow = function () {
     if (!data || !data.current || !data.daily) return null;
@@ -290,10 +327,11 @@
       time.push(t.toISOString().slice(0, 16));
       temp.push(3 + Math.round(3 * Math.sin(i / 4))); code.push([3, 61, 63, 2, 0, 71][i % 6]); day.push(t.getHours() > 7 && t.getHours() < 16 ? 1 : 0); prob.push((i * 17) % 90);
     }
-    return { current: { time: now.toISOString().slice(0, 16), temperature_2m: 4.2, apparent_temperature: 0.8, weather_code: 63, is_day: 0, wind_speed_10m: 14 },
+    return { current: { time: now.toISOString().slice(0, 16), temperature_2m: 4.2, apparent_temperature: 0.8, weather_code: 63, is_day: 0, wind_speed_10m: 14, wind_direction_10m: 250, relative_humidity_2m: 87 },
       hourly: { time: time, temperature_2m: temp, weather_code: code, is_day: day, precipitation_probability: prob },
       daily: { time: [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { var t = new Date(); t.setDate(t.getDate() + i); return t.toISOString().slice(0, 10); }),
         weather_code: [63, 3, 2, 0, 71, 61, 1, 3], temperature_2m_max: [6, 5, 7, 9, 2, 4, 8, 6], temperature_2m_min: [-1, 0, 1, 3, -3, -1, 2, 1],
-        precipitation_probability_max: [85, 20, 10, 0, 70, 60, 5, 15], sunrise: [], sunset: [] } };
+        precipitation_probability_max: [85, 20, 10, 0, 70, 60, 5, 15], uv_index_max: [1, 1, 2, 2, 1, 1, 2, 1],
+        sunrise: ['T08:05'], sunset: ['T15:52'] } };
   }
 })();

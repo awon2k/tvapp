@@ -18,9 +18,9 @@
   /** What plays right now – this TV, Sonos, the Xbox on the Hisense – the first that has something. */
   function playing() {
     var tv = Z.tvMedia && Z.tvMedia.get();
-    if (tv && tv.title && tv.playing) return { ic: 'tv', main: tv.title, sub: (tv.app || 'Fernseher') + (tv.artist ? ' · ' + tv.artist : '') };
+    if (tv && tv.title && tv.playing) return { ic: 'tv', main: tv.title, sub: (tv.app || 'Fernseher') + (tv.artist ? ' · ' + tv.artist : ''), art: tv.art || '' };
     var sp = Z.sonosMain && Z.sonosMain();
-    if (sp && sp.playing) return { ic: 'music', main: sp.title || 'Musik', sub: 'Sonos · ' + sp.name };
+    if (sp && sp.playing) return { ic: 'music', main: sp.track || sp.title || 'Musik', sub: (sp.artist ? sp.artist + ' · ' : '') + 'Sonos · ' + sp.name, art: sp.art || '' };
     var x = Z.xbox && Z.xbox.status();
     if (x && x.onTv) return { ic: 'gamepad', main: x.name || 'Xbox', sub: 'Läuft am Fernseher', color: '#5ee07a' };
     return null;
@@ -30,13 +30,18 @@
     var box = $('saverInfo');
     if (!box) return;
     var f = document.createDocumentFragment();
-    var w = Z.weatherNow && Z.weatherNow();
-    if (w) f.appendChild(row(w.icon, w.temp + '° · ' + w.text, 'H ' + w.hi + '° · T ' + w.lo + '° · ' + w.place));
+    var wx = $('saverWeather');                           // v35.5: the full weather (now, hours, days)
+    if (wx) { var wh = Z.weatherSaver ? Z.weatherSaver() : ''; if (wx.dataset.sig !== wh) { wx.dataset.sig = wh; wx.innerHTML = wh; } }
     var c = Z.calendarNext && Z.calendarNext();
     if (c) f.appendChild(row('calendar', c.title, c.when, c.color));
     var p = playing();
-    if (p) f.appendChild(row(p.ic, p.main, p.sub, p.color));
+    if (p) {
+      var r = row(p.ic, p.main, p.sub, p.color);
+      if (p.art) { r.classList.add('sv-song'); r.querySelector('.sv-ic').outerHTML = '<span class="sv-cover" style="background-image:url(&quot;' + p.art.replace(/"/g, '%22') + '&quot;)"></span>'; }
+      f.appendChild(r);
+    }
     Z.replace(box, f);
+    setArt(p && p.art);
 
     // one line under the plan: lights, music, Xbox
     var parts = [], lights = Z.lights ? Z.lights.list() : [], on = lights.filter(function (l) { return l.on; }).length;
@@ -47,6 +52,24 @@
     if (x && (x.on || x.onTv)) parts.push('Xbox an');
     var cap = $('saverPlanCap');
     if (cap) cap.textContent = 'Wohnung · ' + parts.join(' · ');
+  }
+
+  // v35.5: music playing (Spotify on this TV or Sonos): its cover, blown up and softened, is the background
+  var artNow = '';
+  function setArt(src) {
+    src = src || '';
+    if (src === artNow) return;
+    artNow = src;
+    var layer = $('saverArt');
+    if (!layer) return;
+    if (!src) { layer.classList.remove('on'); document.body.classList.remove('saver-art'); return; }
+    var img = new Image();
+    img.onload = function () {
+      if (artNow !== src) return;
+      layer.style.backgroundImage = 'url("' + src.replace(/"/g, '%22') + '")';
+      layer.classList.add('on'); document.body.classList.add('saver-art');
+    };
+    img.src = src;
   }
 
   function shift() {                                      // a few pixels, slowly – kinder to the panel
@@ -67,6 +90,7 @@
   function stop() {
     clearInterval(timer); clearInterval(shiftTimer); timer = shiftTimer = null;
     if (planOff) { planOff(); planOff = null; }
+    setArt('');
   }
   Z.hooks.saver.push(function (on) { if (on) start(); else stop(); });
 })();
