@@ -36,7 +36,7 @@
       next: Z.calendarNext ? Z.calendarNext() : null,
       xbox: Z.xbox ? Z.xbox.status() : null,
       settings: {
-        widgets: Z.state.widgets, favStyle: Z.state.favStyle, surface: Z.state.surface, glass: Z.state.glass, cardTint: Z.state.tint, pet: Z.pet ? Z.pet.on() : false, petInfo: Z.pet ? Z.pet.info() : '',
+        widgets: Z.state.widgets, favStyle: Z.state.favStyle, surface: Z.state.surface, glass: Z.state.glass, cardTint: Z.state.tint, petKind: Z.pet ? Z.pet.kind() : 'off', petKinds: Z.pet ? Z.pet.kinds : [], petInfo: Z.pet ? Z.pet.info() : '',
         ccMenu: Z.load('ccMenu', true), awakeHours: +Z.load('awakeHours', 4), perfMeter: Z.load('perfMeter', false), newsOutlets: Z.load('newsOutlets', ['tagesschau']), newsTopics: Z.load('newsTopics', ['top', 'inland', 'ausland']),
         background: { source: bg.source, fx: bg.fx, every: bg.every, portrait: bg.portrait, pan: bg.pan !== false, dim: bg.dim },
         calendar: (Z.load('calendarLinks', []) || []).filter(function (l) { return l !== 'demo'; }).length, room: Z.state.room
@@ -59,7 +59,7 @@
 
   // Settings the phone may change. Most of them are read when TV2K starts, so the page reloads itself
   // a moment after the last change (the phone shows the new state right after).
-  var PREFS = ['favStyle', 'surface', 'glass', 'cardTint', 'pet', 'ccMenu', 'newsOutlets', 'newsTopics', 'background', 'widgets', 'goveeKey', 'calendarLinks', 'room', 'guestWifi', 'awakeHours'];
+  var PREFS = ['favStyle', 'surface', 'glass', 'cardTint', 'petKind', 'ccMenu', 'newsOutlets', 'newsTopics', 'background', 'widgets', 'goveeKey', 'calendarLinks', 'room', 'guestWifi', 'awakeHours'];
   function setPref(key, value) {
     if (PREFS.indexOf(key) < 0) return;
     if (key === 'goveeKey' && !/^[A-Za-z0-9-]{20,60}$/.test(String(value || ''))) return Z.toast('Govee-Schlüssel sieht falsch aus');
