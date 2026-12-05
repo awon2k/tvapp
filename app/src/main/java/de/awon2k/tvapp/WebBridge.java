@@ -419,7 +419,7 @@ public class WebBridge {
                 if (art == null) art = md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
                 if (art != null) {
                     String k = "art:" + pkg + ":" + title + ":" + art.getGenerationId();
-                    o.put("art", image(k, new BitmapDrawable(activity.getResources(), art), 480));
+                    o.put("art", image(k, new BitmapDrawable(activity.getResources(), art), 800));   // v35.7: big on the screensaver
                 }
             }
             return o.toString();
