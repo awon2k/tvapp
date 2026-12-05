@@ -39,7 +39,7 @@
     var song = $('saverSong');                            // v35.8: with a cover the song stands on the cover itself
     if (song && p && p.art) { song.querySelector('b').textContent = p.main; song.querySelector('span:last-child').textContent = p.sub; }
     Z.replace(box, f);
-    setArt(p && p.art);
+    if (!artNow && p && p.art) setArt(p.art);          // the first cover right away; changes come through follow()
 
     // one line under the plan: lights, music, Xbox
     var parts = [], lights = Z.lights ? Z.lights.list() : [], on = lights.filter(function (l) { return l.on; }).length;
@@ -65,19 +65,50 @@
     var img = new Image();
     img.onload = function () {
       if (artNow !== src) return;
+      var was = layer.classList.contains('on') && !softAt;   // softened: straight in, it sharpens as it comes
+      if (was) {                                              // otherwise a quick cross-fade to the next cover
+        layer.classList.add('swap'); if (big) big.classList.add('swap');
+        setTimeout(function () { if (artNow !== src) return; put(); layer.classList.remove('swap'); if (big) big.classList.remove('swap'); }, 320);
+      } else put();
+    };
+    img.src = src;
+    function put() {
       layer.style.backgroundImage = 'url("' + src.replace(/"/g, '%22') + '")';
       layer.classList.add('on'); document.body.classList.add('saver-art');
       tintPlan(img);
       if (big) { big.style.backgroundImage = layer.style.backgroundImage; big.classList.add('on'); }   // v35.7: the cover itself, big
-    };
-    img.src = src;
+      if (softAt) soften(false);
+    }
+  }
+  // v36.3: follow the music quickly (every 0.7 s). A new title shows at once and the old cover goes fully soft until
+  // the new one is there; a new cover is taken once it is the same twice in a row (no flashes of placeholders);
+  // a moment without any cover keeps the last one
+  var pending = '', gone = 0, fastT = null, lastTitle = '', softAt = 0;
+  function soften(on) {
+    softAt = on ? Date.now() : 0;
+    var big = $('saverCover'), layer = $('saverArt');
+    if (big) big.classList.toggle('soft', on);
+    if (layer) layer.classList.toggle('soft', on);
+  }
+  function follow() {
+    if (Z.pollNowPlaying) Z.pollNowPlaying();
+    var p = playing(), art = p && p.art || '', title = p ? p.main + '|' + p.sub : '';
+    if (title !== lastTitle) { var changed = !!lastTitle && !!title; lastTitle = title; info(); if (changed && artNow) soften(true); }
+    if (!p) { if (++gone >= 4) { setArt(''); soften(false); } return; }
+    gone = 0;
+    if (!art || art === artNow) {
+      pending = '';
+      if (softAt && Date.now() - softAt > 2600) soften(false);   // same album: the same cover again
+      return;
+    }
+    if (art === pending || softAt) { pending = ''; setArt(art); } else pending = art;   // after a new title: take it at once
   }
 
   // v35.8: the plan takes on the colour of the cover (its strongest hue); the plan itself is drawn in blue (~220°)
   function tintPlan(img) {
     var s = $('saver');
     if (!s) return;
-    var f = '';
+    var hue = 220, sat = '80%';
     try {
       if (img) {
         var c = document.createElement('canvas'); c.width = c.height = 24;
@@ -91,11 +122,67 @@
           var k = Math.round(h / 20); bins[k] = (bins[k] || 0) + sat * mx;
           if (!best || bins[k] > bins[best]) best = k;
         }
-        if (best != null && bins[best] > 6) f = 'hue-rotate(' + Math.round(best * 20 - 220) + 'deg) saturate(1.15)';
-        else f = 'saturate(.35) brightness(1.1)';                     // a grey cover: a silvery plan
+        if (best != null && bins[best] > 6) hue = best * 20;
+        else sat = '12%';                                            // a grey cover: a silvery plan
       }
-    } catch (e) { f = ''; }                                         // a picture from elsewhere cannot be read – stays blue
-    s.style.setProperty('--plan-filter', f || 'none');
+    } catch (e) { hue = 220; sat = '80%'; }                         // a picture from elsewhere cannot be read – stays blue
+    s.style.setProperty('--holo-h', hue);
+    s.style.setProperty('--holo-s', sat);
+  }
+
+  // ------------------------------------------------------------ v36.3: the flat as a turning glass model (CSS 3D)
+  // Floor, rooms and walls are flat boxes placed in 3D once; one CSS animation turns the whole model, so the graphics
+  // chip does all of the moving – no redrawing, perfectly smooth. Lights glow on the floor of their room.
+  var holoBox = null;
+  function holo(host) {
+    var g = Z.floorplan && Z.floorplan.geometry ? Z.floorplan.geometry() : null;
+    if (!g) return function () {};
+    var k = Math.min(host.clientWidth / 1500, host.clientHeight / 820) || .3, px = function (v) { return (v * k).toFixed(1) + 'px'; };
+    var box = document.createElement('div'); box.className = 'holo';
+    var world = document.createElement('div'); world.className = 'holo-world';
+    world.style.width = px(g.w); world.style.height = px(g.h);
+    var floor = document.createElement('div'); floor.className = 'holo-floor'; world.appendChild(floor);
+    g.rooms.forEach(function (r) {
+      var e = document.createElement('div'); e.className = 'holo-room'; e.dataset.room = r.id;
+      e.style.cssText = 'left:' + px(r.x) + ';top:' + px(r.y) + ';width:' + px(r.w) + ';height:' + px(r.h);
+      world.appendChild(e);
+    });
+    var wh = px(70);
+    g.walls.forEach(function (w) {
+      var dx = w[2] - w[0], dy = w[3] - w[1], len = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx) * 180 / Math.PI;
+      var e = document.createElement('div'); e.className = 'holo-wall';
+      e.style.width = px(len); e.style.height = wh;
+      e.style.transform = 'translate(' + px(w[0]) + ',' + px(w[1]) + ') rotate(' + a.toFixed(1) + 'deg) rotateX(90deg)';
+      world.appendChild(e);
+    });
+    g.places.forEach(function (p) {
+      if (p.mode !== 'licht' || !p.light) return;
+      var e = document.createElement('div'); e.className = 'holo-dot'; e.dataset.light = p.light; e.dataset.room = p.room;
+      e.style.left = px(p.x); e.style.top = px(p.y);
+      world.appendChild(e);
+    });
+    box.appendChild(world);
+    host.appendChild(box);
+    holoBox = box;
+    holoLights();
+    return function () { box.remove(); holoBox = null; };
+  }
+  function holoLights() {
+    if (!holoBox || !Z.lights) return;
+    var by = {};
+    Z.lights.list().forEach(function (l) { by[l.id] = l; });
+    var lit = {};
+    Array.prototype.forEach.call(holoBox.querySelectorAll('.holo-dot'), function (d) {
+      var l = by[d.dataset.light], on = !!(l && l.on && !l.offline);
+      d.classList.toggle('on', on);
+      d.style.setProperty('--c', on ? l.color : 'transparent');
+      if (on && !lit[d.dataset.room]) lit[d.dataset.room] = l.color;
+    });
+    Array.prototype.forEach.call(holoBox.querySelectorAll('.holo-room'), function (r) {
+      var c = lit[r.dataset.room];
+      r.classList.toggle('lit', !!c);
+      r.style.setProperty('--c', c || 'transparent');
+    });
   }
 
   function shift() {                                      // a few pixels, slowly – kinder to the panel
@@ -105,16 +192,17 @@
 
   function start() {
     var host = $('saverPlan');
-    if (host && Z.floorplan && Z.floorplan.spinInto && !planOff) planOff = Z.floorplan.spinInto(host);   // v35.8: turning slowly
+    if (host && !planOff) planOff = holo(host);                // v36.3: a glass model that the graphics chip turns
     info();
-    if (Z.floorplan && Z.floorplan.update) Z.floorplan.update();
     clearInterval(timer);
-    timer = setInterval(function () { info(); if (Z.floorplan && Z.floorplan.update) Z.floorplan.update(); }, 15000);
+    timer = setInterval(function () { info(); holoLights(); }, 15000);
     clearInterval(shiftTimer);
     shiftTimer = setInterval(shift, 180000);
+    clearInterval(fastT); pending = ''; gone = 0; lastTitle = '';
+    fastT = setInterval(follow, 700);
   }
   function stop() {
-    clearInterval(timer); clearInterval(shiftTimer); timer = shiftTimer = null;
+    clearInterval(timer); clearInterval(shiftTimer); clearInterval(fastT); timer = shiftTimer = fastT = null;
     if (planOff) { planOff(); planOff = null; }
     setArt('');
   }

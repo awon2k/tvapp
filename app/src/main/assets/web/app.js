@@ -827,10 +827,6 @@ var Z = (function () {
     renderSeg('roomSeg', ROOMS.map(function (r) { return [r, r]; }), state.room, function (v) { state.room = v; save('room', v); $('roomName').textContent = v; });
     renderSeg('surfaceSeg', SURFACES, state.surface, function (v) { state.surface = v; save('surface', v); applySurface(); });
     renderSeg('favStyleSeg', [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']], state.favStyle, function (v) { state.favStyle = v; save('favStyle', v); renderApps(); applyWidgets(); });
-    if (Z.pet) {                                                   // v36: the lion on the start page
-      renderSeg('petSeg', Z.pet.kinds, Z.pet.kind(), function (v) { Z.pet.set(v); });
-      $('petInfo').textContent = Z.pet.info();
-    }
     renderSeg('fxSeg', [[true, 'An'], [false, 'Aus']], state.weatherFx, function (v) {
       state.weatherFx = v; save('weatherFx', v); hooks.fx.forEach(function (fn) { fn(); });
     });
@@ -1510,7 +1506,7 @@ var Z = (function () {
     el: el, replace: replace, keepFocus: keepFocus, focusEl: focusEl, renderStatus: renderStatus,
     openSettings: openSettings, isNative: !!native, $: $, nativeAsync: nativeAsync,
     music: { sonos: 0, upnp: 0 },
-    showSaver: showSaver, launch: launch,
+    showSaver: showSaver, launch: launch, pollNowPlaying: function () { pollNowPlaying(); },
     options: options, homeFirst: homeFirst, overlay: overlay, closeOverlay: closeOverlay, setWidgetEmpty: setWidgetEmpty, showPage: showPage,
     applySections: function () { /* v6 name, kept for modules */ }
   };
