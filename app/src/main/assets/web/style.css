@@ -1433,3 +1433,12 @@ body.frosty .wx-frost { opacity: 1; }
 .sv-cover-big { transition: opacity .5s ease, filter .45s ease; }
 .sv-cover-big.soft { filter: blur(2.6rem) brightness(.7) saturate(1.1); }
 .sv-art.soft { opacity: .55 !important; }
+/* v36.4: the glass model must stand out on any cover – a dark tinted base, brighter glass walls and crisp edges */
+.holo-floor { background: linear-gradient(160deg, hsla(var(--holo-h, 220), var(--holo-s, 80%), 20%, .72), hsla(var(--holo-h, 220), var(--holo-s, 80%), 10%, .78));
+  border: 2px solid hsla(var(--holo-h, 220), var(--holo-s, 80%), 86%, .85); box-shadow: 0 0 2.4rem rgba(0, 0, 0, .45), 0 0 1.4rem hsla(var(--holo-h, 220), var(--holo-s, 80%), 70%, .35); }
+.holo-room { background: none; outline: 1px solid hsla(var(--holo-h, 220), var(--holo-s, 80%), 80%, .16); }
+.holo-room.lit { background: radial-gradient(closest-side, var(--c), transparent); opacity: .55; }
+.holo-wall { background: linear-gradient(to bottom, hsla(var(--holo-h, 220), var(--holo-s, 80%), 35%, .45), hsla(var(--holo-h, 220), var(--holo-s, 80%), 78%, .55));
+  border-bottom: 2px solid hsla(var(--holo-h, 220), var(--holo-s, 80%), 94%, .95); border-left: 1px solid hsla(var(--holo-h, 220), var(--holo-s, 80%), 90%, .5); border-right: 1px solid hsla(var(--holo-h, 220), var(--holo-s, 80%), 90%, .5); }
+.holo-dot { background: rgba(255, 255, 255, .35); }
+.saver .sv-cap { text-shadow: 0 1px .5rem rgba(0, 0, 0, .8), 0 0 1rem rgba(0, 0, 0, .5); }
