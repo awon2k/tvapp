@@ -1,0 +1,339 @@
+package de.awon2k.tvapp;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+/**
+ * Roborock robot vacuums (made for the S5 Max). Sign-in once with the Roborock account (a code arrives by e-mail) –
+ * that gives the list of robots with their keys and room names. From then on everything goes straight to the robot
+ * in the home network (TCP 58867, {@link RoborockLocal}); the cloud is only asked again to refresh the list.
+ *
+ * The sign-in and the robots' keys stay in TV2K's own private storage; the page only ever sees status and names.
+ */
+final class Roborock {
+    private static final String[] BASE_URLS = { "https://euiot.roborock.com", "https://usiot.roborock.com", "https://cniot.roborock.com", "https://ruiot.roborock.com" };
+    private static final SecureRandom RND = new SecureRandom();
+    private static RoborockLocal local;
+
+    private Roborock() { }
+
+    private static SharedPreferences prefs(Context c) {
+        return c.getApplicationContext().getSharedPreferences("roborock", Context.MODE_PRIVATE);
+    }
+
+    // ------------------------------------------------------------------ sign-in
+
+    /** Step 1: Roborock sends a code to this e-mail address. */
+    static String requestCode(Context c, String email) throws Exception {
+        email = email.trim();
+        if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) throw new IOException("E-Mail-Adresse prüfen");
+        JSONObject where = findRegion(c, email);
+        String base = where.getString("url");
+        JSONObject r;
+        if (where.optString("country").isEmpty()) {
+            r = http("POST", base + "/api/v1/sendEmailCode?username=" + enc(email) + "&type=auth", headers(c, email), null);
+        } else {
+            r = http("POST", base + "/api/v4/email/code/send", headers(c, email, "Content-Type", "application/x-www-form-urlencoded", "header_clientlang", "en"),
+                    "email=" + enc(email) + "&type=login&platform=");
+        }
+        check(r, "Code senden");
+        prefs(c).edit().putString("pendingEmail", email).putString("region", where.toString()).apply();
+        return "ok";
+    }
+
+    /** Step 2: sign in with the code; fetches the robots and rooms and looks for the robot in the home network. */
+    static String login(Context c, String code) throws Exception {
+        SharedPreferences p = prefs(c);
+        String email = p.getString("pendingEmail", "");
+        if (email.isEmpty()) throw new IOException("Zuerst den Code anfordern");
+        JSONObject where = new JSONObject(p.getString("region", "{}"));
+        String base = where.getString("url");
+        JSONObject r;
+        code = code.replaceAll("\\s", "");
+        if (where.optString("country").isEmpty()) {
+            r = http("POST", base + "/api/v1/loginWithCode?username=" + enc(email) + "&verifycode=" + enc(code) + "&verifycodetype=AUTH_EMAIL_CODE", headers(c, email), null);
+        } else {
+            StringBuilder ks = new StringBuilder();
+            String abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+            for (int i = 0; i < 16; i++) ks.append(abc.charAt(RND.nextInt(abc.length())));
+            JSONObject sign = http("POST", base + "/api/v3/key/sign?s=" + ks, headers(c, email), null);
+            check(sign, "Anmelden");
+            String k = sign.getJSONObject("data").getString("k");
+            int major = 14, minor = 0;
+            try {
+                JSONObject ag = http("GET", base + "/api/v3/app/agreement/latest?country=" + enc(where.getString("country")), new String[] { "header_clientlang", "en" }, null);
+                if (ag.optInt("code") == 200) { major = ag.getJSONObject("data").optInt("majorVersion", major); minor = ag.getJSONObject("data").optInt("minorVersion", minor); }
+            } catch (Exception ignored) { }
+            r = http("POST", base + "/api/v4/auth/email/login/code",
+                    headers(c, email, "x-mercy-ks", ks.toString(), "x-mercy-k", k, "Content-Type", "application/x-www-form-urlencoded",
+                            "header_clientlang", "en", "header_appversion", "4.54.02", "header_phonesystem", "iOS", "header_phonemodel", "iPhone16,1"),
+                    "country=" + enc(where.getString("country")) + "&countryCode=" + enc(where.optString("countrycode")) + "&email=" + enc(email)
+                            + "&code=" + enc(code) + "&majorVersion=" + major + "&minorVersion=" + minor);
+        }
+        int rc = r.optInt("code");
+        if (rc == 2018) throw new IOException("Code falsch – bitte prüfen");
+        if (rc == 3009 || rc == 3006) throw new IOException("Bitte zuerst in der Roborock-App die Nutzungsbedingungen bestätigen");
+        check(r, "Anmelden");
+        p.edit().putString("user", r.getJSONObject("data").toString()).putString("email", email).remove("pendingEmail").apply();
+        refreshHome(c);
+        try { find(c); } catch (Exception ignored) { }              // the robot may be offline – found later
+        return info(c).toString();
+    }
+
+    static void logout(Context c) {
+        if (local != null) local.close();
+        local = null;
+        prefs(c).edit().clear().apply();
+    }
+
+    /** Robots and room names from the Roborock account. */
+    static void refreshHome(Context c) throws Exception {
+        SharedPreferences p = prefs(c);
+        JSONObject user = new JSONObject(p.getString("user", "{}"));
+        JSONObject rriot = user.getJSONObject("rriot");
+        String email = p.getString("email", "");
+        JSONObject where = new JSONObject(p.getString("region", "{}"));
+        JSONObject homeId = http("GET", where.getString("url") + "/api/v1/getHomeDetail", headers(c, email, "Authorization", user.optString("token")), null);
+        if (homeId.optInt("code") == 2010) throw new IOException("Anmeldung abgelaufen – bitte neu anmelden");
+        check(homeId, "Zuhause laden");
+        JSONObject home = null;
+        for (String prefix : new String[] { "/v3", "" }) {                     // the newer list first, like the Roborock app
+            String path = prefix + "/user/homes/" + homeId.getJSONObject("data").get("rrHomeId");
+            String auth = RoborockProto.hawk(rriot.getString("u"), rriot.getString("s"), rriot.getString("h"), path, System.currentTimeMillis() / 1000, ProtoNonce.next());
+            home = http("GET", rriot.getJSONObject("r").getString("a").replaceAll("/+$", "") + path, new String[] { "Authorization", auth }, null);
+            if (home.optBoolean("success") && home.optJSONObject("result") != null) break;
+        }
+        if (home == null || !home.optBoolean("success")) throw new IOException("Roboter-Liste nicht geladen");
+        JSONObject res = home.getJSONObject("result");
+        JSONObject products = new JSONObject();
+        JSONArray pr = res.optJSONArray("products");
+        for (int i = 0; pr != null && i < pr.length(); i++) products.put(pr.getJSONObject(i).optString("id"), pr.getJSONObject(i));
+        JSONArray robots = new JSONArray();
+        for (String list : new String[] { "devices", "receivedDevices" }) {
+            JSONArray d = res.optJSONArray(list);
+            for (int i = 0; d != null && i < d.length(); i++) {
+                JSONObject dev = d.getJSONObject(i), prod = products.optJSONObject(dev.optString("productId"));
+                String model = prod == null ? "" : prod.optString("model");
+                if (!model.contains("vacuum")) continue;
+                robots.put(new JSONObject().put("duid", dev.optString("duid")).put("name", dev.optString("name"))
+                        .put("key", dev.optString("localKey")).put("model", model).put("pv", dev.optString("pv"))
+                        .put("product", prod == null ? "" : prod.optString("name")));
+            }
+        }
+        JSONObject rooms = new JSONObject();
+        JSONArray rr = res.optJSONArray("rooms");
+        for (int i = 0; rr != null && i < rr.length(); i++) rooms.put(String.valueOf(rr.getJSONObject(i).opt("id")), rr.getJSONObject(i).optString("name"));
+        p.edit().putString("robots", robots.toString()).putString("rooms", rooms.toString()).apply();
+    }
+
+    // ------------------------------------------------------------------ the robot in the home network
+
+    private static JSONObject robot(Context c) throws Exception {
+        JSONArray r = new JSONArray(prefs(c).getString("robots", "[]"));
+        return r.length() > 0 ? r.getJSONObject(0) : null;
+    }
+
+    /** Looks for the robot: addresses in the own /24 with port 58867 open that answer with the robot's key. */
+    static String find(Context c) throws Exception {
+        final JSONObject rb = robot(c);
+        if (rb == null) throw new IOException("Kein Roboter im Konto");
+        String me = SelfSetup.ownIp();
+        if (me.isEmpty()) throw new IOException("Kein WLAN");
+        String base = me.substring(0, me.lastIndexOf('.') + 1);
+        ExecutorService pool = Executors.newFixedThreadPool(48);
+        List<Future<String>> jobs = new ArrayList<>();
+        for (int i = 1; i < 255; i++) {
+            final String ip = base + i;
+            if (ip.equals(me)) continue;
+            jobs.add(pool.submit(() -> open(ip) ? ip : null));
+        }
+        List<String> open = new ArrayList<>();
+        for (Future<String> f : jobs) { String ip = f.get(); if (ip != null) open.add(ip); }
+        pool.shutdown();
+        for (String ip : open) {
+            if (RoborockLocal.answers(ip, rb.getString("key"), 2500)) {
+                prefs(c).edit().putString("ip", ip).apply();
+                synchronized (Roborock.class) { if (local != null) local.close(); local = null; }
+                return ip;
+            }
+        }
+        throw new IOException(open.isEmpty() ? "Roboter nicht im WLAN gefunden – ist er an und verbunden?" : "Roboter antwortet nicht");
+    }
+
+    private static boolean open(String ip) {
+        try (Socket s = new Socket()) { s.connect(new InetSocketAddress(ip, RoborockLocal.PORT), 400); return true; } catch (IOException e) { return false; }
+    }
+
+    private static synchronized RoborockLocal client(Context c) throws Exception {
+        JSONObject rb = robot(c);
+        String ip = prefs(c).getString("ip", "");
+        if (rb == null) throw new IOException("Kein Roboter eingerichtet");
+        if (ip.isEmpty()) throw new IOException("Roboter noch nicht gefunden");
+        if (local == null || !local.host().equals(ip)) { if (local != null) local.close(); local = new RoborockLocal(ip, rb.getString("key")); }
+        return local;
+    }
+
+    /** One call to the robot; returns the "result" as JSON text. */
+    static String call(Context c, String method, String params) throws Exception {
+        String reply = client(c).call(method, params, 5000);
+        JSONObject o = new JSONObject(reply);
+        if (o.has("error")) throw new IOException("Roboter: " + o.get("error"));
+        Object res = o.opt("result");
+        if ("unknown_method".equals(res)) throw new IOException("Das kann dieser Roboter nicht");
+        return String.valueOf(res);
+    }
+
+    /** What the page may know: signed in, robot name and model, address – never keys. */
+    static JSONObject info(Context c) throws Exception {
+        SharedPreferences p = prefs(c);
+        JSONObject o = new JSONObject().put("signedIn", p.contains("user")).put("email", p.getString("email", p.getString("pendingEmail", "")))
+                .put("codeSent", p.contains("pendingEmail")).put("ip", p.getString("ip", ""));
+        JSONObject rb = robot(c);
+        if (rb != null) o.put("name", rb.optString("name")).put("model", rb.optString("model")).put("product", rb.optString("product")).put("pv", rb.optString("pv"));
+        return o;
+    }
+
+    /** Status for the page: info + the robot's own status (or why it is not reachable). */
+    static String status(Context c) throws Exception {
+        JSONObject o = info(c);
+        if (!o.optBoolean("signedIn") || !o.has("name")) return o.toString();
+        try {
+            JSONArray st = new JSONArray(call(c, "get_status", null));
+            o.put("online", true).put("status", st.getJSONObject(0));
+        } catch (Exception e) {
+            o.put("online", false).put("problem", e.getMessage());
+        }
+        return o.toString();
+    }
+
+    /** Rooms the robot knows ([{seg, name}]): its segment numbers with the names from the account. */
+    static String rooms(Context c) throws Exception {
+        JSONArray map = new JSONArray(call(c, "get_room_mapping", null));
+        JSONObject names = new JSONObject(prefs(c).getString("rooms", "{}"));
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < map.length(); i++) {
+            JSONArray e = map.getJSONArray(i);
+            out.put(new JSONObject().put("seg", e.getInt(0)).put("name", names.optString(String.valueOf(e.opt(1)), "Raum " + e.getInt(0))));
+        }
+        return out.toString();
+    }
+
+    /** start · pause · stop · home · find · rooms [ids] · fan [code] · consumables. */
+    static String command(Context c, String what, String arg) throws Exception {
+        switch (what) {
+            case "start": return call(c, "app_start", null);
+            case "pause": return call(c, "app_pause", null);
+            case "stop": return call(c, "app_stop", null);
+            case "home": return call(c, "app_charge", null);
+            case "find": return call(c, "find_me", null);
+            case "rooms": {
+                JSONArray ids = new JSONArray(arg);
+                if (ids.length() == 0) throw new IOException("Kein Raum gewählt");
+                for (int i = 0; i < ids.length(); i++) ids.put(i, ids.getInt(i));
+                return call(c, "app_segment_clean", ids.toString());
+            }
+            case "fan": return call(c, "set_custom_mode", "[" + Integer.parseInt(arg) + "]");
+            case "consumables": return call(c, "get_consumable", null);
+            default: throw new IOException("Unbekannt: " + what);
+        }
+    }
+
+    // ------------------------------------------------------------------ HTTP
+
+    private static JSONObject findRegion(Context c, String email) throws Exception {
+        for (String base : BASE_URLS) {
+            try {
+                JSONObject r = http("POST", base + "/api/v1/getUrlByEmail?email=" + enc(email) + "&needtwostepauth=false", new String[0], null);
+                if (r.optInt("code") == 200 && r.has("data")) {
+                    JSONObject d = r.getJSONObject("data");
+                    if (!d.isNull("countrycode") || !d.isNull("country"))
+                        return new JSONObject().put("url", d.getString("url")).put("country", d.isNull("country") ? "" : d.optString("country"))
+                                .put("countrycode", d.isNull("countrycode") ? "" : d.optString("countrycode"));
+                }
+                if (r.optInt("code") == 2003) throw new IOException("E-Mail-Adresse prüfen");
+            } catch (IOException e) {
+                if (e.getMessage() != null && e.getMessage().startsWith("E-Mail")) throw e;
+            }
+        }
+        throw new IOException("Kein Roborock-Konto mit dieser E-Mail gefunden");
+    }
+
+    private static String[] headers(Context c, String email, String... more) throws Exception {
+        String[] h = new String[2 + more.length];
+        h[0] = "header_clientid"; h[1] = clientId(c, email);
+        System.arraycopy(more, 0, h, 2, more.length);
+        return h;
+    }
+
+    private static String clientId(Context c, String email) throws Exception {
+        SharedPreferences p = prefs(c);
+        String dev = p.getString("device", "");
+        if (dev.isEmpty()) {
+            byte[] b = new byte[16]; RND.nextBytes(b);
+            dev = RoborockProto.base64(b).replace('+', '-').replace('/', '_').replace("=", "");
+            p.edit().putString("device", dev).apply();
+        }
+        MessageDigest md = MessageDigest.getInstance("MD5");
+        md.update(email.getBytes(StandardCharsets.UTF_8));
+        md.update(dev.getBytes(StandardCharsets.UTF_8));
+        return RoborockProto.base64(md.digest());
+    }
+
+    private static void check(JSONObject r, String what) throws IOException {
+        int code = r.optInt("code", 200);
+        if (code == 200 || r.optBoolean("success")) return;
+        if (code == 9002) throw new IOException("Zu viele Codes angefordert – später nochmal");
+        if (code == 2008 || code == 3039) throw new IOException("Kein Roborock-Konto mit dieser E-Mail");
+        throw new IOException(what + ": " + r.optString("msg", "Fehler " + code));
+    }
+
+    private static String enc(String s) throws Exception { return URLEncoder.encode(s, "UTF-8"); }
+
+    private static JSONObject http(String method, String url, String[] headers, String form) throws Exception {
+        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+        h.setConnectTimeout(8000);
+        h.setReadTimeout(12000);
+        h.setRequestMethod(method);
+        for (int i = 0; i + 1 < headers.length; i += 2) h.setRequestProperty(headers[i], headers[i + 1]);
+        if (form != null || "POST".equals(method)) {
+            h.setDoOutput(true);
+            byte[] b = (form == null ? "" : form).getBytes(StandardCharsets.UTF_8);
+            try (OutputStream o = h.getOutputStream()) { o.write(b); }
+        }
+        int sc = h.getResponseCode();
+        InputStream in = sc >= 400 ? h.getErrorStream() : h.getInputStream();
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        if (in != null) { byte[] buf = new byte[8192]; int n; while ((n = in.read(buf)) > 0) bo.write(buf, 0, n); in.close(); }
+        String body = bo.toString("UTF-8");
+        try { return new JSONObject(body); } catch (Exception e) { throw new IOException("Roborock antwortet nicht (" + sc + ")"); }
+    }
+
+    /** Short random strings for the Hawk header. */
+    private static final class ProtoNonce {
+        static String next() {
+            byte[] b = new byte[6]; RND.nextBytes(b);
+            return RoborockProto.base64(b).replace('+', '-').replace('/', '_').replace("=", "");
+        }
+    }
+}

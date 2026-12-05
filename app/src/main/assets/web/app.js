@@ -28,9 +28,10 @@ var Z = (function () {
     dim: { name: 'Dunkler', icon: 'moon', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
     saver: { name: 'Bildschirmschoner', icon: 'monitor', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
     nextbg: { name: 'Nächstes Bild', icon: 'image', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
-    xbox: { name: 'Xbox', icon: 'gamepad', sizes: { S: [3, 1], M: [4, 2], L: [5, 2] }, def: 'M' }
+    xbox: { name: 'Xbox', icon: 'gamepad', sizes: { S: [3, 1], M: [4, 2], L: [5, 2] }, def: 'M' },
+    robot: { name: 'Saugroboter', icon: 'vacuum', sizes: { S: [3, 1], M: [4, 2] }, def: 'S' }
   };
-  var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'plan', 'lights', 'news', 'sleep', 'timer', 'dim', 'saver', 'nextbg', 'album', 'favorites', 'music', 'xbox'];
+  var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'plan', 'lights', 'news', 'sleep', 'timer', 'dim', 'saver', 'nextbg', 'album', 'favorites', 'music', 'xbox', 'robot'];
   var SURFACES = [['solid', 'Deckend'], ['glass', 'Glas']];
   // v35.3: card colours – [id, name, top colour, bottom colour]; glass and solid both use them
   var TINTS = [['night', 'Nacht', [44, 48, 80], [24, 27, 46]], ['graphite', 'Graphit', [58, 60, 66], [28, 29, 33]],
