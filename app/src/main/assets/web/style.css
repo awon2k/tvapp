@@ -1357,8 +1357,8 @@ body.saver-art .sv-art { filter: blur(2.4rem) saturate(1.25) brightness(.45); }
 .saver .sv-right, body.saver-photos .sv-right { background: none; }
 .saver .sv-plan, body.saver-photos .sv-plan, body.saver-art .saver .sv-plan { height: 40vh; }
 .sv-plan::before, .sv-plan::after { content: ''; position: absolute; left: 50%; top: 56%; width: 92%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
-  transform: translate(-50%, -50%) scaleY(.5); border: 1px solid hsla(var(--holo-h, 220), var(--holo-s, 80%), 80%, .22); }
-.sv-plan::after { width: 104%; border: 1px dashed hsla(var(--holo-h, 220), var(--holo-s, 80%), 80%, .3); animation: svRing 90s linear infinite; }
+  transform: translate(-50%, -50%) scaleY(.5); border: 1px solid rgba(150, 200, 255, .22); filter: var(--plan-filter, none); }
+.sv-plan::after { width: 104%; border: 1px dashed rgba(150, 200, 255, .3); animation: svRing 90s linear infinite; }
 @keyframes svRing { to { transform: translate(-50%, -50%) scaleY(.5) rotate(-360deg); } }
 .saver .sv-cap { margin-top: -.6rem; }
 /* sound waves: only where they move */
@@ -1413,32 +1413,18 @@ body.frosty .wx-frost { opacity: 1; }
 .sv-art { transition: opacity .5s ease; }
 .sv-cover-big { transition: opacity .5s ease; }
 .sv-art.swap, .sv-cover-big.swap { opacity: 0 !important; transition-duration: .3s; }
-/* v36.3: the screensaver plan as a turning glass model – one CSS animation, all on the graphics chip; a bit smaller */
+/* v36.5: the screensaver plan a bit smaller */
 .saver .sv-right, body.saver-photos .sv-right, body.saver-art .saver .sv-right { width: 26vw; }
 .saver .sv-plan, body.saver-photos .sv-plan, body.saver-art .saver .sv-plan { height: 28vh; }
 .saver .sv-left { bottom: calc(28vh + 6.5rem); }
-.holo { position: absolute; inset: 0; display: grid; place-items: center; perspective: 2200px; perspective-origin: 50% 30%; }
-.holo-world { position: relative; transform-style: preserve-3d; transform: rotateX(58deg) rotateZ(0deg); animation: holoSpin 240s linear infinite; will-change: transform; }
-@keyframes holoSpin { to { transform: rotateX(58deg) rotateZ(360deg); } }
-.holo-floor { position: absolute; inset: -1px; border-radius: 2px; background: hsla(var(--holo-h, 220), var(--holo-s, 80%), 62%, .12);
-  border: 1px solid hsla(var(--holo-h, 220), var(--holo-s, 80%), 82%, .45); box-shadow: 0 0 3rem hsla(var(--holo-h, 220), var(--holo-s, 80%), 60%, .22); }
-.holo-room { position: absolute; background: hsla(var(--holo-h, 220), var(--holo-s, 80%), 70%, .05); transition: background 1.2s ease; }
-.holo-room.lit { background: radial-gradient(closest-side, var(--c), transparent); opacity: .5; }
-.holo-wall { position: absolute; left: 0; top: 0; transform-origin: 0 0; backface-visibility: visible;
-  background: linear-gradient(to bottom, hsla(var(--holo-h, 220), var(--holo-s, 80%), 85%, .14), hsla(var(--holo-h, 220), var(--holo-s, 80%), 90%, .42));
-  border-bottom: 1.5px solid hsla(var(--holo-h, 220), var(--holo-s, 80%), 92%, .85); }
-.holo-dot { position: absolute; width: .7rem; height: .7rem; margin: -.35rem 0 0 -.35rem; border-radius: 50%; background: hsla(var(--holo-h, 220), 30%, 90%, .35); }
-.holo-dot.on { background: var(--c); box-shadow: 0 0 .8rem .3rem var(--c); }
 /* v36.3: between two songs the old cover goes fully soft until the new one is there */
 .sv-cover-big { transition: opacity .5s ease, filter .45s ease; }
 .sv-cover-big.soft { filter: blur(2.6rem) brightness(.7) saturate(1.1); }
 .sv-art.soft { opacity: .55 !important; }
-/* v36.4: the glass model must stand out on any cover – a dark tinted base, brighter glass walls and crisp edges */
-.holo-floor { background: linear-gradient(160deg, hsla(var(--holo-h, 220), var(--holo-s, 80%), 20%, .72), hsla(var(--holo-h, 220), var(--holo-s, 80%), 10%, .78));
-  border: 2px solid hsla(var(--holo-h, 220), var(--holo-s, 80%), 86%, .85); box-shadow: 0 0 2.4rem rgba(0, 0, 0, .45), 0 0 1.4rem hsla(var(--holo-h, 220), var(--holo-s, 80%), 70%, .35); }
-.holo-room { background: none; outline: 1px solid hsla(var(--holo-h, 220), var(--holo-s, 80%), 80%, .16); }
-.holo-room.lit { background: radial-gradient(closest-side, var(--c), transparent); opacity: .55; }
-.holo-wall { background: linear-gradient(to bottom, hsla(var(--holo-h, 220), var(--holo-s, 80%), 35%, .45), hsla(var(--holo-h, 220), var(--holo-s, 80%), 78%, .55));
-  border-bottom: 2px solid hsla(var(--holo-h, 220), var(--holo-s, 80%), 94%, .95); border-left: 1px solid hsla(var(--holo-h, 220), var(--holo-s, 80%), 90%, .5); border-right: 1px solid hsla(var(--holo-h, 220), var(--holo-s, 80%), 90%, .5); }
-.holo-dot { background: rgba(255, 255, 255, .35); }
 .saver .sv-cap { text-shadow: 0 1px .5rem rgba(0, 0, 0, .8), 0 0 1rem rgba(0, 0, 0, .5); }
+/* v36.5: back to the drawn plan that turns, in the colour of the cover; sound waves move while it turns */
+.sv-plan .fp-svg.fp-spin { filter: var(--plan-filter, none); }
+.saver .fp-spin .fp-ripple.on { display: inline; }
+.saver .fp-spin .fp-ripple ellipse { animation: fpRipple 3.6s ease-out infinite; animation-delay: var(--rp, 0ms); transform: none; opacity: 0; }
+.saver .fp-spin .fp-ripple ellipse:nth-child(2) { animation-delay: calc(var(--rp, 0ms) + 1.2s); }
+.saver .fp-spin .fp-ripple ellipse:nth-child(3) { animation-delay: calc(var(--rp, 0ms) + 2.4s); }

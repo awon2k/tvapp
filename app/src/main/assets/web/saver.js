@@ -108,7 +108,7 @@
   function tintPlan(img) {
     var s = $('saver');
     if (!s) return;
-    var hue = 220, sat = '80%';
+    var f = '';
     try {
       if (img) {
         var c = document.createElement('canvas'); c.width = c.height = 24;
@@ -122,67 +122,11 @@
           var k = Math.round(h / 20); bins[k] = (bins[k] || 0) + sat * mx;
           if (!best || bins[k] > bins[best]) best = k;
         }
-        if (best != null && bins[best] > 6) hue = best * 20;
-        else sat = '12%';                                            // a grey cover: a silvery plan
+        if (best != null && bins[best] > 6) f = 'hue-rotate(' + Math.round(best * 20 - 220) + 'deg) saturate(1.15)';
+        else f = 'saturate(.35) brightness(1.1)';                     // a grey cover: a silvery plan
       }
-    } catch (e) { hue = 220; sat = '80%'; }                         // a picture from elsewhere cannot be read – stays blue
-    s.style.setProperty('--holo-h', hue);
-    s.style.setProperty('--holo-s', sat);
-  }
-
-  // ------------------------------------------------------------ v36.3: the flat as a turning glass model (CSS 3D)
-  // Floor, rooms and walls are flat boxes placed in 3D once; one CSS animation turns the whole model, so the graphics
-  // chip does all of the moving – no redrawing, perfectly smooth. Lights glow on the floor of their room.
-  var holoBox = null;
-  function holo(host) {
-    var g = Z.floorplan && Z.floorplan.geometry ? Z.floorplan.geometry() : null;
-    if (!g) return function () {};
-    var k = Math.min(host.clientWidth / 1500, host.clientHeight / 820) || .3, px = function (v) { return (v * k).toFixed(1) + 'px'; };
-    var box = document.createElement('div'); box.className = 'holo';
-    var world = document.createElement('div'); world.className = 'holo-world';
-    world.style.width = px(g.w); world.style.height = px(g.h);
-    var floor = document.createElement('div'); floor.className = 'holo-floor'; world.appendChild(floor);
-    g.rooms.forEach(function (r) {
-      var e = document.createElement('div'); e.className = 'holo-room'; e.dataset.room = r.id;
-      e.style.cssText = 'left:' + px(r.x) + ';top:' + px(r.y) + ';width:' + px(r.w) + ';height:' + px(r.h);
-      world.appendChild(e);
-    });
-    var wh = px(70);
-    g.walls.forEach(function (w) {
-      var dx = w[2] - w[0], dy = w[3] - w[1], len = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx) * 180 / Math.PI;
-      var e = document.createElement('div'); e.className = 'holo-wall';
-      e.style.width = px(len); e.style.height = wh;
-      e.style.transform = 'translate(' + px(w[0]) + ',' + px(w[1]) + ') rotate(' + a.toFixed(1) + 'deg) rotateX(90deg)';
-      world.appendChild(e);
-    });
-    g.places.forEach(function (p) {
-      if (p.mode !== 'licht' || !p.light) return;
-      var e = document.createElement('div'); e.className = 'holo-dot'; e.dataset.light = p.light; e.dataset.room = p.room;
-      e.style.left = px(p.x); e.style.top = px(p.y);
-      world.appendChild(e);
-    });
-    box.appendChild(world);
-    host.appendChild(box);
-    holoBox = box;
-    holoLights();
-    return function () { box.remove(); holoBox = null; };
-  }
-  function holoLights() {
-    if (!holoBox || !Z.lights) return;
-    var by = {};
-    Z.lights.list().forEach(function (l) { by[l.id] = l; });
-    var lit = {};
-    Array.prototype.forEach.call(holoBox.querySelectorAll('.holo-dot'), function (d) {
-      var l = by[d.dataset.light], on = !!(l && l.on && !l.offline);
-      d.classList.toggle('on', on);
-      d.style.setProperty('--c', on ? l.color : 'transparent');
-      if (on && !lit[d.dataset.room]) lit[d.dataset.room] = l.color;
-    });
-    Array.prototype.forEach.call(holoBox.querySelectorAll('.holo-room'), function (r) {
-      var c = lit[r.dataset.room];
-      r.classList.toggle('lit', !!c);
-      r.style.setProperty('--c', c || 'transparent');
-    });
+    } catch (e) { f = ''; }                                         // a picture from elsewhere cannot be read – stays blue
+    s.style.setProperty('--plan-filter', f || 'none');
   }
 
   function shift() {                                      // a few pixels, slowly – kinder to the panel
@@ -192,10 +136,11 @@
 
   function start() {
     var host = $('saverPlan');
-    if (host && !planOff) planOff = holo(host);                // v36.3: a glass model that the graphics chip turns
+    if (host && Z.floorplan && Z.floorplan.spinInto && !planOff) planOff = Z.floorplan.spinInto(host);   // turning slowly
     info();
+    if (Z.floorplan && Z.floorplan.update) Z.floorplan.update();
     clearInterval(timer);
-    timer = setInterval(function () { info(); holoLights(); }, 15000);
+    timer = setInterval(function () { info(); if (Z.floorplan && Z.floorplan.update) Z.floorplan.update(); }, 15000);
     clearInterval(shiftTimer);
     shiftTimer = setInterval(shift, 180000);
     clearInterval(fastT); pending = ''; gone = 0; lastTitle = '';
