@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>TV2K · Spotify</title>
+<body style="font:17px -apple-system,system-ui,sans-serif;background:#0b1020;color:#fff;display:grid;place-items:center;min-height:90vh;margin:0;text-align:center">
+<div><h2 id="t">Weiter zum Fernseher …</h2><p id="s" style="color:#9aa"></p></div>
+<script>
+/* TV2K – Spotify sign-in hand-off. Spotify only allows https redirect addresses, the TV is only reachable in the
+   home network, so this page passes code and state on to the TV named in the state (private addresses only).
+   The code is useless without the PKCE verifier, which never leaves the TV. */
+(function () {
+  var q = new URLSearchParams(location.search), st = q.get('state') || '', ip = st.split('~')[0];
+  var priv = /^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/;
+  if (!priv.test(ip)) {
+    document.getElementById('t').textContent = 'Das hat nicht geklappt';
+    document.getElementById('s').textContent = 'Bitte am Handy in TV2K noch einmal „Mit Spotify verbinden“ wählen.';
+    return;
+  }
+  var out = new URLSearchParams();
+  ['code', 'state', 'error'].forEach(function (k) { if (q.get(k)) out.set(k, q.get(k)); });
+  location.replace('http://' + ip + ':8770/spotify/cb?' + out.toString());
+})();
+</script>
+</body>
+</html>

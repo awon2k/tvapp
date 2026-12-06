@@ -960,8 +960,10 @@ var Z = (function () {
       try { var raw = native.getNowPlaying(); np = raw ? JSON.parse(raw) : null; } catch (e) { np = null; }
     }
     if (np && !np.title) np = null;
+    if (window.Z && Z.spotifyRemote) { var rem = Z.spotifyRemote(np); if (rem) np = rem; }   // v37.4: Spotify plays in another room
     var was = state.nowPlaying;
-    var same = was && np && was.pkg === np.pkg && was.title === np.title && was.artist === np.artist && was.playing === np.playing && was.art === np.art;
+    var same = was && np && was.pkg === np.pkg && was.title === np.title && was.artist === np.artist && was.playing === np.playing && was.art === np.art &&
+      was.where === np.where;
     if (same || (!was && !np)) return;
     state.nowPlaying = np;
     renderNowPlaying();
@@ -971,7 +973,9 @@ var Z = (function () {
     var hadFocus = widgetEl('playing').contains(document.activeElement);
     $('nowPlaying').hidden = !np;
     if (np) {
-      $('npEyebrow').textContent = (np.playing ? 'Läuft gerade · ' : 'Pausiert · ') + np.app;
+      $('npEyebrow').textContent = (np.playing ? 'Läuft gerade · ' : 'Pausiert · ') + np.app + (np.where ? ' · ' + np.where : '');
+      var spot = np.pkg === 'com.spotify.tv.android' && window.Z && Z.spotify && Z.spotify.linked();
+      $('npOut').hidden = !spot;
       $('npTitle').textContent = np.title;
       $('npArtist').textContent = np.artist || '';
       $('npToggle').innerHTML = icon(np.playing ? 'pause' : 'play');
@@ -992,6 +996,7 @@ var Z = (function () {
     if (hadFocus && !visible(document.activeElement)) homeFirst().focus({ preventScroll: true });
   }
   function media(action) {
+    if (state.nowPlaying && state.nowPlaying.remote && window.Z && Z.spotify) return Z.spotify.control(action);
     if (!native) return toast('Nur auf dem Fire TV');
     if (!native.mediaAction(action)) return toast('Keine Wiedergabe gefunden');
     setTimeout(pollNowPlaying, 500);
@@ -1516,6 +1521,7 @@ var Z = (function () {
     $('npToggle').addEventListener('click', function () { media('toggle'); });
     $('npNext').addEventListener('click', function () { media('next'); });
     $('npOpen').addEventListener('click', function () { if (state.nowPlaying) launch(state.nowPlaying.pkg); });
+    $('npOut').addEventListener('click', function () { if (window.Z && Z.spotify) Z.spotify.choose(); });
     window.addEventListener('online', renderStatus);
     window.addEventListener('offline', renderStatus);
 

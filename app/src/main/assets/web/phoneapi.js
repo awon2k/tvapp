@@ -28,6 +28,7 @@
       dim: Z.dim ? Z.dim.text() : '',
       soundbar: Z.soundbar ? Z.soundbar.status() : null,
       robot: Z.robot ? Object.assign(Z.robot.status(), { msg: robotMsg }) : null,
+      spotify: Z.spotify ? Z.spotify.info() : null,
       guestWifi: (Z.load('guestWifi', null) || {}).ssid || '',     // the password stays on the TV
       ble: Z.bleLights ? Z.bleLights.info() : null,
       hisense: Z.hisense ? Z.hisense.snap() : null,
@@ -86,6 +87,9 @@
   }
 
   var ACTIONS = {
+    'spotify.begin': function (a) { if (Z.spotify) { Z.spotify.begin(a.clientId, a.ip); publish(); } },
+    'spotify.code': function (a) { if (Z.spotify) Z.spotify.onCode(String(a.code || ''), String(a.state || '')); },
+    'spotify.unlink': function () { if (Z.spotify) { Z.spotify.unlink(); publish(); } },
     'robot': function (a) { if (Z.robot) Z.robot.act(String(a.what || ''), a.rooms).then(publish); },
     'robot.code': function (a) { robotStep(Z.robot.code(String(a.email || '')), 'Code ist unterwegs – E-Mail prüfen'); },
     'robot.login': function (a) { robotStep(Z.robot.login(String(a.code || '')), 'Verbunden'); },

@@ -59,6 +59,7 @@ public class WebBridge {
             "www.tagesschau.de",
             "www.spiegel.de", "newsfeed.zeit.de", "rss.sueddeutsche.de", "www.faz.net", "www.tagesspiegel.de",
             "www.rbb24.de", "www.heise.de", "feeds.bbci.co.uk", "www.theguardian.com",
+            "accounts.spotify.com", "api.spotify.com",                    // v37.4: choose where Spotify plays
     };
     /** Host suffixes, e.g. published iCloud calendars (pXX-caldav.icloud.com). */
     private static final String[] ALLOWED_SUFFIXES = {
