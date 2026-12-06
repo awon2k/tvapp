@@ -10,7 +10,7 @@
   var $ = Z.$;
   var native = window.Android;
   var DEMO = !Z.isNative && /[?&]demo\b/.test(location.search);
-  var PAGES = [['start', 'Start'], ['licht', 'Wohnung'], ['apps', 'Apps'], ['settings', 'Einstellungen'], ['saver', 'Bildschirmschoner']];
+  var PAGES = [['start', 'Start'], ['licht', 'Wohnung'], ['musik', 'Ton'], ['apps', 'Apps'], ['settings', 'Einstellungen'], ['saver', 'Bildschirmschoner']];
 
   var PRESETS = [
     ['mitternacht', 'Mitternacht', 'radial-gradient(70rem 55rem at 0% 0%, rgba(59,114,237,.30), transparent 70%), radial-gradient(60rem 45rem at 100% 0%, rgba(80,110,170,.18), transparent 70%), #121420'],

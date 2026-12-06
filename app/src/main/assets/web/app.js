@@ -346,10 +346,9 @@ var Z = (function () {
   }
 
   // ------------------------------------------------------------ shell & pages
-  var SLOTS = { licht: [['lights', 'slotLicht', 'lightsWidget'], ['speakersWrap', 'slotMusik', 'musicWidget']] };   // Licht and Musik are one page: Wohnung
+  var SLOTS = { licht: [['lights', 'slotLicht', 'lightsWidget']], musik: [['speakersWrap', 'slotMusik', 'musicWidget']] };   // v37.6: speakers on the Ton page
   /** Shows a page. Lights and speakers are rendered once and move between the Start widget and their page. */
   function showPage(name, focusFirst) {
-    if (name === 'musik') name = 'licht';                                   // old name of the music page
     if (state.moving) endMove();
     var prev = state.page;
     if (name !== prev) {
@@ -1080,7 +1079,7 @@ var Z = (function () {
     if (state.sheetOpen) return 'light';
     if (!e || !e.closest) return null;
     if (e.closest('.light') && !e.closest('.setup')) return 'light';
-    if (e.closest('.speaker') || e.closest('.renderer')) return 'speaker';
+    if (e.closest('.speaker') || e.closest('.renderer') || e.closest('.ton-room')) return 'speaker';
     if (e.closest('.fp-spot') || e.closest('.fpl-item')) return 'plan';   // Wohnung: a light dims, a speaker / TV gets louder
     return null;
   }
@@ -1565,7 +1564,7 @@ var Z = (function () {
     el: el, replace: replace, keepFocus: keepFocus, focusEl: focusEl, renderStatus: renderStatus,
     openSettings: openSettings, isNative: !!native, $: $, nativeAsync: nativeAsync,
     music: { sonos: 0, upnp: 0 },
-    showSaver: showSaver, launch: launch, pollNowPlaying: function () { pollNowPlaying(); },
+    showSaver: showSaver, launch: launch, pollNowPlaying: function () { pollNowPlaying(); }, media: function (a) { media(a); },
     options: options, homeFirst: homeFirst, overlay: overlay, closeOverlay: closeOverlay, setWidgetEmpty: setWidgetEmpty, showPage: showPage,
     applySections: function () { /* v6 name, kept for modules */ }
   };

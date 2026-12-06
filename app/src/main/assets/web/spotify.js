@@ -14,6 +14,8 @@
   var pending = Z.load('spotifyPending', null);          // {state, verifier, clientId, at}
   var here = Z.load('spotifyHere', '');                  // id of this Fire TV as a Spotify device (learned)
   var remote = null, lastErr = '', pollT = null, busy = false;
+  var active = null;                                     // v37.6: {id, playing, title, artist, art, volume} of the active Spotify device
+  var devCache = [], devAt = 0;
 
   // ------------------------------------------------------------ SHA-256 (the WebView page is not a secure context)
   function sha256(ascii) {
@@ -129,8 +131,24 @@
   // ------------------------------------------------------------ devices, player
   function devices() {
     return api('GET', '/me/player/devices').then(function (j) {
-      return ((j && j.devices) || []).filter(function (d) { return d.id && !d.is_restricted; });
+      devCache = ((j && j.devices) || []).filter(function (d) { return d.id && !d.is_restricted; });
+      devAt = Date.now();
+      return devCache;
     });
+  }
+  /** v37.6 Ton page: move Spotify to a device id ('here' = this TV, opened first if Spotify sleeps here). */
+  function transferTo(id) {
+    if (id === 'here') id = here;
+    var d = devCache.filter(function (x) { return x.id === id; })[0];
+    if (d) return transfer(d);
+    if (id && id === here) {
+      Z.launch(SPOTIFY_PKG);
+      var n = 0;
+      (function again() {
+        api('PUT', '/me/player', { device_ids: [here], play: true }).then(function () { setTimeout(poll, 1500); },
+          function () { if (++n < 6) setTimeout(again, 2500); });
+      })();
+    }
   }
   function localSpotify() {
     var np = Z.state.nowPlaying;
@@ -144,6 +162,12 @@
       var loc = localSpotify();
       if (loc && loc.playing && p && p.is_playing && dev && dev.id && dev.id !== here) { here = dev.id; Z.save('spotifyHere', here); }   // learn which device is this TV
       remote = null;
+      active = null;
+      if (item && dev && dev.id) {
+        var aimgs = (item.album && item.album.images) || (item.show && item.show.images) || [];
+        active = { id: dev.id, playing: !!p.is_playing, title: item.name, artist: (item.artists || []).map(function (a) { return a.name; }).join(', '),
+          art: aimgs.length ? aimgs[aimgs.length > 1 ? 1 : 0].url : '', volume: dev.volume_percent };
+      }
       if (item && dev && dev.id !== here) {
         var imgs = (item.album && item.album.images) || (item.show && item.show.images) || [];
         remote = {
@@ -211,7 +235,17 @@
 
   Z.spotify = {
     linked: function () { return !!cfg.refresh; },
-    choose: choose, control: control, devices: devices, transfer: transfer,
+    choose: choose, control: control, devices: devices, transfer: transfer, transferTo: transferTo,
+    hereId: function () { return here; },
+    active: function () { return active; },
+    cached: function () { return devCache; },
+    fresh: function () { return Date.now() - devAt < 15000; },
+    volume: function (id, pct) {
+      pct = Math.max(0, Math.min(100, Math.round(pct)));
+      devCache.forEach(function (d) { if (d.id === id) d.volume_percent = pct; });
+      return api('PUT', '/me/player/volume?volume_percent=' + pct + '&device_id=' + encodeURIComponent(id)).catch(function (e) { Z.toast('Spotify: ' + e.message); });
+    },
+    pause: function () { return api('PUT', '/me/player/pause').then(function () { setTimeout(poll, 600); }, function () { }); },
     begin: begin, onCode: onCode,
     unlink: function () { cfg = { clientId: cfg.clientId }; Z.save('spotify', cfg); remote = null; if (Z.pollNowPlaying) Z.pollNowPlaying(); },
     info: function () {

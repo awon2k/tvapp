@@ -545,13 +545,13 @@ body.typing .tabbar { display: none; }
 </section>
 
 <section id="music" hidden>
-  <h1>Musik</h1>
+  <div class="top"><h1>Ton</h1><button class="btn" id="tonQuiet">Überall leise</button></div>
   <div id="tvPlayer"></div>
   <div id="sonosList"></div>
   <div class="lbl" id="favLbl" hidden>Sonos-Favoriten</div>
   <div class="selrow" id="favTargetRow" hidden><span class="sub">Abspielen auf</span><select id="favTarget"></select></div>
   <div class="favgrid" id="favGrid" style="margin-top:10px"></div>
-  <div class="lbl">Ton</div>
+  <div class="lbl">Ausgabe dieses Fernsehers</div>
   <div class="card mcard" id="soundCard"></div>
   <div id="stCards"></div>
 </section>
@@ -641,7 +641,7 @@ body.typing .tabbar { display: none; }
     <button data-t="house"><span data-ic="home"></span><span>Zuhause</span></button>
     <button data-t="remote"><span data-ic="remote"></span><span>Fernbedienung</span></button>
     <button data-t="lights"><span data-ic="bulb"></span><span>Licht</span></button>
-    <button data-t="music"><span data-ic="music"></span><span>Musik</span></button>
+    <button data-t="music"><span data-ic="music"></span><span>Ton</span></button>
     <button data-t="home"><span data-ic="image"></span><span>Fotos</span></button>
     <button data-t="more"><span data-ic="settings"></span><span>Einstellungen</span></button>
   </div>
@@ -668,7 +668,7 @@ body.typing .tabbar { display: none; }
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var PAGES = [['start', 'Start'], ['licht', 'Wohnung'], ['apps', 'Apps'], ['settings', 'Einstellungen'], ['saver', 'Bildschirmschoner']];
+  var PAGES = [['start', 'Start'], ['licht', 'Wohnung'], ['musik', 'Ton'], ['apps', 'Apps'], ['settings', 'Einstellungen'], ['saver', 'Bildschirmschoner']];
   var MAX = 2560;            // long edge sent to the TV – plenty for 4K backgrounds, quick to decode
   var state = { folders: [], pages: {} }, open = null, selected = {};
   var IC = {"remote": "<rect x=\"7\" y=\"2\" width=\"10\" height=\"20\" rx=\"5\"/><circle cx=\"12\" cy=\"8\" r=\"2\"/><path d=\"M12 14v.01M12 17v.01\"/>", "bulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>", "music": "<path d=\"M9 18V5l12-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/>", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21\"/>", "more": "<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>", "back": "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 0 11H11\"/>", "home": "<path d=\"M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "rew": "<path d=\"M11 19 2 12l9-7v14z\"/><path d=\"M22 19l-9-7 9-7v14z\"/>", "play": "<path d=\"M6 4l14 8-14 8z\"/><path d=\"M0 0\"/>", "pause": "<rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/>", "playpause": "<path d=\"M4 4l9 8-9 8z\"/><path d=\"M16 5v14M20 5v14\"/>", "ff": "<path d=\"M13 19l9-7-9-7v14z\"/><path d=\"M2 19l9-7-9-7v14z\"/>", "minus": "<path d=\"M5 12h14\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "mute": "<path d=\"M11 5 6 9H3v6h3l5 4z\"/><path d=\"m22 9-6 6M16 9l6 6\"/>", "vol": "<path d=\"M11 5 6 9H3v6h3l5 4z\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7\"/><path d=\"M19 5a10 10 0 0 1 0 14\"/>", "cc": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"3.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"3.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"2\"/>", "kbd": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><path d=\"M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10\"/>", "prev": "<path d=\"M19 20 9 12l10-8v16z\"/><path d=\"M5 19V5\"/>", "next": "<path d=\"m5 4 10 8-10 8V4z\"/><path d=\"M19 5v14\"/>", "power": "<path d=\"M12 2v10\"/><path d=\"M18.4 6.6a9 9 0 1 1-12.77.04\"/>", "tv": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"13\" rx=\"2\"/><path d=\"m17 2-5 5-5-5\"/>", "chev": "<path d=\"m6 9 6 6 6-6\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>"};
@@ -1904,10 +1904,36 @@ body.typing .tabbar { display: none; }
     if (vol != null && onVol) c.appendChild(slider(vol, onVol));
     return c;
   }
+  // v37.6 Ton: one card per room, from the TV (this TV with its soundbar, Sonos, other Spotify devices)
+  function renderRooms(box, list) {
+    list.innerHTML = '';
+    snap.ton.forEach(function (r) {
+      function t(what, value) { act({ a: 'ton', id: r.id, what: what, value: value }); }
+      var c = playerCard(r.name + (r.here ? ' · hier' : '') + ' · ' + r.dev + (r.extra ? ' · ' + r.extra : ''), r.title || (r.playing ? 'Läuft' : 'Ruhig'), r.artist, r.art, r.playing,
+        function () { t('prev'); }, function () { r.playing = !r.playing; renderMusic(); t('toggle'); }, function () { t('next'); },
+        r.volume, function (v) { r.volume = v; t('volume', v); });
+      if (!r.title && !r.spotifyActive) { var mb = c.querySelector('.mbtns'); if (mb) mb.remove(); }
+      var row = el('div', 'row'); row.style.marginTop = '10px';
+      if (r.volume == null && r.here) {
+        var dn = el('button', 'btn', 'Leiser'); dn.onclick = function () { buzz(); t('down'); };
+        var up = el('button', 'btn', 'Lauter'); up.onclick = function () { buzz(); t('up'); };
+        row.appendChild(dn); row.appendChild(up);
+      }
+      if (!r.spotifyOnly) { var mu = el('button', 'btn', r.muted ? 'Ton an' : 'Stumm'); mu.onclick = function () { buzz(); t('mute'); }; row.appendChild(mu); }
+      if (r.power != null) { var pw = el('button', 'btn' + (r.power ? '' : ' primary'), r.power ? 'Soundbar aus' : 'Soundbar an'); pw.onclick = function () { buzz(); t('power'); }; row.appendChild(pw); }
+      if (snap.spotify && snap.spotify.linked) {
+        if (r.spotifyActive) row.appendChild(el('span', 'note', 'Spotify spielt hier'));
+        else { var sp = el('button', 'btn primary', 'Spotify hierher'); sp.onclick = function () { buzz(); busy(2500); t('spotify'); toast('Spotify wechselt zu ' + r.name); }; row.appendChild(sp); }
+      }
+      if (row.children.length) c.appendChild(row);
+      box.appendChild(c);
+    });
+  }
   function renderMusic() {
     var tvBox = $('tvPlayer'), list = $('sonosList');
     if (!snap) return waiting(list);
     tvBox.innerHTML = '';
+    if (snap.ton) { renderRooms(tvBox, list); } else {
     var tm = snap.tvMedia;
     if (tm && tm.title) tvBox.appendChild(playerCard((tm.app || 'Fernseher') + ' · ' + (snap.room || ''), tm.title, tm.artist, tm.art, tm.playing,
       function () { act({ a: 'tv.media', what: 'previous' }); }, function () { tm.playing = !tm.playing; renderMusic(); act({ a: 'tv.media', what: 'toggle' }); }, function () { act({ a: 'tv.media', what: 'next' }); }));
@@ -1919,6 +1945,7 @@ body.typing .tabbar { display: none; }
         function () { act({ a: 'sonos', ip: s.ip, what: 'next' }); },
         s.volume, function (v) { s.volume = v; act({ a: 'sonos', ip: s.ip, what: 'volume', value: v }); }));
     });
+    }
     // favourites
     var favs = snap.sonosFavs || [];
     $('favLbl').hidden = !favs.length; $('favTargetRow').hidden = !favs.length || !(snap.sonos || []).length;
@@ -2594,6 +2621,7 @@ body.typing .tabbar { display: none; }
     b.onclick = function () { buzz(); if (b.dataset.p === 'lightsGo') return show('lights'); showSetTab(b.dataset.p); window.scrollTo(0, 0); };
   });
   setList();
+  $('tonQuiet').onclick = function () { buzz(); act({ a: 'ton', id: 'here', what: 'quiet' }); toast('Überall leise'); };
 
   function renderSt() {
     var box = $('setSt'), s = snap.soundbar || { state: 'none', devices: [] };

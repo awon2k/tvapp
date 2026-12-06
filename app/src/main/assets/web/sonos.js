@@ -117,7 +117,7 @@
     if (!speakers.length) return Promise.resolve();
     return Promise.all(speakers.map(readSpeaker)).then(function () {
       render(); checkBattery();
-      if (Z.state.page === 'licht' && heroSpeaker()) return readHero(heroSpeaker()).then(renderHero);
+      if (Z.state.page === 'musik' && heroSpeaker()) return readHero(heroSpeaker()).then(renderHero);
     });
   }
   function checkBattery() {
@@ -252,7 +252,8 @@
   Z.hooks.cardOptions.music = function (a) {
     var card = a && a.closest ? a.closest('.speaker') : null;
     var sp = card && speakers.filter(function (x) { return x.ip === card.dataset.ip; })[0];
-    return [{ label: 'Aktualisieren', icon: 'refresh', run: function () { refresh(); } }]
+    return [{ label: 'Ton-Seite öffnen', icon: 'volume', run: function () { Z.showPage('musik', true); } },
+      { label: 'Aktualisieren', icon: 'refresh', run: function () { refresh(); } }]
       .concat(sp ? [] : []);
   };
   Z.hooks.settings.push(renderSettings);
@@ -400,12 +401,12 @@
   function heroLoop() {
     clearInterval(heroTimer);
     heroTimer = setInterval(function () {
-      if (Z.state.page !== 'licht') { clearInterval(heroTimer); heroTimer = null; return; }
+      if (Z.state.page !== 'musik') { clearInterval(heroTimer); heroTimer = null; return; }
       tickHero();
     }, 1000);
   }
   Z.hooks.page.push(function (name) {
-    if (name !== 'licht') return;
+    if (name !== 'musik') return;
     renderHero(); heroLoop();
     var sp = heroSpeaker();
     if (sp) readSpeaker(sp).then(function () { return readHero(sp); }).then(renderHero);
@@ -499,7 +500,7 @@
     Z.save('sonosFavTarget', favTarget);
     renderFavs();
   });
-  Z.hooks.page.push(function (name) { if (name === 'licht') { renderFavs(); loadFavs(); } });
+  Z.hooks.page.push(function (name) { if (name === 'musik') { renderFavs(); loadFavs(); } });
 
   function demoSoap(action, args) {
     if (action === 'Browse') {
