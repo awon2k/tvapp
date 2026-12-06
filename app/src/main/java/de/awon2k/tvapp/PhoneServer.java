@@ -46,6 +46,8 @@ final class PhoneServer {
 
     static final int PORT = 8770;
     static final int SECURE_PORT = 8771;                                    // same pages over HTTPS (laser pointer)
+    private static final String[] LIGHT_KEYS = { "goveeKey", "bleLights", "goveeOrder", "goveeHidden", "goveeMoodCfg" };
+
     private static final String PREF_PIN = "phone_pin";
     private static final String PREF_PAGES = "web_bgPages";
     private static final String FOCUS_FILE = "focus.json";
@@ -448,6 +450,31 @@ final class PhoneServer {
                 return;
             }
             if ("GET".equals(method) && "/api/peers".equals(path)) { json(out, new JSONObject().put("tvs", peers(ctx))); return; }
+            // v37.2: the light set-up of this TV (Govee key, Bluetooth lights, order, hidden, moods) – to copy it to another TV
+            if ("GET".equals(method) && "/api/lights/export".equals(path)) {
+                SharedPreferences p = ctx.getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE);
+                JSONObject o = new JSONObject().put("v", 1).put("name", p.getString("web_room", ""));
+                for (String k : LIGHT_KEYS) { String v = p.getString("web_" + k, null); if (v != null) o.put(k, v); }
+                json(out, o);
+                return;
+            }
+            if ("POST".equals(method) && "/api/lights/import".equals(path)) {
+                if (body.length > 200000) { bad(out, "Zu groß"); return; }
+                JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                SharedPreferences.Editor e = ctx.getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE).edit();
+                int n = 0;
+                for (String k : LIGHT_KEYS) {
+                    if (!in.has(k)) continue;
+                    String v = in.getString(k);
+                    new org.json.JSONTokener(v).nextValue();                 // must be JSON, as the page stores it
+                    e.putString("web_" + k, v); n++;
+                }
+                if (n == 0) { bad(out, "Nichts zu übernehmen"); return; }
+                e.putString("web_goveeDevicesV", "0").apply();               // read the lights again with the (new) key
+                json(out, new JSONObject().put("ok", true).put("taken", n));
+                if (listener != null) listener.changed("act:{\"a\":\"lights.reload\"}");
+                return;
+            }
             if ("GET".equals(method) && path.startsWith("/photos/")) { photo(out, path); return; }
             if (!"POST".equals(method)) { send(out, 404, "text/plain", new byte[0]); return; }
             switch (path) {

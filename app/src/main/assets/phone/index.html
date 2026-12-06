@@ -534,6 +534,12 @@ body.typing .tabbar { display: none; }
   <div class="chips" id="moodChips"></div>
   <div id="lightList"></div>
   <div class="note" id="lightNote"></div>
+  <div class="lbl" style="margin-top:22px">Einrichten</div>
+  <div class="card set" id="setSync"></div>
+  <div class="lbl">Govee-Lichter (WLAN)</div>
+  <div class="card set" id="setGovee"></div>
+  <div class="lbl">Bluetooth-Lichter</div>
+  <div class="card set" id="setBle"></div>
 </section>
 
 <section id="music" hidden>
@@ -586,7 +592,7 @@ body.typing .tabbar { display: none; }
   <div class="sethead"><button class="setback" id="setBack" hidden>‹ Einstellungen</button><h1 id="setTitle">Einstellungen</h1></div>
   <div class="setlist" id="setTabs">
     <button data-p="tv" style="--tc:#3b82f6"><span class="sic" data-ic="tv"></span><span class="stxt"><span>Fernseher</span><small>Raum, Wach bleiben, Kontrollzentrum, Version</small></span></button>
-    <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Govee, Bluetooth-Lichter, Soundbar, Saugroboter</small></span></button>
+    <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Soundbar, Saugroboter · Lichter: unter Licht</small></span></button>
     <button data-p="start" style="--tc:#f59e0b"><span class="sic" data-ic="layers"></span><span class="stxt"><span>Start-Seite am TV</span><small>Karten, Gäste-WLAN</small></span></button>
     <button data-p="look" style="--tc:#8b5cf6"><span class="sic" data-ic="sparkles"></span><span class="stxt"><span>Aussehen</span><small>Karten-Stil, Farbe, Durchsichtigkeit</small></span></button>
     <button data-p="bg" style="--tc:#ec4899"><span class="sic" data-ic="image"></span><span class="stxt"><span>Hintergrund</span><small>Fotos, Übergang, Schwenken</small></span></button>
@@ -604,10 +610,6 @@ body.typing .tabbar { display: none; }
   <div class="setpane" data-p="dev">
     <div class="lbl">Hisense-Fernseher</div>
     <div class="card set" id="setHs"></div>
-    <div class="lbl">Govee-Lichter</div>
-    <div class="card set" id="setGovee"></div>
-    <div class="lbl">Bluetooth-Lichter</div>
-    <div class="card set" id="setBle"></div>
     <div class="lbl">Samsung-Soundbar</div>
     <div class="card set" id="setSt"></div>
     <div class="lbl">Saugroboter (Roborock)</div>
@@ -1347,7 +1349,8 @@ body.typing .tabbar { display: none; }
   function renderLights() {
     var list = $('lightList');
     if (!snap) return waiting(list);
-    $('lightNote').textContent = snap.goveeKey ? '' : 'Noch kein Govee-Schlüssel – unter „Mehr“ eintragen.';
+    renderSync(); renderGoveeSet(); renderBle();
+    $('lightNote').textContent = snap.goveeKey ? '' : 'Noch kein Govee-Schlüssel – unten unter „Einrichten“ eintragen oder von einem anderen Fernseher übernehmen.';
     var mc = $('moodChips'); mc.innerHTML = '';
     (snap.moods || []).forEach(function (m) {
       var c = el('button', 'chip' + (m.active ? ' on' : ''), esc(m.name));
@@ -2185,18 +2188,66 @@ body.typing .tabbar { display: none; }
     var cs = el('button', 'btn primary', 'Speichern'); cs.style.marginTop = '10px';
     cs.onclick = function () { var links = ta.value.split(/\s+/).filter(Boolean); if (!links.length) return toast('Bitte einen Link einfügen'); pref('calendarLinks', links); ta.value = drafts.cal = ''; toast('Kalender gespeichert'); };
     ci.appendChild(ta); ci.appendChild(cs); cal.appendChild(ci);
-    // govee
-    var gv = $('setGovee'); gv.innerHTML = '';
+    renderGoveeSet();
+    renderHs();
+    renderSt();
+    renderRobotSet();
+    renderBle();
+  }
+  function renderGoveeSet() {
+    var gv = $('setGovee'); if (!gv) return;
+    gv.innerHTML = '';
     var gi = item(snap.goveeKey ? 'Schlüssel ist eingetragen' : 'Noch kein Schlüssel', 'Govee-App → Profil → Einstellungen → „API-Schlüssel beantragen“ (kommt per Mail).');
     gi.classList.add('col');
     var key = draft(el('input', 'field'), 'govee'); key.placeholder = 'API-Schlüssel einfügen'; key.autocomplete = 'off';
     var ks = el('button', 'btn primary', 'Speichern'); ks.style.marginTop = '10px';
     ks.onclick = function () { if (!key.value.trim()) return; pref('goveeKey', key.value.trim()); key.value = drafts.govee = ''; toast('Gespeichert – der Fernseher sucht die Lichter'); };
     gi.appendChild(key); gi.appendChild(ks); gv.appendChild(gi);
-    renderHs();
-    renderSt();
-    renderRobotSet();
-    renderBle();
+  }
+  // v37.2: take the light set-up from another TV (Govee key, Bluetooth lights, order, hidden lights, moods)
+  var syncPeers = null;
+  function peerBase(ip) { return location.protocol + '//' + ip + ':' + (SECURE ? '8771' : '8770'); }
+  function peerPinKey(ip) { return ip === location.hostname ? 'zuhause_pin' : 'zuhause_pin@' + ip; }
+  function renderSync() {
+    var box = $('setSync'); if (!box) return;
+    box.innerHTML = '';
+    var c = el('div', 'item col', '<span>Von einem anderen Fernseher übernehmen<small>Govee-Schlüssel, Bluetooth-Lichter, Reihenfolge und Stimmungen werden kopiert – keine neue Einrichtung. Die Bluetooth-Lichter müssen in Reichweite dieses Fernsehers sein.</small></span>');
+    if (syncPeers === null) {
+      syncPeers = [];
+      api('GET', '/api/peers').then(function (r) {
+        var me = TARGET || location.hostname;
+        syncPeers = ((r && r.tvs) || []).filter(function (t) { return t.ip !== me; });
+        if (TARGET && !syncPeers.some(function (t) { return t.ip === location.hostname; })) syncPeers.push({ ip: location.hostname, name: 'Erster Fernseher' });
+        renderSync();
+      }).catch(function () { });
+    }
+    if (!syncPeers.length) c.appendChild(el('div', 'note', 'Kein anderer Fernseher mit TV2K gefunden.'));
+    syncPeers.forEach(function (t) {
+      var b = el('button', 'btn wide', 'Von „' + esc(t.name || t.room || t.ip) + '“ übernehmen'); b.style.marginTop = '10px';
+      b.onclick = function () { buzz(); copyLights(t); };
+      c.appendChild(b);
+    });
+    box.appendChild(c);
+  }
+  function copyLights(t) {
+    var label = t.name || t.room || t.ip, p = localStorage.getItem(peerPinKey(t.ip)) || '';
+    if (!p) { p = (prompt('PIN von „' + label + '“ (zeigt dieser Fernseher, wenn man sich mit dem Handy verbindet)') || '').trim(); if (!p) return; }
+    if (!confirm('Lichter von „' + label + '“ auf diesen Fernseher übernehmen? Die Licht-Einrichtung hier wird ersetzt.')) return;
+    busy(6000); toast('Übernehme …');
+    fetch(peerBase(t.ip) + '/api/lights/export', { headers: { 'X-Pin': p } })
+      .then(function (r) {
+        if (r.status === 401) { localStorage.removeItem(peerPinKey(t.ip)); throw new Error('PIN von „' + label + '“ stimmt nicht'); }
+        if (!r.ok) throw new Error('Bitte TV2K auf „' + label + '“ zuerst aktualisieren');
+        return r.json();
+      }, function () { throw new Error('„' + label + '“ ist nicht erreichbar – ist der Fernseher an?'); })
+      .then(function (data) {
+        localStorage.setItem(peerPinKey(t.ip), p);
+        delete data.v; delete data.name;
+        if (!Object.keys(data).length) throw new Error('Auf „' + label + '“ ist noch kein Licht eingerichtet');
+        return api('POST', '/api/lights/import', JSON.stringify(data), 'application/json');
+      })
+      .then(function (r) { toast((r.taken || 0) + ' Einstellungen übernommen – der Fernseher lädt neu'); setTimeout(pollSnap, 4000); setTimeout(pollSnap, 9000); })
+      .catch(function (e) { toast(e.message || 'Nicht erreichbar'); });
   }
   // Govee lights that only have Bluetooth (H6125 behind the wardrobe): the Fire TV next to them talks to them
   var bleShowAll = false;
@@ -2374,8 +2425,9 @@ body.typing .tabbar { display: none; }
       var t = el('button', 'btn', 'Testen'); t.onclick = function () { buzz(); act({ a: 'ble.test', id: l.id }); };
       var n = el('button', 'btn', 'Umbenennen'); n.onclick = function () { var v = prompt('Name', l.name); if (v) act({ a: 'ble.rename', id: l.id, name: v.trim() }); };
       var x = el('button', 'btn danger', 'Entfernen'); x.onclick = function () { if (confirm(l.name + ' entfernen?')) act({ a: 'ble.remove', id: l.id }); };
-      row.appendChild(t); row.appendChild(n); row.appendChild(x);
-      box.appendChild(item(l.name, l.address, row));
+      row.appendChild(t); row.appendChild(n); row.appendChild(x); row.style.marginTop = '8px';
+      var li = item(l.name, l.address, row); li.classList.add('col');
+      box.appendChild(li);
     });
     var c = el('div', 'item col', '<span>' + (b.lights.length ? 'Weiteres Bluetooth-Licht' : 'Govee-Streifen ohne WLAN (z. B. H6125)') +
       '<small>Richte sie am Fernseher ein, der ihnen am nächsten steht (Schlafzimmer). Die Govee-App auf dem Handy dabei schließen – ein Streifen spricht nur mit einem Gerät.</small></span>');
@@ -2397,25 +2449,37 @@ body.typing .tabbar { display: none; }
       tg.onclick = function () { bleShowAll = !bleShowAll; renderBle(); };
       c.appendChild(tg);
     }
-    (b.found || []).forEach(function (f) {
+    (b.found || []).forEach(function (f) {                       // v37.2: test first – only what lights up can be added
       if (b.lights.some(function (l) { return l.address === f.address; })) return;
       if (!f.govee && !bleShowAll) return;
-      var r2 = el('div', 'row'); r2.style.marginTop = '8px';
-      ['Schrank Links', 'Schrank Rechts', 'Anderer Name'].forEach(function (nm) {
-        var a = el('button', 'btn', nm); a.onclick = function () {
-          var name = nm === 'Anderer Name' ? prompt('Name', f.name || 'Bluetooth-Licht') : nm;
-          if (name) act({ a: 'ble.add', address: f.address, name: name.trim() });
-        };
-        r2.appendChild(a);
-      });
-      var it = item((f.name || 'Ohne Namen') + (f.govee ? '' : ' (kein Govee?)'), f.address + ' · Signal ' + f.rssi + ' dBm', r2);
+      var tr = (b.tried || {})[f.address], r2 = el('div', 'row'); r2.style.marginTop = '8px';
+      var it = item((f.name || 'Ohne Namen') + (f.govee ? '' : ' (kein Govee?)'), f.address + (f.rssi ? ' · Signal ' + f.rssi + ' dBm' : ''), r2);
       it.classList.add('col');
+      if (tr === 'sent') {
+        it.insertBefore(el('div', 'note ok', 'Gesendet – leuchtet es jetzt hell weiß?'), r2);
+        ['Schrank Links', 'Schrank Rechts', 'Anderer Name'].forEach(function (nm) {
+          var a = el('button', 'btn primary', nm === 'Anderer Name' ? 'Ja – anderer Name' : 'Ja – ' + nm);
+          a.onclick = function () {
+            var name = nm === 'Anderer Name' ? prompt('Name', f.name || 'Bluetooth-Licht') : nm;
+            if (name) { buzz(); act({ a: 'ble.add', address: f.address, name: name.trim() }); }
+          };
+          r2.appendChild(a);
+        });
+        var no = el('button', 'btn', 'Nein, nochmal'); no.onclick = function () { buzz(); act({ a: 'ble.try', address: f.address }); };
+        r2.appendChild(no);
+      } else {
+        var t = el('button', 'btn' + (tr === 'sending' ? '' : ' primary'), tr === 'sending' ? 'Sendet …' : 'Testen');
+        t.disabled = tr === 'sending';
+        t.onclick = function () { buzz(); busy(2500); act({ a: 'ble.try', address: f.address }); setTimeout(pollSnap, 1200); setTimeout(pollSnap, 3500); };
+        r2.appendChild(t);
+        if (tr && tr !== 'sending') it.insertBefore(el('div', 'note err', 'Nicht erreicht: ' + esc(tr) + '. Ist die Govee-App am Handy zu? Steht der Fernseher nah genug?'), r2);
+      }
       c.appendChild(it);
     });
     var mr = el('div', 'typerow'); mr.style.marginTop = '12px';
     var mac = draft(el('input', 'field'), 'blemac'); mac.placeholder = 'oder Adresse aus der Govee-App (A4:C1:…)'; mac.autocapitalize = 'characters';
-    var add = el('button', 'btn', 'Hinzufügen');
-    add.onclick = function () { var v = mac.value.trim(); if (!v) return; var nm = prompt('Name', 'Schrank Links'); if (!nm) return; act({ a: 'ble.add', address: v, name: nm.trim() }); mac.value = drafts.blemac = ''; };
+    var add = el('button', 'btn', 'Testen');
+    add.onclick = function () { var v = mac.value.trim(); if (!v) return; buzz(); act({ a: 'ble.try', address: v }); mac.value = drafts.blemac = ''; setTimeout(pollSnap, 1500); };
     mr.appendChild(mac); mr.appendChild(add); c.appendChild(mr);
     box.appendChild(c);
   }

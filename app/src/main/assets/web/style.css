@@ -1456,3 +1456,19 @@ body.lite .sv-eq i { animation-duration: 1.6s; }
 body.lite .control-card { animation: none; }
 body.lite .focusable:focus, body.lite .card.focusable:focus { transform: none; }
 body.lite .card.focusable:focus, body.lite .light.focusable:focus { box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .9); }
+
+/* v37.2 Settings → Start-Seite: the grid is the editor */
+#widgetPreview { grid-auto-rows: 3.1rem; gap: .5rem; padding: 1.1rem; }
+#widgetPreview .pv { font: inherit; cursor: pointer; flex-direction: column; gap: .3rem; padding: .4rem .5rem; color: var(--c1);
+  transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+#widgetPreview .pv .ic { width: 1.15rem; height: 1.15rem; opacity: .85; }
+#widgetPreview .pv-t { display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 100%; line-height: 1.15; }
+#widgetPreview .pv-t b { font-weight: 500; font-size: .74rem; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#widgetPreview .pv-t small { font-size: .6rem; color: var(--c3); }
+#widgetPreview .pv:focus { outline: none; background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(1.04); box-shadow: 0 .6rem 1.6rem rgba(0, 0, 0, .35); z-index: 1; }
+#widgetPreview .pv:focus small { color: rgba(255, 255, 255, .8); }
+#widgetPreview .pv-add { background: transparent; border-style: dashed; color: var(--c2); }
+#widgetPreview.arranging .pv:not(.lifted) { opacity: .55; }
+#widgetPreview .pv.lifted, #widgetPreview .pv.lifted:focus { background: #fff; color: var(--page); border-color: #fff; transform: scale(1.08) translateY(-.15rem);
+  box-shadow: 0 1rem 2.2rem rgba(0, 0, 0, .45); }
+#widgetPreview .pv.lifted small { color: var(--page); opacity: .7; }
