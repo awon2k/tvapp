@@ -38,7 +38,7 @@
   </header>
 
   <main id="pages">
-    <!-- Favourites as a vertical dock at the left or right edge (Einstellungen → Allgemein → Favoriten) -->
+    <!-- Favourites as a vertical dock at the left or right edge (Einstellungen → Start-Seite → Favoriten) -->
     <aside class="side-dock" id="sideDock" hidden></aside>
     <!-- Start: widgets in a grid; ☰ on a widget moves it or changes its size -->
     <section class="page scroller" data-page="start" id="pageStart">
@@ -123,16 +123,18 @@
     <section class="page settings" data-page="settings" id="settings" hidden>
       <nav class="tabs" id="tabs" aria-label="Bereiche">
         <h2>Einstellungen</h2>
-        <button class="tab focusable" data-tab="general" data-key="tab:general"><span class="tab-ic" data-icon="sliders"></span>Allgemein</button>
+        <button class="tab focusable" data-tab="general" data-key="tab:general"><span class="tab-ic" data-icon="palette"></span>Aussehen</button>
         <button class="tab focusable" data-tab="cards" data-key="tab:cards"><span class="tab-ic" data-icon="layers"></span>Start-Seite</button>
         <button class="tab focusable" data-tab="background" data-key="tab:background"><span class="tab-ic" data-icon="image"></span>Hintergrund</button>
-        <button class="tab focusable" data-tab="music" data-key="tab:music"><span class="tab-ic" data-icon="music"></span>Musik</button>
+        <button class="tab focusable" data-tab="saver" data-key="tab:saver"><span class="tab-ic" data-icon="moon"></span>Bildschirmschoner</button>
+        <button class="tab focusable" data-tab="music" data-key="tab:music"><span class="tab-ic" data-icon="music"></span>Musik &amp; Ton</button>
         <button class="tab focusable" data-tab="news" data-key="tab:news"><span class="tab-ic" data-icon="newspaper"></span>Nachrichten</button>
+        <button class="tab focusable" data-tab="tv" data-key="tab:tv"><span class="tab-ic" data-icon="tv"></span>Dieser Fernseher</button>
         <button class="tab focusable" data-tab="system" data-key="tab:system"><span class="tab-ic" data-icon="monitor"></span>System<span class="tab-dot"></span></button>
       </nav>
       <div class="panes scroller">
   <div class="pane" data-pane="general">
-    <h3 class="pane-title">Allgemein</h3>
+    <h3 class="pane-title">Aussehen</h3>
     <div class="setting">
       <div><div class="s-title">Karten-Stil</div><div class="sub">Glas lässt den Hintergrund durchscheinen. Milchglas zeichnet ihn zusätzlich weich – sieht am schönsten aus, braucht aber mehr Leistung.</div></div>
       <div class="seg" id="surfaceSeg"></div>
@@ -141,38 +143,31 @@
       <div><div class="s-title">Kartenfarbe</div><div class="sub" id="tintName">–</div></div>
       <div class="swatches" id="tintSwatches"></div>
     </div>
-    <div class="setting">
-      <div><div class="s-title">Effekte</div><div class="sub">Sparsam: ruhiger Hintergrund, kein Wetter-Effekt, keine Schallwellen, schlichter Fokus – für langsame Fernseher. <span id="perfInfo"></span></div></div>
-      <div class="seg" id="perfSeg"></div>
-    </div>
-    <div class="setting">
-      <div><div class="s-title">Favoriten</div><div class="sub">Dock: App-Symbole ohne Kacheln, unten auf der Start-Seite oder als feste Leiste am linken oder rechten Rand (auf jeder Seite). Banner: die großen Bilder der Apps.</div></div>
-      <div class="seg" id="favStyleSeg"></div>
-    </div>
     <div class="setting" id="glassRow">
       <div><div class="s-title">Durchsichtigkeit</div><div class="sub" id="glassState">–</div></div>
       <div class="slider mini focusable" id="glassSlider" tabindex="0" data-slider="glass" role="slider" aria-label="Durchsichtigkeit der Karten">
         <div class="slider-fill" id="glassFill"></div>
       </div>
     </div>
-    <div class="setting col">
-      <div><div class="s-title">Raum dieses Fernsehers</div><div class="sub">Steht oben links</div></div>
-      <div class="seg" id="roomSeg"></div>
+    <div class="setting">
+      <div><div class="s-title">Effekte</div><div class="sub">Sparsam: ruhiger Hintergrund, kein Wetter-Effekt, keine Schallwellen, schlichter Fokus – für langsame Fernseher. <span id="perfInfo"></span></div></div>
+      <div class="seg" id="perfSeg"></div>
+    </div>
+    <div class="setting"><div><div class="s-title">Wetter-Effekt</div><div class="sub">Regen, Schnee, Nebel oder Sterne – passend zum Wetter in Kreuzberg</div></div><div class="seg" id="fxSeg"></div></div>
+  </div>
+
+  <div class="pane" data-pane="cards" hidden>
+    <h3 class="pane-title">Start-Seite</h3>
+    <div class="sub pane-intro">So sieht die Start-Seite aus. Karte wählen und OK: verschieben, Größe, ausblenden. „+“ holt ausgeblendete Karten zurück.</div>
+    <div class="preview-wrap"><div class="preview" id="widgetPreview"></div></div>
+    <div id="sectionList"></div>
+    <div class="setting">
+      <div><div class="s-title">Favoriten</div><div class="sub">Dock: App-Symbole ohne Kacheln, unten auf der Start-Seite oder als feste Leiste am linken oder rechten Rand (auf jeder Seite). Banner: die großen Bilder der Apps.</div></div>
+      <div class="seg" id="favStyleSeg"></div>
     </div>
     <div class="setting">
-      <div><div class="s-title">Kontrollzentrum in anderen Apps</div><div class="sub">☰ in Netflix, YouTube &amp; Co. öffnet das Kontrollzentrum über der App – sie läuft dahinter weiter. Braucht die Einrichtung ohne Computer.</div></div>
-      <div class="seg" id="ccMenuSeg"></div>
-    </div>
-    <div class="setting">
-      <div><div class="s-title">Bildschirmschoner</div><div class="sub">Uhr statt Werbung. Den Amazon-Bildschirmschoner unter Fire TV Einstellungen → Display auf „Nie“ stellen.</div></div>
-      <div class="seg" id="saverSeg"></div>
-    </div>
-    <div class="setting">
-      <div><div class="s-title">Home-Taste öffnet TV2K</div><div class="sub" id="overrideState">–</div><div class="sub small diag" id="lastWindow"></div></div>
-      <div class="btns">
-        <button class="btn focusable" id="pauseOverride">Pausieren</button>
-        <button class="btn focusable" id="openA11y">Bedienungshilfen</button>
-      </div>
+      <div><div class="s-title">Ausgeblendete Lichter</div><div class="sub" id="hiddenLightsState">Keine</div></div>
+      <button class="btn focusable" id="goveeUnhide" hidden>Alle zeigen</button>
     </div>
   </div>
 
@@ -195,15 +190,6 @@
       <div><div class="s-title">Ordner pro Seite</div><div class="sub">OK wechselt den Ordner. Geht auch bequem am Handy.</div></div>
       <div class="page-folders" id="bgPages"></div>
     </div>
-    <div class="setting col" id="bgAlbumRow">
-      <label class="s-title" for="bgAlbum">Geteiltes iCloud-Album</label>
-      <div class="sub">iPhone: Fotos → Alben → geteiltes Album → Personen-Symbol → „Öffentliche Website“ einschalten → Link teilen. Jeder mit dem Link kann die Fotos sehen.</div>
-      <div class="input-row">
-        <input id="bgAlbum" class="input focusable" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.icloud.com/sharedalbum/#B0…">
-        <button class="btn primary focusable" id="bgAlbumSave">Laden</button>
-      </div>
-      <div class="sub" id="bgAlbumState"></div>
-    </div>
     <div class="setting col">
       <div><div class="s-title">Bilder im Wechsel</div><div class="sub">OK nimmt ein Bild heraus oder wieder hinein</div></div>
       <div class="thumbs" id="bgThumbs"></div>
@@ -214,25 +200,20 @@
     <div class="setting"><div><div class="s-title">Hochformat-Fotos</div><div class="sub">Füllen: Bildschirm voll. Ganz zeigen: ganzes Foto auf einer unscharfen Kopie. Pro Foto am Handy einstellbar (Foto antippen).</div></div><div class="seg" id="bgPortraitSeg"></div></div>
     <div class="setting"><div><div class="s-title">Langsam schwenken</div><div class="sub">Gefüllte Fotos gleiten ganz langsam von Rand zu Rand – mit der Zeit sieht man das ganze Bild</div></div><div class="seg" id="bgPanSeg"></div></div>
     <div class="setting"><div><div class="s-title">Abdunkeln</div><div class="sub">Damit Schrift auf Fotos lesbar bleibt</div></div><div class="seg" id="bgDimSeg"></div></div>
-    <div class="setting"><div><div class="s-title">Wetter-Effekt</div><div class="sub">Regen, Schnee, Nebel oder Sterne – passend zum Wetter in Kreuzberg</div></div><div class="seg" id="fxSeg"></div></div>
-    <div class="setting"><div><div class="s-title">Im Bildschirmschoner</div><div class="sub">Fotos groß, nur Uhr darüber</div></div><div class="seg" id="bgSaverSeg"></div></div>
     <div class="setting"><div><div class="s-title">Nächstes Bild</div><div class="sub" id="bgNowState"></div></div><button class="btn focusable" id="bgNext">Jetzt wechseln</button></div>
   </div>
 
-  <div class="pane" data-pane="cards" hidden>
-    <h3 class="pane-title">Start-Seite</h3>
-    <div class="sub pane-intro">So sieht die Start-Seite aus. Karte wählen und OK: verschieben, Größe, ausblenden. „+“ holt ausgeblendete Karten zurück.</div>
-    <div class="preview-wrap"><div class="preview" id="widgetPreview"></div></div>
-    <div id="sectionList"></div>
+  <div class="pane" data-pane="saver" hidden>
+    <h3 class="pane-title">Bildschirmschoner</h3>
     <div class="setting">
-      <div><div class="s-title">Ausgeblendete Lichter</div><div class="sub" id="hiddenLightsState">Keine</div></div>
-      <button class="btn focusable" id="goveeUnhide" hidden>Alle zeigen</button>
+      <div><div class="s-title">Bildschirmschoner</div><div class="sub">Uhr statt Werbung. Den Amazon-Bildschirmschoner unter Fire TV Einstellungen → Display auf „Nie“ stellen.</div></div>
+      <div class="seg" id="saverSeg"></div>
     </div>
+    <div class="setting"><div><div class="s-title">Im Bildschirmschoner</div><div class="sub">Fotos groß, nur Uhr darüber</div></div><div class="seg" id="bgSaverSeg"></div></div>
   </div>
 
-
   <div class="pane" data-pane="music" hidden>
-    <h3 class="pane-title">Musik</h3>
+    <h3 class="pane-title">Musik &amp; Ton</h3>
     <div class="setting col">
       <div><div class="s-title">Sonos-Lautsprecher</div><div class="sub" id="sonosState">Noch nicht gesucht</div></div>
       <button class="btn focusable" id="sonosScan">Im WLAN suchen</button>
@@ -260,13 +241,31 @@
     </div>
   </div>
 
-
-  <div class="pane" data-pane="system" hidden>
-    <h3 class="pane-title">System</h3>
+  <div class="pane" data-pane="tv" hidden>
+    <h3 class="pane-title">Dieser Fernseher</h3>
+    <div class="setting col">
+      <div><div class="s-title">Raum dieses Fernsehers</div><div class="sub">Steht oben links</div></div>
+      <div class="seg" id="roomSeg"></div>
+    </div>
+    <div class="setting">
+      <div><div class="s-title">Home-Taste öffnet TV2K</div><div class="sub" id="overrideState">–</div><div class="sub small diag" id="lastWindow"></div></div>
+      <div class="btns">
+        <button class="btn focusable" id="pauseOverride">Pausieren</button>
+        <button class="btn focusable" id="openA11y">Bedienungshilfen</button>
+      </div>
+    </div>
+    <div class="setting">
+      <div><div class="s-title">Kontrollzentrum in anderen Apps</div><div class="sub">☰ in Netflix, YouTube &amp; Co. öffnet das Kontrollzentrum über der App – sie läuft dahinter weiter. Braucht die Einrichtung ohne Computer.</div></div>
+      <div class="seg" id="ccMenuSeg"></div>
+    </div>
     <div class="setting">
       <div><div class="s-title">Fire TV Einstellungen</div><div class="sub">Netzwerk, Updates, Fernbedienung</div></div>
       <button class="btn focusable" id="openSystem">Öffnen</button>
     </div>
+  </div>
+
+  <div class="pane" data-pane="system" hidden>
+    <h3 class="pane-title">System</h3>
     <div class="setting phone-connect">
       <div class="qr" id="remoteQr"></div>
       <div><div class="s-title">Handy als Fernbedienung</div><div class="sub">QR-Code mit der iPhone-Kamera scannen: Touchpad mit Zeiger, Pfeile, Zurück/Home, Ton, Wiedergabe und eine Tastatur zum Tippen. <span id="remoteMode"></span></div>
@@ -303,6 +302,7 @@
       <button class="btn focusable" id="closeSettings">Schließen</button>
     </div>
   </div>
+
       </div>
     </section>
   </main>

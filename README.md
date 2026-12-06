@@ -4,6 +4,17 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 37.3 ändert (Fernseher + Handy)
+
+- **iCloud-Album als Hintergrund entfernt.** Hintergrund-Quellen sind jetzt Aeros-Verläufe und Handy-Fotos. Wer das iCloud-Album eingestellt hatte, bekommt die Aeros-Verläufe. Die Album-Karte mit den Handy-Fotos bleibt.
+- **Einstellungen am Fernseher neu sortiert:** Aussehen (Karten-Stil, Farbe, Durchsichtigkeit, Effekte, Wetter-Effekt) · Start-Seite (Raster, Favoriten, ausgeblendete Lichter) · Hintergrund · Bildschirmschoner (Startet nach, Fotos im Bildschirmschoner) · Musik & Ton · Nachrichten · Dieser Fernseher (Raum, Home-Taste, Kontrollzentrum in anderen Apps, Fire TV Einstellungen) · System (Handy, Update, Einrichtung).
+- **Einstellungen am Handy in drei Gruppen:**
+  - *Am Fernseher sehen:* Aussehen, Start-Seite mit Favoriten, Hintergrund (neu: Abdunkeln), Bildschirmschoner (neu am Handy: Startet nach, Fotos, Jetzt starten).
+  - *Inhalte:* Nachrichten, Kalender, Gäste-WLAN (eigener Punkt).
+  - *Geräte:* Dieser Fernseher (jetzt mit ☰ in anderen Apps), Geräte & Konten, Lichter (springt zur Licht-Seite).
+- Wetter-Effekt lässt sich jetzt auch am Handy an- und ausschalten (Aussehen).
+- **Start-Seite-Raster am Fernseher:** flache Karten (eine Zeile hoch) zeigen Symbol und Text nebeneinander – nichts wird mehr abgeschnitten.
+
 ## Was Version 37.2 ändert (Fernseher + Handy)
 
 - **Lichter auf einen zweiten Fernseher übernehmen:** am Handy unter Licht → Einrichten → „Von ‚Wohnzimmer' übernehmen“. Kopiert Govee-Schlüssel, Bluetooth-Lichter, Reihenfolge, ausgeblendete Lichter und Stimmungen – ohne neue Einrichtung. Beide Fernseher brauchen dafür 37.2. Bluetooth-Lichter leuchten nur, wenn sie in Reichweite des Fernsehers sind.

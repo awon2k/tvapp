@@ -363,7 +363,9 @@ body.typing .tabbar { display: none; }
 .sethead h1 { margin: 0; }
 .setback { background: none; border: 0; padding: 2px 0 6px; font-size: 16px; color: var(--accent-text); }
 .setlist { display: flex; flex-direction: column; margin: 10px 0 12px; border-radius: 20px; overflow: hidden; background: rgba(255, 255, 255, .05); border: 1px solid var(--border); }
-.setlist[hidden] { display: none; }
+.setlist[hidden], .setgroups[hidden] { display: none; }
+.setgroups > .lbl { margin-top: 18px; }
+.setgroups > .lbl:first-child { margin-top: 6px; }
 .setlist button { display: flex; align-items: center; gap: 14px; padding: 12px 16px; font-size: 16px; text-align: left; background: none; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .06); color: inherit; }
 .setlist button:last-child { border-bottom: 0; }
 .setlist button::after { content: '›'; margin-left: auto; font-size: 22px; line-height: 1; color: var(--c3); }
@@ -590,21 +592,35 @@ body.typing .tabbar { display: none; }
 
 <section id="more" hidden>
   <div class="sethead"><button class="setback" id="setBack" hidden>‹ Einstellungen</button><h1 id="setTitle">Einstellungen</h1></div>
-  <div class="setlist" id="setTabs">
-    <button data-p="tv" style="--tc:#3b82f6"><span class="sic" data-ic="tv"></span><span class="stxt"><span>Fernseher</span><small>Raum, Wach bleiben, Kontrollzentrum, Version</small></span></button>
-    <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Soundbar, Saugroboter · Lichter: unter Licht</small></span></button>
-    <button data-p="start" style="--tc:#f59e0b"><span class="sic" data-ic="layers"></span><span class="stxt"><span>Start-Seite am TV</span><small>Karten, Gäste-WLAN</small></span></button>
-    <button data-p="look" style="--tc:#8b5cf6"><span class="sic" data-ic="sparkles"></span><span class="stxt"><span>Aussehen</span><small>Karten-Stil, Farbe, Durchsichtigkeit</small></span></button>
-    <button data-p="bg" style="--tc:#ec4899"><span class="sic" data-ic="image"></span><span class="stxt"><span>Hintergrund</span><small>Fotos, Übergang, Schwenken</small></span></button>
+  <div class="setgroups" id="setTabs">
+    <div class="lbl">Am Fernseher sehen</div>
+    <div class="setlist">
+    <button data-p="look" style="--tc:#8b5cf6"><span class="sic" data-ic="sparkles"></span><span class="stxt"><span>Aussehen</span><small>Karten-Stil, Farbe, Durchsichtigkeit, Effekte</small></span></button>
+    <button data-p="start" style="--tc:#f59e0b"><span class="sic" data-ic="layers"></span><span class="stxt"><span>Start-Seite</span><small>Karten anordnen, Favoriten</small></span></button>
+    <button data-p="bg" style="--tc:#ec4899"><span class="sic" data-ic="image"></span><span class="stxt"><span>Hintergrund</span><small>Quelle, Übergang, Abdunkeln</small></span></button>
+    <button data-p="saver" style="--tc:#6366f1"><span class="sic" data-ic="moon"></span><span class="stxt"><span>Bildschirmschoner</span><small>Startet nach, Fotos</small></span></button>
+    </div>
+    <div class="lbl">Inhalte</div>
+    <div class="setlist">
     <button data-p="news" style="--tc:#ef4444"><span class="sic" data-ic="layers"></span><span class="stxt"><span>Nachrichten</span><small>Quellen, Themen</small></span></button>
     <button data-p="cal" style="--tc:#0ea5e9"><span class="sic" data-ic="calendar"></span><span class="stxt"><span>Kalender</span><small>Kalender-Links</small></span></button>
+    <button data-p="guest" style="--tc:#14b8a6"><span class="sic" data-ic="wifi"></span><span class="stxt"><span>Gäste-WLAN</span><small>QR-Code auf der Wohnung-Karte</small></span></button>
+    </div>
+    <div class="lbl">Geräte</div>
+    <div class="setlist">
+    <button data-p="tv" style="--tc:#3b82f6"><span class="sic" data-ic="tv"></span><span class="stxt"><span>Dieser Fernseher</span><small>Raum, Wach bleiben, Kontrollzentrum, Version</small></span></button>
+    <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Soundbar, Saugroboter</small></span></button>
+    <button data-p="lightsGo" style="--tc:#eab308"><span class="sic" data-ic="bulb"></span><span class="stxt"><span>Lichter</span><small>Govee, Bluetooth, von anderem Fernseher übernehmen</small></span></button>
+    </div>
   </div>
   <div class="sub" id="moreSub">Was hier geändert wird, übernimmt der Fernseher sofort (er lädt dafür kurz neu).</div>
   <div class="setpane" data-p="tv"><div class="card set" id="setTv"></div></div>
   <div class="setpane" data-p="start"><div class="note" style="margin:0 4px 10px">So sieht die Start-Seite am Fernseher aus – direkt hier ändern.</div><div id="setWidgets"></div>
-    <div class="lbl">Gäste-WLAN</div><div class="card set" id="setGuest"></div></div>
+    <div class="lbl">Favoriten</div><div class="card set" id="setFav"></div></div>
+  <div class="setpane" data-p="guest"><div class="card set" id="setGuest"></div></div>
   <div class="setpane" data-p="look"><div class="card set" id="setLook"></div></div>
   <div class="setpane" data-p="bg"><div class="card set" id="setBg"></div></div>
+  <div class="setpane" data-p="saver"><div class="card set" id="setSaver"></div></div>
   <div class="setpane" data-p="news"><div class="card set" id="setNews"></div></div>
   <div class="setpane" data-p="cal"><div class="card set" id="setCal"></div></div>
   <div class="setpane" data-p="dev">
@@ -1987,6 +2003,7 @@ body.typing .tabbar { display: none; }
     tv.appendChild(item('Raum', 'Name oben am Fernseher und beim Wechseln', select((meta.rooms || []).map(function (r) { return [r, r]; }), st.room, function (v) { pref('room', v); })));
     var ccb = el('button', 'btn', 'Öffnen'); ccb.onclick = function () { act({ a: 'cc' }); toast('Kontrollzentrum am Fernseher'); };
     tv.appendChild(item('Kontrollzentrum', 'am Fernseher aufmachen', ccb));
+    tv.appendChild(item('☰ in anderen Apps', 'öffnet das Kontrollzentrum über Netflix & Co.', toggle(st.ccMenu !== false, function (v) { pref('ccMenu', v); })));
     tv.appendChild(item('Wach bleiben', 'Der Fire TV schläft sonst nach seiner Ruhezeit ein – auch während die Xbox läuft (dann geht die Handy-Fernbedienung nicht mehr). Zählt ab dem letzten Tastendruck.',
       select([[0, 'Wie Fire TV'], [1, '1 Std'], [2, '2 Std'], [4, '4 Std'], [8, '8 Std'], [99, 'Immer']], st.awakeHours != null ? st.awakeHours : 4, function (v) { pref('awakeHours', +v); })));
     tv.appendChild(item('Leistung anzeigen', 'Bilder pro Sekunde in der Ecke des Fernsehers – zum Finden von Rucklern', toggle(!!st.perfMeter, function (v) { busy(2000); act({ a: 'perf', on: v }); })));
@@ -2148,8 +2165,9 @@ body.typing .tabbar { display: none; }
     }
     var gl = slider(Math.max(1, st.glass || 50), function (v) { pref('glass', v); });
     var glr = item('Durchsichtigkeit', 'bei Glas'); glr.classList.add('col'); glr.appendChild(gl); lk.appendChild(glr);
-    var fs = item('Favoriten', ''); fs.classList.add('col'); fs.appendChild(seg(meta.favStyles || [], st.favStyle, function (v) { pref('favStyle', v); }, true)); lk.appendChild(fs);
-    lk.appendChild(item('☰ in anderen Apps', 'öffnet das Kontrollzentrum über Netflix & Co.', toggle(st.ccMenu !== false, function (v) { pref('ccMenu', v); })));
+    lk.appendChild(item('Wetter-Effekt', 'Regen, Schnee, Nebel, Frost – passend zum Wetter', toggle(st.weatherFx !== false, function (v) { pref('weatherFx', v); })));
+    var fv = $('setFav'); fv.innerHTML = '';
+    var fs = item('Darstellung', 'Dock: Symbole unten oder als Leiste am Rand. Banner: die großen Bilder der Apps.'); fs.classList.add('col'); fs.appendChild(seg(meta.favStyles || [], st.favStyle, function (v) { pref('favStyle', v); }, true)); fv.appendChild(fs);
     // background
     var bg = $('setBg'), b = st.background || {}; bg.innerHTML = '';
     var srcRow = item('Quelle', ''); srcRow.classList.add('col'); srcRow.appendChild(seg(meta.bgSources || [], b.source, function (v) { pref('background', { source: v }); }, true)); bg.appendChild(srcRow);
@@ -2157,10 +2175,17 @@ body.typing .tabbar { display: none; }
     bg.appendChild(item('Wechseln', '', select(meta.bgEvery || [], b.every, function (v) { pref('background', { every: +v }); })));
     bg.appendChild(item('Hochformat-Fotos', '', seg([['cover', 'Füllen'], ['contain', 'Ganz']], b.portrait, function (v) { pref('background', { portrait: v }); }, true)));
     bg.appendChild(item('Langsam schwenken', 'gefüllte Fotos gleiten von Rand zu Rand', toggle(b.pan !== false, function (v) { pref('background', { pan: v }); })));
+    if (meta.bgDim) bg.appendChild(item('Abdunkeln', 'damit Schrift auf Fotos lesbar bleibt', seg(meta.bgDim, b.dim, function (v) { pref('background', { dim: +v }); }, true)));
     var nb = el('button', 'btn', 'Nächstes'); nb.onclick = function () { act({ a: 'bg.next' }); };
     var fb = el('button', 'btn', 'Fotos'); fb.onclick = function () { show('home'); };
     var br = el('div', 'row'); br.appendChild(nb); br.appendChild(fb);
     bg.appendChild(item('Bild', '', br));
+    // screensaver
+    var sv = $('setSaver'); sv.innerHTML = '';
+    if (meta.saverOptions) { var sm = item('Startet nach', 'ohne Tastendruck – auch über Spotify und dem Amazon-Startbildschirm'); sm.classList.add('col'); sm.appendChild(seg(meta.saverOptions, st.saverMinutes != null ? st.saverMinutes : 5, function (v) { pref('saverMinutes', +v); }, true)); sv.appendChild(sm); }
+    sv.appendChild(item('Fotos im Bildschirmschoner', 'Hintergrundbilder groß, nur Uhr darüber', toggle(b.saver !== false, function (v) { pref('background', { saver: v }); })));
+    var svb = el('button', 'btn', 'Jetzt starten'); svb.onclick = function () { buzz(); act({ a: 'saver' }); toast('Bildschirmschoner am Fernseher'); };
+    sv.appendChild(item('Ausprobieren', '', svb));
     // news
     var nw = $('setNews'); nw.innerHTML = '';
     var outs = (st.newsOutlets || []).slice(), tops = (st.newsTopics || []).slice();
@@ -2500,7 +2525,9 @@ body.typing .tabbar { display: none; }
     $('setBack').hidden = true; $('setTitle').textContent = 'Einstellungen';
   }
   $('setBack').onclick = function () { buzz(); setList(); window.scrollTo(0, 0); };
-  Array.prototype.forEach.call($('setTabs').children, function (b) { b.onclick = function () { buzz(); showSetTab(b.dataset.p); window.scrollTo(0, 0); }; });
+  Array.prototype.forEach.call($('setTabs').querySelectorAll('button[data-p]'), function (b) {
+    b.onclick = function () { buzz(); if (b.dataset.p === 'lightsGo') return show('lights'); showSetTab(b.dataset.p); window.scrollTo(0, 0); };
+  });
   setList();
 
   function renderSt() {

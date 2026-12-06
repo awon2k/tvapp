@@ -1472,3 +1472,8 @@ body.lite .card.focusable:focus, body.lite .light.focusable:focus { box-shadow: 
 #widgetPreview .pv.lifted, #widgetPreview .pv.lifted:focus { background: #fff; color: var(--page); border-color: #fff; transform: scale(1.08) translateY(-.15rem);
   box-shadow: 0 1rem 2.2rem rgba(0, 0, 0, .45); }
 #widgetPreview .pv.lifted small { color: var(--page); opacity: .7; }
+/* v37.3: one-row cards in the editor – icon beside the text, nothing cut off */
+#widgetPreview .pv.short { flex-direction: row; gap: .6rem; padding: .3rem .8rem; }
+#widgetPreview .pv.short .pv-t { align-items: flex-start; }
+#widgetPreview .pv { overflow: hidden; }
+#widgetPreview .pv-t b, #widgetPreview .pv-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

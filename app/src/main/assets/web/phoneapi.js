@@ -38,8 +38,8 @@
       xbox: Z.xbox ? Z.xbox.status() : null,
       settings: {
         widgets: Z.state.widgets, favStyle: Z.state.favStyle, surface: Z.state.surface, glass: Z.state.glass, cardTint: Z.state.tint, perfMode: Z.state.perf, perfInfo: Z.meta && Z.meta.perfInfo ? Z.meta.perfInfo() : '',
-        ccMenu: Z.load('ccMenu', true), awakeHours: +Z.load('awakeHours', 4), perfMeter: Z.load('perfMeter', false), newsOutlets: Z.load('newsOutlets', ['tagesschau']), newsTopics: Z.load('newsTopics', ['top', 'inland', 'ausland']),
-        background: { source: bg.source, fx: bg.fx, every: bg.every, portrait: bg.portrait, pan: bg.pan !== false, dim: bg.dim },
+        ccMenu: Z.load('ccMenu', true), saverMinutes: Z.state.saverMinutes, weatherFx: Z.state.weatherFx !== false, awakeHours: +Z.load('awakeHours', 4), perfMeter: Z.load('perfMeter', false), newsOutlets: Z.load('newsOutlets', ['tagesschau']), newsTopics: Z.load('newsTopics', ['top', 'inland', 'ausland']),
+        background: { source: bg.source, fx: bg.fx, every: bg.every, portrait: bg.portrait, pan: bg.pan !== false, dim: bg.dim, saver: bg.saver !== false },
         calendar: (Z.load('calendarLinks', []) || []).filter(function (l) { return l !== 'demo'; }).length, room: Z.state.room
       }
     };
@@ -60,12 +60,14 @@
 
   // Settings the phone may change. Most of them are read when TV2K starts, so the page reloads itself
   // a moment after the last change (the phone shows the new state right after).
-  var PREFS = ['favStyle', 'surface', 'glass', 'cardTint', 'perfMode', 'ccMenu', 'newsOutlets', 'newsTopics', 'background', 'widgets', 'goveeKey', 'calendarLinks', 'room', 'guestWifi', 'awakeHours'];
+  var PREFS = ['favStyle', 'surface', 'glass', 'cardTint', 'perfMode', 'ccMenu', 'newsOutlets', 'newsTopics', 'background', 'widgets', 'goveeKey', 'calendarLinks', 'room', 'guestWifi', 'awakeHours', 'saverMinutes', 'weatherFx'];
   function setPref(key, value) {
     if (PREFS.indexOf(key) < 0) return;
     if (key === 'goveeKey' && !/^[A-Za-z0-9-]{20,60}$/.test(String(value || ''))) return Z.toast('Govee-Schlüssel sieht falsch aus');
     if (key === 'calendarLinks' && !(Array.isArray(value) && value.every(function (u) { return /^(webcal|https?):\/\//.test(u); }))) return Z.toast('Kalender-Link ungültig');
     if (key === 'awakeHours') value = [0, 1, 2, 4, 8, 99].indexOf(+value) >= 0 ? +value : 4;
+    if (key === 'saverMinutes') value = [0, 2, 5, 10].indexOf(+value) >= 0 ? +value : 5;
+    if (key === 'weatherFx') value = !!value;
     if (key === 'background') value = Object.assign(Z.load('background', {}), value || {});
     if (key === 'guestWifi') value = value && value.ssid ? { ssid: String(value.ssid).slice(0, 32), pass: String(value.pass || '').slice(0, 63), open: !value.pass } : null;
     Z.save(key, value);
