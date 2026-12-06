@@ -139,7 +139,9 @@
     'ble.add': function (a) { Z.bleLights.add(a.address, a.name); },
     'ble.rename': function (a) { Z.bleLights.rename(a.id, a.name); },
     'ble.remove': function (a) { Z.bleLights.remove(a.id); },
-    'ble.test': function (a) { var p = Z.bleLights.test(a.id); publish(); if (p) p.then(publish); }
+    'ble.test': function (a) { var p = Z.bleLights.test(a.id); publish(); if (p) p.then(publish); },
+    'ble.try': function (a) { var p = Z.bleLights.tryAddress(a.address); publish(); p.then(publish); },
+    'lights.reload': function () { Z.toast('Lichter übernommen – lädt neu'); setTimeout(function () { location.reload(); }, 900); }
   };
 
   // Messages from the phone server (MainActivity → __phoneChanged). Photos and pages stay with background.js.

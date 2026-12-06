@@ -4,6 +4,13 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 37.2 ändert (Fernseher + Handy)
+
+- **Lichter auf einen zweiten Fernseher übernehmen:** am Handy unter Licht → Einrichten → „Von ‚Wohnzimmer' übernehmen“. Kopiert Govee-Schlüssel, Bluetooth-Lichter, Reihenfolge, ausgeblendete Lichter und Stimmungen – ohne neue Einrichtung. Beide Fernseher brauchen dafür 37.2. Bluetooth-Lichter leuchten nur, wenn sie in Reichweite des Fernsehers sind.
+- **Alles zum Licht steht jetzt auf der Licht-Seite** am Handy (Govee-Schlüssel, Bluetooth-Suche, Umbenennen, Entfernen), nicht mehr unter Mehr → Geräte.
+- **Bluetooth: erst testen, dann hinzufügen.** Gefundene Lichter haben „Testen“ – der Streifen wird hell weiß. Erst wenn er leuchtet, kommt „Ja – Schrank Links / Rechts / anderer Name“.
+- **Fernseher → Einstellungen → Start-Seite ist jetzt das Raster selbst:** Karte mit den Pfeilen wählen, OK → Verschieben (Pfeile, OK legt ab), Größe, Ausblenden. „+“ holt ausgeblendete Karten zurück. Keine Liste mit einer Zeile pro Karte mehr.
+
 ## Was Version 37.1 ändert (Fernseher + Handy)
 
 - **Effekte: Automatisch / Alle / Sparsam** (Einstellungen → Allgemein, am Handy unter Aussehen). Sparsam: Fotos stehen still und wechseln mit kurzem Überblenden, kein Wetter-Effekt (Frost bleibt), keine Schallwellen, Fokus ohne Zoom und Schatten, Plan im Bildschirmschoner steht. Im Test: im Leerlauf rund 85 % weniger Rechenzeit, beim Navigieren rund 40 % weniger.

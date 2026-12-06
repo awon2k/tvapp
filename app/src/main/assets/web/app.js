@@ -559,7 +559,7 @@ var Z = (function () {
     ['lights', 'favorites', 'speakers', 'renderers'].forEach(function (id) { if ($(id)) mo.observe($(id), { childList: true }); });
   }
   window.addEventListener('resize', queueFit);
-  function saveWidgets() { save('widgets', state.widgets); if (state.settingsOpen) keepFocus(renderWidgetList); }
+  function saveWidgets() { save('widgets', state.widgets); if (state.settingsOpen && !gridMoving) keepFocus(renderWidgetList); }
   function setWidget(id, change) {
     var w = wstate(id);
     if (!w) return;
@@ -648,64 +648,95 @@ var Z = (function () {
     return items;
   }
 
-  // Settings → Start-Seite: list with ▲▼, size and on/off, plus a live miniature of the grid.
+  // v37.2 Settings → Start-Seite: the grid itself is the editor. Each card is a tile you can reach with the arrows;
+  // OK opens its options (move, size, hide), "+" brings hidden cards back. No more one row per card.
+  var gridMoving = null;
   function renderWidgetList() {
-    var frag = document.createDocumentFragment();
-    state.widgets.forEach(function (w, i) {
-      var def = WIDGETS[w.id];
-      var row = el('div', 'setting');
-      row.dataset.wrow = w.id;
-      var left = el('div');
-      left.appendChild(el('div', 's-title', def.name));
-      left.appendChild(el('div', 'sub', !w.on ? 'Ausgeblendet' : state.empty[w.id] ? 'Gerade leer – erscheint von selbst' : SIZE_NAMES[w.size]));
-      row.appendChild(left);
-      var btns = el('div', 'btns');
-      btns.appendChild(iconBtn('wl:' + w.id + ':up', 'moveUp', 'Nach vorne', function () { swapWidget(i, -1); }, i === 0));
-      btns.appendChild(iconBtn('wl:' + w.id + ':down', 'moveDown', 'Nach hinten', function () { swapWidget(i, 1); }, i === state.widgets.length - 1));
-      var seg = el('div', 'seg');
-      Object.keys(def.sizes).forEach(function (s) {
-        var b = el('button', 'seg-btn focusable' + (w.size === s ? ' on' : ''), s);
-        b.dataset.key = 'wl:' + w.id + ':size:' + s;
-        b.setAttribute('aria-label', 'Größe ' + SIZE_NAMES[s]);
-        b.addEventListener('click', function () { w.size = s; applyWidgets(); saveWidgets(); });
-        seg.appendChild(b);
-      });
-      btns.appendChild(seg);
-      var t = el('button', 'seg-btn toggle focusable' + (w.on ? ' on' : ''), w.on ? 'An' : 'Aus');
-      t.dataset.key = 'wl:' + w.id + ':toggle';
-      t.addEventListener('click', function () { w.on = !w.on; applyWidgets(); saveWidgets(); });
-      btns.appendChild(t);
-      row.appendChild(btns);
-      frag.appendChild(row);
-    });
-    replace($('sectionList'), frag);
-    renderPreview();
-  }
-  function swapWidget(i, dir) {
-    var j = i + dir;
-    if (j < 0 || j >= state.widgets.length) return;
-    var t = state.widgets[i]; state.widgets[i] = state.widgets[j]; state.widgets[j] = t;
-    applyWidgets();
-    saveWidgets();
-  }
-  function renderPreview(highlight) {
-    var frag = document.createDocumentFragment();
+    var box = $('widgetPreview'), frag = document.createDocumentFragment();
     state.widgets.forEach(function (w) {
       if (!w.on) return;
-      var span = WIDGETS[w.id].sizes[w.size];
-      var b = el('div', 'pv' + (w.id === highlight ? ' hl' : '') + (state.empty[w.id] ? ' empty' : ''));
+      var def = WIDGETS[w.id], span = def.sizes[w.size];
+      var b = el('button', 'pv focusable' + (state.empty[w.id] ? ' empty' : '') + (gridMoving === w.id ? ' lifted' : ''));
+      b.dataset.key = 'wg:' + w.id;
       b.style.gridColumn = 'span ' + span[0];
       b.style.gridRow = 'span ' + span[1];
-      b.innerHTML = icon(WIDGETS[w.id].icon);
-      b.appendChild(el('span', '', WIDGETS[w.id].name));
+      b.innerHTML = icon(def.icon);
+      var t = el('span', 'pv-t');
+      t.appendChild(el('b', '', def.name));
+      t.appendChild(el('small', '', state.empty[w.id] ? 'gerade leer' : SIZE_NAMES[w.size]));
+      b.appendChild(t);
+      b.addEventListener('click', function () { if (gridMoving) return; gridCardMenu(w.id); });
       frag.appendChild(b);
     });
-    replace($('widgetPreview'), frag);
+    var hidden = state.widgets.filter(function (w) { return !w.on; });
+    var add = el('button', 'pv pv-add focusable');
+    add.dataset.key = 'wg:+';
+    add.style.gridColumn = 'span 3';
+    add.innerHTML = icon('plus');
+    var at = el('span', 'pv-t');
+    at.appendChild(el('b', '', hidden.length ? 'Karte hinzufügen' : 'Alle Karten sind da'));
+    if (hidden.length) at.appendChild(el('small', '', hidden.length + ' ausgeblendet'));
+    add.appendChild(at);
+    add.addEventListener('click', function () {
+      if (!hidden.length) return toast('Alle Karten sind schon auf der Start-Seite');
+      options('Karte hinzufügen', hidden.map(function (w) {
+        return { label: WIDGETS[w.id].name, icon: WIDGETS[w.id].icon, run: function () {
+          w.on = true; applyWidgets(); saveWidgets();
+          setTimeout(function () { var e = document.querySelector('[data-key="wg:' + w.id + '"]'); if (e) e.focus({ preventScroll: true }); }, 30);
+        } };
+      }));
+    });
+    frag.appendChild(add);
+    replace(box, frag);
+    box.classList.toggle('arranging', !!gridMoving);
+    $('sectionList').textContent = '';
   }
-  document.addEventListener('focusin', function (e) {
-    var row = e.target.closest && e.target.closest('[data-wrow]');
-    if (row && state.settingsOpen) renderPreview(row.dataset.wrow);
-  });
+  function gridCardMenu(id) {
+    var w = wstate(id), def = WIDGETS[id], acts = [];
+    acts.push({ label: 'Verschieben', icon: 'moveRight', run: function () { gridMove(id); } });
+    Object.keys(def.sizes).forEach(function (sz) {
+      if (sz !== w.size) acts.push({ label: 'Größe: ' + SIZE_NAMES[sz], icon: 'layers', run: function () { w.size = sz; applyWidgets(); saveWidgets(); refocusTile(id); } });
+    });
+    acts.push({ label: 'Ausblenden', icon: 'eyeOff', run: function () {
+      var vis = state.widgets.filter(function (x) { return x.on; }), i = vis.indexOf(w), next = vis[i + 1] || vis[i - 1];
+      w.on = false; applyWidgets(); saveWidgets();
+      toast(def.name + ' ausgeblendet – mit „+“ wieder holen');
+      refocusTile(next ? next.id : '+');
+    } });
+    options(def.name, acts);
+  }
+  function refocusTile(id) {
+    setTimeout(function () { var e = document.querySelector('[data-key="wg:' + id + '"]'); if (e) e.focus({ preventScroll: true }); }, 30);
+  }
+  /** Move mode in the grid: the tile lifts, the arrows swap it with its neighbour, OK or Back puts it down. */
+  function gridMove(id) {
+    gridMoving = id;
+    renderWidgetList(); refocusTile(id);
+    toast('Mit den Pfeilen verschieben, OK zum Ablegen');
+    state.capture = function (k) {
+      if (k === 'enter' || k === 'back') { gridMoving = null; state.capture = null; saveWidgets(); renderWidgetList(); refocusTile(id); return true; }
+      var vis = state.widgets.filter(function (x) { return x.on; }), me = wstate(id), vi = vis.indexOf(me), target = null;
+      if (k === 'left') target = vis[vi - 1];
+      else if (k === 'right') target = vis[vi + 1];
+      else {
+        var tile = function (x) { return document.querySelector('[data-key="wg:' + x + '"]'); };
+        var a = tile(id).getBoundingClientRect(), ax = a.left + a.width / 2, best = Infinity;
+        vis.forEach(function (x) {
+          if (x.id === id) return;
+          var r = tile(x.id).getBoundingClientRect();
+          if (k === 'up' ? r.bottom > a.top + 4 : r.top < a.bottom - 4) return;
+          var d = Math.abs(r.left + r.width / 2 - ax) + Math.abs(k === 'up' ? a.top - r.bottom : r.top - a.bottom) * 2;
+          if (d < best) { best = d; target = x; }
+        });
+      }
+      if (target) {
+        var i = state.widgets.indexOf(me), j = state.widgets.indexOf(target);
+        state.widgets[i] = target; state.widgets[j] = me;
+        applyWidgets(); renderWidgetList(); refocusTile(id);
+      }
+      return true;
+    };
+  }
   function iconBtn(key, name, label, run, disabled) {
     var b = el('button', 'icon-btn focusable');
     b.dataset.key = key;

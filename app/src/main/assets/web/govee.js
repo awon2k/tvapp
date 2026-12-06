@@ -170,11 +170,12 @@
   }
   /** Setup of Bluetooth lights (from the phone app: Mehr → Geräte). */
   var bleScan = { state: 'idle', found: [], message: '' };
+  var bleTried = {};                                  // v37.2: address -> 'sending' | 'sent' | error text (test before adding)
   function bleInfo() {
     var st = {};
     try { st = Z.isNative && window.Android && Android.bleStatus ? JSON.parse(Android.bleStatus()) : { bluetooth: true, on: true, permission: true, location: true }; } catch (e) { /* old app */ }
     return { status: st, lights: bleDevs.map(function (d) { return { id: d.id, name: d.name, address: d.ble }; }),
-      scan: bleScan.state, found: bleScan.found, message: bleScan.message };
+      scan: bleScan.state, found: bleScan.found, message: bleScan.message, tried: bleTried };
   }
   function bleSaveDevs() {
     Z.save('bleLights', bleDevs);
@@ -220,6 +221,15 @@
     },
     rename: function (id, name) { bleDevs.forEach(function (d) { if (d.id === id && name) d.name = String(name).slice(0, 40); }); bleSaveDevs(); },
     remove: function (id) { bleDevs = bleDevs.filter(function (d) { return d.id !== id; }); delete bleStates[id]; Z.save('bleStates', bleStates); bleSaveDevs(); },
+    /** v37.2: test a light that is not added yet – switch it on, full white; the phone then asks "does it light up?". */
+    tryAddress: function (address) {
+      address = String(address || '').trim().toUpperCase().replace(/-/g, ':');
+      if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(address)) { bleTried[address] = 'Adresse wie A4:C1:38:12:34:56'; return Promise.resolve(); }
+      if (!bleScan.found.some(function (f) { return f.address === address; })) bleScan.found.push({ address: address, name: 'Eingegebene Adresse', rssi: 0, govee: true });
+      bleTried[address] = 'sending';
+      return bleSend(address, [pkt([0x33, 0x01, 1]), pkt([0x33, 0x04, 100])].concat(colorPackets([255, 255, 255])))
+        .then(function () { bleTried[address] = 'sent'; }, function (e) { bleTried[address] = String(e && e.message || e || 'nicht erreichbar'); });
+    },
     test: function (id) {                                       // switch on and flash white – which strip is it?
       var d = byId(id); if (!d) return;
       var s = states[id] || (states[id] = {});
