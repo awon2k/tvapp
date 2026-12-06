@@ -656,7 +656,7 @@ var Z = (function () {
     state.widgets.forEach(function (w) {
       if (!w.on) return;
       var def = WIDGETS[w.id], span = def.sizes[w.size];
-      var b = el('button', 'pv focusable' + (state.empty[w.id] ? ' empty' : '') + (gridMoving === w.id ? ' lifted' : ''));
+      var b = el('button', 'pv focusable' + (span[1] < 2 ? ' short' : '') + (state.empty[w.id] ? ' empty' : '') + (gridMoving === w.id ? ' lifted' : ''));
       b.dataset.key = 'wg:' + w.id;
       b.style.gridColumn = 'span ' + span[0];
       b.style.gridRow = 'span ' + span[1];
@@ -672,6 +672,7 @@ var Z = (function () {
     var add = el('button', 'pv pv-add focusable');
     add.dataset.key = 'wg:+';
     add.style.gridColumn = 'span 3';
+    add.classList.add('short');
     add.innerHTML = icon('plus');
     var at = el('span', 'pv-t');
     at.appendChild(el('b', '', hidden.length ? 'Karte hinzufügen' : 'Alle Karten sind da'));

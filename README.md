@@ -13,6 +13,7 @@ Govee-Lichtern, Sonos und Ambilight.
   - *Inhalte:* Nachrichten, Kalender, Gäste-WLAN (eigener Punkt).
   - *Geräte:* Dieser Fernseher (jetzt mit ☰ in anderen Apps), Geräte & Konten, Lichter (springt zur Licht-Seite).
 - Wetter-Effekt lässt sich jetzt auch am Handy an- und ausschalten (Aussehen).
+- **Start-Seite-Raster am Fernseher:** flache Karten (eine Zeile hoch) zeigen Symbol und Text nebeneinander – nichts wird mehr abgeschnitten.
 
 ## Was Version 37.2 ändert (Fernseher + Handy)
 
