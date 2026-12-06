@@ -49,10 +49,10 @@ final class PhoneServer {
     private static final String[] LIGHT_KEYS = { "goveeKey", "bleLights", "goveeOrder", "goveeHidden", "goveeMoodCfg" };
 
     private static final String PREF_PIN = "phone_pin";
-    private static final String PREF_PAGES = "web_bgPages";
+    static final String PREF_PAGES = "web_bgPages";
     private static final String FOCUS_FILE = "focus.json";
-    private static final Pattern FOLDER = Pattern.compile("^[\\p{L}\\p{N} _-]{1,40}$");
-    private static final Pattern FILE = Pattern.compile("^[a-z0-9-]{6,48}\\.jpg$");
+    static final Pattern FOLDER = Pattern.compile("^[\\p{L}\\p{N} _-]{1,40}$");
+    static final Pattern FILE = Pattern.compile("^[a-z0-9-]{6,48}\\.jpg$");
     private static final String[] PAGES = {"start", "licht", "musik", "apps", "settings", "saver"};
     private static final int MAX_UPLOAD = 20 * 1024 * 1024;
     private static final int MAX_HEADER = 16 * 1024;
@@ -114,6 +114,7 @@ final class PhoneServer {
         }, "phone-server-tls");
         st.setDaemon(true);
         st.start();
+        PhotoSync.start(ctx, listener);                        // v37.5: photos shared with the other TVs
     }
     private volatile ServerSocket secure;
 
@@ -190,7 +191,7 @@ final class PhoneServer {
     }
 
     /** Per folder: which part of each photo the TV shows (x/y 0–1 like CSS background-position) and cover/contain. */
-    private static JSONObject readFocus(File dir) {
+    static JSONObject readFocus(File dir) {
         File f = new File(dir, FOCUS_FILE);
         if (!f.isFile() || f.length() > 512 * 1024) return new JSONObject();
         try (FileInputStream in = new FileInputStream(f)) {
@@ -203,7 +204,7 @@ final class PhoneServer {
         }
     }
 
-    private static void writeFocus(File dir, JSONObject focus) throws IOException {
+    static void writeFocus(File dir, JSONObject focus) throws IOException {
         try (FileOutputStream fo = new FileOutputStream(new File(dir, FOCUS_FILE))) { fo.write(focus.toString().getBytes(StandardCharsets.UTF_8)); }
     }
 
@@ -243,7 +244,7 @@ final class PhoneServer {
     }
 
     /** Other Fire TVs with Zuhause in the home network: [{ip, room}] (looked up at most once a minute). */
-    private static JSONArray peers(Context c) {
+    static JSONArray peers(Context c) {
         if (System.currentTimeMillis() - peersAt < (peersCache.length() > 2 ? 60_000 : 8_000)) {
             try { return new JSONArray(peersCache); } catch (Exception ignored) { }
         }
@@ -425,7 +426,10 @@ final class PhoneServer {
 
             boolean local = sock.getInetAddress().isLoopbackAddress();
             String given = headers.containsKey("x-pin") ? headers.get("x-pin") : params.get("pin");
-            if (!local && !checkPin(given)) { send(out, 401, "application/json", "{\"error\":\"pin\"}".getBytes(StandardCharsets.UTF_8)); return; }
+            // v37.5: the other TVs (house key) may only read and poke the shared photos
+            boolean house = !local && headers.containsKey("x-house") && PhotoSync.houseOk(ctx, headers.get("x-house"))
+                    && (path.startsWith("/photos/") || "/api/sync/manifest".equals(path) || "/api/sync/poke".equals(path));
+            if (!local && !house && !checkPin(given)) { send(out, 401, "application/json", "{\"error\":\"pin\"}".getBytes(StandardCharsets.UTF_8)); return; }
 
             if (certUpload) {
                 sock.setSoTimeout(60000);
@@ -491,6 +495,17 @@ final class PhoneServer {
                 return;
             }
             if ("GET".equals(method) && path.startsWith("/photos/")) { photo(out, path); return; }
+            // v37.5: shared photos between the TVs
+            if ("GET".equals(method) && "/api/sync/manifest".equals(path)) { json(out, PhotoSync.manifest(ctx)); return; }
+            if ("POST".equals(method) && "/api/sync/poke".equals(path)) { PhotoSync.soon(ctx, listener, 1500); json(out, new JSONObject().put("ok", true)); return; }
+            if ("GET".equals(method) && "/api/house".equals(path)) { json(out, new JSONObject().put("key", PhotoSync.houseKey(ctx))); return; }
+            if ("POST".equals(method) && "/api/house".equals(path)) {
+                JSONObject hk = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                if (!PhotoSync.setHouseKey(ctx, hk.optString("key"))) { bad(out, "Schlüssel ungültig"); return; }
+                PhotoSync.soon(ctx, listener, 1000);
+                json(out, new JSONObject().put("ok", true));
+                return;
+            }
             if (!"POST".equals(method)) { send(out, 404, "text/plain", new byte[0]); return; }
             switch (path) {
                 case "/api/folder": {
@@ -498,6 +513,7 @@ final class PhoneServer {
                     if (d == null) { bad(out, "Name nicht erlaubt"); return; }
                     //noinspection ResultOfMethodCallIgnored
                     d.mkdirs();
+                    PhotoSync.noted(ctx, "folder", d.getName(), null);
                     ok(out, "folders");
                     return;
                 }
@@ -509,6 +525,7 @@ final class PhoneServer {
                         f.delete();
                     //noinspection ResultOfMethodCallIgnored
                     d.delete();
+                    PhotoSync.noted(ctx, "folder.delete", d.getName(), null);
                     ok(out, "folders");
                     return;
                 }
@@ -518,6 +535,7 @@ final class PhoneServer {
                     if (body.length < 3 || (body[0] & 0xff) != 0xFF || (body[1] & 0xff) != 0xD8) { bad(out, "Nur JPEG"); return; }
                     File f = new File(d, UUID.randomUUID().toString().substring(0, 18) + ".jpg");
                     try (FileOutputStream fo = new FileOutputStream(f)) { fo.write(body); }
+                    PhotoSync.noted(ctx, "upload", d.getName(), f.getName());
                     ok(out, "photos");
                     return;
                 }
@@ -529,6 +547,7 @@ final class PhoneServer {
                     new File(d, name).delete();
                     JSONObject focus = readFocus(d);
                     if (focus.has(name)) { focus.remove(name); writeFocus(d, focus); }
+                    PhotoSync.noted(ctx, "photo.delete", d.getName(), name);
                     ok(out, "photos");
                     return;
                 }
@@ -544,8 +563,10 @@ final class PhoneServer {
                     o.put("x", Math.round(x * 1000) / 1000.0);
                     o.put("y", Math.round(y * 1000) / 1000.0);
                     o.put("fit", fit);
+                    o.put("t", System.currentTimeMillis());            // v37.5: newest framing wins on all TVs
                     focus.put(name, o);
                     writeFocus(d, focus);
+                    PhotoSync.noted(ctx, "focus", d.getName(), name);
                     ok(out, "focus:" + d.getName() + "/" + name);
                     return;
                 }
@@ -564,6 +585,7 @@ final class PhoneServer {
                         if (v.isEmpty() || "-".equals(v) || FOLDER.matcher(v).matches()) clean.put(page, v);
                     }
                     ctx.getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE).edit().putString(PREF_PAGES, clean.toString()).apply();
+                    PhotoSync.noted(ctx, "pages", null, null);
                     ok(out, "pages");
                     return;
                 }
