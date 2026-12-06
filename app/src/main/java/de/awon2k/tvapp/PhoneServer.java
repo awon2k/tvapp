@@ -460,12 +460,12 @@ final class PhoneServer {
             }
             if ("POST".equals(method) && "/api/lights/import".equals(path)) {
                 if (body.length > 200000) { bad(out, "Zu groß"); return; }
-                JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                JSONObject imp = new JSONObject(new String(body, StandardCharsets.UTF_8));
                 SharedPreferences.Editor e = ctx.getSharedPreferences(WebBridge.PREFS, Context.MODE_PRIVATE).edit();
                 int n = 0;
                 for (String k : LIGHT_KEYS) {
-                    if (!in.has(k)) continue;
-                    String v = in.getString(k);
+                    if (!imp.has(k)) continue;
+                    String v = imp.getString(k);
                     new org.json.JSONTokener(v).nextValue();                 // must be JSON, as the page stores it
                     e.putString("web_" + k, v); n++;
                 }
