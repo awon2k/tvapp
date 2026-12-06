@@ -2139,6 +2139,10 @@ body.typing .tabbar { display: none; }
       });
       tr.appendChild(tw); lk.appendChild(tr);
     }
+    if (meta.perfModes) {                                 // v37.1: Effekte – Automatisch / Alle / Sparsam (slow TVs)
+      var pf = item('Effekte', st.perfInfo || 'Sparsam: ruhiger Hintergrund, kein Wetter-Effekt – für langsame Fernseher'); pf.classList.add('col');
+      pf.appendChild(seg(meta.perfModes, st.perfMode || 'auto', function (v) { pref('perfMode', v); }, true)); lk.appendChild(pf);
+    }
     var gl = slider(Math.max(1, st.glass || 50), function (v) { pref('glass', v); });
     var glr = item('Durchsichtigkeit', 'bei Glas'); glr.classList.add('col'); glr.appendChild(gl); lk.appendChild(glr);
     var fs = item('Favoriten', ''); fs.classList.add('col'); fs.appendChild(seg(meta.favStyles || [], st.favStyle, function (v) { pref('favStyle', v); }, true)); lk.appendChild(fs);

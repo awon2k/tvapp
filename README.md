@@ -4,6 +4,11 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 37.1 ändert (Fernseher + Handy)
+
+- **Effekte: Automatisch / Alle / Sparsam** (Einstellungen → Allgemein, am Handy unter Aussehen). Sparsam: Fotos stehen still und wechseln mit kurzem Überblenden, kein Wetter-Effekt (Frost bleibt), keine Schallwellen, Fokus ohne Zoom und Schatten, Plan im Bildschirmschoner steht. Im Test: im Leerlauf rund 85 % weniger Rechenzeit, beim Navigieren rund 40 % weniger.
+- **Automatisch** erkennt langsame Geräte (z. B. Fire TV 4-Series: 4 Kerne bis ~1,7 GHz, 1 Grafikkern) und nimmt dort Sparsam; der Fire TV Stick 4K Max bekommt alle Effekte. Unter der Einstellung steht, was erkannt wurde.
+
 ## Was Version 37 ändert (Fernseher + Handy)
 
 - **Saugroboter (Roborock, gebaut für den S5 Max):** einmal am Handy mit dem Roborock-Konto anmelden (Mehr → Geräte & Konten → Saugroboter: E-Mail, Code aus der Mail). Danach spricht TV2K direkt im WLAN mit dem Roboter – ohne Cloud. Anmeldung und Schlüssel bleiben nur auf dem Fernseher.

@@ -530,6 +530,35 @@ public class WebBridge {
     }
 
     /**
+     * v37.1 – how strong this device is: {low, ghz, cores, ram} – the slower Fire TV TVs (e.g. the 4-Series, quad-core
+     * at 1.3–1.7 GHz with a one-core graphics chip) get the lighter drawing when "Effekte" is on Automatisch.
+     */
+    @JavascriptInterface
+    public String deviceClass() {
+        long maxKhz = 0;
+        int cores = Runtime.getRuntime().availableProcessors();
+        for (int i = 0; i < cores; i++) {
+            java.io.File f = new java.io.File("/sys/devices/system/cpu/cpu" + i + "/cpufreq/cpuinfo_max_freq");
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(f))) {
+                maxKhz = Math.max(maxKhz, Long.parseLong(r.readLine().trim()));
+            } catch (Exception ignored) { }
+        }
+        long ram = 0;
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            ram = mi.totalMem;
+        } catch (Exception ignored) { }
+        boolean tv = Build.MODEL != null && !Build.MODEL.startsWith("AFTK") && !Build.MODEL.startsWith("AFTS") && !Build.MODEL.startsWith("AFTM") && !Build.MODEL.startsWith("AFTT");
+        boolean low = (maxKhz > 0 && maxKhz < 1750000) || (ram > 0 && ram < 1700L * 1024 * 1024);
+        try {
+            return new JSONObject().put("low", low).put("ghz", Math.round(maxKhz / 100000.0) / 10.0).put("cores", cores)
+                    .put("ramGb", Math.round(ram / 1e8) / 10.0).put("model", Build.MODEL).put("tvSet", tv).toString();
+        } catch (Exception e) { return "{\"low\":false}"; }
+    }
+
+    /**
      * v37 – the Roborock robot vacuum ({@link Roborock}): status · info · code (e-mail) · login (code) · logout · find ·
      * rooms · cmd (start/pause/stop/home/find/rooms/fan/consumables, arg). Keys never leave the native side.
      */
