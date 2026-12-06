@@ -4,6 +4,14 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 37.4 ändert (Fernseher + Handy)
+
+- **Spotify: wählen, wo die Musik spielt – am Fernseher.** Auf der Karte „Läuft gerade“ steht neben ⏮ ⏯ ⏭ ein Lautsprecher-Symbol: Bad (Sonos), Schlafzimmer (Fire TV, solange Spotify dort offen ist) oder hier. Läuft die Musik in einem anderen Raum, zeigt die Karte sie weiter an („Spotify · Bad“), mit Zurück/Pause/Weiter.
+- **Einmal einrichten** am Handy (Spotify Premium nötig): Einstellungen → Geräte & Konten → Spotify.
+  1. Auf developer.spotify.com/dashboard eine App anlegen, mit der Redirect URI `https://awon2k.github.io/tvapp/spotify.html` und „Web API“ angekreuzt.
+  2. Die Client ID einfügen und „Mit Spotify verbinden“ wählen.
+- **Sicherheit:** Anmeldung mit PKCE. Der geheime Teil bleibt auf dem Fernseher. Die kleine Seite auf GitHub Pages reicht nur den Code an den Fernseher im Heimnetz weiter. Die Schlüssel liegen im privaten Speicher der App.
+
 ## Was Version 37.3 ändert (Fernseher + Handy)
 
 - **iCloud-Album als Hintergrund entfernt.** Hintergrund-Quellen sind jetzt Aeros-Verläufe und Handy-Fotos. Wer das iCloud-Album eingestellt hatte, bekommt die Aeros-Verläufe. Die Album-Karte mit den Handy-Fotos bleibt.

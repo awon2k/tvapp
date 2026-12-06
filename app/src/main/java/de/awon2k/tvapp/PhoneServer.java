@@ -408,6 +408,21 @@ final class PhoneServer {
                 return;
             }
 
+            // v37.4: Spotify sign-in coming back (via the small page on GitHub Pages). Only hands code + state to the page;
+            // the page ignores it unless the state matches the sign-in it started, and the code is useless without its PKCE verifier.
+            if ("GET".equals(method) && "/spotify/cb".equals(path)) {
+                String code = params.get("code"), state = params.get("state"), err = params.get("error");
+                boolean ok = code != null && state != null && code.matches("[A-Za-z0-9_.~-]{10,1000}") && state.matches("[A-Za-z0-9_.~-]{8,200}");
+                if (ok && listener != null) listener.changed("act:" + new JSONObject().put("a", "spotify.code").put("code", code).put("state", state));
+                String msg = ok ? "Spotify ist verbunden ✓" : "Spotify-Anmeldung nicht geklappt" + (err != null && err.matches("[a-z_]{1,40}") ? " (" + err + ")" : "");
+                String page = "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><title>TV2K</title>"
+                        + "<body style='font:17px -apple-system,sans-serif;background:#0b1020;color:#fff;display:grid;place-items:center;height:90vh;text-align:center'>"
+                        + "<div><h2>" + msg + "</h2><p style='color:#9aa'>Der Fernseher übernimmt es gleich.</p>"
+                        + "<p><a style='color:#6ea8ff' href='/'>Zurück zu TV2K</a></p></div>";
+                send(out, ok ? 200 : 400, "text/html; charset=utf-8", page.getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+
             boolean local = sock.getInetAddress().isLoopbackAddress();
             String given = headers.containsKey("x-pin") ? headers.get("x-pin") : params.get("pin");
             if (!local && !checkPin(given)) { send(out, 401, "application/json", "{\"error\":\"pin\"}".getBytes(StandardCharsets.UTF_8)); return; }

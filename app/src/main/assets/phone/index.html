@@ -609,7 +609,7 @@ body.typing .tabbar { display: none; }
     <div class="lbl">Geräte</div>
     <div class="setlist">
     <button data-p="tv" style="--tc:#3b82f6"><span class="sic" data-ic="tv"></span><span class="stxt"><span>Dieser Fernseher</span><small>Raum, Wach bleiben, Kontrollzentrum, Version</small></span></button>
-    <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Soundbar, Saugroboter</small></span></button>
+    <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Soundbar, Saugroboter, Spotify</small></span></button>
     <button data-p="lightsGo" style="--tc:#eab308"><span class="sic" data-ic="bulb"></span><span class="stxt"><span>Lichter</span><small>Govee, Bluetooth, von anderem Fernseher übernehmen</small></span></button>
     </div>
   </div>
@@ -630,6 +630,8 @@ body.typing .tabbar { display: none; }
     <div class="card set" id="setSt"></div>
     <div class="lbl">Saugroboter (Roborock)</div>
     <div class="card set" id="setRobot"></div>
+    <div class="lbl">Spotify – wo die Musik spielt</div>
+    <div class="card set" id="setSpotify"></div>
   </div>
 </section>
 </main>
@@ -2218,6 +2220,48 @@ body.typing .tabbar { display: none; }
     renderSt();
     renderRobotSet();
     renderBle();
+    renderSpotifySet();
+  }
+  // v37.4: Spotify Connect – the TV moves the music between Wohnzimmer, Schlafzimmer and Bad
+  var spotifyOpening = false;
+  function renderSpotifySet() {
+    var box = $('setSpotify'), sp = snap.spotify;
+    if (!box) return;
+    box.innerHTML = '';
+    if (!sp) { box.appendChild(item('Dieser Fernseher kann das noch nicht', 'Bitte TV2K auf dem Fernseher aktualisieren.')); return; }
+    if (sp.linked) {
+      box.appendChild(item('Verbunden' + (sp.user ? ' als ' + sp.user : ''), sp.playingOn ? 'Spielt gerade: ' + sp.playingOn : 'Am Fernseher: auf „Läuft gerade“ das Lautsprecher-Symbol → Raum wählen.'));
+      var un = el('button', 'btn danger', 'Trennen'); un.onclick = function () { if (confirm('Spotify von diesem Fernseher trennen?')) act({ a: 'spotify.unlink' }); };
+      box.appendChild(item('', '', un));
+      if (sp.error) box.appendChild(el('div', 'note err', esc(sp.error)));
+      return;
+    }
+    var c = el('div', 'item col', '<span>Einmal einrichten (Spotify Premium)<small>' +
+      '1. Auf <b>developer.spotify.com/dashboard</b> mit deinem Spotify-Konto anmelden → „Create app“.<br>' +
+      '2. Name: TV2K · Redirect URI genau so: <b>https://awon2k.github.io/tvapp/spotify.html</b> · „Web API“ ankreuzen → Save.<br>' +
+      '3. Die <b>Client ID</b> kopieren und hier einfügen, dann verbinden.</small></span>');
+    var cid = draft(el('input', 'field'), 'spcid'); cid.placeholder = sp.hasClientId ? 'Client ID ' + sp.clientId + ' (gespeichert)' : 'Client ID (32 Zeichen)'; cid.autocomplete = 'off'; cid.style.marginTop = '10px';
+    var go = el('button', 'btn primary wide', 'Mit Spotify verbinden'); go.style.marginTop = '10px';
+    go.onclick = function () {
+      var v = cid.value.trim();
+      if (!v && !sp.hasClientId) return toast('Bitte zuerst die Client ID einfügen');
+      buzz(); busy(4000); spotifyOpening = true;
+      act({ a: 'spotify.begin', clientId: v, ip: TARGET || location.hostname });
+      toast('Öffne Spotify …');
+      var tries = 0;
+      (function wait() {
+        api('GET', '/api/snap').then(function (sn) {
+          var u = sn && sn.spotify && sn.spotify.authUrl;
+          if (u && spotifyOpening) { spotifyOpening = false; location.href = u; return; }
+          if (sn && sn.spotify && sn.spotify.error) { spotifyOpening = false; return toast(sn.spotify.error); }
+          if (++tries < 8) setTimeout(wait, 700); else { spotifyOpening = false; toast('Der Fernseher antwortet nicht'); }
+        }).catch(function () { spotifyOpening = false; });
+      })();
+    };
+    c.appendChild(cid); c.appendChild(go);
+    c.appendChild(el('div', 'note', 'Danach zeigt Spotify die Anmeldung und schickt dich zurück. Der Fernseher im Schlafzimmer erscheint zur Auswahl, solange Spotify dort offen ist.'));
+    if (sp.error) c.appendChild(el('div', 'note err', esc(sp.error)));
+    box.appendChild(c);
   }
   function renderGoveeSet() {
     var gv = $('setGovee'); if (!gv) return;
