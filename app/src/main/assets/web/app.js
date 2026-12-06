@@ -822,7 +822,7 @@ var Z = (function () {
 
   // ------------------------------------------------------------ settings (a page of the shell)
   var PANE_OF = { updateBtn: 'system', sonosScan: 'music', mediaAccess: 'music',
-    fxSeg: 'background', bgAlbum: 'background', bgSourceSeg: 'background', adbGuide: 'system' };
+    fxSeg: 'general', saverSeg: 'saver', roomSeg: 'tv', bgSourceSeg: 'background', adbGuide: 'system' };
   function openSettings(focusId, tab) {
     state.tab = tab || PANE_OF[focusId] || state.tab || 'general';
     if (state.page === 'settings') { showTab(state.tab); renderSettings(); }
@@ -1549,7 +1549,7 @@ var Z = (function () {
   var tvMedia = { get: function () { return state.nowPlaying; }, action: function (a) { media(a); } };
   /** Option lists for the phone app (names as shown on the TV). Other modules add theirs. */
   var meta = {
-    rooms: ROOMS, surfaces: SURFACES, perfModes: [['auto', 'Automatisch'], ['full', 'Alle'], ['lite', 'Sparsam']], perfInfo: function () { return perfInfo(); }, tints: TINTS.map(function (t) { return [t[0], t[1], 'rgb(' + t[2].join(',') + ')']; }), favStyles: [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']],
+    rooms: ROOMS, surfaces: SURFACES, saverOptions: SAVER_OPTIONS, perfModes: [['auto', 'Automatisch'], ['full', 'Alle'], ['lite', 'Sparsam']], perfInfo: function () { return perfInfo(); }, tints: TINTS.map(function (t) { return [t[0], t[1], 'rgb(' + t[2].join(',') + ')']; }), favStyles: [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']],
     widgets: Object.keys(WIDGETS).map(function (id) { return { id: id, name: WIDGETS[id].name, sizes: Object.keys(WIDGETS[id].sizes), dims: WIDGETS[id].sizes, icon: WIDGETS[id].icon }; })
   };
   return {

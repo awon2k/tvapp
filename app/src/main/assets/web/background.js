@@ -1,6 +1,6 @@
 /* TV2K – background: built-in Aeros gradients, photos sent from the iPhone into folders on
- * the TV (a folder per page: Start, Licht, Musik, Apps, Einstellungen, Bildschirmschoner), or a
- * shared iCloud album in the old format. Changes on a timer with fade, slow zoom or slide.
+ * the TV (a folder per page: Start, Licht, Musik, Apps, Einstellungen, Bildschirmschoner).
+ * Changes on a timer with fade, slow zoom or slide. (The iCloud album source was removed in v37.3.)
  *
  * Cheap on the stick: two layers only; a photo is decoded before it is shown; only opacity and
  * transform animate; the old layer is emptied after the change; nothing runs in the background. */
@@ -10,8 +10,6 @@
   var $ = Z.$;
   var native = window.Android;
   var DEMO = !Z.isNative && /[?&]demo\b/.test(location.search);
-  var MAX_PHOTOS = 200;
-  var URL_TTL = 50 * 60 * 1000;
   var PAGES = [['start', 'Start'], ['licht', 'Wohnung'], ['apps', 'Apps'], ['settings', 'Einstellungen'], ['saver', 'Bildschirmschoner']];
 
   var PRESETS = [
@@ -28,23 +26,21 @@
   var FX = [['fade', 'Überblenden'], ['zoom', 'Zoom'], ['iris', 'Kreis'], ['wipe', 'Wischen'], ['slide', 'Schieben'], ['kenburns', 'Langsamer Zoom'], ['mix', 'Gemischt'], ['none', 'Sofort']];
   var MIX = ['fade', 'zoom', 'iris', 'wipe', 'slide'];
   var DIM = [[.18, 'Leicht'], [.36, 'Mittel'], [.55, 'Stark']];
-  var SOURCES = [['aeros', 'Aeros-Verläufe'], ['phone', 'Handy-Fotos'], ['icloud', 'iCloud-Album']];
+  var SOURCES = [['aeros', 'Aeros-Verläufe'], ['phone', 'Handy-Fotos']];
   Z.bgCfg = function () { return cfg; };
   Z.meta.bgSources = SOURCES; Z.meta.bgFx = FX; Z.meta.bgEvery = EVERY; Z.meta.bgDim = DIM;
 
   var cfg = Z.load('background', null) || {};
-  cfg = { source: cfg.source || 'aeros', album: cfg.album || '', every: cfg.every != null ? cfg.every : 15, order: cfg.order || 'random',
+  cfg = { source: cfg.source === 'phone' ? 'phone' : 'aeros', every: cfg.every != null ? cfg.every : 15, order: cfg.order || 'random',
     fx: cfg.fx || 'fade', dim: cfg.dim != null ? cfg.dim : .36, saver: cfg.saver !== false, off: cfg.off || [],
     portrait: cfg.portrait || 'cover',         // portrait photos: cover (fill, slowly panned) | contain (whole, on a blurred copy)
     pan: cfg.pan !== false, v: cfg.v || 0 };     // pan: filled photos drift slowly so over time you see all of them
   if (cfg.v < 15) { cfg.portrait = 'cover'; cfg.v = 15; Z.save('background', cfg); }   // "Füllen" with slow panning is the new default
   var phone = { folders: [], pages: {} };   // from the phone page (photos stored on the TV)
-  var album = Z.load('bgPhotos', []);       // iCloud: [{id, big, thumb}]
-  var urls = {}, urlsAt = 0;
-  var host = Z.load('bgAlbumHost', null);
+  ['bgPhotos', 'bgAlbumHost'].forEach(function (k) { if (Z.load(k, null) != null) Z.save(k, null); });   // v37.3: iCloud album gone
   var layers = [$('bgA'), $('bgB')], front = 0;
   var current = Z.load('bgCurrent', null), poolKey = '';
-  var timer = null, changedAt = 0, albumError = '', loading = null;
+  var timer = null, changedAt = 0;
 
   function save() { Z.save('background', cfg); }
 
@@ -67,7 +63,6 @@
       if (!list.length) list = phonePhotos('');
       return list.length ? list : PRESETS;
     }
-    if (cfg.source === 'icloud' && album.length) return album;
     return PRESETS;
   }
   function keyOf(page) {
@@ -109,12 +104,8 @@
   /** Shows an item; photos are loaded and decoded first so the change itself is smooth. */
   function show(item, instant) {
     if (!item) return Promise.resolve();
-    var src = item.css ? null : item.url || urls[item.big];
-    var ready = item.css ? Promise.resolve() : src ? decode(src) : refreshUrls().then(function () {
-      src = urls[item.big];
-      if (!src) throw new Error('Kein Link');
-      return decode(src);
-    });
+    var src = item.css ? null : item.url;
+    var ready = item.css ? Promise.resolve() : src ? decode(src) : Promise.reject(new Error('Kein Bild'));
     return ready.then(function (img) {
       var back = layers[1 - front], old = layers[front];
       if (cfg.fx === 'mix' && !instant) {                       // a different transition every time
@@ -141,7 +132,7 @@
         back.style.transition = ''; old.style.transition = '';
       }, instant ? 50 : 2600);
       if (Z.state.settingsOpen) renderThumbs();
-    }).catch(function () { urlsAt = 0; });
+    }).catch(function () { });
   }
   function decode(src) {
     var img = new Image();
@@ -222,81 +213,6 @@
     } catch (e) { $('bgQr').textContent = ''; }
   }
 
-  // ------------------------------------------------------------ iCloud shared album (old format)
-  var B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-  function tokenOf(link) { var m = /#([A-Za-z0-9]{10,})(?:[;?&]|$)/.exec((link || '').trim()); return m ? m[1] : null; }
-  /** Albums created or upgraded with iOS 27 use a new link (#D1…, much longer) without a public web page. */
-  function isNewAlbum(link) { var m = /#([A-Za-z0-9_-]+)/.exec(link || ''); return !!m && (/[-_]/.test(m[1]) || m[1].length > 24); }
-  function hostFor(token) {
-    var n = token.charAt(0) === 'A' ? B62.indexOf(token.charAt(1)) : B62.indexOf(token.charAt(1)) * 62 + B62.indexOf(token.charAt(2));
-    return 'p' + (n < 10 ? '0' : '') + n + '-sharedstreams.icloud.com';
-  }
-  function post(token, path, body, hops) {
-    var h = host || hostFor(token);
-    return Z.http('POST', 'https://' + h + '/' + token + '/sharedstreams/' + path, { 'Content-Type': 'text/plain;charset=UTF-8' }, JSON.stringify(body))
-      .then(function (r) {
-        var moved = r.json && r.json['X-Apple-MMe-Host'];
-        if (r.status === 330 && moved && /^p\d+-sharedstreams\.icloud\.com$/.test(moved) && (hops || 0) < 2) {
-          host = moved; Z.save('bgAlbumHost', host);
-          return post(token, path, body, (hops || 0) + 1);
-        }
-        if (r.status === 404) throw new Error('Album nicht gefunden – ist „Öffentliche Website“ an?');
-        if (r.status >= 400 || !r.json) throw new Error('iCloud antwortet ' + r.status);
-        return r.json;
-      });
-  }
-  function loadAlbum() {
-    var token = tokenOf(cfg.album);
-    if (!token && isNewAlbum(cfg.album)) return Promise.reject(new Error('Das ist ein Album im neuen Format (iOS 27) – dafür gibt Apple keine öffentliche Website mehr. ' +
-      'Am einfachsten die Fotos mit „Handy-Fotos“ direkt vom iPhone schicken.'));
-    if (!token) return Promise.reject(new Error('Kein gültiger Album-Link (https://www.icloud.com/sharedalbum/#…)'));
-    return post(token, 'webstream', { streamCtag: null }).then(function (json) {
-      var list = (json.photos || []).filter(function (p) { return p.mediaAssetType !== 'video' && p.derivatives; }).map(function (p) {
-        var ds = Object.keys(p.derivatives).map(function (k) { return p.derivatives[k]; }).filter(function (d) { return d.checksum; })
-          .sort(function (a, b) { return (+a.width || 0) - (+b.width || 0); });
-        if (!ds.length) return null;
-        var big = ds.filter(function (d) { return +d.width >= 1920 && +d.width <= 2600; })[0] || ds.filter(function (d) { return +d.width <= 2600; }).pop() || ds[0];
-        return { id: p.photoGuid, big: big.checksum, thumb: ds[0].checksum, at: p.dateCreated || '' };
-      }).filter(Boolean);
-      list.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
-      return list.slice(0, MAX_PHOTOS);
-    });
-  }
-  function refreshUrls() {
-    if (cfg.source !== 'icloud' || !album.length || Date.now() - urlsAt < URL_TTL) return Promise.resolve();
-    if (loading) return loading;
-    var token = tokenOf(cfg.album);
-    if (!token) return Promise.resolve();
-    var ids = album.map(function (p) { return p.id; }), batches = [];
-    for (var i = 0; i < ids.length; i += 25) batches.push(ids.slice(i, i + 25));
-    var fresh = {};
-    loading = batches.reduce(function (chain, batch) {
-      return chain.then(function () {
-        return post(token, 'webasseturls', { photoGuids: batch }).then(function (json) {
-          var items = json.items || {};
-          Object.keys(items).forEach(function (ck) {
-            var it = items[ck];
-            if (it && it.url_location && it.url_path) fresh[ck] = 'https://' + it.url_location + it.url_path;
-          });
-        });
-      });
-    }, Promise.resolve()).then(function () { urls = fresh; urlsAt = Date.now(); albumError = ''; })
-      .catch(function (e) { albumError = e.message; })
-      .then(function () { loading = null; });
-    return loading;
-  }
-  function connectAlbum() {
-    $('bgAlbumState').textContent = 'Lade Album …';
-    return loadAlbum().then(function (list) {
-      if (!list.length) throw new Error('Keine Fotos im Album');
-      album = list; Z.save('bgPhotos', album);
-      urlsAt = 0; albumError = '';
-      cfg.source = 'icloud'; save();
-      return refreshUrls().then(next);
-    }).catch(function (e) { albumError = e.message; })
-      .then(renderSettings);
-  }
-
   // ------------------------------------------------------------ settings tab
   function seg(id, opts, cur, pick) {
     var frag = document.createDocumentFragment();
@@ -308,7 +224,7 @@
     });
     Z.replace($(id), frag);
   }
-  function thumbUrl(x) { return x.url || urls[x.thumb] || ''; }
+  function thumbUrl(x) { return x.url || ''; }
   function renderThumbs() {
     var list = all('start').slice(0, 30);
     var frag = document.createDocumentFragment();
@@ -350,18 +266,14 @@
   function renderSettings() {
     loadPhone();
     seg('bgSourceSeg', SOURCES, cfg.source, function (v) {
-      cfg.source = v; save();
-      if (v === 'icloud' && !album.length) { if (cfg.album) connectAlbum(); else $('bgAlbum').focus(); return; }
-      refreshUrls().then(next);
+      cfg.source = v; save(); next();
     });
-    $('bgAlbumRow').hidden = cfg.source !== 'icloud';
     $('bgPhoneRow').hidden = cfg.source !== 'phone';
     $('bgPagesRow').hidden = cfg.source !== 'phone';
     if (cfg.source === 'phone') { renderQr(); renderPages(); }
     var count = phonePhotos('').length;
     $('bgSourceSub').textContent = cfg.source === 'phone' ? (count ? count + ' Fotos in ' + phone.folders.length + ' Ordnern auf dem Fernseher' : 'Noch keine Fotos – mit dem Handy verbinden und Ordner anlegen')
-      : cfg.source === 'icloud' ? 'Geteiltes Album mit „Öffentliche Website“ (älteres Format)' : 'Sieben eingebaute Verläufe im Aeros-Stil';
-    $('bgAlbumState').textContent = albumError ? 'Fehler: ' + albumError : album.length ? album.length + ' Fotos' : 'Noch kein Album verbunden';
+      : 'Sieben eingebaute Verläufe im Aeros-Stil';
     seg('bgEverySeg', EVERY, cfg.every, function (v) { cfg.every = v; save(); applyLook(); schedule(); });
     seg('bgOrderSeg', [['random', 'Zufällig'], ['sequence', 'Der Reihe nach']], cfg.order, function (v) { cfg.order = v; save(); });
     seg('bgFxSeg', FX, cfg.fx, function (v) { cfg.fx = v; if (v !== 'mix') fxNow = v; save(); applyLook(); next(); });
@@ -371,7 +283,7 @@
     seg('bgSaverSeg', [[true, 'An'], [false, 'Aus']], cfg.saver, function (v) { cfg.saver = v; save(); applyLook(); });
     var cur = find(current);
     $('bgNowState').textContent = cur ? 'Jetzt: ' + (cur.name || cur.folder || 'Foto') + (cfg.every ? ' · wechselt alle ' + cfg.every + ' Min' : ' · wechselt beim Öffnen') : '';
-    if (cfg.source === 'icloud') refreshUrls().then(renderThumbs); else renderThumbs();
+    renderThumbs();
   }
 
   // ------------------------------------------------------------ wiring
@@ -394,8 +306,6 @@
     }
     if (Z.state.settingsOpen && Z.state.tab === 'background') Z.keepFocus(renderSettings);
   };
-  $('bgAlbum').value = cfg.album;
-  $('bgAlbumSave').addEventListener('click', function () { cfg.album = $('bgAlbum').value.trim(); save(); connectAlbum(); });
   $('bgNext').addEventListener('click', function () { next().then(renderSettings); });
   $('bgNewPin').addEventListener('click', function () { if (native && native.newPhonePin) native.newPhonePin(); renderQr(); Z.toast('Neue PIN – alte Verbindungen müssen sie neu eingeben'); });
   Z.bgNext = function () { return next(); };
@@ -422,7 +332,7 @@
     applyLook();
     var due = waitingForPhoto || cfg.every === 0 || (cfg.every > 0 && Date.now() - changedAt > cfg.every * 60000) || keyOf(pageNow()) !== poolKey;
     waitingForPhoto = false;
-    refreshUrls().then(function () { return due ? next() : schedule(); });
+    if (due) next(); else schedule();
   });
   Z.hooks.pause.push(function () { clearTimeout(timer); timer = null; });
 
