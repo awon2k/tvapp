@@ -4,6 +4,16 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 37.6 ändert (Fernseher + Handy)
+
+- **Neue Seite „Ton“** (oben neben Start und Wohnung, am Handy der Reiter „Ton“): eine Karte pro Raum.
+  - **Hier:** die Soundbar mit Lautstärke, Stumm, An/Aus, Eingang und Klang, oder die Lautstärke des Fire TV.
+  - **Bad:** Sonos.
+  - **Schlafzimmer:** der Fire TV dort, solange Spotify dort offen ist.
+- **Jede Karte zeigt,** was läuft, mit ⏮ ⏯ ⏭, leiser/lauter und „Spotify hierher“. Die Lautstärke-Tasten der Fernbedienung steuern den Raum, der gerade gewählt ist.
+- **„Überall leise“** pausiert alles: Fernseher, Sonos und Spotify.
+- Lautsprecher, die sich im WLAN melden, und die Sonos-Favoriten sind von der Wohnung-Seite auf die Ton-Seite umgezogen. Für die Ton-Seite lässt sich am Handy ein eigener Hintergrund-Ordner wählen.
+
 ## Was Version 37.5 ändert (Fernseher + Handy)
 
 - **Fotos gelten für alle Fernseher.** Was am Handy hochgeladen, gelöscht, in Ordner sortiert oder zugeschnitten wird und welcher Ordner auf welcher Seite läuft, gleichen die Fernseher selbst untereinander ab. Nach einer Änderung dauert das ein paar Sekunden, sonst alle 15 Minuten und beim Start. Es gibt keinen Ordner pro Fernseher.

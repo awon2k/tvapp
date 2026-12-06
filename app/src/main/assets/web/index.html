@@ -20,6 +20,7 @@
     <nav class="nav" id="nav" aria-label="Seiten">
       <button class="nav-btn focusable" data-page="start" data-key="nav:start"><span data-icon="home"></span>Start</button>
       <button class="nav-btn focusable" data-page="licht" data-key="nav:licht"><span data-icon="plan"></span>Wohnung</button>
+      <button class="nav-btn focusable" data-page="musik" data-key="nav:musik"><span data-icon="volume"></span>Ton</button>
     </nav>
     <div class="shell-right">
       <div class="shell-status">
@@ -103,7 +104,18 @@
       <div class="moods-wrap"><div class="sec-head moods-head"><h2 class="sec-title">Stimmungen</h2><span class="hint">OK: an · ☰: bearbeiten</span>
         <button class="btn focusable" id="moodEdit" data-key="mood:edit">Stimmungen bearbeiten</button></div><div class="moods" id="moods"></div></div>
       <div class="page-slot" id="slotLicht"></div>
-      <div class="sec-head plan-sec" id="speakersHead"><h2 class="sec-title">Lautsprecher</h2>
+
+    </section>
+
+
+    <section class="page scroller" data-page="musik" id="pageTon" hidden>
+      <div class="page-head">
+        <h1 class="page-title">Ton</h1>
+        <span class="hint">Pro Raum: was läuft, lauter/leiser (auch mit den Lautstärke-Tasten), Spotify hierher holen</span>
+        <div class="label-actions"><button class="btn focusable" id="tonQuiet" data-key="ton:quiet">Überall leise</button></div>
+      </div>
+      <div class="ton-rooms" id="tonRooms"></div>
+      <div class="sec-head" id="speakersHead"><h2 class="sec-title">Lautsprecher im WLAN</h2>
         <span class="hint">Sonos und Lautsprecher, die sich im WLAN melden (DLNA/UPnP). AirPlay selbst geht nur vom iPhone aus.</span>
         <button class="btn focusable" id="speakerScan" data-key="speaker:scan">Neu suchen</button></div>
       <div class="card np-hero" id="npHero" hidden></div>
@@ -113,7 +125,6 @@
         <button class="btn focusable" id="favTarget" data-key="sfav:target">Abspielen auf: –</button></div>
       <div class="sfav-grid" id="sonosFavs"></div>
     </section>
-
 
     <section class="page scroller" data-page="apps" id="pageApps" hidden>
       <div class="page-head"><h1 class="page-title">Apps</h1><span class="hint">☰ auf einer App: Favorit oder ausblenden</span>
@@ -461,6 +472,7 @@
   <script src="saver.js"></script>
   <script src="robot.js"></script>
   <script src="spotify.js"></script>
+  <script src="ton.js"></script>
 <script>Z.start();</script>
 </body>
 </html>
