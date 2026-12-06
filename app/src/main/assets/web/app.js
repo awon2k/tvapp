@@ -54,6 +54,7 @@ var Z = (function () {
     hiddenApps: load('hiddenApps', []), showHidden: false,
     glass: load('glass', 50),                   // how see-through the glass cards are, 0–100 %
     tint: load('cardTint', 'night'),            // v35.3: card colour (TINTS)
+    perf: load('perfMode', 'auto'),             // v37.1: effects – auto (by the device), full, lite
     overlay: null, overlayClose: null,
     widgets: loadWidgets(),
     empty: {},
@@ -828,6 +829,10 @@ var Z = (function () {
     renderSeg('roomSeg', ROOMS.map(function (r) { return [r, r]; }), state.room, function (v) { state.room = v; save('room', v); $('roomName').textContent = v; });
     renderSeg('surfaceSeg', SURFACES, state.surface, function (v) { state.surface = v; save('surface', v); applySurface(); });
     renderSeg('favStyleSeg', [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']], state.favStyle, function (v) { state.favStyle = v; save('favStyle', v); renderApps(); applyWidgets(); });
+    renderSeg('perfSeg', [['auto', 'Automatisch'], ['full', 'Alle'], ['lite', 'Sparsam']], state.perf, function (v) {
+      state.perf = v; save('perfMode', v); applyPerf(); $('perfInfo').textContent = perfInfo();
+    });
+    $('perfInfo').textContent = perfInfo();
     renderSeg('fxSeg', [[true, 'An'], [false, 'Aus']], state.weatherFx, function (v) {
       state.weatherFx = v; save('weatherFx', v); hooks.fx.forEach(function (fn) { fn(); });
     });
@@ -870,6 +875,20 @@ var Z = (function () {
     root.setProperty('--tint-b', b.join(', '));
     root.setProperty('--card', 'rgb(' + b.map(function (v, i) { return Math.round(v + (a[i] - v) * .2); }).join(', ') + ')');
     if ($('tintSwatches')) renderTints();
+  }
+  // v37.1: lighter drawing for slow devices (the Fire TV 4-Series TV and the like) – solid when needed, no moving
+  // background, no weather animation, no sound waves, a simpler focus. "Automatisch" decides by the device.
+  var DEVICE = (function () { try { return JSON.parse(native && native.deviceClass ? native.deviceClass() : '{}'); } catch (e) { return {}; } })();
+  function liteNow() { return state.perf === 'lite' || (state.perf === 'auto' && !!DEVICE.low); }
+  function applyPerf() {
+    var lite = liteNow();
+    Z.lite = lite;
+    document.body.classList.toggle('lite', lite);
+    hooks.fx.forEach(function (fn) { fn(); });
+  }
+  function perfInfo() {
+    var d = DEVICE.ghz ? DEVICE.cores + ' × ' + String(DEVICE.ghz).replace('.', ',') + ' GHz · ' + String(DEVICE.ramGb).replace('.', ',') + ' GB' : 'Gerät unbekannt';
+    return d + (state.perf === 'auto' ? (DEVICE.low ? ' → sparsam' : ' → alle Effekte') : '');
   }
   function renderTints() {
     var box = $('tintSwatches'), frag = document.createDocumentFragment();
@@ -1470,6 +1489,7 @@ var Z = (function () {
 
     $('roomName').textContent = state.room;
     applySurface();
+    Z.lite = liteNow(); document.body.classList.toggle('lite', Z.lite);
     if (OVERLAY) {                                     // on top of another app: only the control center – no app grid,
       hooks.resume.forEach(function (fn) { fn(); });   // widgets, clock or screensaver (v35: much quicker to open)
       pollNowPlaying();
@@ -1498,7 +1518,7 @@ var Z = (function () {
   var tvMedia = { get: function () { return state.nowPlaying; }, action: function (a) { media(a); } };
   /** Option lists for the phone app (names as shown on the TV). Other modules add theirs. */
   var meta = {
-    rooms: ROOMS, surfaces: SURFACES, tints: TINTS.map(function (t) { return [t[0], t[1], 'rgb(' + t[2].join(',') + ')']; }), favStyles: [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']],
+    rooms: ROOMS, surfaces: SURFACES, perfModes: [['auto', 'Automatisch'], ['full', 'Alle'], ['lite', 'Sparsam']], perfInfo: function () { return perfInfo(); }, tints: TINTS.map(function (t) { return [t[0], t[1], 'rgb(' + t[2].join(',') + ')']; }), favStyles: [['dock', 'Dock unten'], ['left', 'Leiste links'], ['right', 'Leiste rechts'], ['banner', 'Banner']],
     widgets: Object.keys(WIDGETS).map(function (id) { return { id: id, name: WIDGETS[id].name, sizes: Object.keys(WIDGETS[id].sizes), dims: WIDGETS[id].sizes, icon: WIDGETS[id].icon }; })
   };
   return {

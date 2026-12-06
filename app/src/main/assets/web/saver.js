@@ -138,7 +138,7 @@
 
   function start() {
     var host = $('saverPlan');
-    if (host && Z.floorplan && Z.floorplan.spinInto && !planOff) planOff = Z.floorplan.spinInto(host);   // turning slowly
+    if (host && Z.floorplan && !planOff) planOff = Z.lite ? Z.floorplan.miniInto(host) : Z.floorplan.spinInto(host);   // turning slowly (sparsam: still)
     info();
     if (Z.floorplan && Z.floorplan.update) Z.floorplan.update();
     clearInterval(timer);

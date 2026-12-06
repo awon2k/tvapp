@@ -1439,3 +1439,20 @@ body.frosty .wx-frost { opacity: 1; }
 .robot-card .q-txt small { display: block; margin-top: .3rem; font-family: var(--mono); font-size: .62rem; letter-spacing: .1rem; text-transform: uppercase; color: rgba(255, 255, 255, .55); }
 .robot-card[data-rows="2"] { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1rem; padding: 1.4rem 1.6rem; }
 .robot-card[data-rows="2"] .q-ic { width: 3.6rem; height: 3.6rem; }
+/* ------------------------------------------------------------ v37.1: "Effekte: Sparsam" – for slow TVs (body.lite)
+   The same look, but nothing large moves: photos stand still and change with a short fade, no blurred copy behind
+   upright photos, no weather animation (frost stays, it is a still drawing), no sound waves, a lighter focus. */
+body.lite .bg-layer.pan::after { animation: none; transform: translate(calc(var(--px, 0) / 2), calc(var(--py, 0) / 2)); will-change: auto; }
+body.lite .bg-layer { transition: opacity .6s ease !important; transform: none !important; clip-path: none !important; }
+body.lite .bg-layer.contain::before { filter: none; opacity: .0; }
+body.lite .fp-ripple { display: none !important; }
+body.lite .card.focusable:focus, body.lite .light.focusable:focus, body.lite .app.focusable:focus .tile, body.lite .thumb.focusable:focus { box-shadow: var(--ring); }
+body.lite .focusable { transition-duration: .08s !important; }
+body.lite .alb-img { transition: none !important; }
+body.lite .sv-art { filter: brightness(.45) saturate(1.1); }
+body.lite .sv-cover-big.soft { filter: none; opacity: .45; }
+body.lite .sv-plan::after { animation: none; }
+body.lite .sv-eq i { animation-duration: 1.6s; }
+body.lite .control-card { animation: none; }
+body.lite .focusable:focus, body.lite .card.focusable:focus { transform: none; }
+body.lite .card.focusable:focus, body.lite .light.focusable:focus { box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .9); }

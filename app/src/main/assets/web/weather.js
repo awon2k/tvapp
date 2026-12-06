@@ -152,7 +152,7 @@
     card.innerHTML = body;
     card.setAttribute('aria-label', 'Wetter ' + PLACE.name + ': ' + Math.round(cur.temperature_2m) + ' Grad, ' + sub);
     var frost = !!(Z.state.weatherFx && (d.ice || cur.temperature_2m <= 0 || /[?&]frost\b/.test(location.search)));
-    var windy = !!(Z.state.weatherFx && (cur.wind_speed_10m >= 30 || /[?&]wind\b/.test(location.search)));
+    var windy = !Z.lite && !!(Z.state.weatherFx && (cur.wind_speed_10m >= 30 || /[?&]wind\b/.test(location.search)));
     document.body.classList.toggle('frosty', frost);
     setExtras(frost, windy);
     setFx(DEMO_FX || d.fx);
@@ -209,6 +209,7 @@
     return { x: initial ? r() * W : -160 - r() * 200, y: r() * H * .9, l: 60 + r() * 120, v: 9 + r() * 8, a: .05 + r() * .09 };
   }
   function setFx(kind) {
+    if (Z.lite) kind = null;                                   // v37.1: sparsam – no weather animation
     if (!Z.state.weatherFx) kind = null;
     canvas.className = 'weather-fx' + (kind ? ' fx-' + kind : '');
     if (kind === fx) { if (kind) start(); return; }
