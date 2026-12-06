@@ -558,7 +558,7 @@ body.typing .tabbar { display: none; }
 
 <section id="home" hidden>
   <div class="top"><h1>Fotos</h1><button class="btn" id="next">Nächstes Bild</button></div>
-  <div class="sub">Fotos für die Hintergründe auf dem Fernseher</div>
+  <div class="sub">Fotos für die Hintergründe – gelten für alle Fernseher (sie gleichen sich nach ein paar Sekunden ab)</div>
   <div class="lbl">Ordner</div>
   <div class="folders" id="folders"></div>
   <div class="lbl">Hintergrund pro Seite</div>
@@ -909,11 +909,32 @@ body.typing .tabbar { display: none; }
   function busy(ms) { busyUntil = Date.now() + (ms || 1500); }
 
   // ---------------------------------------------------------------- what the TV knows (lights, music, settings)
+  // v37.5: the TVs share the photos. They trust each other with a house key; the phone (which knows both PINs) hands it over once.
+  var houseLinked = false;
+  function houseLink() {
+    if (houseLinked) return;
+    houseLinked = true;
+    var me = TARGET || location.hostname;
+    Promise.all([api('GET', '/api/house'), api('GET', '/api/peers')]).then(function (r) {
+      var key = r[0] && r[0].key, tvs = (r[1] && r[1].tvs) || [];
+      if (TARGET && !tvs.some(function (t) { return t.ip === location.hostname; })) tvs.push({ ip: location.hostname });
+      if (!/^[0-9a-f]{32}$/.test(key || '')) return;
+      tvs.forEach(function (t) {
+        if (t.ip === me || t.old) return;
+        var p = localStorage.getItem(peerPinKey(t.ip));
+        if (!p) return;                                        // not connected to that TV yet – next time
+        fetch(peerBase(t.ip) + '/api/house', { headers: { 'X-Pin': p } }).then(function (x) { return x.ok ? x.json() : null; }).then(function (h) {
+          if (!h || h.key === key) return;
+          return fetch(peerBase(t.ip) + '/api/house', { method: 'POST', headers: { 'X-Pin': p, 'Content-Type': 'application/json' }, body: JSON.stringify({ key: key }) });
+        }).catch(function () { });
+      });
+    }).catch(function () { houseLinked = false; });
+  }
   function pollSnap() {
     clearTimeout(snapTimer);
     if (document.hidden) { snapTimer = setTimeout(pollSnap, 2000); return; }
     api('GET', '/api/snap').then(function (s) {
-      if (s && s.at) { snap = s; if (Date.now() > busyUntil && !editing()) renderTab(); }
+      if (s && s.at) { snap = s; houseLink(); if (Date.now() > busyUntil && !editing()) renderTab(); }
     }).catch(function () {});
     snapTimer = setTimeout(pollSnap, 2000);
   }

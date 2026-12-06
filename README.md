@@ -4,6 +4,12 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 37.5 ändert (Fernseher + Handy)
+
+- **Fotos gelten für alle Fernseher.** Was am Handy hochgeladen, gelöscht, in Ordner sortiert oder zugeschnitten wird und welcher Ordner auf welcher Seite läuft, gleichen die Fernseher selbst untereinander ab. Nach einer Änderung dauert das ein paar Sekunden, sonst alle 15 Minuten und beim Start. Es gibt keinen Ordner pro Fernseher.
+- **Einmalig:** Das Handy muss mit beiden Fernsehern schon einmal verbunden gewesen sein (Fernseher oben wechseln). Dann gibt es den Fernsehern einen gemeinsamen Hausschlüssel, und sie vertrauen einander. Beide brauchen 37.5.
+- Gelöschte Fotos und Ordner merken sich die Fernseher, damit sie nicht vom anderen Fernseher zurückkommen.
+
 ## Was Version 37.4 ändert (Fernseher + Handy)
 
 - **Spotify: wählen, wo die Musik spielt – am Fernseher.** Auf der Karte „Läuft gerade“ steht neben ⏮ ⏯ ⏭ ein Lautsprecher-Symbol: Bad (Sonos), Schlafzimmer (Fire TV, solange Spotify dort offen ist) oder hier. Läuft die Musik in einem anderen Raum, zeigt die Karte sie weiter an („Spotify · Bad“), mit Zurück/Pause/Weiter.
