@@ -353,6 +353,20 @@ body.typing .tabbar { display: none; }
 .qtile.green .qic { color: #5ee07a; }
 .qtile.on.green { background: rgba(94, 224, 122, .16); border-color: rgba(94, 224, 122, .4); }
 .dsheet { max-height: 82vh; overflow-y: auto; }
+/* v39: robot page */
+.rbtop { display: flex; align-items: center; gap: 16px; }
+.rbtop h2 { margin: 0; font-size: 20px; font-weight: 500; }
+.rbbig { display: flex; align-items: baseline; gap: 2px; } .rbbig b { font-size: 54px; font-weight: 200; line-height: 1; } .rbbig i { font-style: normal; color: var(--c3); }
+.rbbar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); margin: 12px 0 14px; overflow: hidden; } .rbbar i { display: block; height: 100%; background: linear-gradient(90deg, #5ee07a, #a7f3c0); }
+.rbseg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,.06); margin-top: 8px; }
+.rbseg button { flex: 1; padding: 10px 0; border-radius: 10px; font-size: 14px; color: var(--c2); background: transparent; border: 0; }
+.rbseg button.on { background: rgba(107,155,245,.3); color: #fff; }
+.rbcare { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rbc { text-align: left; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid var(--border); }
+.rbc b { display: block; font-weight: 500; font-size: 15px; } .rbc span { font-size: 12.5px; color: var(--c3); }
+.rbc i { display: block; height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); margin-top: 8px; overflow: hidden; } .rbc i s { display: block; height: 100%; background: #6ee7a8; }
+.rbc.warn span { color: var(--coral); } .rbc.warn i s { background: var(--coral); }
+.rbhist { display: flex; justify-content: space-between; padding: 9px 2px; border-bottom: 1px solid var(--border); font-size: 14px; } .rbhist span { color: var(--c3); }
 .dhead { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
 .dhead h2 { margin: 0; }
 .ddot { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .08); flex: none; }
@@ -1654,7 +1668,7 @@ body.typing .tabbar { display: none; }
       st.l.on = !st.l.on; busy(); renderHouse(); act({ a: 'light.toggle', id: st.l.id });
     } else if (p.kind === 'sonos') { var so = (snap.sonos || [])[0]; if (so) { so.playing = !so.playing; renderHouse(); act({ a: 'sonos', ip: so.ip, what: 'toggle' }); } }
     else if (p.kind === 'xbox') { act({ a: 'xbox.play' }); toast('Xbox startet …'); }
-    else if (p.kind === 'robot') { var rb = snap.robot; if (rb) { busy(2500); act({ a: 'robot', what: 'toggle' }); toast(rb.cleaning ? 'Pause' : 'Saugen startet …'); } }
+    else if (p.kind === 'robot') { if (snap.robot) { rbOpenAt = 0; robotSheet(); } }   // v39: its own page
     else devSheet(p);
   }
   /** Zooms to a device (or back out with null). */
@@ -1859,6 +1873,7 @@ body.typing .tabbar { display: none; }
     b(r.cleaning ? 'Pause' : r.paused ? 'Weiter' : 'Saugen', 'primary', function () { act({ a: 'robot', what: 'toggle' }); });
     b('Zur Station', '', function () { act({ a: 'robot', what: 'home' }); });
     b('Finden', '', function () { act({ a: 'robot', what: 'find' }); toast('Roboter piept'); });
+    var mo = el('button', 'btn', 'Mehr'); mo.onclick = function () { buzz(); rbOpenAt = 0; robotSheet(); }; row.appendChild(mo);   // v39: the robot's whole page
     box.appendChild(row);
     if (r.rooms && r.rooms.length) {
       var chips = el('div', 'rbrooms');
@@ -1877,6 +1892,86 @@ body.typing .tabbar { display: none; }
         box.appendChild(go);
       }
     }
+  }
+  /** v39: everything the Roborock app shows and sets – battery, rooms with passes, suction, mopping, care, history, quiet hours, voice. */
+  var rbPick = {}, rbRepeat = 1, rbOpenAt = 0;
+  var RB_FANS = [[101, 'Leise'], [102, 'Ausgewogen'], [103, 'Turbo'], [104, 'Max']], RB_WATER = [[200, 'Aus'], [201, 'Wenig'], [202, 'Mittel'], [203, 'Viel']];
+  function robotSheet() {
+    var body = $('devBody'), rb = snap.robot || {}, more = rb.more || {};
+    if (Date.now() - rbOpenAt > 20000) { rbOpenAt = Date.now(); act({ a: 'robot.details' }); setTimeout(function () { pollSnap(); }, 2500); }
+    body.innerHTML = '';
+    var h = el('div', 'rbtop', '<div class="rbbig"><b></b><i>%</i></div><div><h2></h2><div class="sub"></div></div>');
+    h.querySelector('b').textContent = rb.battery != null ? rb.battery : '–';
+    h.querySelector('h2').textContent = rb.name || 'Saugroboter';
+    h.querySelector('.sub').textContent = (rb.text || '') + (rb.detail ? ' · ' + rb.detail : '');
+    if (rb.error) h.querySelector('.sub').style.color = 'var(--coral)';
+    body.appendChild(h);
+    body.appendChild(el('div', 'rbbar', '<i style="width:' + (rb.battery || 0) + '%"></i>'));
+    if (!rb.online) { body.appendChild(el('div', 'note', 'Der Roboter antwortet gerade nicht – Einstellungen → Saugroboter → Neu suchen.')); $('devSheet').hidden = false; return; }
+    function seg(list, cur, run) {
+      var r = el('div', 'rbseg');
+      list.forEach(function (x) { var b = el('button', x[0] === cur ? 'on' : '', x[1]); b.onclick = function () { buzz(); run(x[0]); }; r.appendChild(b); });
+      return r;
+    }
+    var row = el('div', 'rbrow');
+    [[rb.cleaning ? 'Pause' : rb.paused ? 'Weiter' : 'Alles saugen', 'primary', 'toggle'], ['Zur Station', '', 'home'], ['Finden', '', 'find']].forEach(function (x) {
+      var b = el('button', 'btn ' + x[1], x[0]); b.onclick = function () { buzz(); busy(2500); act({ a: 'robot', what: x[2] }); if (x[2] === 'find') toast('Roboter piept'); };
+      row.appendChild(b);
+    });
+    body.appendChild(row);
+    if (rb.rooms && rb.rooms.length) {
+      body.appendChild(el('div', 'lbl', 'Räume saugen'));
+      var rc = el('div', 'rbrooms');
+      rb.rooms.forEach(function (room) {
+        var c = el('button', 'chip' + (rbPick[room.seg] ? ' on' : '')); c.textContent = room.name;
+        c.onclick = function () { buzz(); if (rbPick[room.seg]) delete rbPick[room.seg]; else rbPick[room.seg] = 1; robotSheet(); };
+        rc.appendChild(c);
+      });
+      body.appendChild(rc);
+      body.appendChild(seg([[1, '1×'], [2, '2×'], [3, '3×']], rbRepeat, function (n) { rbRepeat = n; robotSheet(); }));
+      var picked = Object.keys(rbPick).map(Number);
+      var go = el('button', 'btn primary wide', picked.length ? (picked.length === 1 ? '1 Raum saugen' : picked.length + ' Räume saugen') + (rbRepeat > 1 ? ' · ' + rbRepeat + '×' : '') : 'Räume oben antippen');
+      go.style.marginTop = '10px';
+      go.onclick = function () { if (!picked.length) return toast('Erst Räume antippen'); buzz(); busy(2500); act({ a: 'robot.clean', rooms: picked, repeat: rbRepeat }); rbPick = {}; toast('Saugroboter startet'); robotSheet(); };
+      body.appendChild(go);
+    }
+    body.appendChild(el('div', 'lbl', 'Saugkraft'));
+    body.appendChild(seg(RB_FANS, rb.fanCode, function (c) { rb.fanCode = c; busy(2000); act({ a: 'robot.fan', code: c }); robotSheet(); }));
+    if (rb.mop || more.water) {
+      body.appendChild(el('div', 'lbl', 'Wischen' + (rb.mop ? '' : ' · Tank nicht eingesetzt')));
+      body.appendChild(seg(RB_WATER, more.water, function (c) { more.water = c; busy(2000); act({ a: 'robot.water', code: c }); robotSheet(); }));
+    }
+    if (more.care) {
+      body.appendChild(el('div', 'lbl', 'Wartung'));
+      var cg = el('div', 'rbcare');
+      more.care.forEach(function (c) {
+        var it = el('button', 'rbc' + (c.left <= 10 ? ' warn' : ''), '<b></b><span></span><i><s style="width:' + c.left + '%"></s></i>');
+        it.querySelector('b').textContent = c.name;
+        it.querySelector('span').textContent = c.left + ' % · noch ' + c.hours + ' Std';
+        it.onclick = function () { if (confirm(c.name + ' neu eingesetzt? Auf 100 % zurücksetzen.')) { buzz(); act({ a: 'robot.reset', key: c.key }); toast('Zurückgesetzt'); } };
+        cg.appendChild(it);
+      });
+      body.appendChild(cg);
+    }
+    if (more.history && more.history.length) {
+      body.appendChild(el('div', 'lbl', 'Zuletzt' + (more.total ? ' · ' + more.total.count + '× · ' + more.total.area + ' m²' : '')));
+      more.history.forEach(function (x) {
+        var d = new Date(x.begin), r = el('div', 'rbhist', '<b></b><span></span>');
+        r.querySelector('b').textContent = d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }) + ' · ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        r.querySelector('span').textContent = x.area + ' m² · ' + x.minutes + ' Min' + (x.error ? ' · Fehler' : x.done ? '' : ' · abgebrochen');
+        body.appendChild(r);
+      });
+    }
+    body.appendChild(el('div', 'lbl', 'Einstellungen'));
+    var dnd = more.dnd || { on: !!rb.dnd, from: [22, 0], to: [8, 0] };
+    var p2 = function (t) { return t[0] + ':' + ('0' + t[1]).slice(-2); };
+    var dr = el('div', 'drow', '<span>Nicht stören<small style="display:block;color:var(--c3);font-size:13px">' + p2(dnd.from) + '–' + p2(dnd.to) + '</small></span>');
+    var dsw = el('button', 'switch' + (dnd.on ? ' on' : ''));
+    dsw.onclick = function () { buzz(); dnd.on = !dnd.on; dsw.classList.toggle('on', dnd.on); act({ a: 'robot.dnd', on: dnd.on, from: dnd.from, to: dnd.to }); };
+    dr.appendChild(dsw); body.appendChild(dr);
+    body.appendChild(el('div', 'drow', '<span>Sprachlautstärke</span>'));
+    body.appendChild(slider(more.volume != null ? more.volume : 50, function (v) { more.volume = v; act({ a: 'robot.volume', value: v }); }));
+    $('devSheet').hidden = false;
   }
   /** Details of one device in a sheet from the bottom (hold a light, or tap any other device). */
   function devSheet(p) {
@@ -1905,27 +2000,8 @@ body.typing .tabbar { display: none; }
       var tch = el('div', 'chips'); tch.style.marginTop = '12px';
       TIMERS.forEach(function (t) { var c = el('button', 'chip', t[2]); c.onclick = function () { buzz(); act({ a: 'light.timer', id: l.id, minutes: t[0], on: t[1] }); toast(l.name + ': ' + t[2]); }; tch.appendChild(c); });
       body.appendChild(tch);
-    } else if (p.kind === 'robot') {                                  // v37.9: same as the robot card on the home view
-      var rb = snap.robot || {};
-      sub.textContent = (rb.text || '') + (rb.detail ? ' · ' + rb.detail : '');
-      var rrw = el('div', 'rbrow');
-      [[rb.cleaning ? 'Pause' : rb.paused ? 'Weiter' : 'Saugen', 'primary', 'toggle'], ['Zur Station', '', 'home'], ['Finden', '', 'find']].forEach(function (x) {
-        var bb = el('button', 'btn ' + x[1], x[0]); bb.onclick = function () { buzz(); busy(2500); act({ a: 'robot', what: x[2] }); if (x[2] === 'find') toast('Roboter piept'); $('devSheet').hidden = true; };
-        rrw.appendChild(bb);
-      });
-      body.appendChild(rrw);
-      if (rb.rooms && rb.rooms.length) {
-        var rch = el('div', 'rbrooms'), pick = {};
-        rb.rooms.forEach(function (room) {
-          var c = el('button', 'chip'); c.textContent = room.name;
-          c.onclick = function () { buzz(); if (pick[room.seg]) delete pick[room.seg]; else pick[room.seg] = 1; c.classList.toggle('on', !!pick[room.seg]); };
-          rch.appendChild(c);
-        });
-        body.appendChild(rch);
-        var gor = el('button', 'btn primary wide', 'Gewählte Räume saugen'); gor.style.marginTop = '12px';
-        gor.onclick = function () { var picked = Object.keys(pick).map(Number); if (!picked.length) return toast('Erst Räume antippen'); buzz(); busy(2500); act({ a: 'robot', what: 'rooms', rooms: picked }); $('devSheet').hidden = true; };
-        body.appendChild(gor);
-      }
+    } else if (p.kind === 'robot') {                                  // v39: the robot's whole page
+      return robotSheet();
     } else if (p.kind === 'sonos') {
       var so = (snap.sonos || [])[0];
       sub.textContent = so ? (so.playing ? 'Spielt' : 'Pausiert') : '';

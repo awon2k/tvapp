@@ -96,6 +96,7 @@
         (rb.cleaning ? 'Pause' : rb.paused ? 'Weiter' : 'Saugen') + '</b><span>' + (rb.detail || (rb.fan || rb.name)) + '</span></span>', function () { Z.robot.act('toggle'); refreshSoon(1800); }));
       rg.appendChild(tile('robot:home', 'cc-light' + (rb.state === 6 ? ' active' : ''), '<span class="cc-ic">' + icon('home') + '</span><span class="cc-txt"><b>Zur Station</b><span>' +
         (rb.battery != null ? rb.battery + ' % Akku' : '') + '</span></span>', function () { Z.robot.act('home'); refreshSoon(1800); }));
+      if (!over && Z.robotPanel) rg.appendChild(tile('robot:more', 'cc-light', '<span class="cc-ic">' + icon('sliders') + '</span><span class="cc-txt"><b>Mehr</b><span>Räume · Saugkraft · Wartung</span></span>', function () { Z.closeOverlay(); setTimeout(Z.robotPanel.open, 60); }));   // v39
       rs.appendChild(rg);
       grid.appendChild(rs);
     }

@@ -1090,7 +1090,7 @@
   }
   function musicToggle(pl) {                                                   // OK on a music device: play / pause
     if (pl.kind === 'xbox') { if (Z.xbox) Z.xbox.play(); setTimeout(update, 1500); return; }
-    if (pl.kind === 'robot') { if (Z.robot) Z.robot.act('toggle'); setTimeout(update, 1500); return; }
+    if (pl.kind === 'robot') { if (Z.robotPanel) return Z.robotPanel.open(); if (Z.robot) Z.robot.act('toggle'); setTimeout(update, 1500); return; }   // v39: its own page
     if (pl.kind === 'tv') { Z.tvMedia.action('toggle'); setTimeout(update, 700); }
     else if (pl.kind === 'sonos') { var sp = bathSonos(); if (sp) { Z.sonos.act(sp.ip, 'toggle'); setTimeout(update, 700); } }
     else if (pl.kind === 'soundbar' || pl.kind === 'rear') { if (soundbarDev()) { Z.soundbar.act('sb', 'mute'); setTimeout(update, 700); } }
