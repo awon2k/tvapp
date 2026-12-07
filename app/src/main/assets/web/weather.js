@@ -208,17 +208,88 @@
     var r = Math.random;
     return { x: initial ? r() * W : -160 - r() * 200, y: r() * H * .9, l: 60 + r() * 120, v: 9 + r() * 8, a: .05 + r() * .09 };
   }
+  // ------------------------------------------------------------ v37.8: rain on the window
+  // Beads sitting on the glass (drawn once), a few that appear one by one, and drops that run down in little jerks,
+  // leaving a wet trail. Everything moves with CSS transforms on the graphics chip – no drawing per frame.
+  var RAINY = { rain: 1, drizzle: 1, heavy: 1, storm: 1 };
+  var glass = document.createElement('div'); glass.className = 'wx-glass';
+  var beadCanvas = document.createElement('canvas'); beadCanvas.width = 1920; beadCanvas.height = 1080; beadCanvas.className = 'wx-beads';
+  glass.appendChild(beadCanvas);
+  var glassKind = null;
+  function bead(g, x, y, r) {
+    var ry = r * (r > 5 ? 1.18 : 1.05);
+    g.fillStyle = 'rgba(0,0,0,.16)';                                        // a little shadow below
+    g.beginPath(); g.ellipse(x, y + r * .35, r * 1.02, ry, 0, 0, 6.283); g.fill();
+    var body = g.createRadialGradient(x, y - ry * .25, r * .1, x, y, r * 1.05);
+    body.addColorStop(0, 'rgba(255,255,255,.03)');
+    body.addColorStop(.7, 'rgba(210,225,255,.10)');
+    body.addColorStop(1, 'rgba(225,235,255,.32)');
+    g.fillStyle = body;
+    g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, 6.283); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,' + (r > 3 ? .38 : .25) + ')';           // light caught at the bottom edge
+    g.lineWidth = Math.max(.6, r * .18);
+    g.beginPath(); g.ellipse(x, y, r * .8, ry * .8, 0, .35, 2.8); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,' + (r > 3 ? .75 : .5) + ')';              // the glint
+    g.beginPath(); g.arc(x - r * .35, y - ry * .4, Math.max(.5, r * .18), 0, 6.283); g.fill();
+  }
+  function drawBeads(kind) {
+    var g = beadCanvas.getContext('2d'), n = { drizzle: 200, rain: 380, heavy: 540, storm: 500 }[kind] || 300, i;
+    g.clearRect(0, 0, 1920, 1080);
+    var seed = 7, rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (i = 0; i < n; i++) {
+      var t = rnd(), r = t < .7 ? .8 + rnd() * 1.6 : t < .95 ? 2.4 + rnd() * 3 : 5.5 + rnd() * 4;
+      var x = rnd() * 1920, y = rnd() * 1080;
+      if (r < 2.4 && Math.abs(x - 960) < 560 && Math.abs(y - 540) < 300 && rnd() < .5) continue;   // a bit clearer in the middle
+      bead(g, x, y, r);
+    }
+  }
+  function placeRunner(el) {
+    el.style.left = 2 + Math.random() * 96 + '%';
+    el.style.top = Math.random() * 55 + '%';
+  }
+  function setGlass(kind) {
+    if (kind === glassKind) return;
+    glassKind = kind;
+    glass.querySelectorAll('.wx-run, .wx-new').forEach(function (e) { e.remove(); });
+    glass.className = 'wx-glass' + (kind ? ' on' : '');
+    if (!kind) return;
+    drawBeads(kind);
+    var runners = { drizzle: 3, rain: 6, heavy: 10, storm: 9 }[kind] || 6, fresh = { drizzle: 8, rain: 14, heavy: 22, storm: 20 }[kind] || 14, i;
+    for (i = 0; i < runners; i++) {
+      var run = document.createElement('i');                              // the drop; its wet trail is its ::before
+      run.className = 'wx-run';
+      var size = 12 + Math.random() * 10, dur = (kind === 'drizzle' ? 16 : 9) + Math.random() * 9;
+      run.style.width = size + 'px'; run.style.height = size * 1.2 + 'px';
+      run.style.setProperty('--d', dur + 's');
+      run.style.setProperty('--dl', -Math.random() * dur + 's');
+      run.style.setProperty('--tl', (8 + Math.random() * 10) + 'vh');
+      placeRunner(run);
+      (function (run) { run.addEventListener('animationiteration', function (e) { if (e.target === run && e.animationName === 'wxRun') placeRunner(run); }); })(run);
+      glass.appendChild(run);
+    }
+    for (i = 0; i < fresh; i++) {                                         // new drops landing on the glass
+      var b = document.createElement('i'), r = 3 + Math.random() * 7;
+      b.className = 'wx-new';
+      b.style.width = r + 'px'; b.style.height = r * 1.1 + 'px';
+      b.style.left = Math.random() * 100 + '%'; b.style.top = Math.random() * 100 + '%';
+      var d = 6 + Math.random() * 10;
+      b.style.animationDuration = d + 's'; b.style.animationDelay = -Math.random() * d + 's';
+      (function (b) { b.addEventListener('animationiteration', function () { b.style.left = Math.random() * 100 + '%'; b.style.top = Math.random() * 100 + '%'; }); })(b);
+      glass.appendChild(b);
+    }
+  }
   function setFx(kind) {
     if (Z.lite) kind = null;                                   // v37.1: sparsam – no weather animation
     if (!Z.state.weatherFx) kind = null;
     canvas.className = 'weather-fx' + (kind ? ' fx-' + kind : '');
+    setGlass(kind && RAINY[kind] ? kind : null);
     if (kind === fx) { if (kind) start(); return; }
     fx = kind;
     parts = [];
-    var n = { rain: 70, drizzle: 36, heavy: 110, storm: 100, hail: 90, snow: 55, stars: 70, clouds: 4, overcast: 5, fog: 6, sun: 18 }[kind] || 0;
+    var n = { hail: 90, snow: 55, stars: 70, clouds: 4, overcast: 5, fog: 6, sun: 18 }[kind] || 0;   // v37.8: rain is on the window now
     for (var i = 0; i < n; i++) parts.push(spawn(true));
     ctx.clearRect(0, 0, W, H);
-    if (kind || windOn) start(); else stop();
+    if ((kind && !(RAINY[kind] && kind !== 'storm')) || windOn) start(); else stop();   // plain rain needs no drawing at all
   }
   function spawn(initial) {
     var r = Math.random;
@@ -327,7 +398,10 @@
       }
     }
   }
-  function start() { if (!raf && !tmr && fx && !document.hidden) { lastDraw = 0; raf = requestAnimationFrame(draw); } }
+  function start() {
+    if (fx && RAINY[fx] && fx !== 'storm' && !windOn) return;          // v37.8: only the window, nothing to draw
+    if (!raf && !tmr && fx && !document.hidden) { lastDraw = 0; raf = requestAnimationFrame(draw); }
+  }
   function stop() { if (raf) cancelAnimationFrame(raf); clearTimeout(tmr); raf = null; tmr = 0; }
 
   // ------------------------------------------------------------ wiring
@@ -382,11 +456,12 @@
   frostEl = document.createElement('div'); frostEl.className = 'wx-frost';
   if (frostOn) drawFrost();
   canvas.parentNode.insertBefore(frostEl, canvas.nextSibling);
+  canvas.parentNode.insertBefore(glass, frostEl);
   var homeSpot = canvas.parentNode;
   Z.hooks.saver.push(function (shown) {
     var sv = $('saver'), after = $('saverCover');
-    if (shown && sv) { sv.insertBefore(canvas, after ? after.nextSibling : sv.firstChild); sv.insertBefore(frostEl, canvas.nextSibling); }
-    else { homeSpot.appendChild(canvas); homeSpot.appendChild(frostEl); }
+    if (shown && sv) { sv.insertBefore(canvas, after ? after.nextSibling : sv.firstChild); sv.insertBefore(glass, canvas.nextSibling); sv.insertBefore(frostEl, glass.nextSibling); }
+    else { homeSpot.appendChild(canvas); homeSpot.appendChild(glass); homeSpot.appendChild(frostEl); }
     lastDraw = 0;
   });
   if (!Z.isOverlay) Z.hooks.resume.push(function () {
