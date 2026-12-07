@@ -98,14 +98,14 @@
       return '<defs>' +
         '<linearGradient id="' + id + 't" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e1e4ea"/></linearGradient>' +
         '<linearGradient id="' + id + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5d9e0"/><stop offset="1" stop-color="#aeb4bf"/></linearGradient>' +
-        '<linearGradient id="' + id + 'd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34373f"/><stop offset="1" stop-color="#16171b"/></linearGradient>' +
+        '<linearGradient id="' + id + 'd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6f9"/><stop offset="1" stop-color="#d3d8e0"/></linearGradient>' +
         '<filter id="' + id + 'b"><feGaussianBlur stdDeviation="7"/></filter></defs>' +
         (on ? '<ellipse cx="100" cy="104" rx="70" ry="11" fill="#6ee7b7" opacity=".45" filter="url(#' + id + 'b)"/>' : '') +
         '<ellipse cx="100" cy="104" rx="66" ry="9" fill="#000" opacity=".35"/>' +
-        // the dock behind it
-        '<path d="M58 34 L142 34 L146 92 L54 92 Z" fill="url(#' + id + 'd)"/>' +
-        '<rect x="60" y="34" width="80" height="5" rx="2" fill="#40444d"/>' +
-        '<circle cx="100" cy="46" r="2" fill="' + (on ? '#6c7280' : '#ffffff') + '" opacity=".85"/>' +
+        // the small white dock behind it
+        '<path d="M80 48 L120 48 L123 78 L77 78 Z" fill="url(#' + id + 'd)" stroke="#b9bfca" stroke-width=".6"/>' +
+        '<rect x="82" y="48" width="36" height="4" rx="2" fill="#ffffff"/>' +
+        '<circle cx="100" cy="58" r="1.6" fill="' + (on ? '#9aa1ad' : '#6ee7b7') + '"/>' +
         // the robot: side, top, bumper line, laser tower
         '<path d="M42 78 A58 17 0 0 0 158 78 L158 92 A58 17 0 0 1 42 92 Z" fill="url(#' + id + 's)"/>' +
         '<ellipse cx="100" cy="78" rx="58" ry="17" fill="url(#' + id + 't)"/>' +

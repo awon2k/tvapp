@@ -11,7 +11,9 @@
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
-  var W = 1000, H = 1040, T = 12, WH = 70, CX = W / 2, CY = H / 2;        // plan size, wall thickness and height
+  // v37.10 preview: "solid" – thick matte walls, dark floors with a fine grid and soft shadows (like the Roborock map), in our colours
+  var SOLID = /[?&]plan=solid/.test(location.search) || Z.load('planStyle', '') === 'solid';
+  var W = 1000, H = 1040, T = SOLID ? 22 : 12, WH = SOLID ? 64 : 70, CX = W / 2, CY = H / 2;        // plan size, wall thickness and height
   var TILT = .56, KZ = .95;                                                 // how flat we look onto the plan, how tall walls appear
   var rot = 0, cs = 1, sn = 0, VB = [0, 0, 1, 1];
 
@@ -100,6 +102,15 @@
     s('feGaussianBlur', { stdDeviation: 6 }, g);
     var g2 = s('filter', { id: 'fpGlowWide', x: '-60%', y: '-60%', width: '220%', height: '220%' }, d);
     s('feGaussianBlur', { stdDeviation: 13 }, g2);
+    if (SOLID) {                                                                // matte walls, lit from one side
+      lin(d, 'fpSolidN', 0, 1, [[0, '#2b3348'], [1, '#1a1f2e']]);
+      lin(d, 'fpSolidS', 0, 1, [[0, '#262d40'], [1, '#151925']]);
+      lin(d, 'fpSolidW', 0, 1, [[0, '#323b54'], [1, '#1d2232']]);
+      lin(d, 'fpSolidE', 0, 1, [[0, '#20263a'], [1, '#121520']]);
+      lin(d, 'fpSolidFloor', 1, 1, [[0, '#1a2134'], [1, '#121726']]);
+      var ao = s('filter', { id: 'fpAO', x: '-30%', y: '-30%', width: '160%', height: '160%' }, d);
+      s('feGaussianBlur', { stdDeviation: 9 }, ao);
+    }
     lin(d, 'fpFloorWood', 1, 1, [[0, '#7fa6ff', .26], [1, '#3c5fc0', .14]]);
     lin(d, 'fpFloorTile', 1, 1, [[0, '#8fc4ff', .22], [1, '#3a6bc4', .12]]);
     lin(d, 'fpWallFace', 0, 1, [[0, '#bcd6ff', .5], [1, '#7fa3f0', .16]]);
@@ -122,11 +133,21 @@
     // shadow under the model, then a thin glass slab it stands on
     var sh = pts(rect3(0, 0, W, H, -18)).split(' ').map(function (p) { var q = p.split(','); return q[0] + ',' + (+q[1] + 26); }).join(' ');
     s('polygon', { points: sh, fill: '#000', opacity: .55, filter: 'url(#fpSoft)' }, svg);
-    prism(s('g', {}, svg), 0, 0, W, H, -18, 0, { side: 'url(#fpSlab)', t: 'rgba(22, 34, 78, .55)', edge: 'rgba(190, 215, 255, .55)', ew: 1.2 });
+    if (SOLID) prism(s('g', {}, svg), -T / 2, -T / 2, W + T / 2, H + T / 2, -10, 0, { side: '#0d1019', t: '#121726', edge: 'none' });
+    else prism(s('g', {}, svg), 0, 0, W, H, -18, 0, { side: 'url(#fpSlab)', t: 'rgba(22, 34, 78, .55)', edge: 'rgba(190, 215, 255, .55)', ew: 1.2 });
     var fl = s('g', {}, svg);
     ROOMS.forEach(function (r) {
-      s('polygon', { points: pts(rect3(r.x, r.y, r.x + r.w, r.y + r.h, 0)), fill: 'url(#fpFloor' + (r.floor === 'wood' ? 'Wood' : 'Tile') + ')', stroke: 'rgba(170, 205, 255, .22)', 'stroke-width': 1 }, fl);
+      s('polygon', { points: pts(rect3(r.x, r.y, r.x + r.w, r.y + r.h, 0)), fill: SOLID ? 'url(#fpSolidFloor)' : 'url(#fpFloor' + (r.floor === 'wood' ? 'Wood' : 'Tile') + ')',
+        stroke: SOLID ? 'none' : 'rgba(170, 205, 255, .22)', 'stroke-width': 1 }, fl);
     });
+    if (SOLID) {                                                                 // soft shadow where floor meets wall
+      var aog = s('g', { filter: 'url(#fpAO)', stroke: '#000', 'stroke-width': 34, opacity: .55, 'stroke-linecap': 'square' }, svg);
+      WALLS.forEach(function (w) { s('polyline', { points: pts([[w[0], w[1]], [w[2], w[3]]]) }, aog); });
+      var grid = s('g', { stroke: '#7fa6ff', 'stroke-width': .6, opacity: .09 }, svg), st = 26, gx, gy;   // the fine grid of the map
+      for (gy = st; gy < H; gy += st) s('polyline', { points: pts([[0, gy], [W, gy]]) }, grid);
+      for (gx = st; gx < W; gx += st) s('polyline', { points: pts([[gx, 0], [gx, H]]) }, grid);
+      return;
+    }
     // a fine grid on the floors – boards in the rooms, tiles in kitchen, hall and bath
     var lines = s('g', { stroke: '#cfe0ff', 'stroke-width': .8, opacity: .1 }, svg);
     ROOMS.forEach(function (r) {
@@ -136,7 +157,10 @@
     });
   }
 
-  var GLASS = { side: 'url(#fpWallFace)', t: 'url(#fpWallTop)', edge: 'rgba(225, 238, 255, .55)', tedge: 'rgba(255, 255, 255, .9)', ew: .9 };
+  var GLASS = SOLID
+    ? { n: 'url(#fpSolidN)', s: 'url(#fpSolidS)', w: 'url(#fpSolidW)', e: 'url(#fpSolidE)', side: 'url(#fpSolidS)', t: '#3b4562',
+        edge: 'rgba(120, 150, 220, .10)', tedge: 'rgba(150, 180, 255, .28)', ew: .7 }
+    : { side: 'url(#fpWallFace)', t: 'url(#fpWallTop)', edge: 'rgba(225, 238, 255, .55)', tedge: 'rgba(255, 255, 255, .9)', ew: .9 };
 
   /** Everything that stands in the room, far to near: walls, TVs, soundbar, Sonos, the lamps. */
   function stripPath(pl) {                                                     // top, outer side, bottom – not the side in the middle
@@ -212,19 +236,19 @@
         s('path', { d: stripPath(pl), fill: 'none', stroke: 'rgba(240, 244, 250, .5)', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
       } });
     });
-    // v37.9: the charging dock against the wall and the robot (round, white, the laser tower on top) in front of it;
-    // a soft green light under it while it cleans
+    // v37.10: the S5 Max's small white charging dock against the wall (≈15 × 9 × 9 cm) and the robot (Ø 35 cm, white,
+    // the laser tower on top) in front of it; a soft green light under it while it cleans
     list.push({ v: V(34, 385), draw: function (g0) {
-      var g = dev(g0, 'robot'), f = P(40, 385, 0), top = P(40, 385, 9), tw = P(46, 385, 13);
-      prism(g, 7, 370, 17, 400, 0, 20, { side: '#1d1f25', t: '#2c2f37', e: '#262930', edge: 'rgba(255, 255, 255, .12)', ew: .5 });
-      if (faces(1, 0)) { var l = P(17, 392, 16); s('circle', { cx: l[0], cy: l[1], r: 1.3, fill: '#ffffff', opacity: .7, class: 'fp-robot-led' }, g); }
-      s('ellipse', { cx: f[0], cy: f[1], rx: 30, ry: 30 * TILT, fill: '#6ee7b7', opacity: 0, filter: 'url(#fpGlow)', class: 'fp-robot-halo' }, g);
-      s('ellipse', { cx: f[0], cy: f[1], rx: 19, ry: 19 * TILT, fill: '#000', opacity: .3 }, g);
-      s('ellipse', { cx: f[0], cy: f[1] - 1, rx: 17.5, ry: 17.5 * TILT, fill: '#c9ced8' }, g);                   // the side
-      s('rect', { x: f[0] - 17.5, y: top[1], width: 35, height: f[1] - 1 - top[1], fill: '#c9ced8' }, g);
-      s('ellipse', { cx: top[0], cy: top[1], rx: 17.5, ry: 17.5 * TILT, fill: '#f2f4f8', stroke: 'rgba(0, 0, 0, .18)', 'stroke-width': .5 }, g);   // the top
-      s('ellipse', { cx: tw[0], cy: tw[1] + 2, rx: 5, ry: 5 * TILT, fill: '#dfe3ea' }, g);                     // the laser tower
-      s('ellipse', { cx: tw[0], cy: tw[1], rx: 5, ry: 5 * TILT, fill: '#e9ecf2', stroke: 'rgba(0, 0, 0, .2)', 'stroke-width': .5 }, g);
+      var g = dev(g0, 'robot'), f = P(42, 385, 0), top = P(42, 385, 11), tw = P(49, 385, 15);
+      prism(g, 6, 376, 17, 394, 0, 11, { side: '#dde1e8', t: '#f6f7fa', e: '#e9ecf1', edge: 'rgba(0, 0, 0, .18)', ew: .5 });
+      if (faces(1, 0)) { var l = P(17, 385, 8); s('circle', { cx: l[0], cy: l[1], r: 1.2, fill: '#6ee7b7', opacity: .35, class: 'fp-robot-led' }, g); }
+      s('ellipse', { cx: f[0], cy: f[1], rx: 34, ry: 34 * TILT, fill: '#6ee7b7', opacity: 0, filter: 'url(#fpGlow)', class: 'fp-robot-halo' }, g);
+      s('ellipse', { cx: f[0], cy: f[1], rx: 23, ry: 23 * TILT, fill: '#000', opacity: .3 }, g);
+      s('ellipse', { cx: f[0], cy: f[1] - 1, rx: 21, ry: 21 * TILT, fill: '#c9ced8' }, g);                       // the side
+      s('rect', { x: f[0] - 21, y: top[1], width: 42, height: f[1] - 1 - top[1], fill: '#c9ced8' }, g);
+      s('ellipse', { cx: top[0], cy: top[1], rx: 21, ry: 21 * TILT, fill: '#f2f4f8', stroke: 'rgba(0, 0, 0, .18)', 'stroke-width': .5 }, g);   // the top
+      s('ellipse', { cx: tw[0], cy: tw[1] + 2, rx: 6, ry: 6 * TILT, fill: '#dfe3ea' }, g);                       // the laser tower
+      s('ellipse', { cx: tw[0], cy: tw[1], rx: 6, ry: 6 * TILT, fill: '#e9ecf2', stroke: 'rgba(0, 0, 0, .2)', 'stroke-width': .5 }, g);
     } });
     // Sonos Roam 2 in the bathroom (drawn a little larger than life so it can be seen)
     list.push({ v: V(786, 880), draw: function (g0) {

@@ -4,6 +4,11 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 37.10 ändert (Fernseher)
+
+- **Ladestation des S5 Max richtig gezeichnet:** klein und weiß (etwa 15 × 9 × 9 cm) statt groß und schwarz. Auch der Roboter selbst hat jetzt die echte Größe (Ø 35 cm).
+- (Vorbereitet, noch nicht einstellbar: Grundriss-Stil „massiv“ mit dicken, matten Wänden, wie in der Roborock-App.)
+
 ## Was Version 37.9 ändert (Fernseher + Handy)
 
 - **Saugroboter mit Ladestation auf dem Grundriss.** Er steht im Wohnzimmer an der Fensterwand, unter dem ersten Fenster neben der Fernseherwand: eine weiße runde Scheibe mit Laserturm vor der schwarzen Station. Solange er saugt, leuchtet er grün. Die Station-LED zeigt, ob er dort steht.
