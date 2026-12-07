@@ -633,7 +633,9 @@ final class PhoneServer {
             String type = name.endsWith(".html") ? "text/html; charset=utf-8" : name.endsWith(".js") ? "text/javascript; charset=utf-8"
                     : name.endsWith(".woff2") ? "font/woff2" : name.endsWith(".png") ? "image/png" : name.endsWith(".svg") ? "image/svg+xml"
                     : "application/octet-stream";
-            send(out, 200, type, readAll(is));
+            // v37.15: the page itself is never kept by the phone's browser – after a TV2K update it must load the new one
+            if (name.endsWith(".html")) send(out, 200, type, readAll(is), "Cache-Control: no-store\r\n");
+            else send(out, 200, type, readAll(is));
         } catch (IOException e) {
             send(out, 404, "text/plain", new byte[0]);
         }

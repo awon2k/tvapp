@@ -617,10 +617,14 @@ body.typing .tabbar { display: none; }
     <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Soundbar, Saugroboter, Spotify</small></span></button>
     <button data-p="lightsGo" style="--tc:#eab308"><span class="sic" data-ic="bulb"></span><span class="stxt"><span>Lichter</span><small>Govee, Bluetooth, von anderem Fernseher übernehmen</small></span></button>
     </div>
+    <div class="lbl">Hilfe</div>
+    <div class="setlist">
+    <button data-p="log" style="--tc:#64748b"><span class="sic" data-ic="layers"></span><span class="stxt"><span>Protokoll</span><small>Was am Fernseher passiert ist – zum Kopieren für die Fehlersuche</small></span></button>
+    </div>
   </div>
   <div class="sub" id="moreSub">Was hier geändert wird, übernimmt der Fernseher sofort (er lädt dafür kurz neu).</div>
-  <div class="setpane" data-p="tv"><div class="card set" id="setTv"></div>
-    <div class="lbl">Fehlersuche</div><div class="card set" id="setLog"></div></div>
+  <div class="setpane" data-p="tv"><div class="card set" id="setTv"></div></div>
+  <div class="setpane" data-p="log"><div class="card set" id="setLog"></div></div>
   <div class="setpane" data-p="start"><div class="note" style="margin:0 4px 10px">So sieht die Start-Seite am Fernseher aus – direkt hier ändern.</div><div id="setWidgets"></div>
     <div class="lbl">Favoriten</div><div class="card set" id="setFav"></div></div>
   <div class="setpane" data-p="guest"><div class="card set" id="setGuest"></div></div>
@@ -2000,13 +2004,14 @@ body.typing .tabbar { display: none; }
   }
   // v37.7: what happened on the TV and when – to find out why it slept or the music cut
   var logText = null;
+  function loadLog() { api('GET', '/api/log').then(function (r) { logText = (r && r.log) || ''; renderLogCard(); }).catch(function () { toast('Fernseher antwortet nicht'); }); }
   function renderLogCard() {
     var box = $('setLog'); if (!box || box.dataset.busy) return;
     box.innerHTML = '';
     var c = el('div', 'item col', '<span>Protokoll<small>Was am Fernseher passiert ist: Bildschirm aus/an, Musik pausiert oder puffert, HDMI-Ton neu verbunden, Bildschirmschoner, Wach halten, Hisense aus. Hilft, wenn etwas „von selbst“ passiert.</small></span>');
     var row = el('div', 'row'); row.style.marginTop = '10px';
     var load = el('button', 'btn primary', logText === null ? 'Anzeigen' : 'Aktualisieren');
-    load.onclick = function () { buzz(); api('GET', '/api/log').then(function (r) { logText = (r && r.log) || ''; renderLogCard(); }).catch(function () { toast('Fernseher antwortet nicht'); }); };
+    load.onclick = function () { buzz(); loadLog(); };
     row.appendChild(load);
     if (logText) {
       var cp = el('button', 'btn', 'Kopieren');
@@ -2725,6 +2730,7 @@ body.typing .tabbar { display: none; }
     var b = $('setTabs').querySelector('[data-p="' + t + '"]');
     $('setTabs').hidden = true; $('moreSub').hidden = true;
     $('setBack').hidden = false; $('setTitle').textContent = b ? b.querySelector('.stxt > span').textContent : 'Einstellungen';
+    if (t === 'log') loadLog();                                      // v37.15: the log opens filled
   }
   /** v31: the settings open as a list (like a phone's settings); each area opens on its own with a back button. */
   function setList() {
