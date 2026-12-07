@@ -4,6 +4,15 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 37.8 ändert (Fernseher)
+
+- **Regen als Tropfen auf der Fensterscheibe** statt fallender Striche, auf der Start-Seite und im Bildschirmschoner:
+  - Perlen sitzen auf dem Glas, mit Glanzpunkt und Lichtkante.
+  - Neue Tropfen landen nach und nach.
+  - Einzelne Tropfen laufen ruckweise herunter (halten, sammeln, rutschen) und ziehen eine nasse Spur hinter sich her.
+  - Nieselregen hat wenige Tropfen, Starkregen und Gewitter viele (beim Gewitter blitzt es weiter).
+- **Flüssiger und sparsamer:** Die Perlen werden einmal gezeichnet, alles Bewegte läuft im Grafikchip (CSS-Transform). Pro Bild muss nichts mehr gerechnet werden, deshalb ruckelt es auch neben dem drehenden Grundriss nicht mehr.
+
 ## Was Version 37.7 ändert (Fernseher + Handy)
 
 - **Fehler behoben: Der Fire TV ist beim Musikhören eingeschlafen.** Läuft Spotify, legt sich nach 5 Minuten der TV2K-Bildschirmschoner darüber. Ab dann entschied TV2K, ob der Stick wach bleibt, und nach den „Wach bleiben“-Stunden ohne Tastendruck durfte er schlafen, obwohl Musik lief. Jetzt zählt laufende Musik als Benutzung.

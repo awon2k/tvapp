@@ -1496,3 +1496,54 @@ body.lite .card.focusable:focus, body.lite .light.focusable:focus { box-shadow: 
 .ton-sp { padding: .55rem 1.1rem; font-size: .85rem; margin-left: auto; }
 .ton-badge { margin-left: auto; font-size: .72rem; letter-spacing: .12rem; text-transform: uppercase; color: var(--accent-text); }
 .ton-room .icon-btn.on { color: var(--accent-text); }
+
+/* v37.8 rain on the window: beads on the glass, new drops landing, drops running down with a wet trail */
+.wx-glass { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; opacity: 0; transition: opacity 2.5s ease; }
+.wx-glass.on { opacity: 1; }
+.wx-beads { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wx-glass i { position: absolute; display: block; will-change: transform, opacity; }
+.wx-new, .wx-run {
+  border-radius: 50% 50% 50% 50% / 55% 55% 45% 45%;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .85) 0 9%, transparent 14%),
+    radial-gradient(ellipse at 50% 78%, rgba(255, 255, 255, .34) 0 22%, transparent 48%),
+    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, .02) 0 40%, rgba(215, 228, 255, .30) 78%, rgba(235, 242, 255, .42) 100%);
+  box-shadow: 0 .12rem .25rem rgba(0, 0, 0, .22);
+}
+.wx-new { opacity: 0; animation: wxLand 10s ease-out infinite; }
+@keyframes wxLand {
+  0% { opacity: 0; transform: scale(.4); }
+  4% { opacity: 1; transform: scale(1.08); }
+  8% { transform: scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: scale(.92); }
+}
+.wx-run { animation: wxRun var(--d, 12s) linear var(--dl, 0s) infinite; }
+.wx-run::before {                                   /* the wet trail the drop leaves behind it */
+  content: ''; position: absolute; left: 34%; width: 32%; bottom: 55%; height: var(--tl, 12vh);
+  transform-origin: 50% 100%; transform: scaleY(0); border-radius: 1rem;
+  background: linear-gradient(to bottom, rgba(225, 236, 255, 0), rgba(225, 236, 255, .07) 55%, rgba(235, 242, 255, .2));
+  animation: wxTail var(--d, 12s) linear var(--dl, 0s) infinite;
+}
+/* stick – slip – stick: the drop waits, gathers, then runs */
+@keyframes wxRun {
+  0%   { transform: translate3d(0, 0, 0); opacity: 0; animation-timing-function: ease-out; }
+  6%   { transform: translate3d(0, 0, 0); opacity: 1; animation-timing-function: ease-in; }
+  20%  { transform: translate3d(0, 2vh, 0); animation-timing-function: ease-in; }
+  28%  { transform: translate3d(.15vh, 13vh, 0); animation-timing-function: ease-out; }
+  44%  { transform: translate3d(.25vh, 15vh, 0); animation-timing-function: ease-in; }
+  56%  { transform: translate3d(.05vh, 37vh, 0); animation-timing-function: ease-out; }
+  70%  { transform: translate3d(.2vh, 40vh, 0); animation-timing-function: ease-in; }
+  92%  { transform: translate3d(-.1vh, 108vh, 0); opacity: 1; }
+  100% { transform: translate3d(-.1vh, 108vh, 0); opacity: 0; }
+}
+@keyframes wxTail {
+  0%, 20% { transform: scaleY(0); opacity: 1; animation-timing-function: ease-in; }
+  28%  { transform: scaleY(.75); animation-timing-function: ease-out; }
+  44%  { transform: scaleY(.6); animation-timing-function: ease-in; }
+  56%  { transform: scaleY(1); animation-timing-function: ease-out; }
+  70%  { transform: scaleY(.85); animation-timing-function: ease-in; }
+  92%  { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+body.lite .wx-glass { display: none; }
