@@ -379,18 +379,19 @@
   // ------------------------------------------------------------ status card / chips / screensaver
   Z.hooks.status.push(function () {
     if (!key || !visible().length) return null;
-    var onList = visible().filter(function (d) { return isOn(d.id); });
-    var offline = visible().filter(function (d) { return isOffline(d.id); }).length;
+    var all = Z.lights.list();                                   // v37.12: with the Ambilight (wiz.js) when there is one
+    var onList = all.filter(function (d) { return d.on && !d.offline; });
+    var offline = all.filter(function (d) { return d.offline; }).length;
     var n = onList.length;
     return {
       big: n === 0 ? 'Alle Lichter aus' : n === 1 ? '1 Licht an' : n + ' Lichter an',
-      sub: (n ? onList.map(function (d) { return d.name; }).join(', ') : (visible().length - offline) + ' Lichter bereit') +
+      sub: (n ? onList.map(function (d) { return d.name; }).join(', ') : (all.length - offline) + ' Lichter bereit') +
         (offline ? ' · ' + offline + ' nicht erreichbar' : ''),
       chip: n ? (n === 1 ? '1 Licht an' : n + ' Lichter an') : null,
       saver: n ? (n === 1 ? '1 Licht an' : n + ' Lichter an') : '',
       actions: [
-        { key: 'status:alloff', label: 'Alle aus', run: function () { setAll(false); } },
-        { key: 'status:allon', label: 'Alle an', run: function () { setAll(true); } }
+        { key: 'status:alloff', label: 'Alle aus', run: function () { Z.lightsAll(false); } },
+        { key: 'status:allon', label: 'Alle an', run: function () { Z.lightsAll(true); } }
       ]
     };
   });

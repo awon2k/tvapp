@@ -46,7 +46,12 @@
   var PLACES = [
     { key: 'kitchen', room: 'kitchen', kind: 'bulb', x: 790, y: 270, z: 46, match: /k(ü|ue)che|kitchen/i, label: 'Küche' },
     { key: 'bedroom', room: 'bed', kind: 'bulb', x: 300, y: 820, z: 46, match: /schlafzimmer|bedroom/i, label: 'Schlafzimmer' },
-    { key: 'ambi', room: 'bed', kind: 'ambi', x: 185, y: 578, z: 66, match: /backlight|ambi|fernseh|\btv\b/i, label: 'TV-Hintergrund' },
+    // v37.12: the Ambilight round the living-room TV (WiZ sync box) – before the bedroom one, so that one keeps its Govee light.
+    // frame: [y, x from, x to, z from, z to] round the TV; floor: where its light falls on the floor
+    { key: 'ambi-living', room: 'living', kind: 'ambi', x: 189, y: 553, z: 74, frame: [553.5, 22, 356, 19, 71], floor: [189, 480],
+      prefer: /ambilight\s*wohnzimmer/i, match: /ambilight\s*wohnzimmer/i, label: 'Ambilight' },
+    { key: 'ambi', room: 'bed', kind: 'ambi', x: 185, y: 578, z: 66, frame: [576.5, 80, 290, 23, 63], floor: [185, 640],
+      match: /backlight|ambi|fernseh|\btv\b/i, label: 'TV-Hintergrund' },
     { key: 'rope', room: 'bed', kind: 'rope', x: 593, y: 820, z: 36, match: /neon|rope/i, label: 'Neon Rope' },
     // the two strips behind the wardrobe: together a frame on the wall, each lighting three sides of its half – no light where
     // the halves meet. Seen from the room (facing that wall), Schrank Links is the left half (east), Schrank Rechts the right
@@ -222,6 +227,11 @@
         });
       } });
     });
+    // v37.12: the Ambilight round the living-room TV: a faint line until it is on
+    list.push({ v: V(189, 556) - .5, draw: function (g0) {
+      var g = dev(g0, 'ambi-living');
+      s('polygon', { points: pts([[22, 553.5, 19], [356, 553.5, 19], [356, 553.5, 71], [22, 553.5, 71]]), fill: 'none', stroke: 'rgba(225, 238, 255, .22)', 'stroke-width': 1.4 }, g);
+    } });
     // Wohnzimmer: the 85" TV almost as wide as the wall, its screen towards the room
     list.push({ v: V(189, 556), draw: function (g0) {
       var g = dev(g0, 'tv-living');
@@ -358,12 +368,12 @@
       ell(floor, pl.x, pl.y, 0, R, R * TILT, url);
       ell(floor, pl.x, pl.y, 0, 150, 150 * TILT, url);
       ell(wall, pl.x, pl.y, pl.z, 34, 34, url);
-    } else if (pl.kind === 'ambi') {                                           // the edges of the bedroom TV light up, a little on the floor
-      var fr = 'M' + [[80, 23], [290, 23], [290, 63], [80, 63]].map(function (q) { return P(q[0], 576.5, q[1]).join(' '); }).join(' L') + ' Z';
+    } else if (pl.kind === 'ambi') {                                           // the edges of a TV light up, a little on the floor
+      var F = pl.frame, fr = 'M' + [[F[1], F[3]], [F[2], F[3]], [F[2], F[4]], [F[1], F[4]]].map(function (q) { return P(q[0], F[0], q[1]).join(' '); }).join(' L') + ' Z';
       s('path', { d: fr, fill: 'none', stroke: '#fff', 'stroke-width': 24, 'stroke-linejoin': 'round', class: 'fp-line', filter: 'url(#fpGlowWide)' }, wall);
       s('path', { d: fr, fill: 'none', stroke: '#fff', 'stroke-width': 7, 'stroke-linejoin': 'round', class: 'fp-line', filter: 'url(#fpGlow)' }, wall);
       s('path', { d: fr, fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-linejoin': 'round', class: 'fp-core' }, wall);
-      ell(floor, 185, 640, 0, 200, 200 * TILT, url);
+      ell(floor, pl.floor[0], pl.floor[1], 0, 200, 200 * TILT, url);
     } else if (pl.kind === 'rope') {                                          // wavy neon on the wall next to the bedroom door
       var path = 'M' + [730, 760, 790, 820, 850, 880, 910].map(function (y, i) { return P(593, y, 36 + (i % 2 ? 13 : -13)).join(' '); }).join(' L');
       var len = Math.abs(U(593, 910) - U(593, 730));

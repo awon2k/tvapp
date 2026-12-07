@@ -545,6 +545,8 @@ body.typing .tabbar { display: none; }
   <div class="card set" id="setGovee"></div>
   <div class="lbl">Bluetooth-Lichter</div>
   <div class="card set" id="setBle"></div>
+  <div class="lbl">Ambilight (Philips Sync Box)</div>
+  <div class="card set" id="setWiz"></div>
 </section>
 
 <section id="music" hidden>
@@ -1392,7 +1394,7 @@ body.typing .tabbar { display: none; }
   function renderLights() {
     var list = $('lightList');
     if (!snap) return waiting(list);
-    renderSync(); renderGoveeSet(); renderBle();
+    renderSync(); renderGoveeSet(); renderBle(); renderWiz();
     $('lightNote').textContent = snap.goveeKey ? '' : 'Noch kein Govee-Schlüssel – unten unter „Einrichten“ eintragen oder von einem anderen Fernseher übernehmen.';
     var mc = $('moodChips'); mc.innerHTML = '';
     (snap.moods || []).forEach(function (m) {
@@ -1409,7 +1411,7 @@ body.typing .tabbar { display: none; }
       head.appendChild(dot);
       var name = el('button', 'lname', '<b></b><span></span>');
       name.querySelector('b').textContent = l.name;
-      name.querySelector('span').textContent = l.offline ? 'Nicht erreichbar' : l.on ? 'An' + (l.b != null ? ' · ' + l.b + ' %' : '') + ' · Farbe & Timer' : 'Aus';
+      name.querySelector('span').textContent = l.offline ? 'Nicht erreichbar' : l.on ? 'An' + (l.b != null ? ' · ' + l.b + ' %' : '') + (l.synced ? ' · Farben vom Fernsehbild' : ' · Farbe & Timer') : 'Aus';
       name.onclick = function () { expanded[l.id] = !expanded[l.id]; renderLights(); };
       head.appendChild(name);
       var sw = el('button', 'switch' + (l.on ? ' on' : ''));
@@ -1418,7 +1420,9 @@ body.typing .tabbar { display: none; }
       head.appendChild(sw);
       card.appendChild(head);
       if (l.on && l.b != null && !l.offline) card.appendChild(slider(l.b, function (v) { l.b = v; act({ a: 'light.brightness', id: l.id, b: v }); }));
-      if (expanded[l.id] && !l.offline) {
+      if (expanded[l.id] && !l.offline && l.synced) {                     // v37.12: the Ambilight takes its colours from the picture
+        card.appendChild(el('div', 'note', 'Die Farben kommen vom Bild, das durch die Sync Box läuft (Fire TV). Modus, Sättigung und Tempo stellst du in der WiZ-App ein.'));
+      } else if (expanded[l.id] && !l.offline) {
         var d = el('div', 'ldetail');
         var sws = el('div', 'swatches');
         (snap.colors || []).forEach(function (c) {
@@ -1447,7 +1451,7 @@ body.typing .tabbar { display: none; }
   // ---------------------------------------------------------------- v31: home – the flat as a plan, scenes, what plays
   // where each device sits on the phone's plan (seen from above; some are moved apart so every one can be tapped)
   var HPOS = { 'tv-living': [205, 500], soundbar: [95, 505], xbox: [330, 505], 'rear-l': [345, 80], 'rear-r': [70, 80],
-    ambi: [140, 690], 'tv-bed': [225, 640], rope: [540, 820], strip1: [475, 975], strip2: [325, 975], robot: [52, 360] };
+    ambi: [140, 690], 'ambi-living': [255, 395], 'tv-bed': [225, 640], rope: [540, 820], strip1: [475, 975], strip2: [325, 975], robot: [52, 360] };
   var KIND_IC = { bulb: 'bulb', ambi: 'tv', rope: 'sparkles', strip: 'bulb', tv: 'tv', soundbar: 'speaker', rear: 'speaker', xbox: 'gamepad', sonos: 'music', robot: 'vacuum' };
   var holdT = null, held = false;
   function hgreet() { var h = new Date().getHours(); return h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : h < 22 ? 'Guten Abend' : 'Gute Nacht'; }
@@ -2621,6 +2625,27 @@ body.typing .tabbar { display: none; }
     box.appendChild(item('', '', row));
   }
 
+  /** v37.12: the Philips HDMI sync box (WiZ) – TV2K finds it in the WLAN by itself. */
+  function renderWiz() {
+    var box = $('setWiz'), w = snap.ambilight;
+    if (!box) return;
+    box.innerHTML = '';
+    if (!w) { box.appendChild(item('Dieser Fernseher kann das noch nicht', 'Bitte TV2K auf dem Fernseher aktualisieren.')); return; }
+    var row = el('div', 'row'); row.style.marginTop = '8px';
+    var go = el('button', 'btn' + (w.known ? '' : ' primary'), w.known ? 'Neu suchen' : 'Suchen');
+    go.onclick = function () { buzz(); act({ a: 'wiz.find' }); toast('Sucht im WLAN …'); setTimeout(pollSnap, 3500); };
+    row.appendChild(go);
+    if (w.known) {
+      var x = el('button', 'btn danger', 'Vergessen');
+      x.onclick = function () { if (confirm('Ambilight in TV2K vergessen? (In der WiZ-App bleibt alles, wie es ist.)')) act({ a: 'wiz.forget' }); };
+      row.appendChild(x);
+    }
+    var li = item(w.known ? (w.offline ? 'Antwortet gerade nicht' : 'Verbunden') : 'Noch nicht gefunden',
+      w.known ? 'Im WLAN unter ' + w.ip + '. An/aus und Helligkeit gehen über TV2K, Farben und Modus über die WiZ-App.'
+        : 'Die Sync Box muss in der WiZ-App eingerichtet sein. TV2K fragt dann einmal im WLAN nach ihr – ohne Konto.', row);
+    li.classList.add('col');
+    box.appendChild(li);
+  }
   function renderBle() {
     var box = $('setBle'), b = snap.ble;
     if (!box) return;

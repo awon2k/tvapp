@@ -33,6 +33,7 @@
       ton: Z.ton ? Z.ton.rooms() : null,
       guestWifi: (Z.load('guestWifi', null) || {}).ssid || '',     // the password stays on the TV
       ble: Z.bleLights ? Z.bleLights.info() : null,
+      ambilight: Z.ambilight ? Z.ambilight.status() : null,          // v37.12: the WiZ sync box behind the living-room TV
       hisense: Z.hisense ? Z.hisense.snap() : null,
       // v31: for the phone app's home screen
       plan: Z.floorplan && Z.floorplan.geometry ? Z.floorplan.geometry() : null,
@@ -150,6 +151,8 @@
     'ble.remove': function (a) { Z.bleLights.remove(a.id); },
     'ble.test': function (a) { var p = Z.bleLights.test(a.id); publish(); if (p) p.then(publish); },
     'ble.try': function (a) { var p = Z.bleLights.tryAddress(a.address); publish(); p.then(publish); },
+    'wiz.find': function () { var p = Z.ambilight && Z.ambilight.find(); publish(); if (p) p.then(publish); },
+    'wiz.forget': function () { if (Z.ambilight) Z.ambilight.forget(); publish(); },
     'lights.reload': function () { Z.toast('Lichter übernommen – lädt neu'); setTimeout(function () { location.reload(); }, 900); }
   };
 
