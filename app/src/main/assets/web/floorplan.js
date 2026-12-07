@@ -13,8 +13,8 @@
   var NS = 'http://www.w3.org/2000/svg';
   // v37.10 preview: "solid" – thick matte walls, dark floors with a fine grid and soft shadows (like the Roborock map), in our colours
   var SOLID = /[?&]plan=solid/.test(location.search) || Z.load('planStyle', '') === 'solid';
-  var W = 1000, H = 1040, T = SOLID ? 22 : 12, WH = SOLID ? 64 : 70, CX = W / 2, CY = H / 2;        // plan size, wall thickness and height
-  var TILT = .56, KZ = .95;                                                 // how flat we look onto the plan, how tall walls appear
+  var W = 1000, H = 1040, T = SOLID ? 24 : 12, WH = SOLID ? 96 : 70, CX = W / 2, CY = H / 2;        // plan size, wall thickness and height
+  var TILT = SOLID ? .52 : .56, KZ = SOLID ? 1.05 : .95;                    // how flat we look onto the plan, how tall walls appear
   var rot = 0, cs = 1, sn = 0, VB = [0, 0, 1, 1];
 
   /** View: the plan turned by rot × 90° (+30° so we see two sides of every wall), seen from the front and above. */
@@ -103,11 +103,13 @@
     var g2 = s('filter', { id: 'fpGlowWide', x: '-60%', y: '-60%', width: '220%', height: '220%' }, d);
     s('feGaussianBlur', { stdDeviation: 13 }, g2);
     if (SOLID) {                                                                // matte walls, lit from one side
-      lin(d, 'fpSolidN', 0, 1, [[0, '#2b3348'], [1, '#1a1f2e']]);
-      lin(d, 'fpSolidS', 0, 1, [[0, '#262d40'], [1, '#151925']]);
-      lin(d, 'fpSolidW', 0, 1, [[0, '#323b54'], [1, '#1d2232']]);
-      lin(d, 'fpSolidE', 0, 1, [[0, '#20263a'], [1, '#121520']]);
-      lin(d, 'fpSolidFloor', 1, 1, [[0, '#1a2134'], [1, '#121726']]);
+      lin(d, 'fpSolidN', 0, 1, [[0, '#353945'], [1, '#22252d']]);
+      lin(d, 'fpSolidS', 0, 1, [[0, '#2e313b'], [1, '#1b1d24']]);
+      lin(d, 'fpSolidW', 0, 1, [[0, '#3a3f4c'], [1, '#262933']]);
+      lin(d, 'fpSolidE', 0, 1, [[0, '#2a2d36'], [1, '#17191f']]);
+      lin(d, 'fpSolidFloor', 1, 1, [[0, '#1d2029'], [1, '#16181f']]);
+      var lamp = s('radialGradient', { id: 'fpSolidLamp', cx: .5, cy: .5, r: .5 }, d);
+      [[0, '#7f9bdc', .16], [1, '#7f9bdc', 0]].forEach(function (st) { s('stop', { offset: st[0], 'stop-color': st[1], 'stop-opacity': st[2] }, lamp); });
       var ao = s('filter', { id: 'fpAO', x: '-30%', y: '-30%', width: '160%', height: '160%' }, d);
       s('feGaussianBlur', { stdDeviation: 9 }, ao);
     }
@@ -133,7 +135,7 @@
     // shadow under the model, then a thin glass slab it stands on
     var sh = pts(rect3(0, 0, W, H, -18)).split(' ').map(function (p) { var q = p.split(','); return q[0] + ',' + (+q[1] + 26); }).join(' ');
     s('polygon', { points: sh, fill: '#000', opacity: .55, filter: 'url(#fpSoft)' }, svg);
-    if (SOLID) prism(s('g', {}, svg), -T / 2, -T / 2, W + T / 2, H + T / 2, -10, 0, { side: '#0d1019', t: '#121726', edge: 'none' });
+    if (SOLID) prism(s('g', {}, svg), -T / 2, -T / 2, W + T / 2, H + T / 2, -10, 0, { side: '#0e0f13', t: '#16181f', edge: 'none' });
     else prism(s('g', {}, svg), 0, 0, W, H, -18, 0, { side: 'url(#fpSlab)', t: 'rgba(22, 34, 78, .55)', edge: 'rgba(190, 215, 255, .55)', ew: 1.2 });
     var fl = s('g', {}, svg);
     ROOMS.forEach(function (r) {
@@ -141,11 +143,13 @@
         stroke: SOLID ? 'none' : 'rgba(170, 205, 255, .22)', 'stroke-width': 1 }, fl);
     });
     if (SOLID) {                                                                 // soft shadow where floor meets wall
-      var aog = s('g', { filter: 'url(#fpAO)', stroke: '#000', 'stroke-width': 34, opacity: .55, 'stroke-linecap': 'square' }, svg);
-      WALLS.forEach(function (w) { s('polyline', { points: pts([[w[0], w[1]], [w[2], w[3]]]) }, aog); });
-      var grid = s('g', { stroke: '#7fa6ff', 'stroke-width': .6, opacity: .09 }, svg), st = 26, gx, gy;   // the fine grid of the map
+      var lc = P(W / 2, H / 2, 0);                                               // a soft light in the middle of the flat
+      s('ellipse', { cx: lc[0], cy: lc[1], rx: W * .55, ry: W * .55 * TILT, fill: 'url(#fpSolidLamp)' }, svg);
+      var grid = s('g', { stroke: '#5b6fa8', 'stroke-width': .7, opacity: .28, 'stroke-dasharray': '3 4' }, svg), st = 24, gx, gy;   // the dashed grid of the map
       for (gy = st; gy < H; gy += st) s('polyline', { points: pts([[0, gy], [W, gy]]) }, grid);
       for (gx = st; gx < W; gx += st) s('polyline', { points: pts([[gx, 0], [gx, H]]) }, grid);
+      var aog = s('g', { filter: 'url(#fpAO)', stroke: '#000', 'stroke-width': T + 34, opacity: .5, 'stroke-linecap': 'square' }, svg);
+      WALLS.forEach(function (w) { s('polyline', { points: pts([[w[0], w[1]], [w[2], w[3]]]) }, aog); });
       return;
     }
     // a fine grid on the floors – boards in the rooms, tiles in kitchen, hall and bath
@@ -158,8 +162,8 @@
   }
 
   var GLASS = SOLID
-    ? { n: 'url(#fpSolidN)', s: 'url(#fpSolidS)', w: 'url(#fpSolidW)', e: 'url(#fpSolidE)', side: 'url(#fpSolidS)', t: '#3b4562',
-        edge: 'rgba(120, 150, 220, .10)', tedge: 'rgba(150, 180, 255, .28)', ew: .7 }
+    ? { n: '#2d3039', s: '#24262e', w: '#34373f', e: '#1f2127', side: '#24262e', t: '#42464f',
+        edge: 'none', tedge: 'rgba(170, 185, 220, .22)', ew: .7 }
     : { side: 'url(#fpWallFace)', t: 'url(#fpWallTop)', edge: 'rgba(225, 238, 255, .55)', tedge: 'rgba(255, 255, 255, .9)', ew: .9 };
 
   /** Everything that stands in the room, far to near: walls, TVs, soundbar, Sonos, the lamps. */
@@ -167,9 +171,46 @@
     return 'M' + [[pl.inner, 64], [pl.outer, 64], [pl.outer, 6], [pl.inner, 6]].map(function (q) { return P(q[0], 1033, q[1]).join(' '); }).join(' L');
   }
   function dev(g, key) { return s('g', { class: 'fp-dev', 'data-dev': key }, g); }
+  /** v37.10 solid walls: cut into short pieces so far-to-near drawing is right everywhere; the cut faces inside a wall are not drawn. */
+  function solidWalls(list) {
+    WALLS.forEach(function (w, i) {
+      var vert = w[0] === w[2], a0 = vert ? Math.min(w[1], w[3]) : Math.min(w[0], w[2]), a1 = vert ? Math.max(w[1], w[3]) : Math.max(w[0], w[2]);
+      var c = vert ? w[0] : w[1], h = T / 2, from = a0 - h, to = a1 + h, n = Math.max(1, Math.ceil((to - from) / 36));
+      // outer walls between us and the rooms are cut lower (like a doll's house), so what stands by them stays visible
+      var on = vert ? (c === 0 ? [-1, 0] : c === W ? [1, 0] : null) : (c === 0 ? [0, -1] : c === H ? [0, 1] : null);
+      var zTop = on && faces(on[0], on[1]) ? WH * .22 : WH;
+      for (var k = 0; k < n; k++) (function (k) {
+        var p0 = from + (to - from) * k / n, p1 = from + (to - from) * (k + 1) / n;
+        var e0 = k === 0 ? p0 : p0 - .9, e1 = k === n - 1 ? p1 : p1 + .9;      // a hair of overlap: no seams between the pieces
+        var box = vert ? [c - h, e0, c + h, e1] : [e0, c - h, e1, c + h];
+        list.push({ v: V((box[0] + box[2]) / 2, (box[1] + box[3]) / 2), draw: function (g) {
+          var x0 = box[0], y0 = box[1], x1 = box[2], y1 = box[3], z1 = zTop;
+          var sidesList = [[0, -1, [[x0, y0, 0], [x1, y0, 0], [x1, y0, z1], [x0, y0, z1]], GLASS.n, !vert || k === 0],
+            [0, 1, [[x0, y1, 0], [x1, y1, 0], [x1, y1, z1], [x0, y1, z1]], GLASS.s, !vert || k === n - 1],
+            [-1, 0, [[x0, y0, 0], [x0, y1, 0], [x0, y1, z1], [x0, y0, z1]], GLASS.w, vert || k === 0],
+            [1, 0, [[x1, y0, 0], [x1, y1, 0], [x1, y1, z1], [x1, y0, z1]], GLASS.e, vert || k === n - 1]];
+          sidesList.forEach(function (q) {
+            if (!q[4] || !faces(q[0], q[1])) return;
+            s('polygon', { points: pts(q[2]), fill: q[3], stroke: q[3], 'stroke-width': .6, 'stroke-linejoin': 'round' }, g);   // same-colour stroke hides the seams
+            WINDOWS.forEach(function (o) {                                        // windows: glass on the side we see
+              if (o[0] !== i || (vert ? q[0] === 0 : q[1] === 0)) return;
+              var lo = Math.max(o[1], p0), hi = Math.min(o[2], p1);
+              if (hi <= lo) return;
+              var pl = vert ? q[2][0][0] : q[2][0][1];
+              var zt = Math.min(z1 - 8, WH - 14);
+              var gq = vert ? [[pl, lo, 16], [pl, hi, 16], [pl, hi, zt], [pl, lo, zt]] : [[lo, pl, 16], [hi, pl, 16], [hi, pl, zt], [lo, pl, zt]];
+              s('polygon', { points: pts(gq), fill: '#3e4a68', stroke: '#3e4a68', 'stroke-width': .6 }, g);
+            });
+          });
+          s('polygon', { points: pts(rect3(x0, y0, x1, y1, z1)), fill: GLASS.t, stroke: GLASS.t, 'stroke-width': .6 }, g);
+        } });
+      })(k);
+    });
+  }
   function solids() {
     var list = [];
-    WALLS.forEach(function (w, i) {
+    if (SOLID) solidWalls(list);
+    else WALLS.forEach(function (w, i) {
       var b = { x0: Math.min(w[0], w[2]) - T / 2, x1: Math.max(w[0], w[2]) + T / 2, y0: Math.min(w[1], w[3]) - T / 2, y1: Math.max(w[1], w[3]) + T / 2 };
       list.push({ v: V((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2), draw: function (g) {
         prism(g, b.x0, b.y0, b.x1, b.y1, 0, WH, GLASS);
@@ -356,8 +397,9 @@
     glowLayer = s('g', { class: 'fp-glows' }, svg);
     var dim = s('g', { class: 'fp-dim' }, svg);
     ROOMS.forEach(function (r) { s('polygon', { points: pts(rect3(r.x, r.y, r.x + r.w, r.y + r.h, 0)), class: 'fp-shade', 'data-room': r.id }, dim); });
-    if (withLabels) labels();
+    if (withLabels && !SOLID) labels();
     solids();
+    if (withLabels && SOLID) labels();                                         // v37.10: above the tall walls, so the names stay readable
     wallGlow = s('g', { class: 'fp-glows' }, svg);
     var wl = s('g', { class: 'fp-ripples' }, svg);
     RIPPLES.forEach(function (w) {
