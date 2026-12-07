@@ -4,6 +4,16 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 37.11 ändert (Fernseher + Handy)
+
+- **Neuer Grundriss im Stil der Roborock-Karte**, in den TV2K-Farben:
+  - dicke, matte, hohe Wände; jede Seite hat ihren eigenen Ton, als käme das Licht von einer Seite
+  - dunkler Boden mit feinem gestricheltem Raster, ein weiches Licht in der Mitte der Wohnung, weiche Schatten, wo Boden und Wand sich treffen
+  - flacherer Blickwinkel
+- Die Außenwände auf der Seite zum Betrachter sind niedriger (wie bei einem Puppenhaus), damit Roboter, Lautsprecher und alles an diesen Wänden sichtbar bleibt.
+- Die Wände werden in kurzen Stücken gezeichnet, deshalb verdecken sie sich nicht mehr falsch (vorher gab es Fehler an Ecken und Kreuzungen). Die Raumnamen stehen über den Wänden.
+- Gilt auf dem Fernseher (Wohnung-Seite, Start-Karte, Bildschirmschoner) und am Handy (Zuhause). Der alte Glas-Look ist am Fernseher noch mit `planStyle = glass` erreichbar.
+
 ## Was Version 37.10 ändert (Fernseher)
 
 - **Ladestation des S5 Max richtig gezeichnet:** klein und weiß (etwa 15 × 9 × 9 cm) statt groß und schwarz. Auch der Roboter selbst hat jetzt die echte Größe (Ø 35 cm).

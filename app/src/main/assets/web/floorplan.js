@@ -12,7 +12,7 @@
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
   // v37.10 preview: "solid" – thick matte walls, dark floors with a fine grid and soft shadows (like the Roborock map), in our colours
-  var SOLID = /[?&]plan=solid/.test(location.search) || Z.load('planStyle', '') === 'solid';
+  var SOLID = !/[?&]plan=glass/.test(location.search) && Z.load('planStyle', 'solid') !== 'glass';   // v37.11: solid is the default
   var W = 1000, H = 1040, T = SOLID ? 24 : 12, WH = SOLID ? 96 : 70, CX = W / 2, CY = H / 2;        // plan size, wall thickness and height
   var TILT = SOLID ? .52 : .56, KZ = SOLID ? 1.05 : .95;                    // how flat we look onto the plan, how tall walls appear
   var rot = 0, cs = 1, sn = 0, VB = [0, 0, 1, 1];
