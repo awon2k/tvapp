@@ -1,0 +1,282 @@
+/* TV2K v38 – the Wohnung page by room: rooms on the left, a light glass plan in the middle, the chosen room's devices
+ * as large tiles on the right. Fewer presses: ▲▼ room · ▶ devices · OK on/off · ◀▶ dim or louder · ☰ more · Zurück: rooms.
+ *
+ * The devices, their states and actions come from floorplan.js (Z.floorplan.devices / activate / nudge; ☰ and CH± work
+ * through its hooks because the tiles carry "wn:<key>"). The old full plan stays built but hidden – the Start card, the
+ * control center and the screensaver still draw their small copies from it. The glass plan takes the colour of the
+ * cover that is playing (Spotify on this TV, Sonos), like the screensaver plan. ?wohnung=classic shows the old page. */
+(function () {
+  'use strict';
+
+  var page = document.getElementById('pageLicht');
+  if (!page || Z.isOverlay || !Z.floorplan || !Z.floorplan.devices || /[?&]wohnung=classic\b/.test(location.search)) return;
+
+  var NS = 'http://www.w3.org/2000/svg';
+  var ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum' };
+  var ORDER = { tv: 0, xbox: 1, soundbar: 2, sonos: 3, robot: 4 };
+  var HERE = function () { return Z.state && /schlaf|bed/i.test(Z.state.room || '') ? 'bed' : 'living'; };
+  var room = HERE(), tint = null, sig = '', planSig = '';
+
+  // ------------------------------------------------------------ markup
+  var root = Z.el('div', 'wn');
+  root.innerHTML = '<div class="wn-rail" id="wnRail"></div><svg class="wn-plan" id="wnPlan" viewBox="0 0 760 700" aria-hidden="true"></svg>' +
+    '<div class="wn-panel"><div class="wn-head"><h2 id="wnTitle"></h2><span id="wnSub"></span></div>' +
+    '<div class="wn-tiles" id="wnTiles"></div><div class="wn-moods" id="wnMoods"></div><div class="wn-hint">OK an/aus · ◀▶ dimmen · ☰ mehr · Zurück: Räume</div></div>';
+  page.insertBefore(root, page.firstChild);
+  page.classList.add('wn-on');
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ------------------------------------------------------------ data
+  function lightMap() { var m = {}; (Z.lights ? Z.lights.list() : []).forEach(function (l) { m[l.id] = l; }); return m; }
+  /** Rooms with their devices; lights the plan does not know go to "Weitere". */
+  function model() {
+    var L = lightMap(), devs = Z.floorplan.devices().map(function (d) {
+      if (d.mode !== 'licht') return d;
+      var l = d.light && L[d.light];
+      if (!l) return Object.assign({}, d, { on: false, dead: true, state: d.bt ? 'Bluetooth · in der Handy-App einrichten' : 'nicht gefunden' });
+      return Object.assign({}, d, { label: l.name, on: !!l.on && !l.offline, dead: !!l.offline, b: l.on ? l.b : null, color: l.color || d.color,
+        state: l.offline ? 'nicht erreichbar' : l.on ? (l.b != null ? l.b + ' %' : 'an') + (l.synced ? ' · Farben vom Bild' : '') : 'aus' });
+    });
+    var rooms = Z.floorplan.rooms().map(function (r) {
+      var mine = devs.filter(function (d) { return d.room === r.id; }).sort(function (a, b) {
+        return (a.mode === 'licht' ? 9 : ORDER[a.kind] != null ? ORDER[a.kind] : 5) - (b.mode === 'licht' ? 9 : ORDER[b.kind] != null ? ORDER[b.kind] : 5);
+      });
+      return Object.assign({}, r, { devs: mine });
+    }).filter(function (r) { return r.devs.length; });
+    var rest = (Z.floorplan.rest() || []).map(function (l) {
+      return { key: 'x-' + l.id, extra: true, room: 'more', kind: 'bulb', mode: 'licht', label: l.name, light: l.id, on: !!l.on && !l.offline, dead: !!l.offline,
+        b: l.on ? l.b : null, color: l.color, state: l.offline ? 'nicht erreichbar' : l.on ? (l.b != null ? l.b + ' %' : 'an') : 'aus' };
+    });
+    if (rest.length) rooms.push({ id: 'more', name: 'Weitere', devs: rest });
+    rooms.sort(function (a, b) { return (a.id === HERE() ? -1 : 0) - (b.id === HERE() ? -1 : 0); });   // this TV's room first
+    return rooms;
+  }
+  function onCount(r) { return r.devs.filter(function (d) { return d.on && !d.dead; }).length; }
+
+  // ------------------------------------------------------------ rail
+  function renderRail(rooms) {
+    var f = document.createDocumentFragment();
+    rooms.forEach(function (r) {
+      var b = Z.el('button', 'wn-room focusable' + (r.id === room ? ' sel' : ''));
+      b.dataset.key = 'wnr:' + r.id;
+      var n = onCount(r);
+      b.innerHTML = '<span class="wn-rn"></span><span class="wn-rs"></span><span class="wn-dots"></span>';
+      b.querySelector('.wn-rn').textContent = r.name;
+      if (r.id === HERE()) b.querySelector('.wn-rn').appendChild(Z.el('em', '', 'hier'));
+      b.querySelector('.wn-rs').textContent = (n ? n + ' an · ' : '') + r.devs.length + (r.devs.length === 1 ? ' Gerät' : ' Geräte');
+      r.devs.forEach(function (d) {
+        var i = Z.el('i', d.on && !d.dead ? 'on' : '');
+        if (d.on && !d.dead) i.style.setProperty('--c', d.color);
+        b.querySelector('.wn-dots').appendChild(i);
+      });
+      b.addEventListener('focus', function () { if (room !== r.id) { room = r.id; render(true); } });
+      b.addEventListener('click', function () { var t = document.querySelector('#wnTiles .wn-tile'); if (t) Z.focusEl(t); });
+      f.appendChild(b);
+    });
+    var all = Z.el('div', 'wn-all');
+    [['Alle aus', false], ['Alle an', true]].forEach(function (a) {
+      var b = Z.el('button', 'btn focusable', a[0]);
+      b.dataset.key = 'wn:all' + (a[1] ? 'on' : 'off');
+      b.addEventListener('click', function () { if (Z.lightsAll) Z.lightsAll(a[1]); soon(); });
+      all.appendChild(b);
+    });
+    f.appendChild(all);
+    Z.replace($('wnRail'), f);
+  }
+
+  // ------------------------------------------------------------ panel
+  function renderPanel(r) {
+    $('wnTitle').textContent = r.name;
+    $('wnSub').textContent = (onCount(r) ? onCount(r) + ' an · ' : '') + r.devs.length + (r.devs.length === 1 ? ' Gerät' : ' Geräte');
+    // moods (the flat's) and "this room off"
+    var mf = document.createDocumentFragment();
+    (Z.lights && Z.lights.moods ? Z.lights.moods() : []).slice(0, 4).forEach(function (m) {
+      var b = Z.el('button', 'wn-mood focusable' + (m.active ? ' on' : ''));
+      b.dataset.key = 'wnm:' + m.id;
+      b.innerHTML = (window.icon ? icon(m.icon || 'sparkles') : '') + '<span></span>';
+      b.querySelector('span').textContent = m.name;
+      b.addEventListener('click', function () { Z.lights.applyMood(m.id); soon(); });
+      mf.appendChild(b);
+    });
+    var lit = r.devs.filter(function (d) { return d.mode === 'licht' && d.on && !d.dead && d.light; });
+    if (lit.length) {
+      var off = Z.el('button', 'wn-mood focusable');
+      off.dataset.key = 'wnm:roomoff';
+      off.innerHTML = (window.icon ? icon('power') : '') + '<span>Raum aus</span>';
+      off.addEventListener('click', function () { lit.forEach(function (d) { Z.lights.toggle(d.light); }); soon(); });
+      mf.appendChild(off);
+    }
+    Z.replace($('wnMoods'), mf);
+    // tiles
+    var tf = document.createDocumentFragment();
+    r.devs.forEach(function (d) {
+      var t = Z.el('button', 'wn-tile focusable ' + (d.dead ? 'dead' : d.on ? 'on' : 'off'));
+      t.dataset.key = d.extra ? 'wnx:' + d.light : 'wn:' + d.key;
+      t.style.setProperty('--c', d.color || '#ffd27a');
+      var slides = !d.dead && (d.mode === 'licht' || d.kind === 'soundbar' || d.kind === 'sonos' || (d.kind === 'tv' && d.room === HERE()));
+      if (slides) t.dataset.slider = '1';
+      var ic = d.kind === 'xbox' && Z.xbox && Z.xbox.iconHtml ? Z.xbox.iconHtml() : window.icon ? icon(ICON[d.kind] || 'bulb') : '';
+      t.innerHTML = '<span class="wn-ic">' + ic + '</span><span class="wn-tx"><b></b><i></i></span>' +
+        (d.b != null && d.on ? '<span class="wn-bar"><s style="width:' + Math.max(4, Math.min(100, d.b)) + '%"></s></span>' : '');
+      t.querySelector('b').textContent = d.label;
+      t.querySelector('i').textContent = d.state;
+      t.addEventListener('click', function () {
+        if (d.extra) Z.lights.toggle(d.light); else Z.floorplan.activate(d.key);
+        soon();
+      });
+      t.addEventListener('slide', function (e) {
+        if (d.extra) Z.lights.dim(d.light, e.detail); else Z.floorplan.nudge(d.key, e.detail);
+        soon(250);
+      });
+      tf.appendChild(t);
+    });
+    Z.replace($('wnTiles'), tf);
+  }
+
+  // ------------------------------------------------------------ the glass plan
+  function sv(tag, a, p) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; }
+  function drawPlan(rooms) {
+    var svg = $('wnPlan'), R = Z.floorplan.rooms(), W = Z.floorplan.walls();
+    var devs = []; rooms.forEach(function (r) { r.devs.forEach(function (d) { if (!d.extra) devs.push(d); }); });
+    var s2 = JSON.stringify([room, tint, devs.map(function (d) { return [d.key, d.on && !d.dead, d.color]; })]);
+    if (s2 === planSig) return;
+    planSig = s2;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var ang = -.62, ca = Math.cos(ang), sa = Math.sin(ang), TILT = .55, K = .5, CX = 500, CY = 520, OX = 380, OY = 350, WH = 70;
+    var P = function (x, y, z) { var u = (x - CX) * ca - (y - CY) * sa, v = (x - CX) * sa + (y - CY) * ca; return [OX + u * K, OY + v * K * TILT - (z || 0) * K]; };
+    var pts = function (l) { return l.map(function (q) { var p = P(q[0], q[1], q[2]); return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '); };
+    var defs = sv('defs', {}, svg);
+    var gw = sv('linearGradient', { id: 'wnGlass', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    sv('stop', { offset: 0, style: 'stop-color: rgb(var(--wn-hi)); stop-opacity: .34' }, gw);
+    sv('stop', { offset: .6, style: 'stop-color: rgb(var(--wn-c)); stop-opacity: .13' }, gw);
+    sv('stop', { offset: 1, style: 'stop-color: rgb(var(--wn-c)); stop-opacity: .05' }, gw);
+    var lit = sv('radialGradient', { id: 'wnLit' }, defs);
+    sv('stop', { offset: 0, style: 'stop-color: rgb(var(--wn-c)); stop-opacity: .40' }, lit);
+    sv('stop', { offset: 1, style: 'stop-color: rgb(var(--wn-c)); stop-opacity: .04' }, lit);
+    var minX = 0, minY = 0, maxX = 1000, maxY = 1040;
+    sv('polygon', { points: pts([[minX - 14, minY - 14, -14], [maxX + 14, minY - 14, -14], [maxX + 14, maxY + 14, -14], [minX - 14, maxY + 14, -14]]), fill: 'rgba(var(--wn-c), .06)' }, svg);
+    sv('polygon', { points: pts([[minX - 14, minY - 14], [maxX + 14, minY - 14], [maxX + 14, maxY + 14], [minX - 14, maxY + 14]]), fill: 'rgba(255,255,255,.035)', stroke: 'rgba(var(--wn-hi), .3)', 'stroke-width': 1.2 }, svg);
+    R.forEach(function (r) {
+      var sel = r.id === room;
+      sv('polygon', { points: pts([[r.x + 6, r.y + 6], [r.x + r.w - 6, r.y + 6], [r.x + r.w - 6, r.y + r.h - 6], [r.x + 6, r.y + r.h - 6]]),
+        fill: sel ? 'rgba(var(--wn-c), .16)' : 'rgba(255,255,255,.025)', stroke: sel ? 'rgba(var(--wn-hi), .85)' : 'rgba(255,255,255,.05)', 'stroke-width': sel ? 2 : 1 }, svg);
+      if (sel) { var c = P(r.x + r.w / 2, r.y + r.h / 2); sv('ellipse', { cx: c[0], cy: c[1], rx: r.w * K * .55, ry: r.h * K * TILT * .55, fill: 'url(#wnLit)' }, svg); }
+    });
+    devs.forEach(function (d) {
+      var on = d.on && !d.dead, c = P(d.x, d.y, 0);
+      if (on) sv('circle', { cx: c[0], cy: c[1], r: 15, fill: d.color, opacity: .22 }, svg);
+      sv('circle', { cx: c[0], cy: c[1], r: on ? 5.5 : 3.8, fill: on ? d.color : 'rgba(255,255,255,.35)' }, svg);
+    });
+    var T = 10, parts = [];
+    W.forEach(function (w) {
+      var vert = w[0] === w[2], a0 = vert ? Math.min(w[1], w[3]) : Math.min(w[0], w[2]), a1 = vert ? Math.max(w[1], w[3]) : Math.max(w[0], w[2]), cc = vert ? w[0] : w[1];
+      var b = vert ? [cc - T / 2, a0, cc + T / 2, a1] : [a0, cc - T / 2, a1, cc + T / 2];
+      parts.push({ d: ((b[0] + b[2]) / 2 - CX) * sa + ((b[1] + b[3]) / 2 - CY) * ca, b: b });
+    });
+    parts.sort(function (a, b) { return a.d - b.d; }).forEach(function (p) {
+      var x0 = p.b[0], y0 = p.b[1], x1 = p.b[2], y1 = p.b[3];
+      [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]].forEach(function (e) {
+        var nx = e[3] - e[1], ny = -(e[2] - e[0]);
+        if (nx * sa + ny * ca <= 0) return;                                     // only the faces towards us
+        sv('polygon', { points: pts([[e[0], e[1], 0], [e[2], e[3], 0], [e[2], e[3], WH], [e[0], e[1], WH]]), fill: 'url(#wnGlass)' }, svg);
+      });
+      sv('polygon', { points: pts([[x0, y0, WH], [x1, y0, WH], [x1, y1, WH], [x0, y1, WH]]), fill: 'rgba(var(--wn-top), .78)' }, svg);
+    });
+    R.forEach(function (r) {
+      var c = P(r.x + r.w / 2, r.y + r.h / 2, 0), t = sv('text', { x: c[0], y: c[1] + 4, 'text-anchor': 'middle', class: 'wn-lbl' + (r.id === room ? ' sel' : '') }, svg);
+      t.textContent = r.name.toUpperCase();
+    });
+  }
+
+  // ------------------------------------------------------------ the cover's colour (like the screensaver plan)
+  var artNow = null;
+  function coverArt() {
+    var tv = Z.tvMedia && Z.tvMedia.get();
+    if (tv && tv.playing && tv.art) return tv.art;
+    var sp = Z.sonosMain && Z.sonosMain();
+    return sp && sp.playing && sp.art ? sp.art : '';
+  }
+  function follow() {
+    var a = coverArt();
+    if (a === artNow) return;
+    artNow = a;
+    if (!a) return setTint(null);
+    var img = new Image();
+    img.onload = function () { if (artNow === a) setTint(colourOf(img)); };
+    img.onerror = function () { if (artNow === a) setTint(null); };
+    img.src = a;
+  }
+  /** The strongest hue of a picture as [r, g, b] (bright enough for glass), or a silver for grey covers; null = unreadable. */
+  function colourOf(img) {
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 24;
+      var x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
+      var d = x.getImageData(0, 0, 24, 24).data, bins = {}, best = null;
+      for (var i = 0; i < d.length; i += 4) {
+        var r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
+        if (sat < .25 || mx < .2) continue;
+        var h = mx === r ? 60 * (((g - b) / (mx - mn)) % 6) : mx === g ? 60 * ((b - r) / (mx - mn) + 2) : 60 * ((r - g) / (mx - mn) + 4);
+        h = (h + 360) % 360;
+        var k = Math.round(h / 20) % 18; bins[k] = (bins[k] || 0) + sat * mx;
+        if (best == null || bins[k] > bins[best]) best = k;
+      }
+      if (best == null || bins[best] <= 6) return [205, 214, 228];
+      return hsl(best * 20, .75, .68);
+    } catch (e) { return null; }
+  }
+  function hsl(h, s, l) {
+    var f = function (n) { var k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+    return [f(0), f(8), f(4)];
+  }
+  function setTint(rgb) {
+    tint = rgb ? rgb.join(',') : null;
+    var c = rgb || [143, 180, 255], hi = c.map(function (v) { return Math.round(v + (255 - v) * .6); }), top = c.map(function (v) { return Math.round(v + (255 - v) * .82); });
+    root.style.setProperty('--wn-c', c.join(', '));
+    root.style.setProperty('--wn-hi', hi.join(', '));
+    root.style.setProperty('--wn-top', top.join(', '));
+    root.classList.toggle('tinted', !!rgb);
+  }
+
+  // ------------------------------------------------------------ render & rhythm
+  function render(force) {
+    var rooms = model();
+    if (!rooms.some(function (r) { return r.id === room; })) room = rooms[0] ? rooms[0].id : room;
+    var r = rooms.filter(function (x) { return x.id === room; })[0];
+    var s2 = JSON.stringify([room, rooms.map(function (x) { return [x.id, x.devs.map(function (d) { return [d.key, d.label, d.state, d.on, d.dead, d.b, d.color]; })]; }),
+      Z.lights && Z.lights.moods ? Z.lights.moods().map(function (m) { return m.active; }) : 0]);
+    if (force || s2 !== sig) {
+      sig = s2;
+      Z.keepFocus(function () { renderRail(rooms); if (r) renderPanel(r); });
+    }
+    drawPlan(rooms);
+  }
+  var soonT = null;
+  function soon(ms) { clearTimeout(soonT); soonT = setTimeout(function () { if (Z.floorplan.update) Z.floorplan.update(); render(); }, ms || 600); }
+  function visibleNow() { return !page.hidden && !document.hidden && !(Z.away && Z.away()); }
+
+  // Zurück on a tile or a mood: back to the room on the left
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (!t || !t.closest || !t.closest('.wn-panel')) return;
+    if (Z.state.capture && !Z.state.capture.wn) return;
+    var cap = function (k) {
+      if (k !== 'back') return false;
+      var a = document.activeElement;
+      if (!a || !a.closest || !a.closest('.wn-panel')) { Z.state.capture = null; return false; }
+      var sel = document.querySelector('.wn-room.sel');
+      if (sel) Z.focusEl(sel);
+      return true;
+    };
+    cap.wn = true;
+    Z.state.capture = cap;
+  });
+  document.addEventListener('focusin', function (e) {
+    if (Z.state.capture && Z.state.capture.wn && !(e.target && e.target.closest && e.target.closest('.wn-panel'))) Z.state.capture = null;
+  });
+
+  setTint(null);
+  Z.hooks.page.push(function (name) { if (name === 'licht') { room = HERE(); planSig = ''; follow(); render(true); } });
+  setInterval(function () { if (visibleNow()) { follow(); render(); } }, 2000);
+  setTimeout(function () { follow(); render(true); }, 300);
+  Z.wohnung = { render: render, room: function () { return room; }, setRoom: function (id) { room = id; render(true); } };
+})();
