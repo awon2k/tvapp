@@ -365,6 +365,7 @@ body.typing .tabbar { display: none; }
 .setlist { display: flex; flex-direction: column; margin: 10px 0 12px; border-radius: 20px; overflow: hidden; background: rgba(255, 255, 255, .05); border: 1px solid var(--border); }
 .setlist[hidden], .setgroups[hidden] { display: none; }
 .setgroups > .lbl { margin-top: 18px; }
+.logpre { margin: 12px 0 0; max-height: 55vh; overflow: auto; white-space: pre-wrap; font: 12px/1.45 ui-monospace, Menlo, monospace; color: var(--c2, #aab); background: rgba(0,0,0,.25); border-radius: 12px; padding: 10px 12px; }
 .setgroups > .lbl:first-child { margin-top: 6px; }
 .setlist button { display: flex; align-items: center; gap: 14px; padding: 12px 16px; font-size: 16px; text-align: left; background: none; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .06); color: inherit; }
 .setlist button:last-child { border-bottom: 0; }
@@ -614,7 +615,8 @@ body.typing .tabbar { display: none; }
     </div>
   </div>
   <div class="sub" id="moreSub">Was hier geändert wird, übernimmt der Fernseher sofort (er lädt dafür kurz neu).</div>
-  <div class="setpane" data-p="tv"><div class="card set" id="setTv"></div></div>
+  <div class="setpane" data-p="tv"><div class="card set" id="setTv"></div>
+    <div class="lbl">Fehlersuche</div><div class="card set" id="setLog"></div></div>
   <div class="setpane" data-p="start"><div class="note" style="margin:0 4px 10px">So sieht die Start-Seite am Fernseher aus – direkt hier ändern.</div><div id="setWidgets"></div>
     <div class="lbl">Favoriten</div><div class="card set" id="setFav"></div></div>
   <div class="setpane" data-p="guest"><div class="card set" id="setGuest"></div></div>
@@ -1929,6 +1931,31 @@ body.typing .tabbar { display: none; }
       box.appendChild(c);
     });
   }
+  // v37.7: what happened on the TV and when – to find out why it slept or the music cut
+  var logText = null;
+  function renderLogCard() {
+    var box = $('setLog'); if (!box || box.dataset.busy) return;
+    box.innerHTML = '';
+    var c = el('div', 'item col', '<span>Protokoll<small>Was am Fernseher passiert ist: Bildschirm aus/an, Musik pausiert oder puffert, HDMI-Ton neu verbunden, Bildschirmschoner, Wach halten, Hisense aus. Hilft, wenn etwas „von selbst“ passiert.</small></span>');
+    var row = el('div', 'row'); row.style.marginTop = '10px';
+    var load = el('button', 'btn primary', logText === null ? 'Anzeigen' : 'Aktualisieren');
+    load.onclick = function () { buzz(); api('GET', '/api/log').then(function (r) { logText = (r && r.log) || ''; renderLogCard(); }).catch(function () { toast('Fernseher antwortet nicht'); }); };
+    row.appendChild(load);
+    if (logText) {
+      var cp = el('button', 'btn', 'Kopieren');
+      cp.onclick = function () { buzz(); var t = logText.split('\n').reverse().join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Kopiert'); }, function () { prompt('Protokoll', t); }); };
+      var clr = el('button', 'btn danger', 'Leeren');
+      clr.onclick = function () { if (!confirm('Protokoll leeren?')) return; api('POST', '/api/log/clear', '{}', 'application/json').then(function () { logText = ''; renderLogCard(); }); };
+      row.appendChild(cp); row.appendChild(clr);
+    }
+    c.appendChild(row);
+    if (logText !== null) {
+      var pre = el('pre', 'logpre');
+      pre.textContent = logText ? logText.trim().split('\n').reverse().join('\n') : 'Noch nichts aufgezeichnet (braucht TV2K 37.7).';
+      c.appendChild(pre);
+    }
+    box.appendChild(c);
+  }
   function renderMusic() {
     var tvBox = $('tvPlayer'), list = $('sonosList');
     if (!snap) return waiting(list);
@@ -2054,6 +2081,7 @@ body.typing .tabbar { display: none; }
     var ccb = el('button', 'btn', 'Öffnen'); ccb.onclick = function () { act({ a: 'cc' }); toast('Kontrollzentrum am Fernseher'); };
     tv.appendChild(item('Kontrollzentrum', 'am Fernseher aufmachen', ccb));
     tv.appendChild(item('☰ in anderen Apps', 'öffnet das Kontrollzentrum über Netflix & Co.', toggle(st.ccMenu !== false, function (v) { pref('ccMenu', v); })));
+    renderLogCard();
     tv.appendChild(item('Wach bleiben', 'Der Fire TV schläft sonst nach seiner Ruhezeit ein – auch während die Xbox läuft (dann geht die Handy-Fernbedienung nicht mehr). Zählt ab dem letzten Tastendruck.',
       select([[0, 'Wie Fire TV'], [1, '1 Std'], [2, '2 Std'], [4, '4 Std'], [8, '8 Std'], [99, 'Immer']], st.awakeHours != null ? st.awakeHours : 4, function (v) { pref('awakeHours', +v); })));
     tv.appendChild(item('Leistung anzeigen', 'Bilder pro Sekunde in der Ecke des Fernsehers – zum Finden von Rucklern', toggle(!!st.perfMeter, function (v) { busy(2000); act({ a: 'perf', on: v }); })));

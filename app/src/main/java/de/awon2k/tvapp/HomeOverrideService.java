@@ -213,6 +213,117 @@ public class HomeOverrideService extends AccessibilityService {
         Remote.service = this;
         main.removeCallbacks(saverCheck);
         main.postDelayed(saverCheck, 20000);
+        startWatching();
+    }
+
+    // ------------------------------------------------------------------ v37.7: event log (why did it sleep, why did the music cut?)
+
+    private android.content.BroadcastReceiver watcher;
+    private android.media.session.MediaSessionManager.OnActiveSessionsChangedListener sessionsListener;
+    private final java.util.Map<String, android.media.session.MediaController.Callback> sessionCallbacks = new java.util.HashMap<>();
+    private final java.util.Map<String, Integer> sessionStates = new java.util.HashMap<>();
+
+    private void startWatching() {
+        if (watcher != null) return;
+        EventLog.add(this, "TV2K-Dienst läuft");
+        watcher = new android.content.BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                String a = i.getAction();
+                if (a == null) return;
+                switch (a) {
+                    case Intent.ACTION_SCREEN_OFF: EventLog.add(c, "Bildschirm AUS (Fire TV schläft)" + musicNote()); break;
+                    case Intent.ACTION_SCREEN_ON: EventLog.add(c, "Bildschirm an"); break;
+                    case Intent.ACTION_DREAMING_STARTED: EventLog.add(c, "Fire-TV-Bildschirmschoner (Ambient) startet"); break;
+                    case Intent.ACTION_DREAMING_STOPPED: EventLog.add(c, "Fire-TV-Bildschirmschoner endet"); break;
+                    case Intent.ACTION_SHUTDOWN: EventLog.add(c, "Fire TV fährt herunter"); break;
+                    case android.media.AudioManager.ACTION_HDMI_AUDIO_PLUG:
+                        int st = i.getIntExtra(android.media.AudioManager.EXTRA_AUDIO_PLUG_STATE, -1);
+                        EventLog.add(c, "HDMI-Ton neu verbunden (" + (st == 1 ? "steht" : st == 0 ? "getrennt" : "?") + ") – kurze Tonlücke möglich");
+                        break;
+                    default: break;
+                }
+            }
+        };
+        android.content.IntentFilter f = new android.content.IntentFilter();
+        f.addAction(Intent.ACTION_SCREEN_OFF);
+        f.addAction(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_DREAMING_STARTED);
+        f.addAction(Intent.ACTION_DREAMING_STOPPED);
+        f.addAction(Intent.ACTION_SHUTDOWN);
+        f.addAction(android.media.AudioManager.ACTION_HDMI_AUDIO_PLUG);
+        try { registerReceiver(watcher, f); } catch (Exception ignored) { }
+        watchSessions();
+    }
+
+    private String musicNote() {
+        for (java.util.Map.Entry<String, Integer> e : sessionStates.entrySet())
+            if (e.getValue() == android.media.session.PlaybackState.STATE_PLAYING) return " – " + shortName(e.getKey()) + " spielte noch";
+        return "";
+    }
+
+    private static String shortName(String pkg) {
+        if (pkg.contains("spotify")) return "Spotify";
+        int i = pkg.lastIndexOf('.');
+        return i >= 0 ? pkg.substring(i + 1) : pkg;
+    }
+
+    private static String stateName(int s) {
+        switch (s) {
+            case android.media.session.PlaybackState.STATE_PLAYING: return "spielt";
+            case android.media.session.PlaybackState.STATE_PAUSED: return "pausiert";
+            case android.media.session.PlaybackState.STATE_BUFFERING: return "PUFFERT (Netz zu langsam?)";
+            case android.media.session.PlaybackState.STATE_STOPPED: return "gestoppt";
+            case android.media.session.PlaybackState.STATE_ERROR: return "FEHLER";
+            case android.media.session.PlaybackState.STATE_SKIPPING_TO_NEXT: return "nächster Titel";
+            case android.media.session.PlaybackState.STATE_SKIPPING_TO_PREVIOUS: return "voriger Titel";
+            case android.media.session.PlaybackState.STATE_CONNECTING: return "verbindet";
+            default: return "Zustand " + s;
+        }
+    }
+
+    /** Music apps: playing / paused / buffering / error, as the app reports it (needs the media access TV2K already has). */
+    private void watchSessions() {
+        try {
+            final android.media.session.MediaSessionManager msm = (android.media.session.MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
+            final android.content.ComponentName me = new android.content.ComponentName(this, MediaListener.class);
+            sessionsListener = list -> attach(list);
+            msm.addOnActiveSessionsChangedListener(sessionsListener, me, main);
+            attach(msm.getActiveSessions(me));
+        } catch (Exception e) {
+            EventLog.add(this, "Musik-Zustand nicht lesbar (Medienzugriff fehlt)");
+        }
+    }
+
+    private void attach(java.util.List<android.media.session.MediaController> list) {
+        if (list == null) return;
+        for (final android.media.session.MediaController mc : list) {
+            final String pkg = mc.getPackageName();
+            if (sessionCallbacks.containsKey(pkg)) continue;
+            android.media.session.MediaController.Callback cb = new android.media.session.MediaController.Callback() {
+                @Override public void onPlaybackStateChanged(android.media.session.PlaybackState ps) {
+                    int s = ps == null ? -1 : ps.getState();
+                    Integer was = sessionStates.put(pkg, s);
+                    if (was != null && was == s) return;
+                    EventLog.add(HomeOverrideService.this, shortName(pkg) + ": " + stateName(s));
+                }
+                @Override public void onSessionDestroyed() {
+                    sessionCallbacks.remove(pkg);
+                    sessionStates.remove(pkg);
+                    EventLog.add(HomeOverrideService.this, shortName(pkg) + ": Wiedergabe beendet (App zu)");
+                }
+                @Override public void onMetadataChanged(android.media.MediaMetadata m) {
+                    if (m == null) return;
+                    String t = m.getString(android.media.MediaMetadata.METADATA_KEY_TITLE);
+                    if (t != null) EventLog.add(HomeOverrideService.this, shortName(pkg) + " Titel: " + t);
+                }
+            };
+            try {
+                mc.registerCallback(cb, main);
+                sessionCallbacks.put(pkg, cb);
+                android.media.session.PlaybackState ps = mc.getPlaybackState();
+                if (ps != null) sessionStates.put(pkg, ps.getState());
+            } catch (Exception ignored) { }
+        }
     }
 
     // v35.8: TV2K's screensaver also over Spotify and the Amazon home, before Fire OS shows its own Ambient picture.
@@ -245,6 +356,7 @@ public class HomeOverrideService extends AccessibilityService {
         if (!ok) return;
         saverStarted = true;
         remember("Bildschirmschoner über " + front);
+        EventLog.add(this, "TV2K-Bildschirmschoner startet über " + shortName(front.toString()) + " (" + minutes + " Min ohne Taste)");
         Intent i = new Intent(this, MainActivity.class).putExtra(MainActivity.EXTRA_PAGE, "saver:" + front)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         try { startActivity(i); } catch (Exception ignored) { saverStarted = false; }
@@ -260,6 +372,8 @@ public class HomeOverrideService extends AccessibilityService {
     @Override
     public void onDestroy() {
         main.removeCallbacks(saverCheck);
+        if (watcher != null) { try { unregisterReceiver(watcher); } catch (Exception ignored) { } watcher = null; }
+        EventLog.add(this, "TV2K-Dienst beendet");
         if (Remote.service == this) Remote.service = null;
         hideCursor();
         super.onDestroy();

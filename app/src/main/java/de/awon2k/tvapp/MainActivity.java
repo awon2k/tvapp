@@ -64,6 +64,7 @@ public class MainActivity extends Activity {
             // Unhandled, that takes the whole app down; now the page is simply built again.
             @Override
             public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                EventLog.add(MainActivity.this, "TV2K-Seite neu aufgebaut (Speicher)");
                 if (view == web) rebuildWeb();
                 else view.destroy();
                 return true;
@@ -89,6 +90,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EventLog.add(this, "TV2K gestartet");
         super.onCreate(savedInstanceState);
         wakeIfAsked(getIntent());
 
@@ -289,6 +291,8 @@ public class MainActivity extends Activity {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_RUNNING_LOW && level < TRIM_MEMORY_UI_HIDDEN || level >= TRIM_MEMORY_MODERATE)
+            EventLog.add(this, "Speicher knapp (Stufe " + level + ")");
         OverlayActivity.release(level);
     }
 

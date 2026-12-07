@@ -100,11 +100,24 @@
   document.addEventListener('keydown', function () { lastInput = Date.now(); }, true);
   var prev = window.__phoneChanged;
   window.__phoneChanged = function (w) { if (String(w).indexOf('act:') === 0) lastInput = Date.now(); if (prev) return prev(w); };
+  var lastKind = null;
   function keepAwake() {
     var h = +Z.load('awakeHours', 4), c = Z.hisense && Z.hisense.current();
     var otherInput = !!(c && /^(xbox|hdmi|tv|app|home)$/.test(c.kind));        // TV shows something else (not standby)
-    var want = !(c && c.kind === 'off') && (h >= 99 || (h > 0 && (Date.now() - lastInput < h * 3600000 || otherInput)));
-    if (want !== awake && N && N.keepAwake) { awake = want; N.keepAwake(want); }
+    // v37.7: music playing on this stick (Spotify behind the screensaver …) counts as use – before, the stick fell
+    // asleep after "Wach bleiben" hours of pure listening, because TV2K's screensaver had taken Spotify's place in front.
+    var np = Z.state && Z.state.nowPlaying, music = !!(np && np.playing && !np.remote);
+    if (music) lastInput = Math.max(lastInput, Date.now() - 60000);
+    var want = !(c && c.kind === 'off') && (h >= 99 || music || (h > 0 && (Date.now() - lastInput < h * 3600000 || otherInput)));
+    if (c && c.kind !== lastKind) {
+      if (lastKind !== null && N && N.log) N.log('Hisense: ' + (c.kind === 'off' ? 'Standby (aus)' : c.kind === 'tv' ? 'an' : 'Eingang ' + (c.name || c.kind)));
+      lastKind = c.kind;
+    }
+    if (want !== awake && N && N.keepAwake) {
+      if (N.log) N.log(want ? 'Grund: ' + (music ? 'Musik läuft' : otherInput ? 'Fernseher zeigt einen anderen Eingang' : 'Taste vor weniger als ' + h + ' Std')
+        : 'Grund: ' + (c && c.kind === 'off' ? 'Hisense ist aus' : h === 0 ? '„Wach bleiben“ ist aus' : h + ' Std ohne Taste und keine Musik'));
+      awake = want; N.keepAwake(want);
+    }
   }
   if (Z.isOverlay) return;                       // v35: the TV2K page behind does this
   keepAwake();
