@@ -4,6 +4,12 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 37.9 ändert (Fernseher + Handy)
+
+- **Saugroboter mit Ladestation auf dem Grundriss.** Er steht im Wohnzimmer an der Fensterwand, unter dem ersten Fenster neben der Fernseherwand: eine weiße runde Scheibe mit Laserturm vor der schwarzen Station. Solange er saugt, leuchtet er grün. Die Station-LED zeigt, ob er dort steht.
+  - **Fernseher:** Auf der Wohnung-Seite und in der Geräteliste steht der Roboter mit Zustand und Akku. OK startet oder pausiert ihn. Die Karte bietet Saugen/Pause, Zur Station und Finden.
+  - **Handy:** Auf dem Grundriss gibt es ein eigenes Symbol. Einmal tippen holt ihn heran (mit Knöpfen), nochmal tippen saugt oder pausiert. Unter „Mehr …“ lassen sich auch einzelne Räume wählen.
+
 ## Was Version 37.8 ändert (Fernseher)
 
 - **Regen als Tropfen auf der Fensterscheibe** statt fallender Striche, auf der Start-Seite und im Bildschirmschoner:

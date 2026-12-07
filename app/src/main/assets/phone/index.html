@@ -1445,8 +1445,8 @@ body.typing .tabbar { display: none; }
   // ---------------------------------------------------------------- v31: home – the flat as a plan, scenes, what plays
   // where each device sits on the phone's plan (seen from above; some are moved apart so every one can be tapped)
   var HPOS = { 'tv-living': [205, 500], soundbar: [95, 505], xbox: [330, 505], 'rear-l': [345, 80], 'rear-r': [70, 80],
-    ambi: [140, 690], 'tv-bed': [225, 640], rope: [540, 820], strip1: [475, 975], strip2: [325, 975] };
-  var KIND_IC = { bulb: 'bulb', ambi: 'tv', rope: 'sparkles', strip: 'bulb', tv: 'tv', soundbar: 'speaker', rear: 'speaker', xbox: 'gamepad', sonos: 'music' };
+    ambi: [140, 690], 'tv-bed': [225, 640], rope: [540, 820], strip1: [475, 975], strip2: [325, 975], robot: [52, 360] };
+  var KIND_IC = { bulb: 'bulb', ambi: 'tv', rope: 'sparkles', strip: 'bulb', tv: 'tv', soundbar: 'speaker', rear: 'speaker', xbox: 'gamepad', sonos: 'music', robot: 'vacuum' };
   var holdT = null, held = false;
   function hgreet() { var h = new Date().getHours(); return h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : h < 22 ? 'Guten Abend' : 'Gute Nacht'; }
   function lightById(id) { return (snap.lights || []).filter(function (l) { return l.id === id; })[0]; }
@@ -1460,6 +1460,7 @@ body.typing .tabbar { display: none; }
     if (p.mode === 'licht') { var l = p.light && lightById(p.light); return l ? { on: l.on && !l.offline, color: l.color, b: l.b, off: l.offline, name: l.name, l: l } : null; }
     if (p.kind === 'sonos') { var so = (snap.sonos || [])[0]; return so ? { on: !!so.playing, color: '#6b9bf5', name: 'Sonos ' + so.room } : null; }
     if (p.kind === 'xbox') { var x = snap.xbox; return x && x.known ? { on: !!x.on, color: '#5ee07a', name: x.name || 'Xbox' } : null; }
+    if (p.kind === 'robot') { var rb = snap.robot; return rb && rb.configured ? { on: !!rb.cleaning, color: '#6ee7b7', name: rb.name, off: !rb.online } : null; }
     if (p.kind === 'tv' && p.key === 'tv-living') return { on: true, color: '#9cc0ff', name: 'Fernseher' };
     if (p.kind === 'soundbar' || p.kind === 'rear') { var sb = snap.soundbar && snap.soundbar.devices && snap.soundbar.devices[0]; return { on: !!(sb && sb.on), color: '#9cc0ff', name: sb ? sb.name : 'Soundbar' }; }
     return { on: false, color: '#9cc0ff', name: p.label };
@@ -1614,6 +1615,7 @@ body.typing .tabbar { display: none; }
       st.l.on = !st.l.on; busy(); renderHouse(); act({ a: 'light.toggle', id: st.l.id });
     } else if (p.kind === 'sonos') { var so = (snap.sonos || [])[0]; if (so) { so.playing = !so.playing; renderHouse(); act({ a: 'sonos', ip: so.ip, what: 'toggle' }); } }
     else if (p.kind === 'xbox') { act({ a: 'xbox.play' }); toast('Xbox startet …'); }
+    else if (p.kind === 'robot') { var rb = snap.robot; if (rb) { busy(2500); act({ a: 'robot', what: 'toggle' }); toast(rb.cleaning ? 'Pause' : 'Saugen startet …'); } }
     else devSheet(p);
   }
   /** Zooms to a device (or back out with null). */
@@ -1670,6 +1672,15 @@ body.typing .tabbar { display: none; }
         row.appendChild(pp); q.appendChild(row);
         q.appendChild(slider(so.volume || 0, function (v) { so.volume = v; act({ a: 'sonos', ip: so.ip, what: 'volume', value: v }); }));
       }
+    } else if (p.kind === 'robot') {
+      var rb = snap.robot || {};
+      sub.textContent = (rb.text || '') + (rb.detail ? ' · ' + rb.detail : '');
+      var rrow = el('div', 'qrow');
+      var go = el('button', 'btn primary', rb.cleaning ? 'Pause' : rb.paused ? 'Weiter' : 'Saugen'); go.onclick = function () { buzz(); primary(p); };
+      rrow.appendChild(go);
+      if (!rb.docked) { var hm = el('button', 'btn', 'Zur Station'); hm.onclick = function () { buzz(); busy(2500); act({ a: 'robot', what: 'home' }); }; rrow.appendChild(hm); }
+      var fd = el('button', 'btn', 'Finden'); fd.onclick = function () { buzz(); act({ a: 'robot', what: 'find' }); toast('Roboter piept'); }; rrow.appendChild(fd);
+      q.appendChild(rrow);
     } else if (p.kind === 'xbox') {
       sub.textContent = snap.xbox ? (snap.xbox.on ? 'An' : 'Schläft') + ' · nochmal tippen: spielen' : '';
     } else if (p.kind === 'tv') {
@@ -1855,6 +1866,27 @@ body.typing .tabbar { display: none; }
       var tch = el('div', 'chips'); tch.style.marginTop = '12px';
       TIMERS.forEach(function (t) { var c = el('button', 'chip', t[2]); c.onclick = function () { buzz(); act({ a: 'light.timer', id: l.id, minutes: t[0], on: t[1] }); toast(l.name + ': ' + t[2]); }; tch.appendChild(c); });
       body.appendChild(tch);
+    } else if (p.kind === 'robot') {                                  // v37.9: same as the robot card on the home view
+      var rb = snap.robot || {};
+      sub.textContent = (rb.text || '') + (rb.detail ? ' · ' + rb.detail : '');
+      var rrw = el('div', 'rbrow');
+      [[rb.cleaning ? 'Pause' : rb.paused ? 'Weiter' : 'Saugen', 'primary', 'toggle'], ['Zur Station', '', 'home'], ['Finden', '', 'find']].forEach(function (x) {
+        var bb = el('button', 'btn ' + x[1], x[0]); bb.onclick = function () { buzz(); busy(2500); act({ a: 'robot', what: x[2] }); if (x[2] === 'find') toast('Roboter piept'); $('devSheet').hidden = true; };
+        rrw.appendChild(bb);
+      });
+      body.appendChild(rrw);
+      if (rb.rooms && rb.rooms.length) {
+        var rch = el('div', 'rbrooms'), pick = {};
+        rb.rooms.forEach(function (room) {
+          var c = el('button', 'chip'); c.textContent = room.name;
+          c.onclick = function () { buzz(); if (pick[room.seg]) delete pick[room.seg]; else pick[room.seg] = 1; c.classList.toggle('on', !!pick[room.seg]); };
+          rch.appendChild(c);
+        });
+        body.appendChild(rch);
+        var gor = el('button', 'btn primary wide', 'Gewählte Räume saugen'); gor.style.marginTop = '12px';
+        gor.onclick = function () { var picked = Object.keys(pick).map(Number); if (!picked.length) return toast('Erst Räume antippen'); buzz(); busy(2500); act({ a: 'robot', what: 'rooms', rooms: picked }); $('devSheet').hidden = true; };
+        body.appendChild(gor);
+      }
     } else if (p.kind === 'sonos') {
       var so = (snap.sonos || [])[0];
       sub.textContent = so ? (so.playing ? 'Spielt' : 'Pausiert') : '';
