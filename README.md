@@ -4,6 +4,18 @@ Ein eigener Startbildschirm für den Fire TV Stick 4K Max (Wohnzimmer) und spät
 Glas-Design, keine Werbung, eigene Favoriten, Bildschirmschoner – und als Nächstes die Steuerung von Soundbars,
 Govee-Lichtern, Sonos und Ambilight.
 
+## Was Version 37.7 ändert (Fernseher + Handy)
+
+- **Fehler behoben: Der Fire TV ist beim Musikhören eingeschlafen.** Läuft Spotify, legt sich nach 5 Minuten der TV2K-Bildschirmschoner darüber. Ab dann entschied TV2K, ob der Stick wach bleibt, und nach den „Wach bleiben“-Stunden ohne Tastendruck durfte er schlafen, obwohl Musik lief. Jetzt zählt laufende Musik als Benutzung.
+- **Neu: Protokoll** (Handy → Einstellungen → Dieser Fernseher → Fehlersuche). Es zeigt mit Uhrzeit:
+  - wann der Bildschirm aus- und angeht, und ob dabei noch Musik lief
+  - wann der HDMI-Ton neu verbunden wurde (typischer Grund für kurze Tonlücken)
+  - wann Spotify pausiert, puffert (Netz) oder einen Fehler meldet
+  - wann der Bildschirmschoner startet, „Wach halten“ wechselt (mit Grund) und der Sleep-Timer abläuft
+  - wann der Hisense in den Standby geht
+  - wann der Speicher knapp wird
+  Es behält die letzten 400 Einträge, auch über Neustarts. „Kopieren“ übernimmt alles für eine Nachricht.
+
 ## Was Version 37.6 ändert (Fernseher + Handy)
 
 - **Neue Seite „Ton“** (oben neben Start und Wohnung, am Handy der Reiter „Ton“): eine Karte pro Raum.

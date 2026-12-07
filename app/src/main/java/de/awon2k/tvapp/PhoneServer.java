@@ -498,6 +498,9 @@ final class PhoneServer {
             // v37.5: shared photos between the TVs
             if ("GET".equals(method) && "/api/sync/manifest".equals(path)) { json(out, PhotoSync.manifest(ctx)); return; }
             if ("POST".equals(method) && "/api/sync/poke".equals(path)) { PhotoSync.soon(ctx, listener, 1500); json(out, new JSONObject().put("ok", true)); return; }
+            // v37.7: event log (phone: Dieser Fernseher → Protokoll)
+            if ("GET".equals(method) && "/api/log".equals(path)) { json(out, new JSONObject().put("log", EventLog.read(ctx))); return; }
+            if ("POST".equals(method) && "/api/log/clear".equals(path)) { EventLog.clear(ctx); json(out, new JSONObject().put("ok", true)); return; }
             if ("GET".equals(method) && "/api/house".equals(path)) { json(out, new JSONObject().put("key", PhotoSync.houseKey(ctx))); return; }
             if ("POST".equals(method) && "/api/house".equals(path)) {
                 JSONObject hk = new JSONObject(new String(body, StandardCharsets.UTF_8));

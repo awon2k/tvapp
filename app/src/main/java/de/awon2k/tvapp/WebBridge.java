@@ -646,11 +646,16 @@ public class WebBridge {
     /** Keeps the Fire TV from going to sleep while TV2K wants it awake (Android's "keep screen on" for this window). */
     @JavascriptInterface
     public void keepAwake(final boolean on) {
+        EventLog.add(activity, on ? "Wach halten: an" : "Wach halten: aus – Fire TV darf nach seiner Ruhezeit schlafen");
         activity.runOnUiThread(() -> {
             if (on) activity.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else activity.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         });
     }
+
+    /** v37.7: a line for the event log (Hisense standby, why stay-awake changed …). */
+    @JavascriptInterface
+    public void log(String what) { if (what != null && what.length() < 300) EventLog.add(activity, what); }
 
     // ------------------------------------------------------------------ Govee lights over Bluetooth
 

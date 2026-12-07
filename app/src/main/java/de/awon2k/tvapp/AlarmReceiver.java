@@ -118,6 +118,7 @@ public class AlarmReceiver extends BroadcastReceiver {
     // ------------------------------------------------------------------ sleep
 
     private void sleep(Context c, PendingResult done) {
+        EventLog.add(c, "Sleep-Timer abgelaufen → Musik Pause, Fire TV aus");
         pause(c);
         MainActivity front = Remote.front;
         if (front != null) front.alarm(SLEEP);
