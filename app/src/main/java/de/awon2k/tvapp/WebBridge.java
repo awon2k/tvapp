@@ -643,6 +643,24 @@ public class WebBridge {
         });
     }
 
+    // ------------------------------------------------------------------ WiZ (Philips HDMI sync box) on the home network
+
+    /** Looks for WiZ devices for ms milliseconds (last address, broadcast, then each address); JSON [{ip, reply}]. */
+    @JavascriptInterface
+    public void wizDiscover(final int id, final String knownIp, final int ms) {
+        worker.execute(() -> {
+            try { deliver(id, true, Wiz.discover(SelfSetup.ownIp(), knownIp, ms)); } catch (Exception e) { deliver(id, false, String.valueOf(e.getMessage())); }
+        });
+    }
+
+    /** One request (getPilot, setPilot, getSystemConfig …) to the WiZ device at ip; the device's JSON answer. */
+    @JavascriptInterface
+    public void wizCall(final int id, final String ip, final String body) {
+        worker.execute(() -> {
+            try { deliver(id, true, Wiz.call(ip, body)); } catch (Exception e) { deliver(id, false, String.valueOf(e.getMessage())); }
+        });
+    }
+
     /** Keeps the Fire TV from going to sleep while TV2K wants it awake (Android's "keep screen on" for this window). */
     @JavascriptInterface
     public void keepAwake(final boolean on) {
