@@ -34,7 +34,7 @@
     if (!to) return Promise.reject(new Error('Ambilight nicht gefunden'));
     return Z.nativeAsync('wizCall', to, JSON.stringify({ method: method, params: params || {} })).then(function (t) {
       var r = JSON.parse(t);
-      if (r.error) throw new Error(r.error.message || 'Fehler vom Ambilight');
+      if (r.error) throw new Error((r.error.message || 'Fehler vom Ambilight') + (r.error.code != null ? ' (' + r.error.code + ')' : ''));
       return r;
     });
   }
@@ -112,26 +112,50 @@
   }
 
   // ------------------------------------------------------------ actions
-  function set(params, undo) {
-    return call('setPilot', params).then(function () { setTimeout(read, 600); }, function (e) {
+  // v37.13: the sync box is no normal WiZ lamp – it answered {"state":…} with "Invalid params". So each action has a few
+  // ways to say it; the first that the box takes is remembered (cfg.ways), every refusal goes to the event log.
+  var WAYS = {
+    power: [function (on) { return ['setPilot', { state: on }]; }, function (on) { return ['setState', { state: on }]; },
+      function (on) { return ['setPilot', { state: on ? 1 : 0 }]; }, function (on) { return ['setState', { state: on ? 1 : 0 }]; }],
+    dim: [function (b) { return ['setPilot', { dimming: b }]; }, function (b) { return ['setPilot', { state: true, dimming: b }]; },
+      function (b) { return ['setPilot', { brightness: b }]; }]
+  };
+  function attempt(kind, value, from) {
+    var list = WAYS[kind], start = cfg.ways && cfg.ways[kind] != null ? cfg.ways[kind] : 0;
+    var order = [start].concat(list.map(function (_, i) { return i; }).filter(function (i) { return i !== start; }));
+    var i = from || 0;
+    if (i >= order.length) return Promise.reject(new Error(kind === 'dim' ? 'Helligkeit geht nur in der WiZ-App' : 'Die Box nimmt den Befehl nicht an'));
+    var m = list[order[i]](value);
+    return call(m[0], m[1]).then(function () {
+      if (!cfg.ways || cfg.ways[kind] !== order[i]) { cfg.ways = cfg.ways || {}; cfg.ways[kind] = order[i]; Z.save('wiz', cfg); log('Ambilight nimmt ' + m[0] + ' ' + JSON.stringify(m[1])); }
+    }, function (e) {
+      log('Ambilight lehnt ab: ' + m[0] + ' ' + JSON.stringify(m[1]) + ' → ' + e.message);
+      if (!/param|method|invalid/i.test(e.message)) throw e;                        // no answer: do not try the others
+      return attempt(kind, value, i + 1);
+    });
+  }
+  function set(kind, value, undo) {
+    return attempt(kind, value).then(function () { setTimeout(read, 600); }, function (e) {
       undo(); changed(); Z.toast('Ambilight: ' + e.message);
+      if (kind === 'dim' && /WiZ-App/.test(e.message)) { cfg.noDim = true; Z.save('wiz', cfg); changed(); }
     });
   }
   function toggle() {
     if (!cfg.ip && !DEMO) return find(true);
     if (st.offline) { Z.toast('Ambilight ist nicht erreichbar'); return; }
     var was = st.on; st.on = !was; changed();
-    return set({ state: st.on }, function () { st.on = was; });
+    return set('power', st.on, function () { st.on = was; });
   }
   function setBrightness(b) {
+    if (cfg.noDim) return Z.toast('Helligkeit des Ambilights: in der WiZ-App');
     var was = [st.on, st.dim];
-    st.dim = Math.max(10, Math.min(100, Math.round(b))); st.on = true; changed();
-    return set({ state: true, dimming: st.dim }, function () { st.on = was[0]; st.dim = was[1]; });
+    st.dim = Math.max(10, Math.min(100, Math.round(b))); changed();
+    return set('dim', st.dim, function () { st.on = was[0]; st.dim = was[1]; });
   }
   function dim(dir) { return setBrightness((st.dim || 50) + (dir > 0 ? 10 : -10)); }
 
   function item() {
-    return { id: ID, name: NAME, on: !!st.on, offline: !!st.offline, b: st.dim, color: GLOW, icon: 'tv', kind: 'wiz', synced: true };
+    return { id: ID, name: NAME, on: !!st.on, offline: !!st.offline, b: cfg.noDim ? null : st.dim, color: GLOW, icon: 'tv', kind: 'wiz', synced: true };
   }
   function known() { return DEMO || !!cfg.ip; }
 
@@ -156,7 +180,7 @@
     id: ID,
     status: function () { return { known: known(), ip: cfg.ip || '', on: !!st.on, dim: st.dim, offline: !!st.offline, raw: st.raw || null }; },
     find: function () { return find(true); },
-    forget: function () { cfg = {}; described = false; Z.save('wiz', cfg); st = { on: false, dim: null, offline: false }; changed(); }
+    forget: function () { cfg = {}; described = false; /* ways and noDim go too */ Z.save('wiz', cfg); st = { on: false, dim: null, offline: false }; changed(); }
   };
 
   // ------------------------------------------------------------ rhythm: every 15 s while TV2K is in front or the phone looks, else every minute
