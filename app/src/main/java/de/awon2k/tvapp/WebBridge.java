@@ -579,6 +579,7 @@ public class WebBridge {
                     case "refresh": Roborock.refreshHome(c); out = Roborock.info(c).toString(); break;
                     case "rooms": out = Roborock.rooms(c); break;
                     case "cmd": out = Roborock.command(c, arg == null ? "" : arg, extra == null ? "" : extra); break;
+                    case "raw": out = Roborock.command(c, "raw", arg, extra); break;          // v39: method from a fixed list, params JSON
                     default: throw new IllegalArgumentException("unbekannt");
                 }
                 deliver(id, true, out);

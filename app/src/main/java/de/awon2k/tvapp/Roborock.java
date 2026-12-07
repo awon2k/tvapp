@@ -261,7 +261,14 @@ final class Roborock {
     }
 
     /** start · pause · stop · home · find · rooms [ids] · fan [code] · consumables. */
-    static String command(Context c, String what, String arg) throws Exception {
+    /** v39: what the robot page may ask and set – status, care, history, quiet hours, voice volume, mopping water. */
+    private static final java.util.Set<String> RAW = new java.util.HashSet<>(java.util.Arrays.asList(
+            "get_consumable", "reset_consumable", "get_clean_summary", "get_clean_record", "get_dnd_timer", "set_dnd_timer", "close_dnd_timer",
+            "get_sound_volume", "change_sound_volume", "test_sound_volume", "get_water_box_custom_mode", "set_water_box_custom_mode",
+            "set_custom_mode", "get_child_lock_status", "set_child_lock_status", "get_carpet_mode", "set_carpet_mode", "get_status"));
+
+    static String command(Context c, String what, String arg) throws Exception { return command(c, what, arg, null); }
+    static String command(Context c, String what, String arg, String extra) throws Exception {
         switch (what) {
             case "start": return call(c, "app_start", null);
             case "pause": return call(c, "app_pause", null);
@@ -276,6 +283,24 @@ final class Roborock {
             }
             case "fan": return call(c, "set_custom_mode", "[" + Integer.parseInt(arg) + "]");
             case "consumables": return call(c, "get_consumable", null);
+            case "roomsx": {                                                     // v39: rooms with passes {"rooms":[16,17],"repeat":2}
+                JSONObject o = new JSONObject(arg);
+                JSONArray ids = o.getJSONArray("rooms");
+                if (ids.length() == 0) throw new IOException("Kein Raum gewählt");
+                JSONArray clean = new JSONArray();
+                for (int i = 0; i < ids.length(); i++) clean.put(ids.getInt(i));
+                int rep = Math.max(1, Math.min(3, o.optInt("repeat", 1)));
+                if (rep == 1) return call(c, "app_segment_clean", clean.toString());
+                try { return call(c, "app_segment_clean", new JSONArray().put(new JSONObject().put("segments", clean).put("repeat", rep)).toString()); }
+                catch (IOException e) { return call(c, "app_segment_clean", clean.toString()); }   // older firmware: one pass
+            }
+            case "raw": {                                                        // v39: the robot's own settings, from a fixed list only
+                if (arg == null || !RAW.contains(arg)) throw new IOException("Nicht erlaubt: " + arg);
+                String p = extra == null || extra.isEmpty() ? null : extra;
+                if (p != null && !(p.startsWith("[") || p.startsWith("{"))) throw new IOException("Parameter");
+                if (p != null) new JSONArray(p.startsWith("[") ? p : "[" + p + "]");   // must be valid JSON
+                return call(c, arg, p);
+            }
             default: throw new IOException("Unbekannt: " + what);
         }
     }

@@ -28,7 +28,7 @@
       timer: Z.kitchenTimer ? { on: Z.kitchenTimer.on(), text: Z.kitchenTimer.text() } : null,
       dim: Z.dim ? Z.dim.text() : '',
       soundbar: Z.soundbar ? Z.soundbar.status() : null,
-      robot: Z.robot ? Object.assign(Z.robot.status(), { msg: robotMsg }) : null,
+      robot: Z.robot ? Object.assign(Z.robot.status(), { msg: robotMsg, more: Z.robot.details ? Z.robot.details() : null }) : null,   // v39: care, history, quiet hours …
       spotify: Z.spotify ? Z.spotify.info() : null,
       ton: Z.ton ? Z.ton.rooms() : null,
       guestWifi: (Z.load('guestWifi', null) || {}).ssid || '',     // the password stays on the TV
@@ -95,6 +95,14 @@
     'spotify.code': function (a) { if (Z.spotify) Z.spotify.onCode(String(a.code || ''), String(a.state || '')); },
     'spotify.unlink': function () { if (Z.spotify) { Z.spotify.unlink(); publish(); } },
     'robot': function (a) { if (Z.robot) Z.robot.act(String(a.what || ''), a.rooms).then(publish); },
+    // v39: the robot page on the phone
+    'robot.details': function () { if (Z.robot.loadDetails) Z.robot.loadDetails(true).then(publish); if (Z.robot.rooms) Z.robot.rooms().then(publish); },
+    'robot.clean': function (a) { Z.robot.clean((a.rooms || []).map(Number), +a.repeat || 1).then(publish); },
+    'robot.fan': function (a) { Z.robot.setFan(+a.code).then(publish); },
+    'robot.water': function (a) { Z.robot.setWater(+a.code).then(publish); },
+    'robot.volume': function (a) { Z.robot.setVolume(+a.value).then(publish); },
+    'robot.dnd': function (a) { Z.robot.setDnd(!!a.on, a.from, a.to).then(publish); },
+    'robot.reset': function (a) { Z.robot.resetCare(String(a.key || '')).then(publish); },
     'robot.code': function (a) { robotStep(Z.robot.code(String(a.email || '')), 'Code ist unterwegs – E-Mail prüfen'); },
     'robot.login': function (a) { robotStep(Z.robot.login(String(a.code || '')), 'Verbunden'); },
     'robot.find': function () { robotStep(Z.robot.find(), ''); },

@@ -55,7 +55,7 @@
       minutes: s.clean_time != null ? Math.round(+s.clean_time / 60) : null,
       cleaning: CLEANING.indexOf(code) >= 0, paused: code === 10, docked: code === 8 || code === 100,
       error: +s.error_code ? (ERRORS[+s.error_code] || 'Fehler ' + s.error_code) : '',
-      fan: FAN[+s.fan_power] || '', rooms: rooms
+      fan: FAN[+s.fan_power] || '', fanCode: +s.fan_power || 0, mop: +s.water_box_status === 1, dnd: +s.dnd_enabled === 1, rooms: rooms
     };
     if (!configured) out.text = info.signedIn ? 'Kein Roboter im Konto' : 'Am Handy einrichten';
     else if (!info.online) out.text = info.ip ? 'nicht erreichbar' : 'noch nicht gefunden';
@@ -110,7 +110,8 @@
     c.dataset.wired = '1';
     c.addEventListener('click', function () {                 // OK: start / pause (back to the station: control center or phone)
       var st = status();
-      if (!st.configured) { Z.toast('Saugroboter: am Handy unter Mehr → Geräte einrichten'); return; }
+      if (!st.configured) { Z.toast('Saugroboter: am Handy unter Einstellungen → Geräte & Konten einrichten'); return; }
+      if (Z.robotPanel) return Z.robotPanel.open();             // v39: the robot's own page
       act('toggle');
     });
   }
@@ -127,8 +128,8 @@
 
   // ------------------------------------------------------------ a pretend robot for ?demo
   var D = { signedIn: true, name: 'Roborock S5 Max', product: 'Roborock S5 Max', ip: '192.168.1.77', online: true,
-    status: { state: 8, battery: 87, clean_area: 0, clean_time: 0, error_code: 0, fan_power: 102 } };
-  function demo(what, arg) {
+    status: { state: 8, battery: 87, clean_area: 0, clean_time: 0, error_code: 0, fan_power: 102, water_box_status: 1, dnd_enabled: 1 } };
+  function demo(what, arg, extra) {
     var s = D.status;
     if (what === 'cmd') {
       if (arg === 'start' || arg === 'rooms') { s.state = arg === 'rooms' ? 18 : 5; s.clean_area = 4200000; s.clean_time = 420; }
@@ -136,9 +137,80 @@
       else if (arg === 'home') s.state = 6;
       return '["ok"]';
     }
+    if (what === 'raw') {
+      var R = { get_consumable: [{ main_brush_work_time: 610000, side_brush_work_time: 610000, filter_work_time: 610000, sensor_dirty_time: 90000 }],
+        get_clean_summary: [540000, 1210000000, 42, [1733650000, 1733560000, 1733390000]], get_clean_record: [[1733650000, 1733652300, 2280, 42000000, 0, 1]],
+        get_dnd_timer: [{ start_hour: 22, start_minute: 0, end_hour: 8, end_minute: 0, enabled: 1 }], get_sound_volume: [70], get_water_box_custom_mode: [202] };
+      if (arg === 'set_custom_mode') s.fan_power = JSON.parse(extra)[0];
+      return JSON.stringify(R[arg] || ['ok']);
+    }
+    if (what === 'cmd' && arg === 'roomsx') { s.state = 18; return '["ok"]'; }
     if (what === 'rooms') return JSON.stringify([{ seg: 16, name: 'Wohnzimmer' }, { seg: 17, name: 'Schlafzimmer' }, { seg: 18, name: 'Küche' }, { seg: 19, name: 'Flur' }, { seg: 20, name: 'Bad' }]);
     return JSON.stringify(D);
   }
+
+  // ------------------------------------------------------------ v39: everything the Roborock app shows and sets
+  // care parts: how long they last (hours), as the Roborock app counts them
+  var CARE = [['main_brush_work_time', 'Hauptbürste', 300], ['side_brush_work_time', 'Seitenbürste', 200], ['filter_work_time', 'Filter', 150], ['sensor_dirty_time', 'Sensoren', 30]];
+  var FANS = [[101, 'Leise'], [102, 'Ausgewogen'], [103, 'Turbo'], [104, 'Max']];
+  var WATER = [[200, 'Aus'], [201, 'Wenig'], [202, 'Mittel'], [203, 'Viel']];
+  var more = { at: 0 };                                   // details, read when a robot page opens
+  function raw(method, params) {
+    return call('raw', method, params == null ? '' : JSON.stringify(params)).then(function (t) { try { return typeof t === 'string' ? JSON.parse(t) : t; } catch (e) { return t; } });
+  }
+  function first(x) { return Array.isArray(x) ? x[0] : x; }
+  function details(force) {
+    if (!force && Date.now() - more.at < 30000) return Promise.resolve(more);
+    if (!status().online) return Promise.resolve(more);
+    var jobs = [
+      raw('get_consumable').then(function (r) {
+        var c = first(r) || {};
+        more.care = CARE.map(function (k) { var used = (+c[k[0]] || 0) / 3600; return { key: k[0], name: k[1], left: Math.max(0, Math.round(100 - used / k[2] * 100)), hours: Math.max(0, Math.round(k[2] - used)) }; });
+      }),
+      raw('get_clean_summary').then(function (r) {
+        var sum = Array.isArray(r) ? { clean_time: r[0], clean_area: r[1], clean_count: r[2], records: r[3] } : (r || {});
+        more.total = { hours: Math.round((+sum.clean_time || 0) / 3600), area: Math.round((+sum.clean_area || 0) / 1e6), count: +sum.clean_count || 0 };
+        var ids = (sum.records || []).slice(0, 3);
+        return Promise.all(ids.map(function (id) {
+          return raw('get_clean_record', [id]).then(function (rr) {
+            var e = first(rr);
+            if (Array.isArray(e)) e = { begin: e[0], end: e[1], duration: e[2], area: e[3], error: e[4], complete: e[5] };
+            return e ? { begin: +e.begin * 1000, minutes: Math.round((+e.duration || 0) / 60), area: Math.round((+e.area || 0) / 1e6 * 10) / 10, done: +e.complete === 1, error: +e.error || 0 } : null;
+          }, function () { return null; });
+        })).then(function (list) { more.history = list.filter(Boolean); });
+      }),
+      raw('get_dnd_timer').then(function (r) { var d = first(r) || {}; more.dnd = { on: +d.enabled === 1, from: [+d.start_hour || 22, +d.start_minute || 0], to: [+d.end_hour || 8, +d.end_minute || 0] }; }),
+      raw('get_sound_volume').then(function (r) { more.volume = +first(r); }),
+      raw('get_water_box_custom_mode').then(function (r) { var w = first(r); more.water = +(w && w.water_box_mode != null ? w.water_box_mode : w); })
+    ].map(function (p) { return p.catch(function () { }); });
+    return Promise.all(jobs).then(function () { more.at = Date.now(); render(); return more; });
+  }
+  function setting(method, params, done, say) {
+    return raw(method, params).then(function () { if (say) Z.toast(say); if (done) done(); more.at = 0; setTimeout(function () { refresh(); details(true); }, 900); },
+      function (e) { Z.toast('Saugroboter: ' + (e && e.message || e)); });
+  }
+  var ext = {
+    details: function () { return more; }, loadDetails: details, fans: FANS, waters: WATER,
+    setFan: function (code) { info.status = info.status || {}; info.status.fan_power = code; render(); return setting('set_custom_mode', [code], null, 'Saugkraft: ' + (FAN[code] || code)); },
+    setWater: function (code) { more.water = code; render(); return setting('set_water_box_custom_mode', [code], null, 'Wischen: ' + (WATER.filter(function (w) { return w[0] === code; })[0] || [0, code])[1]); },
+    setVolume: function (v) { v = Math.max(0, Math.min(100, Math.round(v))); more.volume = v; render(); return setting('change_sound_volume', [v], function () { raw('test_sound_volume').catch(function () { }); }); },
+    setDnd: function (on, from, to) {
+      if (!on) { more.dnd = Object.assign(more.dnd || {}, { on: false }); render(); return setting('close_dnd_timer', null, null, 'Nicht stören: aus'); }
+      from = from || [22, 0]; to = to || [8, 0];
+      more.dnd = { on: true, from: from, to: to }; render();
+      return setting('set_dnd_timer', [from[0], from[1], to[0], to[1]], null, 'Nicht stören: ' + pad(from) + '–' + pad(to));
+    },
+    resetCare: function (key) { return setting('reset_consumable', [key], null, 'Zurückgesetzt'); },
+    clean: function (segs, repeat) {
+      if (!segs || !segs.length) return act('start');
+      return call('cmd', 'roomsx', JSON.stringify({ rooms: segs, repeat: repeat || 1 })).then(function () {
+        Z.toast('Saugroboter saugt ' + segs.length + (segs.length === 1 ? ' Raum' : ' Räume') + (repeat > 1 ? ' · ' + repeat + '×' : ''));
+        setTimeout(refresh, 1500);
+      }, function (e) { Z.toast('Saugroboter: ' + (e && e.message || e)); });
+    },
+    roomList: function () { return rooms; }
+  };
+  function pad(t) { return t[0] + ':' + ('0' + t[1]).slice(-2); }
 
   Z.hooks.robot = Z.hooks.robot || [];
   Z.robot = {
@@ -151,6 +223,7 @@
     find: function () { Z.toast('Suche den Saugroboter …'); return call('find').then(function (ip) { Z.toast('Saugroboter gefunden: ' + ip); return refresh().then(loadRooms); }); },
     logout: function () { return call('logout').then(function () { info = { signedIn: false }; rooms = []; render(); Z.toast('Roborock abgemeldet'); }); }
   };
+  Object.assign(Z.robot, ext);
 
   Z.hooks.resume.push(function () { wire(); if (Date.now() - lastAt > 8000) refresh().then(function () { if (!rooms.length && status().online) loadRooms(); }); });
   wire();
