@@ -93,6 +93,28 @@
     },
     // Xbox Series S, standing, seen from the front left: robot-white box (27.5 × 15.1 × 6.5 cm), the big round black vent
     // in the upper part of its side, power button and USB port on the narrow front; the white controller in front of it
+    // v37.9: Roborock S5 Max – white disc with the laser tower, on its black charging dock
+    robot: function (id, c, on) {
+      return '<defs>' +
+        '<linearGradient id="' + id + 't" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e1e4ea"/></linearGradient>' +
+        '<linearGradient id="' + id + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5d9e0"/><stop offset="1" stop-color="#aeb4bf"/></linearGradient>' +
+        '<linearGradient id="' + id + 'd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34373f"/><stop offset="1" stop-color="#16171b"/></linearGradient>' +
+        '<filter id="' + id + 'b"><feGaussianBlur stdDeviation="7"/></filter></defs>' +
+        (on ? '<ellipse cx="100" cy="104" rx="70" ry="11" fill="#6ee7b7" opacity=".45" filter="url(#' + id + 'b)"/>' : '') +
+        '<ellipse cx="100" cy="104" rx="66" ry="9" fill="#000" opacity=".35"/>' +
+        // the dock behind it
+        '<path d="M58 34 L142 34 L146 92 L54 92 Z" fill="url(#' + id + 'd)"/>' +
+        '<rect x="60" y="34" width="80" height="5" rx="2" fill="#40444d"/>' +
+        '<circle cx="100" cy="46" r="2" fill="' + (on ? '#6c7280' : '#ffffff') + '" opacity=".85"/>' +
+        // the robot: side, top, bumper line, laser tower
+        '<path d="M42 78 A58 17 0 0 0 158 78 L158 92 A58 17 0 0 1 42 92 Z" fill="url(#' + id + 's)"/>' +
+        '<ellipse cx="100" cy="78" rx="58" ry="17" fill="url(#' + id + 't)"/>' +
+        '<path d="M46 82 A55 15 0 0 0 154 82" fill="none" stroke="#9aa1ad" stroke-width="1"/>' +
+        '<path d="M112 70 L132 70 L132 74 A10 3 0 0 1 112 74 Z" fill="#cfd4dc"/>' +
+        '<ellipse cx="122" cy="70" rx="10" ry="3.2" fill="#f4f6f9" stroke="#b9bfca" stroke-width=".6"/>' +
+        '<rect x="80" y="74" width="16" height="2.4" rx="1.2" fill="' + (on ? '#6ee7b7' : '#9aa1ad') + '"/>' +
+        '<path d="M60 72 Q90 64 120 66" fill="none" stroke="#fff" stroke-width="1.4" opacity=".7"/>';
+    },
     xbox: function (id, c, on) {
       var holes = '';
       for (var r = 3.5; r <= 15.5; r += 3) {

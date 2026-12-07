@@ -59,7 +59,9 @@
     { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 345, y: 70, z: 41, label: 'Rear links', sub: true },
     { key: 'rear-r', mode: 'musik', room: 'living', kind: 'rear', x: 40, y: 70, z: 41, label: 'Rear rechts', sub: true },
     { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tv', x: 185, y: 581, z: 40, label: 'Fernseher Schlafzimmer' },
-    { key: 'sonos', mode: 'musik', room: 'bath', kind: 'sonos', x: 786, y: 880, z: 8, label: 'Sonos' }
+    { key: 'sonos', mode: 'musik', room: 'bath', kind: 'sonos', x: 786, y: 880, z: 8, label: 'Sonos' },
+    // v37.9: the Roborock S5 Max on its charging dock, against the window wall below the first window next to the TV wall
+    { key: 'robot', mode: 'musik', room: 'living', kind: 'robot', x: 34, y: 385, z: 6, label: 'Saugroboter' }
   ];
 
   var box, stage, svg, glowLayer, wallGlow, panel, rotBtn, hot = {}, assigned = {}, selected = null, built = false, extraBox;
@@ -210,6 +212,20 @@
         s('path', { d: stripPath(pl), fill: 'none', stroke: 'rgba(240, 244, 250, .5)', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
       } });
     });
+    // v37.9: the charging dock against the wall and the robot (round, white, the laser tower on top) in front of it;
+    // a soft green light under it while it cleans
+    list.push({ v: V(34, 385), draw: function (g0) {
+      var g = dev(g0, 'robot'), f = P(40, 385, 0), top = P(40, 385, 9), tw = P(46, 385, 13);
+      prism(g, 7, 370, 17, 400, 0, 20, { side: '#1d1f25', t: '#2c2f37', e: '#262930', edge: 'rgba(255, 255, 255, .12)', ew: .5 });
+      if (faces(1, 0)) { var l = P(17, 392, 16); s('circle', { cx: l[0], cy: l[1], r: 1.3, fill: '#ffffff', opacity: .7, class: 'fp-robot-led' }, g); }
+      s('ellipse', { cx: f[0], cy: f[1], rx: 30, ry: 30 * TILT, fill: '#6ee7b7', opacity: 0, filter: 'url(#fpGlow)', class: 'fp-robot-halo' }, g);
+      s('ellipse', { cx: f[0], cy: f[1], rx: 19, ry: 19 * TILT, fill: '#000', opacity: .3 }, g);
+      s('ellipse', { cx: f[0], cy: f[1] - 1, rx: 17.5, ry: 17.5 * TILT, fill: '#c9ced8' }, g);                   // the side
+      s('rect', { x: f[0] - 17.5, y: top[1], width: 35, height: f[1] - 1 - top[1], fill: '#c9ced8' }, g);
+      s('ellipse', { cx: top[0], cy: top[1], rx: 17.5, ry: 17.5 * TILT, fill: '#f2f4f8', stroke: 'rgba(0, 0, 0, .18)', 'stroke-width': .5 }, g);   // the top
+      s('ellipse', { cx: tw[0], cy: tw[1] + 2, rx: 5, ry: 5 * TILT, fill: '#dfe3ea' }, g);                     // the laser tower
+      s('ellipse', { cx: tw[0], cy: tw[1], rx: 5, ry: 5 * TILT, fill: '#e9ecf2', stroke: 'rgba(0, 0, 0, .2)', 'stroke-width': .5 }, g);
+    } });
     // Sonos Roam 2 in the bathroom (drawn a little larger than life so it can be seen)
     list.push({ v: V(786, 880), draw: function (g0) {
       var so = s('g', { class: 'fp-sonos fp-dev', 'data-dev': 'sonos' }, g0);
@@ -557,6 +573,19 @@
           listState(pl, xs && xs.known ? xs.name : pl.label, musicState(pl), xon, '#5ee07a', false);
           return;
         }
+        if (pl.kind === 'robot') {                                             // the robot: green while it cleans
+          var rs = Z.robot ? Z.robot.status() : null, ron = !!(rs && rs.cleaning);
+          b.classList.toggle('on', ron);
+          setP(b, '--c', '#6ee7b7');
+          setT(b.querySelector('.fp-tag'), rs && rs.configured ? rs.name : pl.label);
+          [svg].concat(minis.map(function (m) { return m.svg; })).forEach(function (sv) {
+            if (!sv) return;
+            Array.prototype.forEach.call(sv.querySelectorAll('.fp-robot-halo'), function (v) { setA(v, 'opacity', ron ? .45 : 0); });
+            Array.prototype.forEach.call(sv.querySelectorAll('.fp-robot-led'), function (v) { setA(v, 'opacity', rs && rs.docked ? 1 : .35); });
+          });
+          listState(pl, rs && rs.configured ? rs.name : pl.label, musicState(pl), ron, '#6ee7b7', !!(rs && rs.configured && !rs.online));
+          return;
+        }
         var playing = pl.kind === 'sonos' ? !!(bathSonos() && bathSonos().playing) : pl.kind === 'tv' ? isHere(pl) && !!(tvNow() && tvNow().playing)
           : pl.kind === 'soundbar' || pl.kind === 'rear' ? !!(soundbarDev() && soundbarDev().on) : false;
         b.classList.toggle('on', playing);
@@ -613,7 +642,7 @@
 
   // ------------------------------------------------------------------ the list beside the plan: every device by type and room
   var listBtns = {}, ROOM_ORDER = ['living', 'kitchen', 'bed', 'hall', 'bath'];
-  var KIND_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad' };
+  var KIND_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum' };
   function buildList() {
     var host = document.getElementById('planList');
     if (!host) return;
@@ -651,6 +680,7 @@
   }
   function musicState(pl) {
     if (pl.kind === 'xbox') return Z.xbox ? Z.xbox.text() : '';
+    if (pl.kind === 'robot') { var rs = Z.robot ? Z.robot.status() : null; return rs ? rs.text + (rs.detail ? ' · ' + rs.detail : '') : ''; }
     if (pl.kind === 'tv' && !isHere(pl)) return 'anderer Fire TV';
     if (pl.kind === 'tv') { var np = tvNow(); return np && np.title ? (np.playing ? 'spielt' : 'pausiert') + ' · ' + (np.app || np.title) : 'nichts läuft'; }
     if (pl.kind === 'soundbar' || pl.kind === 'rear') {
@@ -806,6 +836,17 @@
   }
 
   function musicCard(pl) {
+    if (pl.kind === 'robot') {
+      var rs = Z.robot ? Z.robot.status() : { name: 'Saugroboter', text: '', configured: false };
+      panel.appendChild(head(rs.configured ? rs.name : pl.label, musicState(pl), '#6ee7b7', !!rs.cleaning, 'robot'));
+      if (!expanded || !rs.configured) return;
+      var rr = row();
+      rr.appendChild(btn('fp-rb-go', rs.cleaning ? 'Pause' : rs.paused ? 'Weiter' : 'Saugen', 'fp-b on', function () { Z.robot.act('toggle'); setTimeout(update, 1500); }));
+      if (!rs.docked) rr.appendChild(btn('fp-rb-home', 'Zur Station', 'fp-b', function () { Z.robot.act('home'); setTimeout(update, 1500); }));
+      rr.appendChild(btn('fp-rb-find', 'Finden', 'fp-b', function () { Z.robot.act('find'); }));
+      panel.appendChild(rr);
+      return;
+    }
     if (pl.kind === 'xbox') {
       var xs = Z.xbox ? Z.xbox.status() : { name: 'Xbox', text: '', on: false };
       panel.appendChild(head(xs.known ? xs.name : 'Xbox', xs.text, '#5ee07a', xs.on || xs.onTv, 'xbox'));
@@ -936,6 +977,7 @@
     if (pl.mode === 'licht') { var d = assigned[pl.key]; return !!(d && !d.offline); }
     if (pl.kind === 'tv') return isHere(pl);
     if (pl.kind === 'xbox') return !!Z.xbox;
+    if (pl.kind === 'robot') return !!(Z.robot && Z.robot.status().configured);
     if (pl.kind === 'sonos') return !!bathSonos();
     var sb = soundbarDev(); return !!(sb && !sb.offline);
   }
@@ -970,6 +1012,7 @@
   }
   function musicToggle(pl) {                                                   // OK on a music device: play / pause
     if (pl.kind === 'xbox') { if (Z.xbox) Z.xbox.play(); setTimeout(update, 1500); return; }
+    if (pl.kind === 'robot') { if (Z.robot) Z.robot.act('toggle'); setTimeout(update, 1500); return; }
     if (pl.kind === 'tv') { Z.tvMedia.action('toggle'); setTimeout(update, 700); }
     else if (pl.kind === 'sonos') { var sp = bathSonos(); if (sp) { Z.sonos.act(sp.ip, 'toggle'); setTimeout(update, 700); } }
     else if (pl.kind === 'soundbar' || pl.kind === 'rear') { if (soundbarDev()) { Z.soundbar.act('sb', 'mute'); setTimeout(update, 700); } }
@@ -1040,6 +1083,12 @@
         if (sb.inputs) acts.push({ icon: 'plug', label: 'Eingang: ' + L(sb.input || '–') + ' → ' + L(nx(sb.inputs, sb.input)), run: function () { Z.soundbar.act('sb', 'input', nx(sb.inputs, sb.input)); later(); } });
         if (sb.modes) acts.push({ icon: 'music', label: 'Klang: ' + L(sb.mode || '–') + ' → ' + L(nx(sb.modes, sb.mode)), run: function () { Z.soundbar.act('sb', 'mode', nx(sb.modes, sb.mode)); later(); } });
       }
+    } else if (pl.kind === 'robot') {
+      var rb = Z.robot && Z.robot.status();
+      if (!rb || !rb.configured) return false;
+      acts.push({ icon: 'vacuum', label: rb.cleaning ? 'Pause' : 'Saugen', run: function () { Z.robot.act('toggle'); later(); } });
+      acts.push({ icon: 'home', label: 'Zur Station', run: function () { Z.robot.act('home'); later(); } });
+      acts.push({ icon: 'volume', label: 'Finden (piept)', run: function () { Z.robot.act('find'); } });
     } else if (pl.kind === 'xbox') {
       if (!Z.xbox) return false;
       acts.push({ icon: 'gamepad', label: 'Spielen (HDMI 4, Spiel-Klang)', run: function () { Z.xbox.play(); later(); } });
