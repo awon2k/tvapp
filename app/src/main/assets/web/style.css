@@ -1547,3 +1547,54 @@ body.lite .card.focusable:focus, body.lite .light.focusable:focus { box-shadow: 
   100% { transform: scaleY(1); opacity: 0; }
 }
 body.lite .wx-glass { display: none; }
+
+/* ============================================================ v38: Wohnung by room (wohnung.js) */
+#pageLicht.wn-on:not([hidden]) { display: block; }
+#pageLicht.wn-on > .page-head, #pageLicht.wn-on > .fp-list, #pageLicht.wn-on > #floorplan, #pageLicht.wn-on > .moods-wrap { display: none !important; }
+#pageLicht.wn-on > .page-slot { display: none; }
+.wn { --wn-c: 143, 180, 255; --wn-hi: 210, 225, 255; --wn-top: 235, 243, 255;
+  display: grid; grid-template-columns: 15rem minmax(0, 1fr) 33rem; gap: 1.6rem; align-items: start; padding-top: 1.2rem; }
+.wn-rail { display: flex; flex-direction: column; gap: .5rem; }
+.wn-room { display: flex; flex-direction: column; gap: .3rem; padding: 1rem 1.2rem; border-radius: 1.1rem; border: 1px solid transparent; transition: transform .18s var(--ease), background .18s; }
+.wn-rn { font-size: 1.3rem; font-weight: 500; display: flex; align-items: center; gap: .55rem; }
+.wn-rn em { font-style: normal; font-family: var(--mono); font-size: .58rem; letter-spacing: .15em; text-transform: uppercase; color: var(--accent-text);
+  padding: .15rem .45rem; border-radius: .5rem; background: rgba(107, 155, 245, .15); }
+.wn-rs { font-family: var(--mono); font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--c3); }
+.wn-dots { display: flex; gap: .3rem; margin-top: .2rem; }
+.wn-dots i { width: .45rem; height: .45rem; border-radius: 50%; background: rgba(255, 255, 255, .18); }
+.wn-dots i.on { background: var(--c); box-shadow: 0 0 .4rem var(--c); }
+.wn-room.sel { background: linear-gradient(135deg, rgba(107, 155, 245, .22), rgba(107, 155, 245, .06)); border-color: rgba(140, 180, 255, .35); }
+.wn-room.focusable:focus { background: #fff; color: var(--page); transform: scale(1.03); }
+.wn-room.focusable:focus .wn-rs { color: rgba(18, 20, 32, .6); }
+.wn-room.focusable:focus .wn-rn em { background: rgba(59, 114, 237, .15); color: var(--accent); }
+.wn-all { display: flex; gap: .5rem; margin-top: .8rem; }
+.wn-all .btn { flex: 1; justify-content: center; padding: .8rem 0; }
+.wn-plan { width: 100%; height: auto; max-height: calc(100vh - 12rem); }
+.wn-plan .wn-lbl { font-family: var(--mono); font-size: 12px; letter-spacing: 3px; fill: rgba(255, 255, 255, .5); }
+.wn-plan .wn-lbl.sel { fill: #fff; }
+.wn-panel { display: flex; flex-direction: column; min-width: 0; }
+.wn-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.wn-head h2 { font-size: 2.5rem; font-weight: 300; letter-spacing: -.05rem; }
+.wn-head span { font-family: var(--mono); font-size: .7rem; letter-spacing: .17em; text-transform: uppercase; color: var(--c3); white-space: nowrap; }
+.wn-moods { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 0; }
+.wn-tiles { margin-top: 1rem; }
+.wn-mood { display: inline-flex; align-items: center; gap: .5rem; padding: .62rem 1rem; border-radius: 100rem; background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .08); font-size: .9rem; font-weight: 500; color: var(--c2); }
+.wn-mood .ic { width: 1.05rem; height: 1.05rem; }
+.wn-mood.on { background: rgba(255, 190, 120, .16); border-color: rgba(255, 190, 120, .35); color: #ffd9b0; }
+.wn-mood.focusable:focus { background: #fff; color: var(--page); border-color: #fff; transform: scale(1.05); }
+.wn-tiles { display: flex; flex-direction: column; gap: .55rem; }
+.wn-tile { position: relative; display: grid; grid-template-columns: 2.7rem minmax(0, 1fr) 7rem; align-items: center; gap: .9rem; padding: .8rem 1.1rem; border-radius: 1.1rem;
+  background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .08); transition: transform .16s var(--ease), background .16s, box-shadow .16s; }
+.wn-ic { width: 2.7rem; height: 2.7rem; border-radius: .85rem; display: grid; place-items: center; background: rgba(255, 255, 255, .07); color: var(--c2); }
+.wn-ic .ic, .wn-ic svg { width: 1.35rem; height: 1.35rem; }
+.wn-tile.on .wn-ic { background: var(--c); color: #141726; box-shadow: 0 0 1.1rem var(--c); }
+.wn-tx { display: flex; flex-direction: column; min-width: 0; }
+.wn-tx b { font-size: 1.1rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wn-tx i { font-style: normal; font-size: .84rem; color: var(--c3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: .1rem; }
+.wn-tile.off .wn-tx b { color: var(--c2); }
+.wn-tile.dead { opacity: .45; }
+.wn-bar { height: .32rem; border-radius: .2rem; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.wn-bar s { display: block; height: 100%; border-radius: .2rem; background: var(--c); text-decoration: none; }
+.wn-tile.focusable:focus { background: rgba(255, 255, 255, .1); border-color: rgba(160, 195, 255, .7); box-shadow: 0 0 0 .15rem rgba(107, 155, 245, .45), 0 1rem 2rem rgba(0, 0, 0, .35); transform: scale(1.02); }
+.wn-hint { margin-top: 1rem; font-family: var(--mono); font-size: .64rem; letter-spacing: .13em; text-transform: uppercase; color: var(--c3); }

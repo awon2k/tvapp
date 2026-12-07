@@ -744,7 +744,9 @@
       });
     });
   }
+  var devState = {};                                                          // v38: what each device shows, for the room view (wohnung.js)
   function listState(pl, name, state, on, col, off) {
+    devState[pl.key] = { name: name, state: state, on: !!on, off: !!off, color: col || '#ffd27a' };
     var b = listBtns[pl.key];
     if (!b) return;
     setT(b.querySelector('b'), name);
@@ -1123,6 +1125,7 @@
     var k = (a && a.dataset && a.dataset.key) || '';
     if (k.indexOf('fp:') === 0) return k.slice(3);
     if (k.indexOf('fpl:') === 0) return k.slice(4);
+    if (k.indexOf('wn:') === 0) return k.slice(3);                          // v38: a device tile of the room view
     return a && a.closest && a.closest('.fp-pop') ? selected : null;
   }
   /** ☰ on a device (in the plan, the list or its card): a light opens its full settings (brightness, colour, scenes,
@@ -1241,7 +1244,22 @@
         places: PLACES.map(function (p) { var d = assigned[p.key]; return { key: p.key, room: p.room, kind: p.kind, x: p.x, y: p.y, label: p.label, mode: p.mode || 'licht', light: d ? d.id : null }; }) };
     },
     update: update,
-    page: page
+    page: page,
+    /** v38: every device with its room and what it shows now – the room view (wohnung.js) draws its tiles from this. */
+    devices: function () {
+      if (built) assign();
+      return PLACES.filter(function (p) { return p.key !== 'rotate' && !p.sub; }).map(function (p) {
+        var st = devState[p.key] || {}, d = assigned[p.key] || null;
+        return { key: p.key, room: p.room, kind: p.kind, mode: p.mode || 'licht', x: p.x, y: p.y, label: st.name || p.label, state: st.state || '',
+          on: !!st.on, off: !!st.off, color: st.color || '#ffd27a', light: d ? d.id : null, b: d && d.on ? d.b : null, bt: !!p.bt,
+          known: p.mode === 'musik' || !!d };
+      });
+    },
+    rest: function () { return built ? assign() : []; },                                       // lights the plan does not know
+    activate: function (key) { var pl = placeOf(key); if (!pl) return; if (pl.mode === 'licht') toggle(pl); else musicToggle(pl); },
+    nudge: function (key, dir) { return volumeKey({ dataset: { key: 'wn:' + key } }, dir); },  // ◀▶ on a tile: dim / louder
+    rooms: function () { return ROOMS.map(function (r) { return { id: r.id, name: r.name, x: r.x, y: r.y, w: r.w, h: r.h }; }); },
+    walls: function () { return WALLS; }
   };
 })();
 
