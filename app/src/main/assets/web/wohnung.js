@@ -8,10 +8,120 @@
 (function () {
   'use strict';
 
+  // ============================================================ the glass plan (also the screensaver's)
+  var NS = 'http://www.w3.org/2000/svg';
+  function sv(tag, a, p) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; }
+  /** Every placed device with its live state, for the dots on the plan. */
+  function planDevices() {
+    if (!Z.floorplan || !Z.floorplan.devices) return [];
+    var L = {}; (Z.lights ? Z.lights.list() : []).forEach(function (l) { L[l.id] = l; });
+    return Z.floorplan.devices().map(function (d) {
+      if (d.mode !== 'licht') return d;
+      var l = d.light && L[d.light];
+      return Object.assign({}, d, { on: !!(l && l.on && !l.offline), dead: !l || !!l.offline, color: (l && l.color) || d.color });
+    });
+  }
+  /** Draws the flat as glass into svg (viewBox 760 × 700). o: {angle, room (lit), devs}. */
+  function drawGlass(svg, o) {
+    var R = Z.floorplan.rooms(), W = Z.floorplan.walls(), devs = o.devs || planDevices(), room = o.room || null;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var pre = o.pre || 'gp', ang = o.angle != null ? o.angle : -.62, ca = Math.cos(ang), sa = Math.sin(ang), TILT = .55, K = .5, CX = 500, CY = 520, OX = 380, OY = 350, WH = 70;
+    var P = function (x, y, z) { var u = (x - CX) * ca - (y - CY) * sa, v = (x - CX) * sa + (y - CY) * ca; return [OX + u * K, OY + v * K * TILT - (z || 0) * K]; };
+    var pts = function (l) { return l.map(function (q) { var p = P(q[0], q[1], q[2]); return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '); };
+    var defs = sv('defs', {}, svg);
+    var gw = sv('linearGradient', { id: pre + 'Glass', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    sv('stop', { offset: 0, style: 'stop-color: rgb(var(--wn-hi)); stop-opacity: .42' }, gw);
+    sv('stop', { offset: .6, style: 'stop-color: rgb(var(--wn-c)); stop-opacity: .18' }, gw);
+    sv('stop', { offset: 1, style: 'stop-color: rgb(var(--wn-c)); stop-opacity: .08' }, gw);
+    var lit = sv('radialGradient', { id: pre + 'Lit' }, defs);
+    sv('stop', { offset: 0, style: 'stop-color: rgb(var(--wn-c)); stop-opacity: .45' }, lit);
+    sv('stop', { offset: 1, style: 'stop-color: rgb(var(--wn-c)); stop-opacity: .05' }, lit);
+    sv('polygon', { points: pts([[-14, -14, -14], [1014, -14, -14], [1014, 1054, -14], [-14, 1054, -14]]), fill: 'rgba(var(--wn-c), .10)' }, svg);
+    sv('polygon', { points: pts([[-14, -14], [1014, -14], [1014, 1054], [-14, 1054]]), fill: 'rgba(12, 15, 30, .55)', stroke: 'rgba(var(--wn-hi), .45)', 'stroke-width': 1.4 }, svg);
+    R.forEach(function (r) {
+      var sel = r.id === room;
+      sv('polygon', { points: pts([[r.x + 6, r.y + 6], [r.x + r.w - 6, r.y + 6], [r.x + r.w - 6, r.y + r.h - 6], [r.x + 6, r.y + r.h - 6]]),
+        fill: sel ? 'rgba(var(--wn-c), .2)' : 'rgba(255,255,255,.04)', stroke: sel ? 'rgba(var(--wn-hi), .9)' : 'rgba(255,255,255,.07)', 'stroke-width': sel ? 2 : 1 }, svg);
+      if (sel) { var c = P(r.x + r.w / 2, r.y + r.h / 2); sv('ellipse', { cx: c[0], cy: c[1], rx: r.w * K * .55, ry: r.h * K * TILT * .55, fill: 'url(#' + pre + 'Lit)' }, svg); }
+    });
+    devs.forEach(function (d) {
+      if (d.extra) return;
+      var on = d.on && !d.dead, c = P(d.x, d.y, 0);
+      if (on) sv('circle', { cx: c[0], cy: c[1], r: 15, fill: d.color, opacity: .28 }, svg);
+      sv('circle', { cx: c[0], cy: c[1], r: on ? 5.5 : 3.8, fill: on ? d.color : 'rgba(255,255,255,.4)' }, svg);
+    });
+    var T = 10, parts = [];
+    W.forEach(function (w) {
+      var vert = w[0] === w[2], a0 = vert ? Math.min(w[1], w[3]) : Math.min(w[0], w[2]), a1 = vert ? Math.max(w[1], w[3]) : Math.max(w[0], w[2]), cc = vert ? w[0] : w[1];
+      var b = vert ? [cc - T / 2, a0, cc + T / 2, a1] : [a0, cc - T / 2, a1, cc + T / 2];
+      parts.push({ d: ((b[0] + b[2]) / 2 - CX) * sa + ((b[1] + b[3]) / 2 - CY) * ca, b: b });
+    });
+    parts.sort(function (a, b) { return a.d - b.d; }).forEach(function (p) {
+      var x0 = p.b[0], y0 = p.b[1], x1 = p.b[2], y1 = p.b[3];
+      [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]].forEach(function (e) {
+        var nx = e[3] - e[1], ny = -(e[2] - e[0]);
+        if (nx * sa + ny * ca <= 0) return;                                     // only the faces towards us
+        sv('polygon', { points: pts([[e[0], e[1], 0], [e[2], e[3], 0], [e[2], e[3], WH], [e[0], e[1], WH]]), fill: 'url(#' + pre + 'Glass)' }, svg);
+      });
+      sv('polygon', { points: pts([[x0, y0, WH], [x1, y0, WH], [x1, y1, WH], [x0, y1, WH]]), fill: 'rgba(var(--wn-top), .85)' }, svg);
+    });
+    if (o.labels !== false) R.forEach(function (r) {
+      var c = P(r.x + r.w / 2, r.y + r.h / 2, 0), t = sv('text', { x: c[0], y: c[1] + 4, 'text-anchor': 'middle', class: 'wn-lbl' + (r.id === room ? ' sel' : '') }, svg);
+      t.textContent = r.name.toUpperCase();
+    });
+  }
+  /** The strongest hue of a picture as [r, g, b] (bright enough for glass), a silver for grey covers; null = unreadable. */
+  function colourOf(img) {
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 24;
+      var x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
+      var d = x.getImageData(0, 0, 24, 24).data, bins = {}, best = null;
+      for (var i = 0; i < d.length; i += 4) {
+        var r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
+        if (sat < .25 || mx < .2) continue;
+        var h = mx === r ? 60 * (((g - b) / (mx - mn)) % 6) : mx === g ? 60 * ((b - r) / (mx - mn) + 2) : 60 * ((r - g) / (mx - mn) + 4);
+        h = (h + 360) % 360;
+        var k = Math.round(h / 20) % 18; bins[k] = (bins[k] || 0) + sat * mx;
+        if (best == null || bins[k] > bins[best]) best = k;
+      }
+      if (best == null || bins[best] <= 6) return [205, 214, 228];
+      return hsl(best * 20, .75, .68);
+    } catch (e) { return null; }
+  }
+  function hsl(h, s, l) {
+    var f = function (n) { var k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+    return [f(0), f(8), f(4)];
+  }
+  /** Colours the glass inside el (null: the usual blue). */
+  function tintEl(el, rgb) {
+    var c = rgb || [143, 180, 255], hi = c.map(function (v) { return Math.round(v + (255 - v) * .6); }), top = c.map(function (v) { return Math.round(v + (255 - v) * .82); });
+    el.style.setProperty('--wn-c', c.join(', '));
+    el.style.setProperty('--wn-hi', hi.join(', '));
+    el.style.setProperty('--wn-top', top.join(', '));
+  }
+  var spinN = 0;
+  Z.glassPlan = {
+    draw: drawGlass, colourOf: colourOf, tint: tintEl, devices: planDevices,
+    /** The screensaver's plan: turning slowly (one turn in 4 minutes), or still when "sparsam". Returns: take it away. */
+    spin: function (host, still) {
+      if (!Z.floorplan || !Z.floorplan.rooms) return function () { };
+      var svg = document.createElementNS(NS, 'svg'), pre = 'gs' + (++spinN), a = -.62, last = 0, devs = planDevices(), devAt = Date.now();
+      svg.setAttribute('viewBox', '0 0 760 700'); svg.setAttribute('class', 'gp-svg'); svg.setAttribute('aria-hidden', 'true');
+      host.appendChild(svg);
+      var paint = function () { if (Date.now() - devAt > 5000) { devs = planDevices(); devAt = Date.now(); } drawGlass(svg, { angle: a, devs: devs, pre: pre, labels: false }); };
+      paint();
+      var t = still ? null : setInterval(function () {
+        if (document.hidden) return;
+        var now = performance.now(), dt = last ? Math.min(300, now - last) : 100; last = now;
+        a += dt * .0015 * Math.PI / 180; paint();
+      }, 100);
+      return function () { if (t) clearInterval(t); if (svg.parentNode) svg.parentNode.removeChild(svg); };
+    }
+  };
+
   var page = document.getElementById('pageLicht');
   if (!page || Z.isOverlay || !Z.floorplan || !Z.floorplan.devices || /[?&]wohnung=classic\b/.test(location.search)) return;
 
-  var NS = 'http://www.w3.org/2000/svg';
   var ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum' };
   var ORDER = { tv: 0, xbox: 1, soundbar: 2, sonos: 3, robot: 4 };
   var HERE = function () { return Z.state && /schlaf|bed/i.test(Z.state.room || '') ? 'bed' : 'living'; };
@@ -133,61 +243,6 @@
     Z.replace($('wnTiles'), tf);
   }
 
-  // ------------------------------------------------------------ the glass plan
-  function sv(tag, a, p) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; }
-  function drawPlan(rooms) {
-    var svg = $('wnPlan'), R = Z.floorplan.rooms(), W = Z.floorplan.walls();
-    var devs = []; rooms.forEach(function (r) { r.devs.forEach(function (d) { if (!d.extra) devs.push(d); }); });
-    var s2 = JSON.stringify([room, tint, devs.map(function (d) { return [d.key, d.on && !d.dead, d.color]; })]);
-    if (s2 === planSig) return;
-    planSig = s2;
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    var ang = -.62, ca = Math.cos(ang), sa = Math.sin(ang), TILT = .55, K = .5, CX = 500, CY = 520, OX = 380, OY = 350, WH = 70;
-    var P = function (x, y, z) { var u = (x - CX) * ca - (y - CY) * sa, v = (x - CX) * sa + (y - CY) * ca; return [OX + u * K, OY + v * K * TILT - (z || 0) * K]; };
-    var pts = function (l) { return l.map(function (q) { var p = P(q[0], q[1], q[2]); return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '); };
-    var defs = sv('defs', {}, svg);
-    var gw = sv('linearGradient', { id: 'wnGlass', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
-    sv('stop', { offset: 0, style: 'stop-color: rgb(var(--wn-hi)); stop-opacity: .34' }, gw);
-    sv('stop', { offset: .6, style: 'stop-color: rgb(var(--wn-c)); stop-opacity: .13' }, gw);
-    sv('stop', { offset: 1, style: 'stop-color: rgb(var(--wn-c)); stop-opacity: .05' }, gw);
-    var lit = sv('radialGradient', { id: 'wnLit' }, defs);
-    sv('stop', { offset: 0, style: 'stop-color: rgb(var(--wn-c)); stop-opacity: .40' }, lit);
-    sv('stop', { offset: 1, style: 'stop-color: rgb(var(--wn-c)); stop-opacity: .04' }, lit);
-    var minX = 0, minY = 0, maxX = 1000, maxY = 1040;
-    sv('polygon', { points: pts([[minX - 14, minY - 14, -14], [maxX + 14, minY - 14, -14], [maxX + 14, maxY + 14, -14], [minX - 14, maxY + 14, -14]]), fill: 'rgba(var(--wn-c), .06)' }, svg);
-    sv('polygon', { points: pts([[minX - 14, minY - 14], [maxX + 14, minY - 14], [maxX + 14, maxY + 14], [minX - 14, maxY + 14]]), fill: 'rgba(255,255,255,.035)', stroke: 'rgba(var(--wn-hi), .3)', 'stroke-width': 1.2 }, svg);
-    R.forEach(function (r) {
-      var sel = r.id === room;
-      sv('polygon', { points: pts([[r.x + 6, r.y + 6], [r.x + r.w - 6, r.y + 6], [r.x + r.w - 6, r.y + r.h - 6], [r.x + 6, r.y + r.h - 6]]),
-        fill: sel ? 'rgba(var(--wn-c), .16)' : 'rgba(255,255,255,.025)', stroke: sel ? 'rgba(var(--wn-hi), .85)' : 'rgba(255,255,255,.05)', 'stroke-width': sel ? 2 : 1 }, svg);
-      if (sel) { var c = P(r.x + r.w / 2, r.y + r.h / 2); sv('ellipse', { cx: c[0], cy: c[1], rx: r.w * K * .55, ry: r.h * K * TILT * .55, fill: 'url(#wnLit)' }, svg); }
-    });
-    devs.forEach(function (d) {
-      var on = d.on && !d.dead, c = P(d.x, d.y, 0);
-      if (on) sv('circle', { cx: c[0], cy: c[1], r: 15, fill: d.color, opacity: .22 }, svg);
-      sv('circle', { cx: c[0], cy: c[1], r: on ? 5.5 : 3.8, fill: on ? d.color : 'rgba(255,255,255,.35)' }, svg);
-    });
-    var T = 10, parts = [];
-    W.forEach(function (w) {
-      var vert = w[0] === w[2], a0 = vert ? Math.min(w[1], w[3]) : Math.min(w[0], w[2]), a1 = vert ? Math.max(w[1], w[3]) : Math.max(w[0], w[2]), cc = vert ? w[0] : w[1];
-      var b = vert ? [cc - T / 2, a0, cc + T / 2, a1] : [a0, cc - T / 2, a1, cc + T / 2];
-      parts.push({ d: ((b[0] + b[2]) / 2 - CX) * sa + ((b[1] + b[3]) / 2 - CY) * ca, b: b });
-    });
-    parts.sort(function (a, b) { return a.d - b.d; }).forEach(function (p) {
-      var x0 = p.b[0], y0 = p.b[1], x1 = p.b[2], y1 = p.b[3];
-      [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]].forEach(function (e) {
-        var nx = e[3] - e[1], ny = -(e[2] - e[0]);
-        if (nx * sa + ny * ca <= 0) return;                                     // only the faces towards us
-        sv('polygon', { points: pts([[e[0], e[1], 0], [e[2], e[3], 0], [e[2], e[3], WH], [e[0], e[1], WH]]), fill: 'url(#wnGlass)' }, svg);
-      });
-      sv('polygon', { points: pts([[x0, y0, WH], [x1, y0, WH], [x1, y1, WH], [x0, y1, WH]]), fill: 'rgba(var(--wn-top), .78)' }, svg);
-    });
-    R.forEach(function (r) {
-      var c = P(r.x + r.w / 2, r.y + r.h / 2, 0), t = sv('text', { x: c[0], y: c[1] + 4, 'text-anchor': 'middle', class: 'wn-lbl' + (r.id === room ? ' sel' : '') }, svg);
-      t.textContent = r.name.toUpperCase();
-    });
-  }
-
   // ------------------------------------------------------------ the cover's colour (like the screensaver plan)
   var artNow = null;
   function coverArt() {
@@ -206,36 +261,7 @@
     img.onerror = function () { if (artNow === a) setTint(null); };
     img.src = a;
   }
-  /** The strongest hue of a picture as [r, g, b] (bright enough for glass), or a silver for grey covers; null = unreadable. */
-  function colourOf(img) {
-    try {
-      var c = document.createElement('canvas'); c.width = c.height = 24;
-      var x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
-      var d = x.getImageData(0, 0, 24, 24).data, bins = {}, best = null;
-      for (var i = 0; i < d.length; i += 4) {
-        var r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
-        if (sat < .25 || mx < .2) continue;
-        var h = mx === r ? 60 * (((g - b) / (mx - mn)) % 6) : mx === g ? 60 * ((b - r) / (mx - mn) + 2) : 60 * ((r - g) / (mx - mn) + 4);
-        h = (h + 360) % 360;
-        var k = Math.round(h / 20) % 18; bins[k] = (bins[k] || 0) + sat * mx;
-        if (best == null || bins[k] > bins[best]) best = k;
-      }
-      if (best == null || bins[best] <= 6) return [205, 214, 228];
-      return hsl(best * 20, .75, .68);
-    } catch (e) { return null; }
-  }
-  function hsl(h, s, l) {
-    var f = function (n) { var k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
-    return [f(0), f(8), f(4)];
-  }
-  function setTint(rgb) {
-    tint = rgb ? rgb.join(',') : null;
-    var c = rgb || [143, 180, 255], hi = c.map(function (v) { return Math.round(v + (255 - v) * .6); }), top = c.map(function (v) { return Math.round(v + (255 - v) * .82); });
-    root.style.setProperty('--wn-c', c.join(', '));
-    root.style.setProperty('--wn-hi', hi.join(', '));
-    root.style.setProperty('--wn-top', top.join(', '));
-    root.classList.toggle('tinted', !!rgb);
-  }
+  function setTint(rgb) { tint = rgb ? rgb.join(',') : null; tintEl(root, rgb); root.classList.toggle('tinted', !!rgb); }
 
   // ------------------------------------------------------------ render & rhythm
   function render(force) {
@@ -248,7 +274,9 @@
       sig = s2;
       Z.keepFocus(function () { renderRail(rooms); if (r) renderPanel(r); });
     }
-    drawPlan(rooms);
+    var devs = []; rooms.forEach(function (x) { x.devs.forEach(function (d) { if (!d.extra) devs.push(d); }); });
+    var ps = JSON.stringify([room, tint, devs.map(function (d) { return [d.key, d.on && !d.dead, d.color]; })]);
+    if (ps !== planSig) { planSig = ps; drawGlass($('wnPlan'), { room: room, devs: devs, pre: 'wn' }); }
   }
   var soonT = null;
   function soon(ms) { clearTimeout(soonT); soonT = setTimeout(function () { if (Z.floorplan.update) Z.floorplan.update(); render(); }, ms || 600); }

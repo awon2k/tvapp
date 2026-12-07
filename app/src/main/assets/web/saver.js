@@ -129,6 +129,7 @@
       }
     } catch (e) { f = ''; }                                         // a picture from elsewhere cannot be read – stays blue
     s.style.setProperty('--plan-filter', f || 'none');
+    if (Z.glassPlan) Z.glassPlan.tint(s, img ? Z.glassPlan.colourOf(img) : null);   // v38.1: the glass takes the cover's colour
   }
 
   function shift() {                                      // a few pixels, slowly – kinder to the panel
@@ -138,7 +139,8 @@
 
   function start() {
     var host = $('saverPlan');
-    if (host && Z.floorplan && !planOff) planOff = Z.lite ? Z.floorplan.miniInto(host) : Z.floorplan.spinInto(host);   // turning slowly (sparsam: still)
+    // v38.1: the glass plan (like the Wohnung page), turning slowly (sparsam: still); the old drawn plan only as fallback
+    if (host && !planOff) planOff = Z.glassPlan ? Z.glassPlan.spin(host, Z.lite) : Z.floorplan ? (Z.lite ? Z.floorplan.miniInto(host) : Z.floorplan.spinInto(host)) : null;
     info();
     if (Z.floorplan && Z.floorplan.update) Z.floorplan.update();
     clearInterval(timer);
