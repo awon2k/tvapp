@@ -38,7 +38,18 @@ final class RoborockLocal {
         try { r.connect(ms); return true; } catch (Exception e) { return false; } finally { r.close(); }
     }
 
+    /** v37.16: the hello with its CRC32 (as python-roborock sends it) first; the old one without as a fallback. */
+    private static volatile boolean helloCrc = true;
+
     private void connect(int ms) throws Exception {
+        try { connect(ms, helloCrc); }
+        catch (Exception first) {
+            try { connect(ms, !helloCrc); helloCrc = !helloCrc; }
+            catch (Exception second) { throw first; }
+        }
+    }
+
+    private void connect(int ms, boolean crc) throws Exception {
         close();
         Socket s = new Socket();
         s.connect(new InetSocketAddress(host, PORT), ms);
@@ -50,6 +61,7 @@ final class RoborockLocal {
         hello.random = 10000 + RND.nextInt(22767);
         hello.timestamp = (int) (System.currentTimeMillis() / 1000);
         hello.protocol = RoborockProto.HELLO_REQUEST;
+        hello.crc = crc;
         out.write(RoborockProto.build(hello, localKey));
         out.flush();
         long until = System.currentTimeMillis() + ms;

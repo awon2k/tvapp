@@ -32,6 +32,7 @@ final class RoborockProto {
         String version = VERSION;
         int seq, random, timestamp, protocol;
         byte[] payload;                                         // plain (decrypted); null = none
+        boolean crc = true;                                     // v37.16: python-roborock adds the CRC32 also without payload
     }
 
     /** The robot scrambles the hex digits of the timestamp before hashing it into the key. */
@@ -69,12 +70,13 @@ final class RoborockProto {
         }
         byte[] msg = body.toByteArray();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        int len = msg.length + (m.payload != null ? 4 : 0);
+        boolean crc = m.payload != null || m.crc;
+        int len = msg.length + (crc ? 4 : 0);
         out.write(ByteBuffer.allocate(4).putInt(len).array());
         out.write(msg);
-        if (m.payload != null) {
-            CRC32 crc = new CRC32(); crc.update(msg);
-            out.write(ByteBuffer.allocate(4).putInt((int) crc.getValue()).array());
+        if (crc) {
+            CRC32 c32 = new CRC32(); c32.update(msg);
+            out.write(ByteBuffer.allocate(4).putInt((int) c32.getValue()).array());
         }
         return out.toByteArray();
     }
