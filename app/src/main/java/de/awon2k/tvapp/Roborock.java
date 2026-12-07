@@ -171,14 +171,35 @@ final class Roborock {
         List<String> open = new ArrayList<>();
         for (Future<String> f : jobs) { String ip = f.get(); if (ip != null) open.add(ip); }
         pool.shutdown();
+        EventLog.add(c, "Roboter-Suche: Port 58867 offen bei " + (open.isEmpty() ? "niemandem" : String.join(", ", open)));
+        String ip = answering(c, open, rb.getString("key"));
+        if (ip == null && !open.isEmpty()) {
+            // v37.14: something listens but refuses our key – the robot got a new local key (re-paired, new dock, reset):
+            // fetch the robot list from the account again and try once more with the fresh key
+            String oldKey = rb.getString("key");
+            try { refreshHome(c); } catch (Exception e) { EventLog.add(c, "Roboter: Schlüssel neu laden ging nicht – " + e.getMessage()); throw e; }
+            JSONObject fresh = robot(c);
+            String newKey = fresh == null ? "" : fresh.optString("key");
+            EventLog.add(c, "Roboter: Schlüssel neu geladen (" + (newKey.equals(oldKey) ? "unverändert" : "neu") + ")");
+            if (!newKey.isEmpty()) ip = answering(c, open, newKey);
+        }
+        if (ip != null) return ip;
+        String why = open.isEmpty() ? "Roboter nicht im WLAN gefunden – ist er an und verbunden?" : "Roboter antwortet nicht";
+        EventLog.add(c, "Roboter-Suche: " + why);
+        throw new IOException(why);
+    }
+
+    private static String answering(Context c, List<String> open, String key) {
         for (String ip : open) {
-            if (RoborockLocal.answers(ip, rb.getString("key"), 2500)) {
+            if (RoborockLocal.answers(ip, key, 2500)) {
                 prefs(c).edit().putString("ip", ip).apply();
                 synchronized (Roborock.class) { if (local != null) local.close(); local = null; }
+                EventLog.add(c, "Roboter gefunden: " + ip);
                 return ip;
             }
+            EventLog.add(c, "Roboter: " + ip + " nimmt den Schlüssel nicht an");
         }
-        throw new IOException(open.isEmpty() ? "Roboter nicht im WLAN gefunden – ist er an und verbunden?" : "Roboter antwortet nicht");
+        return null;
     }
 
     private static boolean open(String ip) {
