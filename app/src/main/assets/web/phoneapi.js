@@ -102,6 +102,7 @@
     'robot.water': function (a) { Z.robot.setWater(+a.code).then(publish); },
     'robot.volume': function (a) { Z.robot.setVolume(+a.value).then(publish); },
     'robot.dnd': function (a) { Z.robot.setDnd(!!a.on, a.from, a.to).then(publish); },
+    'robot.name': function (a) { Z.robot.rename(+a.seg, String(a.name || '')); publish(); },          // v40.3: own room name ('' = back to Roborock's)
     'robot.reset': function (a) { Z.robot.resetCare(String(a.key || '')).then(publish); },
     'robot.code': function (a) { robotStep(Z.robot.code(String(a.email || '')), 'Code ist unterwegs – E-Mail prüfen'); },
     'robot.login': function (a) { robotStep(Z.robot.login(String(a.code || '')), 'Verbunden'); },

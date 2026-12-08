@@ -50,7 +50,7 @@
   /** Which robot room is which plan room, and the fit that follows. */
   function solve(m) {
     var g = Z.floorplan.geometry(), rooms = g.rooms, names = {}, dock = g.places.filter(function (p) { return p.kind === 'robot'; })[0];
-    (Z.robot.roomList() || []).forEach(function (r) { names[r.seg] = r.name; });
+    (Z.robot.roomList() || []).forEach(function (r) { if (!r.auto) names[r.seg] = r.name; });
     var segs = Object.keys(m.rooms || {}).map(function (k) { var v = m.rooms[k]; return { seg: +k, c: [v[0], v[1]], area: v[6] * 2500 }; })
       .filter(function (s) { return s.area >= 1e6; })                          // ≥ 1 m²
       .sort(function (x, y) { return y.area - x.area; }).slice(0, 7);
@@ -65,6 +65,7 @@
       if (P.length < 3) return null;
       var f = best(P, Q, W);
       if (!f || !f.s) return null;
+      f.pairs = pairs.map(function (pr) { return [pr[0].seg, pr[1].name]; });
       var la = 0;
       pairs.forEach(function (pr) { la += Math.abs(Math.log(pr[0].area * f.s * f.s / (pr[1].w * pr[1].h))); });
       var left = segs.filter(function (s) { return s.area > 4e6 && !pairs.some(function (pr) { return pr[0] === s; }); }).length;
@@ -87,7 +88,7 @@
     return top;
   }
 
-  function sigOf(m) { return Object.keys(m.rooms || {}).sort().join(',') + '|' + (Z.robot.roomList() || []).map(function (r) { return r.seg + r.name; }).join(','); }
+  function sigOf(m) { return Object.keys(m.rooms || {}).sort().join(',') + '|' + (Z.robot.roomList() || []).filter(function (r) { return !r.auto; }).map(function (r) { return r.seg + r.name; }).join(','); }
 
   function clampIn(p) {
     var g = Z.floorplan.geometry();
@@ -99,6 +100,7 @@
     var sig = sigOf(m);
     if (!fit || sig !== fitSig) {
       fit = solve(m); fitSig = sig;
+      if (Z.robot.renamed) { Z.robot.renamed(); Z.hooks.robot.forEach(function (f) { try { f(); } catch (e) { /* one hook */ } }); }   // rooms without names get the plan's
       log('Roboter-Karte: ' + (fit ? 'ausgerichtet (' + (fit.how === 'names' ? 'Raumnamen' : 'Raumformen') + ', ±' + Math.round(fit.rms) + ')' : 'passt nicht auf den Plan'));
     }
     if (!fit || !m.robot) { to = null; trail = []; return; }
@@ -126,7 +128,19 @@
   setInterval(poll, EVERY);
   Z.hooks.robot.push(function () { if (wanted() && !to) setTimeout(poll, 300); });
 
+  /** Once (robot panel opened, rooms loaded): the map, so rooms without names can be named – also when it is docked. */
+  var onceAt = 0;
+  function once() {
+    if (busy || (fit && map) || Date.now() - onceAt < 5 * 60000) return;
+    onceAt = Date.now(); busy = true;
+    Z.robot.map().then(function (m) { busy = false; m = typeof m === 'string' ? JSON.parse(m) : m; var keep = to; take(m); if (!wanted()) { to = keep; } },
+      function () { busy = false; });
+  }
+
   Z.robotMap = {
+    once: once,
+    nameOf: function (seg) { var p = fit && fit.pairs && fit.pairs.filter(function (x) { return x[0] === +seg; })[0]; return p ? p[1] : ''; },
+    areaOf: function (seg) { var r = map && map.rooms && map.rooms[seg]; return r ? Math.round(r[6] * .0025) : 0; },
     /** {at: [x, y] on the plan, trail: [[x, y]…], fit} while the real position is known – else null. */
     state: function () {
       if (!to || Date.now() - mapAt > 4 * EVERY) return null;
