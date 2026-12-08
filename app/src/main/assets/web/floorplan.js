@@ -49,23 +49,24 @@
     // v37.12: the Ambilight round the living-room TV (WiZ sync box) – before the bedroom one, so that one keeps its Govee light.
     // frame: [y, x from, x to, z from, z to] round the TV; floor: where its light falls on the floor
     { key: 'ambi-living', room: 'living', kind: 'ambi', x: 189, y: 553, z: 74, frame: [553.5, 22, 356, 19, 71], floor: [189, 480],
-      prefer: /ambilight\s*wohnzimmer/i, match: /ambilight\s*wohnzimmer/i, label: 'Ambilight' },
+      prefer: /ambilight\s*wohnzimmer/i, match: /ambilight\s*wohnzimmer/i, label: 'Ambilight', draw: { line: [[22, 563], [356, 563]] } },
     { key: 'ambi', room: 'bed', kind: 'ambi', x: 185, y: 578, z: 66, frame: [576.5, 80, 290, 23, 63], floor: [185, 640],
-      match: /backlight|ambi|fernseh|\btv\b/i, label: 'TV-Hintergrund' },
-    { key: 'rope', room: 'bed', kind: 'rope', x: 593, y: 820, z: 36, match: /neon|rope/i, label: 'Neon Rope' },
+      match: /backlight|ambi|fernseh|\btv\b/i, label: 'TV-Hintergrund', draw: { line: [[80, 575], [290, 575]] } },
+    { key: 'rope', room: 'bed', kind: 'rope', x: 593, y: 820, z: 36, match: /neon|rope/i, label: 'Neon Rope',
+      draw: { line: [[586, 730], [578, 760], [586, 790], [578, 820], [586, 850], [578, 880], [586, 910]] } },
     // the two strips behind the wardrobe: together a frame on the wall, each lighting three sides of its half – no light where
     // the halves meet. Seen from the room (facing that wall), Schrank Links is the left half (east), Schrank Rechts the right
-    { key: 'strip1', room: 'bed', kind: 'strip', x: 475, y: 1033, z: 35, inner: 400, outer: 550, prefer: /schrank\s*links/i, match: /schrank\s*links|streifen\s*1|strip\s*1|links/i, label: 'Schrank Links', bt: true },   // H6125, Bluetooth
-    { key: 'strip2', room: 'bed', kind: 'strip', x: 325, y: 1033, z: 35, inner: 400, outer: 250, prefer: /schrank\s*rechts/i, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true },
-    { key: 'tv-living', mode: 'musik', room: 'living', kind: 'tv', x: 189, y: 556, z: 45, label: 'Fernseher Wohnzimmer' },
-    { key: 'soundbar', mode: 'musik', room: 'living', kind: 'soundbar', x: 190, y: 550, z: 12, label: 'Soundbar' },
+    { key: 'strip1', room: 'bed', kind: 'strip', x: 475, y: 1033, z: 35, inner: 400, outer: 550, prefer: /schrank\s*links/i, match: /schrank\s*links|streifen\s*1|strip\s*1|links/i, label: 'Schrank Links', bt: true, draw: { line: [[402, 1028], [550, 1028]] } },   // H6125, Bluetooth
+    { key: 'strip2', room: 'bed', kind: 'strip', x: 325, y: 1033, z: 35, inner: 400, outer: 250, prefer: /schrank\s*rechts/i, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true, draw: { line: [[250, 1028], [398, 1028]] } },
+    { key: 'tv-living', mode: 'musik', room: 'living', kind: 'tv', x: 189, y: 556, z: 45, label: 'Fernseher Wohnzimmer', draw: { box: [26, 553, 352, 560] } },
+    { key: 'soundbar', mode: 'musik', room: 'living', kind: 'soundbar', x: 190, y: 550, z: 12, label: 'Soundbar', draw: { box: [96, 542, 284, 549] }, with: 'tv-living' },
     // the Xbox Series S (white) lying on the floor in front of the TV wall, right of the soundbar
-    { key: 'xbox', mode: 'musik', room: 'living', kind: 'xbox', x: 309, y: 534, z: 12, label: 'Xbox Series S' },
+    { key: 'xbox', mode: 'musik', room: 'living', kind: 'xbox', x: 309, y: 534, z: 12, label: 'Xbox Series S', draw: { box: [293, 525, 325, 543] }, with: 'tv-living' },
     // the soundbar's two rear speakers, left and right of the couch against the back wall (seen from the couch, looking at the TV):
     // the left one in line with the left edge of the TV
-    { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 345, y: 70, z: 41, label: 'Rear links', sub: true },
-    { key: 'rear-r', mode: 'musik', room: 'living', kind: 'rear', x: 40, y: 70, z: 41, label: 'Rear rechts', sub: true },
-    { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tv', x: 185, y: 581, z: 40, label: 'Fernseher Schlafzimmer' },
+    { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 345, y: 70, z: 41, label: 'Rear links', sub: true, minor: true, draw: { box: [333, 22, 357, 40] } },
+    { key: 'rear-r', mode: 'musik', room: 'living', kind: 'rear', x: 40, y: 70, z: 41, label: 'Rear rechts', sub: true, minor: true, draw: { box: [28, 22, 52, 40] } },
+    { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tv', x: 185, y: 581, z: 40, label: 'Fernseher Schlafzimmer', minor: true, draw: { box: [80, 578, 290, 584] } },
     { key: 'sonos', mode: 'musik', room: 'bath', kind: 'sonos', x: 786, y: 880, z: 8, label: 'Sonos' },
     // v37.9: the Roborock S5 Max on its charging dock, against the window wall below the first window next to the TV wall
     { key: 'robot', mode: 'musik', room: 'living', kind: 'robot', x: 34, y: 385, z: 6, label: 'Saugroboter' }
@@ -1241,7 +1242,8 @@
     geometry: function () {
       assign();
       return { w: W, h: H, rooms: ROOMS.map(function (r) { return { id: r.id, name: r.name, x: r.x, y: r.y, w: r.w, h: r.h }; }), walls: WALLS, windows: WINDOWS,
-        places: PLACES.map(function (p) { var d = assigned[p.key]; return { key: p.key, room: p.room, kind: p.kind, x: p.x, y: p.y, label: p.label, mode: p.mode || 'licht', light: d ? d.id : null }; }) };
+        places: PLACES.map(function (p) { var d = assigned[p.key]; return { key: p.key, room: p.room, kind: p.kind, x: p.x, y: p.y, label: p.label, mode: p.mode || 'licht', light: d ? d.id : null,
+          draw: p.draw || null, with: p.with || null, minor: !!p.minor }; }) };   // v41: its shape from above, the pin it shares, a small pin
     },
     update: update,
     page: page,

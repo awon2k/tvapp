@@ -292,7 +292,8 @@
     var ps = JSON.stringify([room, tint, devs.map(function (d) { return [d.key, d.on && !d.dead, d.color]; })]);
     // v40: the one plan (like the phone): a chosen tile zooms in on its device
     if (Z.plan) {
-      if (!planCtl) planCtl = Z.plan.mount($('wnPlan'), { id: 'tpw' });
+      if (!planCtl) planCtl = Z.plan.mount($('wnPlan'), { id: 'tpw', pin: 24, font: 13 });
+      planCtl.setRoom(room);                                                // v41: the chosen room lights up on the plan
       if (ps !== planSig) { planSig = ps; planCtl.draw(); }
       planCtl.focusOn(focusKey() || null);
     } else {

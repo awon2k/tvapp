@@ -4,6 +4,8 @@
 (function () {
   'use strict';
   if (!window.Plan3D || !Z.floorplan || !Z.floorplan.geometry) return;
+  Plan3D.look(Z.load('planLook', 'glas'));                             // v41: Linie, Glas or Karte (Einstellungen → Grundriss)
+  Plan3D.devices(Z.load('planDevices', 'echt'));                       // v41: devices drawn as they are, or as round pins
 
   var all = [], tint = null;
   function iconOf(n) { return (window.ICONS && (ICONS[n] || ICONS.bulb)) || ''; }
@@ -63,19 +65,23 @@
     return rooms.length ? rooms[Math.floor((Date.now() - since) / 45000) % rooms.length].name : '';
   };
 
-  /** A plan in host. o: {a, tilt, labels, id}. Returns {draw, focusOn(key), spin(still), off()}. */
+  /** A plan in host. o: {a, tilt, labels, id, pin (pin radius in px), font (room names in px), ring}.
+   * Returns {draw, focusOn(key), setRoom(id), spin(), off()}. */
   function mount(host, o) {
     o = o || {};
-    var c = { view: { a: o.a != null ? o.a : 32, tilt: o.tilt || 54 }, focus: null, vb: null, svg: null, t: 0, spinT: 0, id: o.id || 'tp' + all.length };
+    var c = { view: { a: o.a != null ? o.a : 32, tilt: o.tilt || 54 }, focus: null, room: null, vb: null, svg: null, t: 0, spinT: 0, id: o.id || 'tp' + all.length };
     c.draw = function () {
       var g = Z.floorplan.geometry();
       if (!g || !g.rooms || !g.rooms.length) return;
       var live = Z.robotMap && Z.robotMap.state();
-      var svg = Plan3D.render(g, { view: c.view, vb: c.vb || null, focus: c.focus, state: stateFn(), icon: iconOf, lite: true, tint: tint, labels: o.labels !== false, id: c.id, trail: live ? live.trail : null, ring: !!o.ring });
+      var svg = Plan3D.render(g, { view: c.view, vb: c.vb || null, focus: c.focus, room: c.room, state: stateFn(), icon: iconOf, lite: !!Z.lite, tint: tint,
+        labels: o.labels !== false, id: c.id, trail: live ? live.trail : null, ring: !!o.ring, ambient: !!o.ambient, box: [host.clientWidth, host.clientHeight], pin: o.pin, font: o.font });
       if (c.svg && c.svg.parentNode === host) host.replaceChild(svg, c.svg); else host.appendChild(svg);
       c.svg = svg;
     };
-    /** Zoom to a device (null: the whole flat) – a few steps, light on the Fire TV. */
+    /** v41: light up a room's floor (the room chosen on the Wohnung page); drawn with the next draw(). */
+    c.setRoom = function (id) { c.room = id || null; };
+    /** Zoom to a device's room (null: the whole flat) – a few steps, light on the Fire TV. */
     c.focusOn = function (key) {
       key = key || null;
       if (key === c.focus) return;
@@ -105,6 +111,7 @@
         c.view.a = Plan3D.bestAngle(g, c.view.tilt, places, asp);
       }
       look(); c.draw();
+      c.relook = function () { aspectWas = 0; look(); c.draw(); };      // another look: its best angle
       c.spinT = setInterval(function () {
         if (document.hidden) return;
         var was = aspectWas; look();
@@ -122,7 +129,7 @@
   if (pc && !Z.isOverlay) {
     pc.innerHTML = '<span class="plan-head"><span class="plan-title">' + (window.icon ? icon('plan') : '') + 'Wohnung</span><span class="plan-sub"></span></span><span class="p3-box"></span>';
     pc.addEventListener('click', function () { Z.showPage('licht', true); });
-    card = mount(pc.querySelector('.p3-box'), { labels: false, id: 'tpc' });
+    card = mount(pc.querySelector('.p3-box'), { id: 'tpc', pin: 15, font: 10 });
   }
   function sub() {
     var s = pc && pc.querySelector('.plan-sub');
@@ -141,9 +148,27 @@
 
   Z.plan = {
     mount: mount,
+    /** v41: the look of every plan (TV and phone): 'linie', 'glas' or 'karte'. No argument: the current one. */
+    look: function (name) {
+      if (name && name !== Plan3D.look()) {
+        Plan3D.look(name); Z.save('planLook', Plan3D.look());
+        all.forEach(function (c) { c.vb = null; if (c.relook) c.relook(); else c.draw(); });
+        if (Z.phoneSnap) Z.phoneSnap();                                  // the phone follows
+      }
+      return Plan3D.look();
+    },
+    /** v41: how devices are shown on every plan: 'echt' (as they are) or 'symbole' (round pins). */
+    devices: function (name) {
+      if (name && name !== Plan3D.devices()) {
+        Plan3D.devices(name); Z.save('planDevices', Plan3D.devices());
+        all.forEach(function (c) { c.draw(); });
+        if (Z.phoneSnap) Z.phoneSnap();
+      }
+      return Plan3D.devices();
+    },
     /** The cover's colour for every plan (null: the usual blue). */
     tint: function (rgb) { var t = rgb ? rgb.join(',') : null; if (t === (tint ? tint.join(',') : null)) return; tint = rgb || null; all.forEach(function (c) { c.draw(); }); },
     /** The screensaver's plan: returns a function that takes it away. */
-    spin: function (host) { var c = mount(host, { labels: false, id: 'tps', ring: true }); c.spin(); return c.off; }
+    spin: function (host) { var c = mount(host, { labels: false, id: 'tps', ring: true, ambient: true, pin: 14 }); c.spin(); return c.off; }
   };
 })();

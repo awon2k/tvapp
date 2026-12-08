@@ -864,6 +864,10 @@ var Z = (function () {
       state.perf = v; save('perfMode', v); applyPerf(); $('perfInfo').textContent = perfInfo();
     });
     $('perfInfo').textContent = perfInfo();
+    if (Z.plan && window.Plan3D) {                                       // v41: the floor plan everywhere
+      renderSeg('planLookSeg', Plan3D.looks, Z.plan.look(), function (v) { Z.plan.look(v); });
+      renderSeg('planDevSeg', Plan3D.deviceStyles, Z.plan.devices(), function (v) { Z.plan.devices(v); });
+    }
     renderSeg('fxSeg', [[true, 'An'], [false, 'Aus']], state.weatherFx, function (v) {
       state.weatherFx = v; save('weatherFx', v); hooks.fx.forEach(function (fn) { fn(); });
     });
