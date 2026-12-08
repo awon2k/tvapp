@@ -1066,8 +1066,8 @@ var Z = (function () {
           if (!visible(document.activeElement)) { var f = firstIn($('pageApps')); if (f) f.focus({ preventScroll: true }); }
         } }
       ]);
-    } else if (key.indexOf('light:') === 0 && key !== 'light:setup' && Z.openSheet) {
-      var id = key.slice(6);
+    } else if ((key.indexOf('light:') === 0 || key.indexOf('xlight:') === 0) && key !== 'light:setup' && Z.openSheet) {
+      var id = key.slice(key.indexOf(':') + 1);
       if (!wid) return Z.openSheet(id);
       title = (a.getAttribute('aria-label') || 'Licht').split(',')[0];
       own = [{ label: 'Helligkeit, Farbe & Position', icon: 'sliders', run: function () { Z.openSheet(id); } }];

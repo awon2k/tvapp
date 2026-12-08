@@ -2,8 +2,9 @@
  *
  * Straight over the home network, no account: WiZ devices answer small JSON messages on UDP port 38899
  * (Wiz.java). TV2K finds the box by itself (it asks the whole network, then every address), remembers its
- * address and MAC, reads its state every few seconds and can switch it on/off and dim it. Colours and the sync
- * mode stay with the WiZ app – the box takes the colours from the picture.
+ * address and MAC, reads its state every few seconds and can switch it on/off and dim it. v40.7: also the WiZ scenes
+ * (with tempo), own colours and white tones, and back to TV-Sync (with what the box reported while syncing – the
+ * sync settings themselves are not open to other apps, they stay in the WiZ app).
  *
  * It joins the Govee lights in Z.lights, so the control center, the plan and the phone show it like any light.
  * The box's own descriptions (getSystemConfig, getModelConfig) go to the event log once, so later versions can
@@ -93,11 +94,99 @@
 
   function take(r) {
     if (!r) return;
-    var before = JSON.stringify([st.on, st.dim, st.offline]);
+    var before = JSON.stringify([st.on, st.dim, st.offline, modeOf(st.raw), st.raw && st.raw.sceneId]);
     if (r.state != null) st.on = !!r.state;
     if (r.dimming != null) st.dim = Math.round(+r.dimming);
     st.raw = r;
-    if (before !== JSON.stringify([st.on, st.dim, st.offline])) changed();
+    var shape = Object.keys(r).filter(function (k) { return !/^(mac|rssi|src|dimming|state)$/.test(k); }).sort().join(',') + '|' + (r.sceneId || '');
+    if (shape !== lastShape) { lastShape = shape; log('Ambilight meldet: ' + JSON.stringify(r)); }     // v40.7: to learn how the box says "TV-Sync"
+    if (modeOf(r) === 'sync') { var sp = pilotOnly(r); if (Object.keys(sp).length && JSON.stringify(sp) !== JSON.stringify(cfg.syncPilot || {})) { cfg.syncPilot = sp; Z.save('wiz', cfg); } }
+    if (before !== JSON.stringify([st.on, st.dim, st.offline, modeOf(st.raw), st.raw && st.raw.sceneId])) changed();
+  }
+  var lastShape = '';
+
+  // ------------------------------------------------------------ v40.7: scenes, colours, white, tempo – what WiZ lights take over the network
+  var SCENES = [[1, 'Ozean', 1], [2, 'Romantik', 1], [3, 'Sonnenuntergang', 1], [4, 'Party', 1], [5, 'Kaminfeuer', 1], [6, 'Gemütlich', 1],
+    [7, 'Wald', 1], [8, 'Pastell', 1], [9, 'Aufwachen', 1], [10, 'Schlafenszeit', 1], [11, 'Warmweiß', 0], [12, 'Tageslicht', 0],
+    [13, 'Kaltweiß', 0], [14, 'Nachtlicht', 0], [15, 'Fokus', 0], [16, 'Entspannen', 0], [17, 'Echte Farben', 0], [18, 'TV-Zeit', 0],
+    [19, 'Pflanzenlicht', 0], [20, 'Frühling', 1], [21, 'Sommer', 1], [22, 'Herbst', 1], [23, 'Tiefsee', 1], [24, 'Dschungel', 1],
+    [25, 'Mojito', 1], [26, 'Club', 1], [27, 'Weihnachten', 1], [28, 'Halloween', 1], [29, 'Kerzenlicht', 1], [30, 'Goldweiß', 0],
+    [31, 'Puls', 1], [32, 'Steampunk', 1]].map(function (x) { return { id: x[0], name: x[1], dyn: !!x[2] }; });
+  var TEMPS = [2200, 2700, 3500, 4500, 5500, 6500];
+  var SPEEDS = [[30, 'Langsam'], [100, 'Mittel'], [180, 'Schnell']];
+  function sceneOf(id) { return SCENES.filter(function (x) { return x.id === +id; })[0] || null; }
+  /** What the box does now: 'scene', 'color', 'white' – or 'sync' (none of those: it follows the picture). */
+  function modeOf(r) {
+    if (!r) return 'sync';
+    if (+r.sceneId > 0) return 'scene';
+    if (r.r != null || r.g != null || r.b != null) return 'color';
+    if (+r.temp > 0) return 'white';
+    return 'sync';
+  }
+  function pilotOnly(r) { var o = {}; Object.keys(r || {}).forEach(function (k) { if (!/^(mac|rssi|state|dimming|src)$/.test(k)) o[k] = r[k]; }); return o; }
+  function pilot(params, label) {
+    if (!cfg.ip && !DEMO) { Z.toast('Ambilight nicht gefunden – am Handy: Licht → Einrichten'); return Promise.resolve(); }
+    if (modeOf(st.raw) === 'sync' && st.raw && !cfg.syncPilot) { cfg.syncPilot = pilotOnly(st.raw); Z.save('wiz', cfg); }    // remember the way back
+    var p = Object.assign({ state: true }, params);
+    if (DEMO) { st.raw = Object.assign({ state: true, dimming: st.dim }, params); st.on = true; changed(); return Promise.resolve(); }
+    return call('setPilot', p).then(function () { log('Ambilight: ' + label + ' ' + JSON.stringify(p)); setTimeout(read, 500); },
+      function (e) { log('Ambilight lehnt ab: setPilot ' + JSON.stringify(p) + ' → ' + e.message); Z.toast('Ambilight: ' + label + ' geht nicht (' + e.message + ')'); });
+  }
+  function setScene(id) { var sc = sceneOf(id); if (!sc) return; var p = { sceneId: sc.id }; if (sc.dyn) p.speed = cfg.speed || 100; return pilot(p, 'Szene ' + sc.name); }
+  function setColorRgb(rgb) { return pilot({ r: (rgb >> 16) & 255, g: (rgb >> 8) & 255, b: rgb & 255 }, 'Farbe'); }
+  function setTemp(k) { return pilot({ temp: Math.max(2200, Math.min(6500, Math.round(k))) }, 'Weiß ' + k + ' K'); }
+  function setSpeed(v) {
+    cfg.speed = Math.max(10, Math.min(200, Math.round(v))); Z.save('wiz', cfg);
+    var sc = st.raw && sceneOf(st.raw.sceneId);
+    if (sc && sc.dyn) return pilot({ sceneId: sc.id, speed: cfg.speed }, 'Tempo');
+  }
+  /** Back to following the picture: what the box reported while it synced (if TV2K saw it), else off and on again. */
+  function toSync() {
+    if (modeOf(st.raw) === 'sync') return Z.toast('Ambilight folgt schon dem Bild');
+    var sp = cfg.syncPilot && Object.keys(cfg.syncPilot).length ? cfg.syncPilot : null;
+    var tryIt = sp ? call('setPilot', Object.assign({ state: true }, sp)).then(function () { log('Ambilight: zurück zum TV-Sync mit ' + JSON.stringify(sp)); })
+      : call('setPilot', { state: false }).then(function () { return new Promise(function (ok) { setTimeout(ok, 1200); }); })
+        .then(function () { return call('setPilot', { state: true }); }).then(function () { log('Ambilight: TV-Sync über aus/an versucht'); });
+    if (DEMO) { st.raw = { state: true, dimming: st.dim }; changed(); return Promise.resolve(); }
+    return tryIt.then(function () {
+      return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return call('getPilot'); }).then(function (r) {
+        take(r.result);
+        if (modeOf(r.result) !== 'sync') { Z.toast('Zurück zum TV-Sync geht bei dieser Box nur in der WiZ-App'); log('Ambilight: TV-Sync nicht zurück – meldet ' + JSON.stringify(r.result)); }
+        else Z.toast('Ambilight folgt wieder dem Bild');
+      });
+    }, function (e) { Z.toast('Ambilight: ' + e.message); });
+  }
+  function info() {
+    var r = st.raw || {}, m = modeOf(r), sc = sceneOf(r.sceneId);
+    return { mode: m, sceneId: sc ? sc.id : 0, scene: sc ? sc.name : '', speed: r.speed || cfg.speed || 100, temp: +r.temp || 0,
+      rgb: m === 'color' ? ((+r.r || 0) << 16) + ((+r.g || 0) << 8) + (+r.b || 0) : 0,
+      text: !st.on ? 'aus' : m === 'sync' ? 'Farben vom Bild' : m === 'scene' ? 'Szene ' + (sc ? sc.name : r.sceneId) : m === 'white' ? 'Weiß ' + r.temp + ' K' : 'eigene Farbe' };
+  }
+  /** ☰ on the Ambilight (TV): everything it can do, in small menus. */
+  function menu() {
+    var i = info(), back = function () { setTimeout(menu, 120); };
+    var items = [
+      { icon: 'power', label: st.on ? 'Ausschalten' : 'Einschalten', run: function () { toggle(); } },
+      { icon: 'tv', label: (i.mode === 'sync' ? '✓ ' : '') + 'TV-Sync (Farben vom Bild)', run: function () { toSync(); } },
+      { icon: 'sparkles', label: 'Szene' + (i.scene ? ': ' + i.scene : ' …'), run: function () { setTimeout(function () {
+        Z.options('Ambilight · Szene', SCENES.map(function (sc) { return { icon: sc.id === i.sceneId ? 'star' : sc.dyn ? 'sparkles' : 'sun', label: sc.name, run: function () { setScene(sc.id); } }; }));
+      }, 60); } },
+      { icon: 'palette', label: 'Farbe …', run: function () { setTimeout(function () {
+        var cs = (Z.lights && Z.lights.colors ? Z.lights.colors() : []).filter(function (c) { return c.rgb; });
+        Z.options('Ambilight · Farbe', cs.map(function (c) { return { icon: 'palette', label: c.label, run: function () { setColorRgb(c.rgb); } }; }));
+      }, 60); } },
+      { icon: 'sun', label: 'Weißton' + (i.mode === 'white' ? ': ' + i.temp + ' K' : ' …'), run: function () { setTimeout(function () {
+        Z.options('Ambilight · Weißton', TEMPS.map(function (k) { return { icon: 'sun', label: k + ' K' + (k <= 2700 ? ' · warm' : k >= 5500 ? ' · kalt' : ''), run: function () { setTemp(k); } }; }));
+      }, 60); } }
+    ];
+    var sc = sceneOf(i.sceneId);
+    if (sc && sc.dyn) items.push({ icon: 'timer', label: 'Tempo: ' + (SPEEDS.filter(function (x) { return Math.abs(x[0] - i.speed) < 40; })[0] || [0, i.speed + ' %'])[1], run: function () { setTimeout(function () {
+      Z.options('Ambilight · Tempo', SPEEDS.map(function (x) { return { icon: 'timer', label: x[1], run: function () { setSpeed(x[0]); } }; }));
+    }, 60); } });
+    if (!cfg.noDim) items.push({ icon: 'sliders', label: 'Helligkeit: ' + (st.dim || '–') + ' %', run: function () { setTimeout(function () {
+      Z.options('Ambilight · Helligkeit', [10, 25, 50, 75, 100].map(function (b) { return { icon: 'sun', label: b + ' %', run: function () { setBrightness(b); } }; }));
+    }, 60); } });
+    Z.options(NAME + ' · ' + i.text, items);
   }
   function read() {
     if (DEMO || !cfg.ip) return;
@@ -156,7 +245,9 @@
   function dim(dir) { return setBrightness((st.dim || 50) + (dir > 0 ? 10 : -10)); }
 
   function item() {
-    return { id: ID, name: NAME, on: !!st.on, offline: !!st.offline, b: cfg.noDim ? null : st.dim, color: GLOW, icon: 'tv', kind: 'wiz', synced: true };
+    var i = info();
+    return { id: ID, name: NAME, on: !!st.on, offline: !!st.offline, b: cfg.noDim ? null : st.dim, color: i.mode === 'color' && i.rgb ? '#' + ('000000' + i.rgb.toString(16)).slice(-6) : GLOW,
+      icon: 'tv', kind: 'wiz', synced: i.mode === 'sync', modeText: i.text };
   }
   function known() { return DEMO || !!cfg.ip; }
 
@@ -168,7 +259,7 @@
       toggle: function (id) { return id === ID ? toggle() : base.toggle(id); },
       dim: function (id, dir) { return id === ID ? dim(dir) : base.dim(id, dir); },
       setBrightness: function (id, b) { return id === ID ? setBrightness(b) : base.setBrightness(id, b); },
-      setColor: function (id, o) { if (id === ID) return Z.toast('Die Farben kommen vom Fernsehbild'); return base.setColor(id, o); },
+      setColor: function (id, o) { if (id === ID) return o && o.rgb ? setColorRgb(o.rgb) : setTemp(o && o.ct || 2700); return base.setColor(id, o); },
       setTimer: function (id, m, on) { if (id === ID) return Z.toast('Beim Ambilight gibt es keinen Timer'); return base.setTimer(id, m, on); }
     });
   }
@@ -177,9 +268,14 @@
   var countBase = Z.lightsOnCount;
   if (countBase) Z.lightsOnCount = function () { var n = countBase(); return n < 0 ? n : n + (known() && st.on && !st.offline ? 1 : 0); };
 
+  // ☰ / "Mehr" on the Ambilight anywhere on the TV opens its menu (the Govee sheet is for Govee lights)
+  var sheetBase = Z.openSheet;
+  Z.openSheet = function (id) { if (id === ID) return menu(); return sheetBase ? sheetBase(id) : null; };
   Z.ambilight = {
-    id: ID,
-    status: function () { return { known: known(), ip: cfg.ip || '', on: !!st.on, dim: st.dim, offline: !!st.offline, raw: st.raw || null }; },
+    id: ID, menu: menu, scene: setScene, color: setColorRgb, temp: setTemp, speed: setSpeed, sync: toSync,
+    status: function () { var i = info(); return { known: known(), ip: cfg.ip || '', on: !!st.on, dim: st.dim, offline: !!st.offline, raw: st.raw || null, noDim: !!cfg.noDim,
+      mode: i.mode, sceneId: i.sceneId, speed: i.speed, temp: i.temp, rgb: i.rgb, text: i.text, syncKnown: !!(cfg.syncPilot && Object.keys(cfg.syncPilot).length),
+      scenes: SCENES, temps: TEMPS, speeds: SPEEDS }; },
     find: function () { return find(true); },
     forget: function () { cfg = {}; described = false; /* ways and noDim go too */ Z.save('wiz', cfg); st = { on: false, dim: null, offline: false }; changed(); }
   };
