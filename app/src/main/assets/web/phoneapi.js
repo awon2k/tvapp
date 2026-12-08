@@ -172,7 +172,7 @@
     'wiz.temp': function (a) { if (Z.ambilight) Z.ambilight.temp(+a.k); setTimeout(publish, 900); },
     'wiz.speed': function (a) { if (Z.ambilight) Z.ambilight.speed(+a.v); setTimeout(publish, 900); },
     'wiz.fade': function (a) { if (Z.ambilight) Z.ambilight.fade(a.which === 'out' ? 'out' : 'in', +a.ms); setTimeout(publish, 900); },   // v40.8
-    'wiz.sync': function () { if (Z.ambilight) { var p = Z.ambilight.sync(); if (p && p.then) p.then(publish); } setTimeout(publish, 3500); },
+    'wiz.sync': function (a) { if (Z.ambilight) { var p = Z.ambilight.sync(a.id ? +a.id : 0); if (p && p.then) p.then(publish); } setTimeout(publish, 1200); },
     'wiz.forget': function () { if (Z.ambilight) Z.ambilight.forget(); publish(); },
     'lights.reload': function () { Z.toast('Lichter übernommen – lädt neu'); setTimeout(function () { location.reload(); }, 900); }
   };

@@ -3,8 +3,8 @@
  * Straight over the home network, no account: WiZ devices answer small JSON messages on UDP port 38899
  * (Wiz.java). TV2K finds the box by itself (it asks the whole network, then every address), remembers its
  * address and MAC, reads its state every few seconds and can switch it on/off and dim it. v40.7: also the WiZ scenes
- * (with tempo), own colours and white tones, and back to TV-Sync (with what the box reported while syncing – the
- * sync settings themselves are not open to other apps, they stay in the WiZ app).
+ * (with tempo), own colours and white tones. v40.9: TV-Sync is a scene from 200 up – its four modes (Cinematic, Vibrant,
+ * Relaxation, Rhythmic) are chosen like a scene.
  *
  * It joins the Govee lights in Z.lights, so the control center, the plan and the phone show it like any light.
  * The box's own descriptions (getSystemConfig, getModelConfig) go to the event log once, so later versions can
@@ -17,7 +17,7 @@
   var ID = 'wiz-ambilight', NAME = 'Ambilight Wohnzimmer', GLOW = '#b48cff';
   var cfg = Z.load('wiz', {});                       // {ip, mac, at}
   if (/[?&]demo\b/.test(location.search) && !cfg.user) cfg.user = { fadeIn: 1000, fadeOut: 500 };
-  var st = DEMO ? { on: true, dim: 62, offline: false } : { on: false, dim: null, offline: false };
+  var st = DEMO ? { on: true, dim: 62, offline: false, raw: { state: true, sceneId: 202, dimming: 62 } } : { on: false, dim: null, offline: false };
   var fails = 0, finding = null, lastFind = 0, readAt = 0, described = cfg.described === 2;   // v40.8: once more after the update (and the questions below)
 
   function log(line) { try { if (N && N.log) N.log(String(line).slice(0, 290)); } catch (e) { /* no log */ } }
@@ -31,7 +31,7 @@
   function call(method, params, ip) {
     if (DEMO) {
       if (method === 'setPilot') { if (params.state != null) st.on = params.state; if (params.dimming != null) st.dim = params.dimming; }
-      return Promise.resolve({ method: method, result: method === 'getPilot' ? { state: st.on, dimming: st.dim } : { success: true } });
+      return Promise.resolve({ method: method, result: method === 'getPilot' ? Object.assign({}, st.raw || {}, { state: st.on, dimming: st.dim }) : { success: true } });
     }
     var to = ip || cfg.ip;
     if (!to) return Promise.reject(new Error('Ambilight nicht gefunden'));
@@ -117,7 +117,7 @@
     st.raw = r;
     var shape = Object.keys(r).filter(function (k) { return !/^(mac|rssi|src|dimming|state)$/.test(k); }).sort().join(',') + '|' + (r.sceneId || '');
     if (shape !== lastShape) { lastShape = shape; log('Ambilight meldet: ' + JSON.stringify(r)); }     // v40.7: to learn how the box says "TV-Sync"
-    if (modeOf(r) === 'sync') { var sp = pilotOnly(r); if (Object.keys(sp).length && JSON.stringify(sp) !== JSON.stringify(cfg.syncPilot || {})) { cfg.syncPilot = sp; Z.save('wiz', cfg); } }
+    if (isSyncId(r.sceneId) && cfg.syncScene !== +r.sceneId) { cfg.syncScene = +r.sceneId; Z.save('wiz', cfg); }     // the sync mode last used
     if (before !== JSON.stringify([st.on, st.dim, st.offline, modeOf(st.raw), st.raw && st.raw.sceneId])) changed();
   }
   var lastShape = '';
@@ -133,9 +133,16 @@
   var SPEEDS = [[30, 'Langsam'], [100, 'Mittel'], [180, 'Schnell']];
   var FADES = [0, 250, 500, 1000, 2000, 3000];
   function sceneOf(id) { return SCENES.filter(function (x) { return x.id === +id; })[0] || null; }
-  /** What the box does now: 'scene', 'color', 'white' – or 'sync' (none of those: it follows the picture). */
+  // v40.9: the box reports TV-Sync as a scene from 200 up – the WiZ app's sync modes (202 = Vibrant and 203 seen on the box;
+  // 201 and 204 follow the app's order: Cinematic, Vibrant, Relaxation, Rhythmic)
+  var SYNC = [{ id: 201, name: 'Cinematic', de: 'ruhig wie im Kino' }, { id: 202, name: 'Vibrant', de: 'schnell, kräftig' },
+    { id: 203, name: 'Relaxation', de: 'eine sanfte Farbe' }, { id: 204, name: 'Rhythmic', de: 'zur Musik (Mikrofon)' }];
+  function syncOf(id) { return SYNC.filter(function (x) { return x.id === +id; })[0] || null; }
+  function isSyncId(id) { return +id >= 200 && +id < 300; }
+  /** What the box does now: 'sync' (a scene from 200 up, or nothing set), 'scene', 'color', 'white'. */
   function modeOf(r) {
     if (!r) return 'sync';
+    if (isSyncId(r.sceneId)) return 'sync';
     if (+r.sceneId > 0) return 'scene';
     if (r.r != null || r.g != null || r.b != null) return 'color';
     if (+r.temp > 0) return 'white';
@@ -144,7 +151,6 @@
   function pilotOnly(r) { var o = {}; Object.keys(r || {}).forEach(function (k) { if (!/^(mac|rssi|state|dimming|src)$/.test(k)) o[k] = r[k]; }); return o; }
   function pilot(params, label) {
     if (!cfg.ip && !DEMO) { Z.toast('Ambilight nicht gefunden – am Handy: Licht → Einrichten'); return Promise.resolve(); }
-    if (modeOf(st.raw) === 'sync' && st.raw && !cfg.syncPilot) { cfg.syncPilot = pilotOnly(st.raw); Z.save('wiz', cfg); }    // remember the way back
     var p = Object.assign({ state: true }, params);
     if (DEMO) { st.raw = Object.assign({ state: true, dimming: st.dim }, params); st.on = true; changed(); return Promise.resolve(); }
     return call('setPilot', p).then(function () { log('Ambilight: ' + label + ' ' + JSON.stringify(p)); setTimeout(read, 500); },
@@ -158,34 +164,25 @@
     var sc = st.raw && sceneOf(st.raw.sceneId);
     if (sc && sc.dyn) return pilot({ sceneId: sc.id, speed: cfg.speed }, 'Tempo');
   }
-  /** Back to following the picture: what the box reported while it synced (if TV2K saw it), else off and on again. */
-  function toSync() {
-    if (modeOf(st.raw) === 'sync') return Z.toast('Ambilight folgt schon dem Bild');
-    var sp = cfg.syncPilot && Object.keys(cfg.syncPilot).length ? cfg.syncPilot : null;
-    var tryIt = sp ? call('setPilot', Object.assign({ state: true }, sp)).then(function () { log('Ambilight: zurück zum TV-Sync mit ' + JSON.stringify(sp)); })
-      : call('setPilot', { state: false }).then(function () { return new Promise(function (ok) { setTimeout(ok, 1200); }); })
-        .then(function () { return call('setPilot', { state: true }); }).then(function () { log('Ambilight: TV-Sync über aus/an versucht'); });
-    if (DEMO) { st.raw = { state: true, dimming: st.dim }; changed(); return Promise.resolve(); }
-    return tryIt.then(function () {
-      return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return call('getPilot'); }).then(function (r) {
-        take(r.result);
-        if (modeOf(r.result) !== 'sync') { Z.toast('Zurück zum TV-Sync geht bei dieser Box nur in der WiZ-App'); log('Ambilight: TV-Sync nicht zurück – meldet ' + JSON.stringify(r.result)); }
-        else Z.toast('Ambilight folgt wieder dem Bild');
-      });
-    }, function (e) { Z.toast('Ambilight: ' + e.message); });
+  /** Back to following the picture – in the sync mode used last (or the one asked for). */
+  function toSync(id) {
+    var m = syncOf(id) || syncOf(cfg.syncScene) || syncOf(202);
+    return pilot({ sceneId: m.id }, 'TV-Sync ' + m.name).then(function () { if (DEMO) { cfg.syncScene = m.id; } });
   }
   function info() {
-    var r = st.raw || {}, m = modeOf(r), sc = sceneOf(r.sceneId);
-    return { mode: m, sceneId: sc ? sc.id : 0, scene: sc ? sc.name : '', speed: r.speed || cfg.speed || 100, temp: +r.temp || 0,
+    var r = st.raw || {}, m = modeOf(r), sc = sceneOf(r.sceneId), sy = syncOf(r.sceneId);
+    return { mode: m, sceneId: sc ? sc.id : 0, scene: sc ? sc.name : '', sync: sy ? sy.id : 0, syncName: sy ? sy.name : '', speed: r.speed || cfg.speed || 100, temp: +r.temp || 0,
       rgb: m === 'color' ? ((+r.r || 0) << 16) + ((+r.g || 0) << 8) + (+r.b || 0) : 0,
-      text: !st.on ? 'aus' : m === 'sync' ? 'Farben vom Bild' : m === 'scene' ? 'Szene ' + (sc ? sc.name : r.sceneId) : m === 'white' ? 'Weiß ' + r.temp + ' K' : 'eigene Farbe' };
+      text: !st.on ? 'aus' : m === 'sync' ? 'TV-Sync' + (sy ? ' ' + sy.name : isSyncId(r.sceneId) ? ' ' + r.sceneId : '') : m === 'scene' ? 'Szene ' + (sc ? sc.name : r.sceneId) : m === 'white' ? 'Weiß ' + r.temp + ' K' : 'eigene Farbe' };
   }
   /** ☰ on the Ambilight (TV): everything it can do, in small menus. */
   function menu() {
     var i = info(), back = function () { setTimeout(menu, 120); };
     var items = [
       { icon: 'power', label: st.on ? 'Ausschalten' : 'Einschalten', run: function () { toggle(); } },
-      { icon: 'tv', label: (i.mode === 'sync' ? '✓ ' : '') + 'TV-Sync (Farben vom Bild)', run: function () { toSync(); } },
+      { icon: 'tv', label: 'TV-Sync' + (i.mode === 'sync' ? ': ' + (i.syncName || 'an') + ' ✓' : ' …'), run: function () { setTimeout(function () {
+        Z.options('Ambilight · TV-Sync', SYNC.map(function (m) { return { icon: m.id === i.sync ? 'star' : 'tv', label: m.name + ' · ' + m.de, run: function () { toSync(m.id); } }; }));
+      }, 60); } },
       { icon: 'sparkles', label: 'Szene' + (i.scene ? ': ' + i.scene : ' …'), run: function () { setTimeout(function () {
         Z.options('Ambilight · Szene', SCENES.map(function (sc) { return { icon: sc.id === i.sceneId ? 'star' : sc.dyn ? 'sparkles' : 'sun', label: sc.name, run: function () { setScene(sc.id); } }; }));
       }, 60); } },
@@ -300,15 +297,15 @@
   Z.ambilight = {
     id: ID, menu: menu, scene: setScene, color: setColorRgb, temp: setTemp, speed: setSpeed, sync: toSync, fade: setFade,
     status: function () { var i = info(); return { known: known(), ip: cfg.ip || '', on: !!st.on, dim: st.dim, offline: !!st.offline, raw: st.raw || null, noDim: !!cfg.noDim,
-      mode: i.mode, sceneId: i.sceneId, speed: i.speed, temp: i.temp, rgb: i.rgb, text: i.text, syncKnown: !!(cfg.syncPilot && Object.keys(cfg.syncPilot).length),
-      scenes: SCENES, temps: TEMPS, speeds: SPEEDS, fadeIn: (cfg.user || {}).fadeIn, fadeOut: (cfg.user || {}).fadeOut, fades: FADES }; },
+      mode: i.mode, sceneId: i.sceneId, speed: i.speed, temp: i.temp, rgb: i.rgb, text: i.text,
+      scenes: SCENES, temps: TEMPS, speeds: SPEEDS, syncModes: SYNC, sync: i.sync, syncName: i.syncName, fadeIn: (cfg.user || {}).fadeIn, fadeOut: (cfg.user || {}).fadeOut, fades: FADES }; },
     find: function () { return find(true); },
     forget: function () { cfg = {}; described = false; /* ways and noDim go too */ Z.save('wiz', cfg); st = { on: false, dim: null, offline: false }; changed(); }
   };
 
   // ------------------------------------------------------------ rhythm: every 15 s while TV2K is in front or the phone looks, else every minute
   if (!DEMO && N && N.wizCall) {
-    setTimeout(function () { if (cfg.ip) read(); else if (!Z.isOverlay) find(false); }, Z.isOverlay ? 300 : 8000);
+    setTimeout(function () { if (cfg.ip) { read(); if (!Z.isOverlay) setTimeout(describe, 4000); } else if (!Z.isOverlay) find(false); }, Z.isOverlay ? 300 : 8000);
     setInterval(function () {
       if (!cfg.ip) { if (!Z.isOverlay && Date.now() - lastFind > 30 * 60 * 1000) find(false); return; }
       var busy = !(Z.away && Z.away()) || (Z.phoneWatching && Z.phoneWatching());
