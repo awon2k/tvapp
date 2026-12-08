@@ -145,8 +145,29 @@
       return JSON.stringify(R[arg] || ['ok']);
     }
     if (what === 'cmd' && arg === 'roomsx') { s.state = 18; return '["ok"]'; }
+    if (what === 'map') return JSON.stringify(demoMap());
     if (what === 'rooms') return JSON.stringify([{ seg: 16, name: 'Wohnzimmer' }, { seg: 17, name: 'Schlafzimmer' }, { seg: 18, name: 'Küche' }, { seg: 19, name: 'Flur' }, { seg: 20, name: 'Bad' }]);
     return JSON.stringify(D);
+  }
+
+  /** v40.2 demo: a robot map made from the plan, turned and mirrored like a real one, the robot driving lanes. */
+  var demoT0 = Date.now(), demoPath = [];
+  function demoMap() {
+    var g = Z.floorplan.geometry(), T = function (x, y) { return [Math.round(25000 + (y - 520) * 11), Math.round(25000 + (x - 500) * 11)]; };
+    var seg = { living: 16, bed: 17, kitchen: 18, hall: 19, bath: 20 }, out = { rooms: {} };
+    g.rooms.forEach(function (r, i) {
+      var c = T(r.x + r.w / 2 + (i % 2 ? 18 : -14), r.y + r.h / 2 + (i % 3 ? -12 : 15)), a = T(r.x, r.y), b = T(r.x + r.w, r.y + r.h);
+      out.rooms[seg[r.id] || 21 + i] = [c[0], c[1], Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.round(r.w * r.h * 121 / 2500 * .85)];
+    });
+    var dock = g.places.filter(function (p) { return p.kind === 'robot'; })[0];
+    out.charger = T(dock.x, dock.y);
+    var lr = g.rooms[0], t = (Date.now() - demoT0) / 1000, lane = Math.floor(t / 6) % 5, k = (t % 6) / 6;
+    var x = lr.x + 70 + (lane % 2 ? 1 - k : k) * (lr.w - 140), y = lr.y + 80 + lane * (lr.h - 160) / 4;
+    out.robot = T(x, y).concat([90]);
+    demoPath.push(out.robot.slice(0, 2)); if (demoPath.length > 400) demoPath.shift();
+    out.path = demoPath.slice();
+    out.room = 16;
+    return out;
   }
 
   // ------------------------------------------------------------ v39: everything the Roborock app shows and sets
@@ -210,6 +231,7 @@
       }, function (e) { Z.toast('Saugroboter: ' + (e && e.message || e)); });
     },
     roomList: function () { return rooms; },
+    map: function () { return call('map'); },                    // v40.2: position, way and rooms from the cloud (robotmap.js)
     target: function () { return status().cleaning ? target : (target = null); }   // the room TV2K sent it to, while it cleans
   };
   var target = null;

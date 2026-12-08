@@ -20,9 +20,11 @@
       var d = D[p.key];
       if (p.kind === 'robot' && Z.robot && !Z.robot.status().cleaning) since = 0;
       if (p.kind === 'robot' && Z.robot) {                       // v40.1: cleaning – lit, pulsing, in the room it was sent to (if TV2K sent it)
-        var rs = Z.robot.status(), at = null;
-        if (rs.cleaning) at = robotAt();
-        return { on: !!rs.cleaning, busy: !!rs.cleaning, color: '#7fe3c4', off: !rs.online, name: rs.name, at: at };
+        var rs = Z.robot.status(), live = Z.robotMap && Z.robotMap.state(), at = null;
+        if (live) at = live.at;                                       // v40.2: where it really is (robot map, fitted onto the plan)
+        else if (rs.cleaning) at = robotAt();
+        var go = !!(rs.cleaning || (live && rs.state === 6));
+        return { on: go, busy: go, color: '#7fe3c4', off: !rs.online, name: rs.name, at: at };
       }
       return d ? { on: !!d.on, color: d.color || '#9cc0ff', off: !!d.off, name: d.label } : { on: false, color: '#9cc0ff', name: p.label };
     };
@@ -54,6 +56,8 @@
   }
   Z.plan_robotRoom = function () {                                     // the caption: which room it is in now
     var g = Z.floorplan.geometry(), rooms = (g && g.rooms) || [], rm = Z.robot && Z.robot.target && Z.robot.target();
+    var live = Z.robotMap && Z.robotMap.state();
+    if (live) { var a = live.at, r = rooms.filter(function (x) { return a[0] >= x.x && a[0] <= x.x + x.w && a[1] >= x.y && a[1] <= x.y + x.h; })[0]; return r ? r.name : ''; }
     if (rm) return rm;
     if (!since) since = Date.now();
     return rooms.length ? rooms[Math.floor((Date.now() - since) / 45000) % rooms.length].name : '';
@@ -66,7 +70,8 @@
     c.draw = function () {
       var g = Z.floorplan.geometry();
       if (!g || !g.rooms || !g.rooms.length) return;
-      var svg = Plan3D.render(g, { view: c.view, vb: c.vb || null, focus: c.focus, state: stateFn(), icon: iconOf, lite: true, tint: tint, labels: o.labels !== false, id: c.id });
+      var live = Z.robotMap && Z.robotMap.state();
+      var svg = Plan3D.render(g, { view: c.view, vb: c.vb || null, focus: c.focus, state: stateFn(), icon: iconOf, lite: true, tint: tint, labels: o.labels !== false, id: c.id, trail: live ? live.trail : null });
       if (c.svg && c.svg.parentNode === host) host.replaceChild(svg, c.svg); else host.appendChild(svg);
       c.svg = svg;
     };
@@ -89,7 +94,7 @@
     /** Turns slowly (one turn in 4 minutes) – the screensaver; still = just one picture. */
     c.spin = function (still) {
       c.draw();
-      if (still) { c.spinT = setInterval(function () { if (!document.hidden && Z.robot && Z.robot.status().cleaning) c.draw(); }, 1000); return; }   // sparsam: only the robot moves
+      if (still) { c.spinT = setInterval(function () { if (!document.hidden && Z.robot && (Z.robot.status().cleaning || (Z.robotMap && Z.robotMap.state()))) c.draw(); }, 1000); return; }   // sparsam: only the robot moves
       var last = Date.now();
       c.spinT = setInterval(function () {
         if (document.hidden) { last = Date.now(); return; }

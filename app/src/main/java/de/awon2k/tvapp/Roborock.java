@@ -104,6 +104,7 @@ final class Roborock {
     static void logout(Context c) {
         if (local != null) local.close();
         local = null;
+        synchronized (Roborock.class) { if (cloudMap != null) cloudMap.close(); cloudMap = null; cloudMapKey = null; }
         prefs(c).edit().clear().apply();
     }
 
@@ -258,6 +259,41 @@ final class Roborock {
             out.put(new JSONObject().put("seg", e.getInt(0)).put("name", names.optString(String.valueOf(e.opt(1)), "Raum " + e.getInt(0))));
         }
         return out.toString();
+    }
+
+    // ------------------------------------------------------------------ v40.2: the map, through the Roborock cloud
+
+    private static RoborockMqtt cloudMap;
+    private static String cloudMapKey, lastMapError;
+
+    /** Where the robot is, its way and its rooms (JSON, robot units) – see {@link RoborockMapData}. */
+    static String map(Context c) throws Exception {
+        JSONObject user = new JSONObject(prefs(c).getString("user", "{}"));
+        JSONObject rriot = user.optJSONObject("rriot");
+        JSONObject rb = robot(c);
+        if (rriot == null || rb == null) throw new IOException("Roboter nicht eingerichtet");
+        String url = rriot.getJSONObject("r").optString("m", "");
+        if (url.isEmpty()) throw new IOException("Keine Cloud-Adresse im Konto");
+        String key = url + "|" + rriot.getString("u") + "|" + rb.optString("duid") + "|" + rb.optString("key");
+        RoborockMqtt m;
+        synchronized (Roborock.class) {
+            if (cloudMap == null || !key.equals(cloudMapKey)) {
+                if (cloudMap != null) cloudMap.close();
+                cloudMap = new RoborockMqtt(url, rriot.getString("u"), rriot.getString("s"), rriot.getString("k"), rb.optString("duid"), rb.optString("key"));
+                cloudMapKey = key;
+            }
+            m = cloudMap;
+        }
+        try {
+            JSONObject out = RoborockMapData.summary(m.map(9000), 700);
+            if (lastMapError != null) { EventLog.add(c, "Roboter-Karte: geht wieder"); lastMapError = null; }
+            return out.toString();
+        } catch (Exception e) {
+            String why = e.getMessage() == null ? e.toString() : e.getMessage();
+            if (!why.equals(lastMapError)) EventLog.add(c, "Roboter-Karte: " + why);             // once, not every few seconds
+            lastMapError = why;
+            throw e;
+        }
     }
 
     /** start · pause · stop · home · find · rooms [ids] · fan [code] · consumables. */
