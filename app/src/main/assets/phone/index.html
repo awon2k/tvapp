@@ -1511,7 +1511,8 @@ body.typing .tabbar { display: none; }
   }
   // v33: the plan in 3D, the width of the screen. Swipe sideways: turn; two fingers up/down (or the tilt button): tilt.
   // Tap a device: the plan zooms in and its quick controls appear; tap it again: on/off. Tap anywhere else: back out.
-  var VIEW = { a: localStorage.getItem('zuhause_plan_a') != null ? parseFloat(localStorage.getItem('zuhause_plan_a')) || 0 : 32,
+  // v41.1: a new key – the usual view now looks from the living-room couch (Plan3D.VIEW_A), like the TV
+  var VIEW = { a: localStorage.getItem('zuhause_plan_a41') != null ? parseFloat(localStorage.getItem('zuhause_plan_a41')) || 0 : (window.Plan3D && Plan3D.VIEW_A) || 212,
     tilt: parseFloat(localStorage.getItem('zuhause_plan_t')) || 54 };
   var WALL_H = 120, LIFT = 140, SLAB = 22;
   var rot = { on: false, x0: 0, a0: 0, moved: false, raf: 0, two: null };
@@ -1539,7 +1540,7 @@ body.typing .tabbar { display: none; }
     box.classList.toggle('flat', flat);
     var hits = [];
     var svg = Plan3D.render(g, { view: VIEW, vb: curVB, focus: focusKey, id: 'hp', box: [box.clientWidth, box.clientWidth * asp], pin: 16, font: 10,
-      state: placeState, skip: function (p) { return p.key === 'tv-bed'; },
+      state: placeState,                                     // v41.1: the bedroom TV too (small, its own picture)
       icon: function (n) { return (window.ICONS && ICONS[n]) || IC[n] || IC.bulb; },
       hit: function (p, st, at, s, r) { hits.push({ dv: { p: p, st: st }, at: at, r: r }); } });
     svg.style.aspectRatio = '1 / ' + asp.toFixed(3);
@@ -1697,7 +1698,7 @@ body.typing .tabbar { display: none; }
       VIEW.a = from + (target - from) * e; VIEW.tilt = ft + (tilt - ft) * e;
       drawPlan();
       if (k < 1) rot.raf = requestAnimationFrame(step);
-      else { VIEW.a = ((target % 360) + 360) % 360; VIEW.tilt = tilt; localStorage.setItem('zuhause_plan_a', VIEW.a); localStorage.setItem('zuhause_plan_t', VIEW.tilt); }
+      else { VIEW.a = ((target % 360) + 360) % 360; VIEW.tilt = tilt; localStorage.setItem('zuhause_plan_a41', VIEW.a); localStorage.setItem('zuhause_plan_t', VIEW.tilt); }
     })(t0);
   }
   // one finger sideways: turn; two fingers up/down: tilt (the page still scrolls with one finger up/down)
@@ -1716,7 +1717,7 @@ body.typing .tabbar { display: none; }
     function end() {
       if (!rot.on) return;
       rot.on = false;
-      if (rot.moved) { VIEW.a = ((VIEW.a % 360) + 360) % 360; localStorage.setItem('zuhause_plan_a', VIEW.a); setTimeout(function () { rot.moved = false; }, 60); }
+      if (rot.moved) { VIEW.a = ((VIEW.a % 360) + 360) % 360; localStorage.setItem('zuhause_plan_a41', VIEW.a); setTimeout(function () { rot.moved = false; }, 60); }
     }
     box.addEventListener('pointerup', end);
     box.addEventListener('pointercancel', end);
