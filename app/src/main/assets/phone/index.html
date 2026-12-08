@@ -440,6 +440,7 @@ body.typing .tabbar { display: none; }
 .pltools { position: absolute; top: 0; right: 14px; display: flex; gap: 8px; }
 .pltool { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; padding: 0; background: rgba(255, 255, 255, .09); border: 1px solid var(--border); color: #fff; }
 .pltool .i { width: 20px; height: 20px; }
+.planbox.flat, .planbox { padding-top: 52px; }            /* v41: the buttons above the plan, not on it */
 .plturn { display: none; }
 .planlegend { padding: 0 16px; }
 .hdev.dim { opacity: .45; }
@@ -1489,8 +1490,8 @@ body.typing .tabbar { display: none; }
     if (p.mode === 'licht') { var l = p.light && lightById(p.light); return l ? { on: l.on && !l.offline, color: l.color, b: l.b, off: l.offline, name: l.name, l: l } : null; }
     if (p.kind === 'sonos') { var so = (snap.sonos || [])[0]; return so ? { on: !!so.playing, color: '#6b9bf5', name: 'Sonos ' + so.room } : null; }
     if (p.kind === 'xbox') { var x = snap.xbox; return x && x.known ? { on: !!x.on, color: '#5ee07a', name: x.name || 'Xbox' } : null; }
-    if (p.kind === 'robot') { var rb = snap.robot; return rb && rb.configured ? { on: !!rb.cleaning, color: '#6ee7b7', name: rb.name, off: !rb.online } : null; }
-    if (p.kind === 'tv' && p.key === 'tv-living') return { on: true, color: '#9cc0ff', name: 'Fernseher' };
+    if (p.kind === 'robot') { var rb = snap.robot; return rb && rb.configured ? { on: !!rb.cleaning, busy: !!rb.cleaning, color: '#6ee7b7', name: rb.name, off: !rb.online } : null; }
+    if (p.kind === 'tv' && p.key === 'tv-living') return { on: !!(snap.tvMedia && snap.tvMedia.playing), color: '#9cc0ff', name: 'Fernseher' };   // v41: lit while something plays
     if (p.kind === 'soundbar' || p.kind === 'rear') { var sb = snap.soundbar && snap.soundbar.devices && snap.soundbar.devices[0]; return { on: !!(sb && sb.on), color: '#9cc0ff', name: sb ? sb.name : 'Soundbar' }; }
     return { on: false, color: '#9cc0ff', name: p.label };
   }
@@ -1513,19 +1514,24 @@ body.typing .tabbar { display: none; }
   function drawPlan() {
     var box = $('hPlan'), g = snap.plan;
     if (!g) { box.innerHTML = '<div class="note" style="padding:24px">Der Plan kommt mit der nächsten TV2K-Version auf dem Fernseher.</div>'; return; }
+    if (snap.settings && snap.settings.planLook && Plan3D.look) Plan3D.look(snap.settings.planLook);   // v41: the TV's look
+    if (snap.settings && snap.settings.planDevices && Plan3D.devices) Plan3D.devices(snap.settings.planDevices);
+    var flat = Plan3D.isFlat ? Plan3D.isFlat() : false;
     if (!vbAnim) curVB = wantVB(g);
-    // v40: the one floor plan (plan3d.js) – the same drawing as on the TV
+    // v40: the one floor plan (plan3d.js) – the same drawing as on the TV. v41: flat looks have the plan's own shape;
+    // 3D: the box follows the tilt (flatter view: lower box), not the turn – so the page doesn't jump while turning
+    var Tr = VIEW.tilt * Math.PI / 180, full = Plan3D.wantVB(g, VIEW, null);
+    var asp = flat ? full[3] / full[2] : Math.max(.42, Math.min(.95, Math.cos(Tr) * .9 + Math.sin(Tr) * .1));
+    box.classList.toggle('flat', flat);
     var hits = [];
-    var svg = Plan3D.render(g, { view: VIEW, vb: curVB, focus: focusKey, id: 'hp',
+    var svg = Plan3D.render(g, { view: VIEW, vb: curVB, focus: focusKey, id: 'hp', box: [box.clientWidth, box.clientWidth * asp], pin: 16, font: 10,
       state: placeState, skip: function (p) { return p.key === 'tv-bed'; },
       icon: function (n) { return (window.ICONS && ICONS[n]) || IC[n] || IC.bulb; },
-      hit: function (p, st, at) { hits.push({ dv: { p: p, st: st }, at: at }); } });
-    // the box follows the tilt (flatter view: lower box), not the turn – so the page doesn't jump while turning
-    var Tr = VIEW.tilt * Math.PI / 180;
-    svg.style.aspectRatio = '1 / ' + Math.max(.42, Math.min(.95, Math.cos(Tr) * .9 + Math.sin(Tr) * .1)).toFixed(3);
+      hit: function (p, st, at, s, r) { hits.push({ dv: { p: p, st: st }, at: at, r: r }); } });
+    svg.style.aspectRatio = '1 / ' + asp.toFixed(3);
     hits.forEach(function (h) {
       var dv = h.dv, p = dv.p;
-      var c = sv('circle', { cx: h.at[0].toFixed(1), cy: h.at[1].toFixed(1), r: focusKey ? 50 : 66, class: 'hhit', role: 'button', 'aria-label': dv.st.name || p.label }, svg);
+      var c = sv('circle', { cx: h.at[0].toFixed(1), cy: h.at[1].toFixed(1), r: (h.r || 50) * 1.35, class: 'hhit', role: 'button', 'aria-label': dv.st.name || p.label }, svg);
       c.addEventListener('pointerdown', function () { held = false; clearTimeout(holdT); holdT = setTimeout(function () { if (rot.moved) return; held = true; buzz(); devSheet(p); }, 520); });
       c.addEventListener('pointerup', function () { clearTimeout(holdT); });
       c.addEventListener('pointerleave', function () { clearTimeout(holdT); });
@@ -1546,8 +1552,28 @@ body.typing .tabbar { display: none; }
       turn.onclick = function (e) { e.stopPropagation(); buzz(); turnTo(VIEW.a + 90, VIEW.tilt); };
       var tilt = el('button', 'pltool', ic('tilt')); tilt.setAttribute('aria-label', 'Plan kippen');
       tilt.onclick = function (e) { e.stopPropagation(); buzz(); var T = [36, 54, 70]; turnTo(VIEW.a, T[(T.indexOf(Math.round(VIEW.tilt)) + 1) % 3] || 54); };
-      tools.appendChild(turn); tools.appendChild(tilt); box.appendChild(tools);
+      // v41: the look (Linie, Glas, Karte) – for the TV too
+      var lk = el('button', 'pltool', '<svg viewBox="0 0 24 24" class="i"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 12.5h8.5M12 3.5v6M12 15v5.5"/></svg>');
+      lk.setAttribute('aria-label', 'Grundriss-Stil');
+      lk.onclick = function (e) {
+        e.stopPropagation(); buzz();
+        var L = Plan3D.looks, i = L.map(function (x) { return x[0]; }).indexOf(Plan3D.look()), nx = L[(i + 1) % L.length];
+        Plan3D.look(nx[0]); if (snap.settings) snap.settings.planLook = nx[0];
+        curVB = null; focusKey = null; drawPlan(); toast('Grundriss: ' + nx[1]); act({ a: 'plan.look', look: nx[0] });
+      };
+      var dvb = el('button', 'pltool', '<svg viewBox="0 0 24 24" class="i"><rect x="3" y="6" width="18" height="10" rx="1.5"/><path d="M9 19.5h6"/><circle cx="18.5" cy="5.5" r="2.5" fill="currentColor"/></svg>');
+      dvb.setAttribute('aria-label', 'Geräte: echt oder Symbole');
+      dvb.onclick = function (e) {
+        e.stopPropagation(); buzz();
+        var nx = Plan3D.devices() === 'echt' ? 'symbole' : 'echt';
+        Plan3D.devices(nx); if (snap.settings) snap.settings.planDevices = nx;
+        drawPlan(); toast(nx === 'echt' ? 'Geräte: echt' : 'Geräte: Symbole'); act({ a: 'plan.devices', devices: nx });
+      };
+      tools.appendChild(lk); tools.appendChild(dvb); tools.appendChild(turn); tools.appendChild(tilt); box.appendChild(tools);
     }
+    var tb = box.querySelector('.pltools button[aria-label="Plan kippen"]'); if (tb) tb.hidden = flat;
+    var lg = document.querySelector('#hPlan + .planlegend');
+    if (lg) lg.textContent = flat ? 'Tippen: heranholen · nochmal: an/aus · ↻: drehen' : 'Tippen: heranholen · nochmal: an/aus · wischen: drehen · zwei Finger: kippen';
     renderQuick();
   }
   /** The second tap on a device: lights on/off, Sonos play/pause, Xbox on; TV and sound open their controls. */
@@ -1584,7 +1610,8 @@ body.typing .tabbar { display: none; }
     q.hidden = !p;
     if (!p) return;
     var st = placeState(p) || {};
-    var head = el('div', 'qhead', '<span class="ddot">' + ic(KIND_IC[p.kind] || 'bulb') + '</span><div class="qtxt"><b></b><span></span></div>');
+    var pic = Plan3D.ICONS && Plan3D.ICONS[Plan3D.KIND_IC[p.kind]];               // v41: the same icon as on the plan
+    var head = el('div', 'qhead', '<span class="ddot">' + (pic ? '<svg viewBox="0 0 24 24" class="i">' + pic + '</svg>' : ic(KIND_IC[p.kind] || 'bulb')) + '</span><div class="qtxt"><b></b><span></span></div>');
     head.querySelector('b').textContent = st.name || p.label;
     if (st.on) head.querySelector('.ddot').style.cssText = 'background:' + st.color + ';color:#121420;box-shadow:0 0 16px ' + st.color;
     var sub = head.querySelector('.qtxt span');
@@ -1663,7 +1690,7 @@ body.typing .tabbar { display: none; }
     var box = $('hPlan');
     box.addEventListener('pointerdown', function (e) { if (e.isPrimary) { rot.on = true; rot.moved = false; rot.x0 = e.clientX; rot.a0 = VIEW.a; } });
     box.addEventListener('pointermove', function (e) {
-      if (!rot.on || !e.isPrimary || rot.two) return;
+      if (!rot.on || !e.isPrimary || rot.two || (Plan3D.isFlat && Plan3D.isFlat())) return;   // v41: flat looks turn with ↻ only
       var dx = e.clientX - rot.x0;
       if (!rot.moved && Math.abs(dx) < 8) return;
       if (!rot.moved) { rot.moved = true; clearTimeout(holdT); }
@@ -1679,7 +1706,7 @@ body.typing .tabbar { display: none; }
     box.addEventListener('pointerup', end);
     box.addEventListener('pointercancel', end);
     box.addEventListener('touchstart', function (e) {
-      if (e.touches.length === 2) { rot.two = { y0: (e.touches[0].clientY + e.touches[1].clientY) / 2, t0: VIEW.tilt }; rot.moved = true; clearTimeout(holdT); }
+      if (e.touches.length === 2 && !(Plan3D.isFlat && Plan3D.isFlat())) { rot.two = { y0: (e.touches[0].clientY + e.touches[1].clientY) / 2, t0: VIEW.tilt }; rot.moved = true; clearTimeout(holdT); }
     }, { passive: true });
     box.addEventListener('touchmove', function (e) {
       if (!rot.two || e.touches.length !== 2) return;

@@ -41,6 +41,7 @@
       next: Z.calendarNext ? Z.calendarNext() : null,
       xbox: Z.xbox ? Z.xbox.status() : null,
       settings: {
+        planLook: Z.plan ? Z.plan.look() : '', planDevices: Z.plan ? Z.plan.devices() : '',   // v41: the floor plan's look – the phone draws the same
         widgets: Z.state.widgets, favStyle: Z.state.favStyle, surface: Z.state.surface, glass: Z.state.glass, cardTint: Z.state.tint, perfMode: Z.state.perf, perfInfo: Z.meta && Z.meta.perfInfo ? Z.meta.perfInfo() : '',
         ccMenu: Z.load('ccMenu', true), saverMinutes: Z.state.saverMinutes, weatherFx: Z.state.weatherFx !== false, awakeHours: +Z.load('awakeHours', 4), perfMeter: Z.load('perfMeter', false), newsOutlets: Z.load('newsOutlets', ['tagesschau']), newsTopics: Z.load('newsTopics', ['top', 'inland', 'ausland']),
         background: { source: bg.source, fx: bg.fx, every: bg.every, portrait: bg.portrait, pan: bg.pan !== false, dim: bg.dim, saver: bg.saver !== false },
@@ -109,6 +110,8 @@
     'robot.find': function () { robotStep(Z.robot.find(), ''); },
     'robot.rooms': function () { robotStep(Z.robot.rooms(), ''); },
     'robot.logout': function () { robotStep(Z.robot.logout(), ''); },
+    'plan.look': function (a) { if (Z.plan) Z.plan.look(String(a.look || '')); publish(); },     // v41: Linie, Glas or Karte
+    'plan.devices': function (a) { if (Z.plan) Z.plan.devices(String(a.devices || '')); publish(); },   // v41: Echt or Symbole
     'light.toggle': function (a) { Z.lights.toggle(a.id); },
     'light.brightness': function (a) { Z.lights.setBrightness(a.id, a.b); },
     'light.color': function (a) { Z.lights.setColor(a.id, a.rgb ? { rgb: a.rgb } : { ct: a.ct }); },
