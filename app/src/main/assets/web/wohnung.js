@@ -10,6 +10,7 @@
 
   // ============================================================ the glass plan (also the screensaver's)
   var NS = 'http://www.w3.org/2000/svg';
+  var PIN_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum' };
   function sv(tag, a, p) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; }
   /** Every placed device with its live state, for the dots on the plan. */
   function planDevices() {
@@ -44,11 +45,10 @@
         fill: sel ? 'rgba(var(--wn-c), .2)' : 'rgba(255,255,255,.04)', stroke: sel ? 'rgba(var(--wn-hi), .9)' : 'rgba(255,255,255,.07)', 'stroke-width': sel ? 2 : 1 }, svg);
       if (sel) { var c = P(r.x + r.w / 2, r.y + r.h / 2); sv('ellipse', { cx: c[0], cy: c[1], rx: r.w * K * .55, ry: r.h * K * TILT * .55, fill: 'url(#' + pre + 'Lit)' }, svg); }
     });
-    devs.forEach(function (d) {
-      if (d.extra) return;
-      var on = d.on && !d.dead, c = P(d.x, d.y, 0);
-      if (on) sv('circle', { cx: c[0], cy: c[1], r: 15, fill: d.color, opacity: .28 }, svg);
-      sv('circle', { cx: c[0], cy: c[1], r: on ? 5.5 : 3.8, fill: on ? d.color : 'rgba(255,255,255,.4)' }, svg);
+    devs.forEach(function (d) {                                                 // the glow of what is on, on the floor
+      if (d.extra || !(d.on && !d.dead)) return;
+      var c = P(d.x, d.y, 0);
+      sv('ellipse', { cx: c[0], cy: c[1], rx: 34, ry: 34 * TILT, fill: d.color, opacity: .3 }, svg);
     });
     var T = 10, parts = [];
     W.forEach(function (w) {
@@ -65,6 +65,20 @@
       });
       sv('polygon', { points: pts([[x0, y0, WH], [x1, y0, WH], [x1, y1, WH], [x0, y1, WH]]), fill: 'rgba(var(--wn-top), .85)' }, svg);
     });
+    // v39.1: every device as a pin with its icon (like the phone plan) – on top of the glass, far ones first
+    devs.filter(function (d) { return !d.extra; }).map(function (d) { return { d: d, k: (d.x - CX) * sa + (d.y - CY) * ca }; })
+      .sort(function (a, b) { return a.k - b.k; }).forEach(function (e) {
+        var d = e.d, on = d.on && !d.dead, f = P(d.x, d.y, 0), q = P(d.x, d.y, 46), foc = o.focus && o.focus === d.key;
+        sv('line', { x1: f[0], y1: f[1], x2: q[0], y2: q[1], stroke: 'rgba(255,255,255,.45)', 'stroke-width': 1.2 }, svg);
+        sv('circle', { cx: f[0], cy: f[1], r: 2.4, fill: 'rgba(255,255,255,.7)' }, svg);
+        if (on) sv('circle', { cx: q[0], cy: q[1], r: 22, fill: d.color, opacity: .28 }, svg);
+        if (foc) sv('circle', { cx: q[0], cy: q[1], r: 19.5, fill: 'none', stroke: '#fff', 'stroke-width': 2.5 }, svg);
+        sv('circle', { cx: q[0], cy: q[1], r: 14.5, fill: on ? d.color : 'rgba(16, 19, 34, .86)', stroke: on ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.35)', 'stroke-width': 1.2, opacity: d.dead ? .55 : 1 }, svg);
+        var g = sv('g', { transform: 'translate(' + (q[0] - 8).toFixed(1) + ',' + (q[1] - 8).toFixed(1) + ') scale(.6667)', style: 'color:' + (on ? '#141726' : 'rgba(255,255,255,.85)') }, svg);
+        try { g.innerHTML = window.icon ? icon(PIN_ICON[d.kind] || 'bulb').replace(/^<svg[^>]*>|<\/svg>$/g, '') : ''; } catch (x) { /* old WebView: no icon */ }
+        g.setAttribute('fill', 'none'); g.setAttribute('stroke', 'currentColor'); g.setAttribute('stroke-width', '1.8');
+        g.setAttribute('stroke-linecap', 'round'); g.setAttribute('stroke-linejoin', 'round');
+      });
     if (o.labels !== false) R.forEach(function (r) {
       var c = P(r.x + r.w / 2, r.y + r.h / 2, 0), t = sv('text', { x: c[0], y: c[1] + 4, 'text-anchor': 'middle', class: 'wn-lbl' + (r.id === room ? ' sel' : '') }, svg);
       t.textContent = r.name.toUpperCase();
@@ -276,8 +290,12 @@
     }
     var devs = []; rooms.forEach(function (x) { x.devs.forEach(function (d) { if (!d.extra) devs.push(d); }); });
     var ps = JSON.stringify([room, tint, devs.map(function (d) { return [d.key, d.on && !d.dead, d.color]; })]);
-    if (ps !== planSig) { planSig = ps; drawGlass($('wnPlan'), { room: room, devs: devs, pre: 'wn' }); }
+    var fk = focusKey();
+    ps += fk;
+    if (ps !== planSig) { planSig = ps; drawGlass($('wnPlan'), { room: room, devs: devs, pre: 'wn', focus: fk }); }
   }
+  function focusKey() { var a = document.activeElement, k = a && a.dataset && a.dataset.key || ''; return k.indexOf('wn:') === 0 ? k.slice(3) : ''; }
+  document.addEventListener('focusin', function (e) { if (e.target && e.target.closest && e.target.closest('#wnTiles')) render(); });   // the focused tile's pin lights up
   var soonT = null;
   function soon(ms) { clearTimeout(soonT); soonT = setTimeout(function () { if (Z.floorplan.update) Z.floorplan.update(); render(); }, ms || 600); }
   function visibleNow() { return !page.hidden && !document.hidden && !(Z.away && Z.away()); }
