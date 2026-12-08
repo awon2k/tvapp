@@ -58,6 +58,21 @@ final class RoborockProto {
         return c.doFinal(data);
     }
 
+    /** v40.2: one message without the length (as sent over the cloud's MQTT). */
+    static byte[] buildRaw(Msg m, String localKey) throws Exception {
+        byte[] p = build(m, localKey);
+        return java.util.Arrays.copyOfRange(p, 4, p.length);
+    }
+
+    /** v40.2: one message as it comes over MQTT (no length in front); null if it is not one. */
+    static Msg parseRaw(byte[] frame, String localKey) throws Exception {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        b.write(ByteBuffer.allocate(4).putInt(frame.length).array());
+        b.write(frame);
+        List<Msg> l = parse(b, localKey);
+        return l.isEmpty() ? null : l.get(0);
+    }
+
     /** One message, length-prefixed for TCP. */
     static byte[] build(Msg m, String localKey) throws Exception {
         ByteArrayOutputStream body = new ByteArrayOutputStream();
@@ -126,6 +141,13 @@ final class RoborockProto {
     /** The JSON payload of one call: {"dps":{"101":"{\"id\":…,\"method\":…,\"params\":…}"},"t":…}. */
     static byte[] rpcPayload(int id, String method, String paramsJson, long ts) {
         String inner = "{\"id\":" + id + ",\"method\":" + quote(method) + ",\"params\":" + (paramsJson == null || paramsJson.isEmpty() ? "[]" : paramsJson) + "}";
+        return ("{\"dps\":{\"101\":" + quote(inner) + "},\"t\":" + ts + "}").getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** v40.2: a call that answers with a blob over MQTT (the map): with the "security" the robot encrypts it for. */
+    static byte[] rpcPayload(int id, String method, String paramsJson, long ts, String endpoint, String nonceHex) {
+        String inner = "{\"id\":" + id + ",\"method\":" + quote(method) + ",\"params\":" + (paramsJson == null || paramsJson.isEmpty() ? "[]" : paramsJson)
+                + ",\"security\":{\"endpoint\":" + quote(endpoint) + ",\"nonce\":" + quote(nonceHex) + "}}";
         return ("{\"dps\":{\"101\":" + quote(inner) + "},\"t\":" + ts + "}").getBytes(StandardCharsets.UTF_8);
     }
 

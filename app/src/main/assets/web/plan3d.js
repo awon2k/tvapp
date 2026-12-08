@@ -23,6 +23,7 @@
     '.p3 .hic{fill:none;stroke:rgba(255,255,255,.82);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}' +
     '.p3 .hdev.on .hic{stroke:#121420}.p3 .hdev.gone{opacity:.4}.p3 .hdev.dim{opacity:.45}.p3 .hdev.foc .hdot{stroke:#fff;stroke-width:5}' +
     '.p3 .hdev.foc .hhalo{opacity:.4}.p3 .hdev.busy .hhalo{opacity:.45;animation:p3busy 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}' +
+    '.p3 .htrail{fill:none;stroke:#7fe3c4;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;opacity:.38}' +
     '@keyframes p3busy{0%,100%{transform:scale(.85);opacity:.5}50%{transform:scale(1.35);opacity:.15}}';
   var styled = false;
   function style() {
@@ -112,6 +113,10 @@
       sv('stop', { offset: 1, 'stop-color': st.color, 'stop-opacity': 0 }, rg);
       sv('circle', { cx: pos[0], cy: pos[1], r: p.kind === 'bulb' ? 340 : 240, fill: 'url(#' + id + ')', 'clip-path': 'url(#' + pre + 'c-' + p.room + ')' }, floor);
     });
+    if (o.trail && o.trail.length > 1) {                                    // v40.2: the robot's way so far, on the floor
+      var tr = o.trail.map(function (q) { return [Math.max(0, Math.min(g.w, q[0])), Math.max(0, Math.min(g.h, q[1]))]; });
+      sv('polyline', { points: pts(tr), class: 'htrail' }, floor);
+    }
     var devs = [];
     g.places.forEach(function (p) {
       var st = sts[p.key];

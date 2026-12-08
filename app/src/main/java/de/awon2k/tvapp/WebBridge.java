@@ -74,6 +74,7 @@ public class WebBridge {
     private final WebView web;
     private final ExecutorService worker = Executors.newFixedThreadPool(3);
     private final ExecutorService robotWorker = Executors.newSingleThreadExecutor();   // v37: one robot call after the other
+    private final ExecutorService mapWorker = Executors.newSingleThreadExecutor();     // v40.2: the robot's map (cloud)
     private final Map<String, String> imageCache = new ConcurrentHashMap<>();
 
     WebBridge(Activity activity, WebView web) {
@@ -89,6 +90,7 @@ public class WebBridge {
     void shutdown() {
         worker.shutdownNow();
         robotWorker.shutdownNow();
+        mapWorker.shutdownNow();
     }
 
     // ------------------------------------------------------------------ apps
@@ -565,6 +567,13 @@ public class WebBridge {
      */
     @JavascriptInterface
     public void robot(final int id, final String what, final String arg, final String extra) {
+        if ("map".equals(what)) {                                // v40.2: the map comes from the cloud and may take seconds – its own line
+            mapWorker.execute(() -> {
+                try { deliver(id, true, Roborock.map(activity.getApplicationContext())); }
+                catch (Exception e) { deliver(id, false, e.getMessage() == null ? e.toString() : e.getMessage()); }
+            });
+            return;
+        }
         robotWorker.execute(() -> {
             try {
                 Context c = activity.getApplicationContext();
