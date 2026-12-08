@@ -71,7 +71,7 @@
       var g = Z.floorplan.geometry();
       if (!g || !g.rooms || !g.rooms.length) return;
       var live = Z.robotMap && Z.robotMap.state();
-      var svg = Plan3D.render(g, { view: c.view, vb: c.vb || null, focus: c.focus, state: stateFn(), icon: iconOf, lite: true, tint: tint, labels: o.labels !== false, id: c.id, trail: live ? live.trail : null });
+      var svg = Plan3D.render(g, { view: c.view, vb: c.vb || null, focus: c.focus, state: stateFn(), icon: iconOf, lite: true, tint: tint, labels: o.labels !== false, id: c.id, trail: live ? live.trail : null, ring: !!o.ring });
       if (c.svg && c.svg.parentNode === host) host.replaceChild(svg, c.svg); else host.appendChild(svg);
       c.svg = svg;
     };
@@ -91,17 +91,25 @@
         if (i < N) c.t = setTimeout(step, 55);
       })();
     };
-    /** Turns slowly (one turn in 4 minutes) – the screensaver; still = just one picture. */
-    c.spin = function (still) {
-      c.draw();
-      if (still) { c.spinT = setInterval(function () { if (!document.hidden && Z.robot && (Z.robot.status().cleaning || (Z.robotMap && Z.robotMap.state()))) c.draw(); }, 1000); return; }   // sparsam: only the robot moves
-      var last = Date.now();
+    /** v40.4: the screensaver – no turning: the angle that shows the flat best (big, pins apart) in this box, chosen
+     * again when the box changes (bigger while the robot cleans). Redrawn each second only while the robot moves. */
+    c.spin = function () {
+      var aspectWas = 0;
+      function look() {
+        var g = Z.floorplan.geometry(), w = host.clientWidth, h = host.clientHeight;
+        if (!g || !g.rooms || !g.rooms.length || !w || !h) return;
+        var asp = Math.round(w / h * 20) / 20;
+        if (asp === aspectWas) return;
+        aspectWas = asp;
+        var st = stateFn(), places = g.places.filter(function (p) { return st(p); }).map(function (p) { return Plan3D.posOf(p); });
+        c.view.a = Plan3D.bestAngle(g, c.view.tilt, places, asp);
+      }
+      look(); c.draw();
       c.spinT = setInterval(function () {
-        if (document.hidden) { last = Date.now(); return; }
-        var now = Date.now();
-        c.view.a = (c.view.a + (now - last) * .0015) % 360; last = now;
-        c.draw();
-      }, 250);
+        if (document.hidden) return;
+        var was = aspectWas; look();
+        if (aspectWas !== was || (Z.robot && (Z.robot.status().cleaning || (Z.robotMap && Z.robotMap.state())))) c.draw();
+      }, 1000);
     };
     c.off = function () { clearTimeout(c.t); clearInterval(c.spinT); if (c.svg && c.svg.parentNode) c.svg.parentNode.removeChild(c.svg); all.splice(all.indexOf(c), 1); };
     all.push(c);
@@ -136,6 +144,6 @@
     /** The cover's colour for every plan (null: the usual blue). */
     tint: function (rgb) { var t = rgb ? rgb.join(',') : null; if (t === (tint ? tint.join(',') : null)) return; tint = rgb || null; all.forEach(function (c) { c.draw(); }); },
     /** The screensaver's plan: returns a function that takes it away. */
-    spin: function (host, still) { var c = mount(host, { labels: false, id: 'tps' }); c.spin(still); return c.off; }
+    spin: function (host) { var c = mount(host, { labels: false, id: 'tps', ring: true }); c.spin(); return c.off; }
   };
 })();

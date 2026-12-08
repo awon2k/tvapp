@@ -23,6 +23,7 @@
     '.p3 .hic{fill:none;stroke:rgba(255,255,255,.82);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}' +
     '.p3 .hdev.on .hic{stroke:#121420}.p3 .hdev.gone{opacity:.4}.p3 .hdev.dim{opacity:.45}.p3 .hdev.foc .hdot{stroke:#fff;stroke-width:5}' +
     '.p3 .hdev.foc .hhalo{opacity:.4}.p3 .hdev.busy .hhalo{opacity:.45;animation:p3busy 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}' +
+    '.p3 .hring circle{fill:none;vector-effect:non-scaling-stroke}.p3 .hring1{stroke:rgba(255,255,255,.12);stroke-width:1}.p3 .hring2{stroke:rgba(255,255,255,.42);stroke-width:1.4;stroke-dasharray:5 8}' +
     '.p3 .htrail{fill:none;stroke:#7fe3c4;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;opacity:.38}' +
     '@keyframes p3busy{0%,100%{transform:scale(.85);opacity:.5}50%{transform:scale(1.35);opacity:.15}}';
   var styled = false;
@@ -42,12 +43,19 @@
   function flatBox(g) { var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; g.rooms.forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); }); return [x0, y0, x1, y1]; }
   function posOf(p, st) { return (st && st.at) || POS[p.key] || [p.x, p.y]; }      // st.at: where it is now (the robot in the room it cleans)
 
-  /** The view box that fits the flat – or, with a device chosen, a close-up of it. */
-  function wantVB(g, view, focus) {
+  /** The ring round the flat: [cx, cy, r] in plan units. */
+  function ringOf(g) { var fb = flatBox(g); return [(fb[0] + fb[2]) / 2, (fb[1] + fb[3]) / 2, Math.hypot(fb[2] - fb[0], fb[3] - fb[1]) / 2 * 1.04]; }
+
+  /** The view box that fits the flat – or, with a device chosen, a close-up of it. ring: room for the rings too. */
+  function wantVB(g, view, focus, ring) {
     var fb = flatBox(g), xs = [], ys = [];
     [[fb[0], fb[1]], [fb[2], fb[1]], [fb[2], fb[3]], [fb[0], fb[3]]].forEach(function (c) {
       [-SLAB, WALL_H, LIFT].forEach(function (z) { var q = proj(g, view, c[0], c[1], z); xs.push(q[0]); ys.push(q[1]); });
     });
+    if (ring && !focus) {
+      var rc = ringOf(g), m = proj(g, view, rc[0], rc[1], 0), ry = rc[2] * Math.cos(view.tilt * Math.PI / 180);
+      xs.push(m[0] - rc[2], m[0] + rc[2]); ys.push(m[1] - ry, m[1] + ry);
+    }
     var x0 = Math.min.apply(null, xs) - 24, x1 = Math.max.apply(null, xs) + 24, y0 = Math.min.apply(null, ys) - 50, y1 = Math.max.apply(null, ys) + 20;
     var b = [x0, y0, x1 - x0, y1 - y0];
     var p = focus && g.places.filter(function (x) { return x.key === focus; })[0];
@@ -66,7 +74,7 @@
   function render(g, o) {
     style();
     var view = o.view || { a: 32, tilt: 54 }, focus = o.focus || null, state = o.state, icon = o.icon || function () { return ''; };
-    var vb = o.vb || wantVB(g, view, focus);
+    var vb = o.vb || wantVB(g, view, focus, o.ring);
     var t = view.a * Math.PI / 180, ct = Math.cos(view.tilt * Math.PI / 180), pre = o.id || 'p3';
     var svg = sv('svg', { viewBox: vb.map(function (v) { return v.toFixed(1); }).join(' '), class: 'p3 hplan', preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': o.hit ? 'false' : 'true' });
     var defs = sv('defs', {}, svg);
@@ -74,6 +82,11 @@
     var floorM = 'matrix(' + [A, B, C, D, -(A * g.w / 2 + C * g.h / 2), -(B * g.w / 2 + D * g.h / 2)].map(function (v) { return v.toFixed(4); }).join(' ') + ')';
     var fb = flatBox(g), x0 = fb[0], y0 = fb[1], x1 = fb[2], y1 = fb[3];
     var P = function (x, y, z) { return proj(g, view, x, y, z); };
+    if (o.ring) {                                                           // v40.4: the screensaver's rings round the flat, on its floor
+      var rg = sv('g', { transform: floorM, class: 'hring' }, svg), rc = ringOf(g);
+      sv('circle', { cx: rc[0], cy: rc[1], r: rc[2] * .93, class: 'hring1' }, rg);
+      sv('circle', { cx: rc[0], cy: rc[1], r: rc[2], class: 'hring2' }, rg);
+    }
     // the slab's edge
     var corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], sides = [];
     for (var i = 0; i < 4; i++) {
@@ -194,5 +207,19 @@
   /** The view box from a to b (k 0…1, eased by the caller). */
   function mix(a, b, k) { return a.map(function (v, i) { return v + (b[i] - v) * k; }); }
 
-  window.Plan3D = { render: render, wantVB: wantVB, mix: mix, POS: POS, KIND_IC: KIND_IC, posOf: posOf };
+  /** v40.4: the fixed angle that shows the flat best in a box of aspect w/h: big, with the pins far apart. */
+  function bestAngle(g, tilt, places, aspect) {
+    var top = null;
+    for (var k = 0; k < 24; k++) {
+      var a = Math.floor(k / 6) * 90 + 20 + (k % 6) * 10;                 // corner views only (20–70° in each quarter): it stays 3D
+      var view = { a: a, tilt: tilt }, vb = wantVB(g, view, null, true), s = Math.min(1000 * aspect / vb[2], 1000 / vb[3]);   // pixels a unit in a box 1000 high
+      var q = places.map(function (p) { var h = proj(g, view, p[0], p[1], LIFT); return [h[0] * s, h[1] * s]; }), pen = 0;
+      for (var i = 0; i < q.length; i++) for (var j = i + 1; j < q.length; j++) { var d = Math.hypot(q[i][0] - q[j][0], q[i][1] - q[j][1]); if (d < 70) pen += (70 - d) * (70 - d); }
+      var sc = s * 1000 - pen * .4;
+      if (!top || sc > top.sc) top = { a: a, sc: sc };
+    }
+    return top ? top.a : 32;
+  }
+
+  window.Plan3D = { render: render, wantVB: wantVB, mix: mix, POS: POS, KIND_IC: KIND_IC, posOf: posOf, bestAngle: bestAngle };
 })();
