@@ -16,8 +16,9 @@
   var DEMO = !Z.isNative && /[?&]demo\b/.test(location.search);
   var ID = 'wiz-ambilight', NAME = 'Ambilight Wohnzimmer', GLOW = '#b48cff';
   var cfg = Z.load('wiz', {});                       // {ip, mac, at}
+  if (/[?&]demo\b/.test(location.search) && !cfg.user) cfg.user = { fadeIn: 1000, fadeOut: 500 };
   var st = DEMO ? { on: true, dim: 62, offline: false } : { on: false, dim: null, offline: false };
-  var fails = 0, finding = null, lastFind = 0, readAt = 0, described = !!cfg.described;
+  var fails = 0, finding = null, lastFind = 0, readAt = 0, described = cfg.described === 2;   // v40.8: once more after the update (and the questions below)
 
   function log(line) { try { if (N && N.log) N.log(String(line).slice(0, 290)); } catch (e) { /* no log */ } }
   function changed() {
@@ -84,12 +85,28 @@
   /** Once: what the box says about itself – for the event log, to learn what else it can do. */
   function describe() {
     if (described || !cfg.ip) return;
-    described = true; cfg.described = true; Z.save('wiz', cfg);
-    ['getSystemConfig', 'getModelConfig', 'getUserConfig'].reduce(function (p, m) {
+    described = true; cfg.described = 2; Z.save('wiz', cfg);
+    var missing = [];
+    ['getSystemConfig', 'getModelConfig', 'getUserConfig'].concat(PROBE).reduce(function (p, m) {
       return p.then(function () {
-        return call(m).then(function (r) { log('Ambilight ' + m + ': ' + JSON.stringify(r.result || r)); }, function (e) { log('Ambilight ' + m + ': ' + e.message); });
+        return call(m).then(function (r) {
+          var res = r.result || r, txt = JSON.stringify(res);
+          for (var i = 0; i < txt.length; i += 260) log('Ambilight ' + m + (i ? ' (weiter)' : '') + ': ' + txt.slice(i, i + 260));
+          if (m === 'getUserConfig') { cfg.user = res; Z.save('wiz', cfg); changed(); }
+        }, function (e) { if (PROBE.indexOf(m) >= 0) missing.push(m); else log('Ambilight ' + m + ': ' + e.message); });
       });
-    }, Promise.resolve());
+    }, Promise.resolve()).then(function () { if (missing.length) log('Ambilight kennt nicht: ' + missing.join(', ')); });
+  }
+  // v40.8: questions the WiZ app may ask a sync box – only reading; what it answers shows how its sync settings work
+  var PROBE = ['getSyncConfig', 'getSyncState', 'getSyncPilot', 'getSyncMode', 'getSyncSettings', 'getTvSyncConfig', 'getTvSync', 'getHdmiConfig',
+    'getHdmiState', 'getVideoSync', 'getAutoSyncConfig', 'getPowerConfig', 'getWcConfig', 'getFadeConfig', 'getEffectConfig', 'getStripConfig',
+    'getZoneConfig', 'getSceneConfig', 'getPower'];
+  /** Fading (like the WiZ app's settings): fadeIn / fadeOut in ms, if the box reports them in getUserConfig. */
+  function setFade(which, ms) {
+    var k = which === 'out' ? 'fadeOut' : 'fadeIn', p = {}; p[k] = Math.max(0, Math.min(10000, Math.round(ms)));
+    if (DEMO) { cfg.user = Object.assign(cfg.user || {}, p); changed(); return Promise.resolve(); }
+    return call('setUserConfig', p).then(function () { cfg.user = Object.assign(cfg.user || {}, p); Z.save('wiz', cfg); log('Ambilight: ' + k + ' ' + p[k] + ' ms'); changed(); },
+      function (e) { log('Ambilight lehnt ab: setUserConfig ' + JSON.stringify(p) + ' → ' + e.message); Z.toast('Ambilight: Überblenden geht nur in der WiZ-App'); });
   }
 
   function take(r) {
@@ -114,6 +131,7 @@
     [31, 'Puls', 1], [32, 'Steampunk', 1]].map(function (x) { return { id: x[0], name: x[1], dyn: !!x[2] }; });
   var TEMPS = [2200, 2700, 3500, 4500, 5500, 6500];
   var SPEEDS = [[30, 'Langsam'], [100, 'Mittel'], [180, 'Schnell']];
+  var FADES = [0, 250, 500, 1000, 2000, 3000];
   function sceneOf(id) { return SCENES.filter(function (x) { return x.id === +id; })[0] || null; }
   /** What the box does now: 'scene', 'color', 'white' – or 'sync' (none of those: it follows the picture). */
   function modeOf(r) {
@@ -183,6 +201,14 @@
     if (sc && sc.dyn) items.push({ icon: 'timer', label: 'Tempo: ' + (SPEEDS.filter(function (x) { return Math.abs(x[0] - i.speed) < 40; })[0] || [0, i.speed + ' %'])[1], run: function () { setTimeout(function () {
       Z.options('Ambilight · Tempo', SPEEDS.map(function (x) { return { icon: 'timer', label: x[1], run: function () { setSpeed(x[0]); } }; }));
     }, 60); } });
+    var u = cfg.user || {};
+    ['in', 'out'].forEach(function (w) {
+      var k = w === 'out' ? 'fadeOut' : 'fadeIn';
+      if (u[k] == null) return;
+      items.push({ icon: 'timer', label: (w === 'out' ? 'Ausblenden: ' : 'Einblenden: ') + (u[k] / 1000).toFixed(2).replace('.', ',') + ' s', run: function () { setTimeout(function () {
+        Z.options('Ambilight · ' + (w === 'out' ? 'Ausblenden' : 'Einblenden'), FADES.map(function (ms) { return { icon: 'timer', label: (ms / 1000).toString().replace('.', ',') + ' s', run: function () { setFade(w, ms); } }; }));
+      }, 60); } });
+    });
     if (!cfg.noDim) items.push({ icon: 'sliders', label: 'Helligkeit: ' + (st.dim || '–') + ' %', run: function () { setTimeout(function () {
       Z.options('Ambilight · Helligkeit', [10, 25, 50, 75, 100].map(function (b) { return { icon: 'sun', label: b + ' %', run: function () { setBrightness(b); } }; }));
     }, 60); } });
@@ -272,10 +298,10 @@
   var sheetBase = Z.openSheet;
   Z.openSheet = function (id) { if (id === ID) return menu(); return sheetBase ? sheetBase(id) : null; };
   Z.ambilight = {
-    id: ID, menu: menu, scene: setScene, color: setColorRgb, temp: setTemp, speed: setSpeed, sync: toSync,
+    id: ID, menu: menu, scene: setScene, color: setColorRgb, temp: setTemp, speed: setSpeed, sync: toSync, fade: setFade,
     status: function () { var i = info(); return { known: known(), ip: cfg.ip || '', on: !!st.on, dim: st.dim, offline: !!st.offline, raw: st.raw || null, noDim: !!cfg.noDim,
       mode: i.mode, sceneId: i.sceneId, speed: i.speed, temp: i.temp, rgb: i.rgb, text: i.text, syncKnown: !!(cfg.syncPilot && Object.keys(cfg.syncPilot).length),
-      scenes: SCENES, temps: TEMPS, speeds: SPEEDS }; },
+      scenes: SCENES, temps: TEMPS, speeds: SPEEDS, fadeIn: (cfg.user || {}).fadeIn, fadeOut: (cfg.user || {}).fadeOut, fades: FADES }; },
     find: function () { return find(true); },
     forget: function () { cfg = {}; described = false; /* ways and noDim go too */ Z.save('wiz', cfg); st = { on: false, dim: null, offline: false }; changed(); }
   };

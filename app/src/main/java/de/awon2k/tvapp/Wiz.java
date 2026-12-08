@@ -22,7 +22,7 @@ final class Wiz {
     private static final Pattern LAN = Pattern.compile("^(10\\.\\d{1,3}|192\\.168|172\\.(1[6-9]|2\\d|3[01]))\\.\\d{1,3}\\.\\d{1,3}$");
     private static final Pattern LOOP = Pattern.compile("^127\\.0\\.0\\.1$");
     /** Only these – reading the state and the device's own description, and setting light state. */
-    private static final Pattern METHOD = Pattern.compile("^\\{\"method\":\"(getPilot|setPilot|setState|getSystemConfig|getModelConfig|getUserConfig|getDevInfo)\",\"params\":\\{[^{}]{0,300}\\}\\}$");
+    private static final Pattern METHOD = Pattern.compile("^\\{\"method\":\"(getPilot|setPilot|setState|getSystemConfig|getModelConfig|getUserConfig|getDevInfo|setUserConfig|getSyncConfig|getSyncState|getSyncPilot|getSyncMode|getSyncSettings|getTvSyncConfig|getTvSync|getHdmiConfig|getHdmiState|getVideoSync|getAutoSyncConfig|getPowerConfig|getWcConfig|getFadeConfig|getEffectConfig|getStripConfig|getZoneConfig|getSceneConfig|getPower)\",\"params\":\\{[^{}]{0,300}\\}\\}$");     // v40.8: read-only "get…" questions to learn the sync box, and setUserConfig (fading)
 
     static boolean okIp(String ip) { return ip != null && (LAN.matcher(ip).matches() || LOOP.matcher(ip).matches()); }
 
