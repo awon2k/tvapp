@@ -49,9 +49,10 @@
     // v37.12: the Ambilight round the living-room TV (WiZ sync box) – before the bedroom one, so that one keeps its Govee light.
     // frame: [y, x from, x to, z from, z to] round the TV; floor: where its light falls on the floor
     { key: 'ambi-living', room: 'living', kind: 'ambi', x: 189, y: 553, z: 74, frame: [553.5, 22, 356, 19, 71], floor: [189, 480],
-      prefer: /ambilight\s*wohnzimmer/i, match: /ambilight\s*wohnzimmer/i, label: 'Ambilight', draw: { line: [[22, 563], [356, 563]] } },
+      prefer: /ambilight\s*wohnzimmer/i, match: /ambilight\s*wohnzimmer/i, label: 'Ambilight', draw: { line: [[22, 563], [356, 563]] }, with: 'tv-living',
+      device: { art: 'syncbox', at: [58, 530] } },   // v41.1: the Philips Hue Play HDMI Sync Box 8K, on the TV board left of the soundbar
     { key: 'ambi', room: 'bed', kind: 'ambi', x: 185, y: 578, z: 66, frame: [576.5, 80, 290, 23, 63], floor: [185, 640],
-      match: /backlight|ambi|fernseh|\btv\b/i, label: 'TV-Hintergrund', draw: { line: [[80, 575], [290, 575]] } },
+      match: /backlight|ambi|fernseh|\btv\b/i, label: 'TV-Hintergrund', draw: { line: [[80, 575], [290, 575]] }, with: 'tv-bed' },
     { key: 'rope', room: 'bed', kind: 'rope', x: 593, y: 820, z: 36, match: /neon|rope/i, label: 'Neon Rope',
       draw: { line: [[586, 730], [578, 760], [586, 790], [578, 820], [586, 850], [578, 880], [586, 910]] } },
     // the two strips behind the wardrobe: together a frame on the wall, each lighting three sides of its half – no light where
@@ -1251,7 +1252,7 @@
       assign();
       return { w: W, h: H, rooms: ROOMS.map(function (r) { return { id: r.id, name: r.name, x: r.x, y: r.y, w: r.w, h: r.h }; }), walls: WALLS, windows: WINDOWS,
         places: PLACES.map(function (p) { var d = assigned[p.key]; return { key: p.key, room: p.room, kind: p.kind, x: p.x, y: p.y, label: p.label, mode: p.mode || 'licht', light: d ? d.id : null,
-          draw: p.draw || null, with: p.with || null, minor: !!p.minor }; }) };   // v41: its shape from above, the pin it shares, a small pin
+          draw: p.draw || null, with: p.with || null, minor: !!p.minor, device: p.device || null }; }) };   // v41: its shape from above, the pin it shares, a small pin
     },
     update: update,
     page: page,

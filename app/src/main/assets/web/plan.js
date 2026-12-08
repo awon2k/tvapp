@@ -69,7 +69,7 @@
    * Returns {draw, focusOn(key), setRoom(id), spin(), off()}. */
   function mount(host, o) {
     o = o || {};
-    var c = { view: { a: o.a != null ? o.a : 32, tilt: o.tilt || 54 }, focus: null, room: null, vb: null, svg: null, t: 0, spinT: 0, id: o.id || 'tp' + all.length };
+    var c = { view: { a: o.a != null ? o.a : Plan3D.VIEW_A, tilt: o.tilt || 54 }, focus: null, room: null, vb: null, svg: null, t: 0, spinT: 0, id: o.id || 'tp' + all.length };
     c.draw = function () {
       var g = Z.floorplan.geometry();
       if (!g || !g.rooms || !g.rooms.length) return;
@@ -108,7 +108,7 @@
         if (asp === aspectWas) return;
         aspectWas = asp;
         var st = stateFn(), places = g.places.filter(function (p) { return st(p); }).map(function (p) { return Plan3D.posOf(p); });
-        c.view.a = Plan3D.bestAngle(g, c.view.tilt, places, asp);
+        c.view.a = Plan3D.bestAngle(g, c.view.tilt, places, asp, Plan3D.VIEW_A);   // from the couch's side
       }
       look(); c.draw();
       c.relook = function () { aspectWas = 0; look(); c.draw(); };      // another look: its best angle
