@@ -202,14 +202,17 @@
     },
     resetCare: function (key) { return setting('reset_consumable', [key], null, 'Zurückgesetzt'); },
     clean: function (segs, repeat) {
+      target = (rooms.filter(function (r) { return segs && segs.indexOf(r.seg) >= 0; })[0] || {}).name || null;   // v40.1: for the plan
       if (!segs || !segs.length) return act('start');
       return call('cmd', 'roomsx', JSON.stringify({ rooms: segs, repeat: repeat || 1 })).then(function () {
         Z.toast('Saugroboter saugt ' + segs.length + (segs.length === 1 ? ' Raum' : ' Räume') + (repeat > 1 ? ' · ' + repeat + '×' : ''));
         setTimeout(refresh, 1500);
       }, function (e) { Z.toast('Saugroboter: ' + (e && e.message || e)); });
     },
-    roomList: function () { return rooms; }
+    roomList: function () { return rooms; },
+    target: function () { return status().cleaning ? target : (target = null); }   // the room TV2K sent it to, while it cleans
   };
+  var target = null;
   function pad(t) { return t[0] + ':' + ('0' + t[1]).slice(-2); }
 
   Z.hooks.robot = Z.hooks.robot || [];

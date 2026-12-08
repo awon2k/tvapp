@@ -18,9 +18,46 @@
         return l ? { on: !!l.on && !l.offline, color: l.color || '#ffd27a', b: l.b, off: !!l.offline, name: l.name } : null;
       }
       var d = D[p.key];
+      if (p.kind === 'robot' && Z.robot && !Z.robot.status().cleaning) since = 0;
+      if (p.kind === 'robot' && Z.robot) {                       // v40.1: cleaning – lit, pulsing, in the room it was sent to (if TV2K sent it)
+        var rs = Z.robot.status(), at = null;
+        if (rs.cleaning) at = robotAt();
+        return { on: !!rs.cleaning, busy: !!rs.cleaning, color: '#7fe3c4', off: !rs.online, name: rs.name, at: at };
+      }
       return d ? { on: !!d.on, color: d.color || '#9cc0ff', off: !!d.off, name: d.label } : { on: false, color: '#9cc0ff', name: p.label };
     };
   }
+
+  /** v40.1: where the robot is drawn while it cleans. Its real position is not known here (the robot sends its map only
+   * through the Roborock cloud), so it drives lanes in the room TV2K sent it to; on a full clean it goes room by room. */
+  var since = 0;
+  function lanes(r, d) {
+    var pad = Math.min(r.w, r.h) * .2, x0 = r.x + pad, x1 = r.x + r.w - pad, y0 = r.y + pad, y1 = r.y + r.h - pad, n = 4, pts = [], i;
+    for (i = 0; i < n; i++) { var y = y0 + (y1 - y0) * i / (n - 1); pts.push(i % 2 ? [x1, y] : [x0, y], i % 2 ? [x0, y] : [x1, y]); }
+    var len = 0; for (i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    d = d % (2 * len); if (d > len) d = 2 * len - d;                    // there and back
+    for (i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (d <= l) return [a[0] + (b[0] - a[0]) * d / l, a[1] + (b[1] - a[1]) * d / l];
+      d -= l;
+    }
+    return pts[pts.length - 1];
+  }
+  function robotAt() {
+    var g = Z.floorplan.geometry(), rooms = (g && g.rooms) || [];
+    if (!rooms.length) return null;
+    if (!since) since = Date.now();
+    var t = (Date.now() - since) / 1000, rm = Z.robot.target && Z.robot.target(), r = null;
+    if (rm) r = rooms.filter(function (x) { return x.name.toLowerCase() === String(rm).toLowerCase(); })[0];
+    if (!r) r = rooms[Math.floor(t / 45) % rooms.length];             // a full clean: 45 s per room, then the next
+    return lanes(r, t * 22);                                           // ~22 plan units a second
+  }
+  Z.plan_robotRoom = function () {                                     // the caption: which room it is in now
+    var g = Z.floorplan.geometry(), rooms = (g && g.rooms) || [], rm = Z.robot && Z.robot.target && Z.robot.target();
+    if (rm) return rm;
+    if (!since) since = Date.now();
+    return rooms.length ? rooms[Math.floor((Date.now() - since) / 45000) % rooms.length].name : '';
+  };
 
   /** A plan in host. o: {a, tilt, labels, id}. Returns {draw, focusOn(key), spin(still), off()}. */
   function mount(host, o) {
@@ -52,7 +89,7 @@
     /** Turns slowly (one turn in 4 minutes) – the screensaver; still = just one picture. */
     c.spin = function (still) {
       c.draw();
-      if (still) return;
+      if (still) { c.spinT = setInterval(function () { if (!document.hidden && Z.robot && Z.robot.status().cleaning) c.draw(); }, 1000); return; }   // sparsam: only the robot moves
       var last = Date.now();
       c.spinT = setInterval(function () {
         if (document.hidden) { last = Date.now(); return; }
