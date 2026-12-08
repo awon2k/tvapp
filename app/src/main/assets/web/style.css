@@ -1686,3 +1686,6 @@ body.sv-robot .saver .sv-left { bottom: calc(46vh + 5rem); }
 body.sv-robot .saver .saver-time { font-size: 6.4rem; letter-spacing: -.25rem; }
 body.sv-robot .saver .sv-weather { margin-top: 1rem; }
 .saver .sv-right, .saver .sv-plan, .saver .sv-left { transition: width .8s var(--ease), height .8s var(--ease), bottom .8s var(--ease); }
+
+/* v40.5: the caption under the plan, not inside the ring (the ring reaches the plan box's bottom edge) */
+.saver .sv-cap { margin-top: 1rem; }
