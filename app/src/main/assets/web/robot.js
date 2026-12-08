@@ -81,9 +81,29 @@
 
   function loadRooms() {
     return call('rooms').then(function (txt) {
-      try { rooms = typeof txt === 'string' ? JSON.parse(txt) : txt; } catch (e) { rooms = []; }
+      try { cloudRooms = typeof txt === 'string' ? JSON.parse(txt) : txt; } catch (e) { cloudRooms = []; }
+      named();
+      if (Z.robotMap && Z.robotMap.once) Z.robotMap.once();               // the map tells which room is which
       return rooms;
     }, function () { return rooms; });
+  }
+
+  /** v40.3: room names – the own name (set on TV or phone) first, then the Roborock app's, then what the map shows
+   * ("Raum 16" that lies where the plan has the kitchen is "Küche"), then "Raum 16". */
+  var cloudRooms = [], own = Z.load('robotNames', {});
+  function named() {
+    rooms = (cloudRooms || []).map(function (r) {
+      var o = own[r.seg], auto = !o && !r.cloud && Z.robotMap && Z.robotMap.nameOf ? Z.robotMap.nameOf(r.seg) : '';
+      return { seg: r.seg, name: o || (r.cloud ? r.name : auto || r.name), roborock: r.cloud ? r.name : '', own: !!o, auto: !!auto && !o,
+        m2: Z.robotMap && Z.robotMap.areaOf ? Z.robotMap.areaOf(r.seg) : 0 };
+    });
+    return rooms;
+  }
+  function rename(seg, name) {
+    name = String(name || '').trim().slice(0, 30);
+    if (name) own[seg] = name; else delete own[seg];
+    Z.save('robotNames', own);
+    named(); render();                                            // render tells the hooks (phone, panel, plan)
   }
 
   // ------------------------------------------------------------ the start-page card
@@ -146,7 +166,7 @@
     }
     if (what === 'cmd' && arg === 'roomsx') { s.state = 18; return '["ok"]'; }
     if (what === 'map') return JSON.stringify(demoMap());
-    if (what === 'rooms') return JSON.stringify([{ seg: 16, name: 'Wohnzimmer' }, { seg: 17, name: 'Schlafzimmer' }, { seg: 18, name: 'Küche' }, { seg: 19, name: 'Flur' }, { seg: 20, name: 'Bad' }]);
+    if (what === 'rooms') return JSON.stringify([16, 17, 18, 19, 20].map(function (n) { return { seg: n, name: 'Raum ' + n, cloud: false }; }));   // like an S5 without names
     return JSON.stringify(D);
   }
 
@@ -231,6 +251,7 @@
       }, function (e) { Z.toast('Saugroboter: ' + (e && e.message || e)); });
     },
     roomList: function () { return rooms; },
+    rename: rename, renamed: named,                               // v40.3
     map: function () { return call('map'); },                    // v40.2: position, way and rooms from the cloud (robotmap.js)
     target: function () { return status().cleaning ? target : (target = null); }   // the room TV2K sent it to, while it cleans
   };

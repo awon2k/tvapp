@@ -70,6 +70,12 @@
         rr.appendChild(tile('room:' + r.seg, pick[r.seg] ? 'active' : '', ic(pick[r.seg] ? 'star' : 'grid') + txt(r.name), function () { if (pick[r.seg]) delete pick[r.seg]; else pick[r.seg] = true; Z.keepFocus(render); }));
       });
       rs.appendChild(rr);
+      var rn = rr;                                                   // v40.3: give the rooms names (the plan's rooms) – or the Roborock app's
+      rn.appendChild(tile('names', '', ic('pencil') + txt('Räume benennen', rooms.some(function (r) { return /^Raum \d+$/.test(r.name); }) ? 'Namen fehlen' : 'Namen ändern'), function () {
+        Z.options('Welcher Raum?', rooms.map(function (r) {
+          return { icon: 'grid', label: r.name + (r.m2 ? ' · ' + r.m2 + ' m²' : '') + (r.auto ? ' · aus der Karte' : r.own ? ' · eigener Name' : ''), run: function () { setTimeout(function () { nameFor(r); }, 60); } };
+        }));
+      }));
       var rp = row('three');
       [1, 2, 3].forEach(function (n) { rp.appendChild(tile('rep:' + n, 'small' + (repeat === n ? ' active' : ''), txt(n + '×', n === 1 ? 'einmal' : n + ' Durchgänge'), function () { repeat = n; Z.keepFocus(render); })); });
       rs.appendChild(rp);
@@ -146,6 +152,12 @@
     Z.robot.refresh().then(function () { Z.keepFocus(render); });
     Z.robot.rooms().then(function () { Z.keepFocus(render); });
     Z.robot.loadDetails(true).then(function () { if (open) Z.keepFocus(render); });
+  }
+  function nameFor(r) {
+    var plan = Z.floorplan && Z.floorplan.geometry ? Z.floorplan.geometry().rooms : [];
+    var items = plan.map(function (p) { return { icon: p.name === r.name ? 'star' : 'grid', label: p.name, run: function () { Z.robot.rename(r.seg, p.name); Z.toast('Raum ' + r.seg + ' heißt jetzt ' + p.name); } }; });
+    if (r.own || r.auto) items.push({ icon: 'refresh', label: r.roborock ? 'Wie in der Roborock-App: ' + r.roborock : 'Ohne eigenen Namen', run: function () { Z.robot.rename(r.seg, ''); } });
+    Z.options(r.name + ' heißt …', items);
   }
   Z.hooks.robot.push(function () { if (open) Z.keepFocus(render); });
   Z.robotPanel = { open: show };

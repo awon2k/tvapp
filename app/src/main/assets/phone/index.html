@@ -205,6 +205,9 @@ textarea { min-height: 88px; resize: vertical; }
 .steps { margin: 6px 0 0 18px; padding: 0; color: var(--c2); font-size: 14px; line-height: 1.5; }
 .steps a { color: var(--accent-text); }
 .note { font-size: 13px; color: var(--c3); margin-top: 6px; }
+.linkbtn { background: none; border: 0; color: var(--accent-text); font: inherit; font-size: 14px; padding: 8px 0 2px; cursor: pointer; }
+.rbname { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.07); }
+.rbname-h { font-size: 13px; color: var(--c2); margin-bottom: 6px; letter-spacing: .02em; }
 .err { color: var(--coral); }
 .toast { bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 30; }
 .okc { color: #7fdc9a; }
@@ -1781,6 +1784,7 @@ body.typing .tabbar { display: none; }
     }
   }
   /** v39: everything the Roborock app shows and sets – battery, rooms with passes, suction, mopping, care, history, quiet hours, voice. */
+  var rbNaming = false;
   var rbPick = {}, rbRepeat = 1, rbOpenAt = 0;
   var RB_FANS = [[101, 'Leise'], [102, 'Ausgewogen'], [103, 'Turbo'], [104, 'Max']], RB_WATER = [[200, 'Aus'], [201, 'Wenig'], [202, 'Mittel'], [203, 'Viel']];
   function robotSheet() {
@@ -1815,6 +1819,29 @@ body.typing .tabbar { display: none; }
         rc.appendChild(c);
       });
       body.appendChild(rc);
+      var nm = el('button', 'linkbtn', rbNaming ? 'Fertig' : rb.rooms.some(function (r) { return /^Raum \d+$/.test(r.name); }) ? 'Räume benennen' : 'Namen ändern');
+      nm.onclick = function () { buzz(); rbNaming = !rbNaming; robotSheet(); };
+      body.appendChild(nm);
+      if (rbNaming) {                                       // v40.3: each robot room: a plan room, an own name, or the Roborock app's
+        var planRooms = (snap.plan && snap.plan.rooms || []).map(function (r) { return r.name; });
+        rb.rooms.forEach(function (room) {
+          var box = el('div', 'rbname');
+          box.appendChild(el('div', 'rbname-h', 'Raum ' + room.seg + (room.m2 ? ' · ' + room.m2 + ' m²' : '') + (room.auto ? ' · erkannt: ' + room.name : room.own ? ' · ' + room.name : room.roborock ? ' · Roborock: ' + room.roborock : '')));
+          var ch = el('div', 'rbrooms');
+          planRooms.forEach(function (n) {
+            var b = el('button', 'chip' + (room.name === n && !room.auto ? ' on' : '')); b.textContent = n;
+            b.onclick = function () { buzz(); act({ a: 'robot.name', seg: room.seg, name: n }); room.name = n; room.own = true; room.auto = false; robotSheet(); };
+            ch.appendChild(b);
+          });
+          var own = el('button', 'chip'); own.textContent = 'Eigener …';
+          own.onclick = function () { var n = prompt('Name für Raum ' + room.seg, room.name); if (n == null) return; act({ a: 'robot.name', seg: room.seg, name: n }); room.name = n.trim() || ('Raum ' + room.seg); room.own = !!n.trim(); robotSheet(); };
+          ch.appendChild(own);
+          if (room.own) { var back = el('button', 'chip'); back.textContent = room.roborock ? 'Wie Roborock' : 'Zurücksetzen'; back.onclick = function () { buzz(); act({ a: 'robot.name', seg: room.seg, name: '' }); room.own = false; room.name = room.roborock || ('Raum ' + room.seg); robotSheet(); }; ch.appendChild(back); }
+          box.appendChild(ch);
+          body.appendChild(box);
+        });
+        body.appendChild(el('div', 'note', 'Tipp: Starte einen Raum allein – wo der Roboter hinfährt, ist dieser Raum. Steht „erkannt“, kommt der Name aus der Roboter-Karte.'));
+      }
       body.appendChild(seg([[1, '1×'], [2, '2×'], [3, '3×']], rbRepeat, function (n) { rbRepeat = n; robotSheet(); }));
       var picked = Object.keys(rbPick).map(Number);
       var go = el('button', 'btn primary wide', picked.length ? (picked.length === 1 ? '1 Raum saugen' : picked.length + ' Räume saugen') + (rbRepeat > 1 ? ' · ' + rbRepeat + '×' : '') : 'Räume oben antippen');

@@ -253,12 +253,26 @@ final class Roborock {
     static String rooms(Context c) throws Exception {
         JSONArray map = new JSONArray(call(c, "get_room_mapping", null));
         JSONObject names = new JSONObject(prefs(c).getString("rooms", "{}"));
+        if (missing(map, names) && System.currentTimeMillis() - homeAt > 10 * 60000) {      // v40.3: renamed in the Roborock app since? ask again
+            homeAt = System.currentTimeMillis();
+            try { refreshHome(c); names = new JSONObject(prefs(c).getString("rooms", "{}")); } catch (Exception ignored) { }
+            String say = missing(map, names) ? "Roboter-Räume: Roborock-App hat " + names.length() + " Raumnamen, der Roboter " + map.length() + " Räume – Namen fehlen (" + map + " / " + names.names() + ")"
+                    : "Roboter-Räume: Namen aus der Roborock-App geladen";
+            EventLog.add(c, say.length() > 280 ? say.substring(0, 280) : say);
+        }
         JSONArray out = new JSONArray();
         for (int i = 0; i < map.length(); i++) {
             JSONArray e = map.getJSONArray(i);
-            out.put(new JSONObject().put("seg", e.getInt(0)).put("name", names.optString(String.valueOf(e.opt(1)), "Raum " + e.getInt(0))));
+            String n = names.optString(String.valueOf(e.opt(1)), "").trim();
+            out.put(new JSONObject().put("seg", e.getInt(0)).put("name", n.isEmpty() ? "Raum " + e.getInt(0) : n).put("cloud", !n.isEmpty()));
         }
         return out.toString();
+    }
+
+    private static long homeAt;
+    private static boolean missing(JSONArray map, JSONObject names) throws Exception {
+        for (int i = 0; i < map.length(); i++) if (names.optString(String.valueOf(map.getJSONArray(i).opt(1)), "").trim().isEmpty()) return true;
+        return false;
     }
 
     // ------------------------------------------------------------------ v40.2: the map, through the Roborock cloud
