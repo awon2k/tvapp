@@ -14,8 +14,13 @@
   function withBle(list) { return list.filter(function (d) { return !d.ble; }).concat(bleDevs); }
   var devices = withBle(Z.load('goveeDevices', []) || []);   // [{id, sku, name, caps:{power, brightness, rgb, ct}}]
   var states = {};                             // id -> {on, brightness, rgb, ct, online}
-  var hidden = Z.load('goveeHidden', []);      // device ids hidden on this TV
-  var order = Z.load('goveeOrder', []);        // device ids in the order chosen on this TV
+  var hidden = Z.load('goveeHidden', []);      // device ids hidden on this TV (v40.6: emptied – see stripOff)
+  var order = Z.load('goveeOrder', []);        // light ids in the order chosen on this TV (also the Start card's order)
+  // v40.6: which lights the Start page's light card shows – per TV. stripOff: Govee/Bluetooth lights left off the card;
+  // stripOn: other lights (the Ambilight) put on it. "Ausblenden" used to hide a light on this TV everywhere – now it
+  // only means "not on the card", so the plan, the Wohnung page and the counts show the whole flat.
+  var stripOff = Z.load('stripOff', null), stripOn = Z.load('stripOn', []);
+  if (stripOff === null) { stripOff = hidden.slice(); hidden = []; Z.save('stripOff', stripOff); Z.save('goveeHidden', hidden); }
   var lastRefresh = 0;
   var pollTimer = null;
   var sheetId = null;
@@ -252,15 +257,88 @@
       .sort(function (a, b) { return (isOffline(a[0].id) - isOffline(b[0].id)) || (a[1] - b[1]); })
       .map(function (x) { return x[0]; });
   }
-  function moveLight(id, dir) {
-    var list = visible().map(function (d) { return d.id; });
+  /** v40.6: every light that can go on the Start card (Govee, Bluetooth, the Ambilight …), in this TV's order. */
+  function extras() { return (Z.lights && Z.lights.list ? Z.lights.list() : []).filter(function (l) { return !byId(l.id); }); }
+  function stripAll() {
+    var all = devices.map(function (d) { return { id: d.id, name: d.name, dev: d }; })
+      .concat(extras().map(function (l) { return { id: l.id, name: l.name, extra: l }; }));
+    return all.map(function (x, i) { return [x, rank(x, i)]; }).sort(function (a, b) { return a[1] - b[1]; }).map(function (x) { return x[0]; });
+  }
+  function onStrip(x) { return x.extra ? stripOn.indexOf(x.id) >= 0 : stripOff.indexOf(x.id) < 0; }
+  /** What the card shows: the chosen lights in the chosen order, unreachable ones last. */
+  function stripItems() {
+    var off = function (x) { return x.extra ? !!x.extra.offline : isOffline(x.id); };
+    return stripAll().filter(onStrip).map(function (x, i) { return [x, i]; })
+      .sort(function (a, b) { return (off(a[0]) - off(b[0])) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
+  }
+  function setStrip(id, on) {
+    var x = stripAll().filter(function (y) { return y.id === id; })[0];
+    if (!x) return;
+    var list = x.extra ? stripOn : stripOff, want = x.extra ? on : !on, at = list.indexOf(id);
+    if (want && at < 0) list.push(id); else if (!want && at >= 0) list.splice(at, 1);
+    Z.save('stripOff', stripOff); Z.save('stripOn', stripOn);
+    render(); stripChanged();
+  }
+  /** Moves a light one place – among the card's lights (all: among every light, as in the picker). */
+  function moveLight(id, dir, all) {
+    var list = (all ? stripAll() : stripItems()).map(function (d) { return d.id; });
     var i = list.indexOf(id), j = i + dir;
     if (i < 0 || j < 0 || j >= list.length) return;
     list.splice(i, 1); list.splice(j, 0, id);
-    order = list.concat(order.filter(function (x) { return list.indexOf(x) < 0; }));
+    var every = stripAll().map(function (d) { return d.id; });
+    order = list.concat(every.filter(function (x) { return list.indexOf(x) < 0; }));
     Z.save('goveeOrder', order);
-    render();
+    render(); stripChanged();
   }
+  function stripChanged() { renderPicker(); if (Z.phoneSnap) Z.phoneSnap(); }
+  /** Settings → Start-Seite: every light, OK puts it on the card or takes it off, ▲▼ move it. */
+  function renderPicker() {
+    var box = $('stripPick');
+    if (!box) return;
+    Z.keepFocus(function () {
+      var f = document.createDocumentFragment(), all = stripAll();
+      if (!all.length) f.appendChild(Z.el('div', 'sub', 'Noch keine Lichter – Govee am Handy verbinden (Mehr → Geräte).'));
+      all.forEach(function (x, i) {
+        var on = onStrip(x), row = Z.el('div', 'sp-row' + (on ? ' on' : ''));
+        var t = Z.el('button', 'sp-tog focusable');
+        t.dataset.key = 'sp:' + x.id;
+        t.innerHTML = '<span class="sp-box">' + (on ? '✓' : '') + '</span><span class="sp-name"></span><span class="sp-st"></span>';
+        t.querySelector('.sp-name').textContent = x.name;
+        t.querySelector('.sp-st').textContent = on ? 'auf der Karte' : 'nicht auf der Karte';
+        t.addEventListener('click', function () { setStrip(x.id, !onStrip(x)); });
+        row.appendChild(t);
+        [[-1, 'moveUp', 'Nach oben'], [1, 'moveDown', 'Nach unten']].forEach(function (m) {
+          var b = Z.el('button', 'sp-mv focusable');
+          b.dataset.key = 'sp' + (m[0] < 0 ? 'u' : 'd') + ':' + x.id;
+          b.setAttribute('aria-label', m[2]);
+          b.innerHTML = window.icon ? icon(m[1]) : (m[0] < 0 ? '▲' : '▼');
+          b.disabled = m[0] < 0 ? i === 0 : i === all.length - 1;
+          b.addEventListener('click', function () { moveLight(x.id, m[0], true); });
+          row.appendChild(b);
+        });
+        f.appendChild(row);
+      });
+      Z.replace(box, f);
+    });
+    var st = $('stripPickState');
+    if (st) { var n = stripItems().length; st.textContent = n + ' von ' + stripAll().length + ' auf der Karte · OK: zeigen oder nicht · ▲▼: Reihenfolge · gilt für diesen Fernseher'; }
+  }
+  (function () {                                     // in the picker the Start page picture stops floating on top (it would cover it)
+    var box = $('stripPick'), pane = box && box.closest('.pane');
+    if (!pane) return;
+    pane.addEventListener('focusin', function (e) { pane.classList.toggle('sp-active', !!(e.target.closest && e.target.closest('#stripPick'))); });
+  })();
+  Z.lightStrip = {
+    /** [{id, name, on (on the card), offline, icon}] – every light, in this TV's order (for the phone). */
+    all: function () {
+      return stripAll().map(function (x) {
+        return { id: x.id, name: x.name, on: onStrip(x), offline: x.extra ? !!x.extra.offline : isOffline(x.id), icon: x.extra ? x.extra.icon || 'bulb' : iconFor(x.dev) };
+      });
+    },
+    set: setStrip,
+    move: function (id, dir) { moveLight(id, dir, true); },
+    render: function () { render(); renderPicker(); }
+  };
 
   // ------------------------------------------------------------ tiles
   function iconFor(dev) {
@@ -294,8 +372,10 @@
         frag.appendChild(setupTile('Govee verbinden', 'Am Handy: Mehr → Geräte → Govee-Schlüssel', function () { Z.toast('Den Govee-Schlüssel am Handy eintragen: Mehr → Geräte'); }));
       } else if (!visible().length) {
         frag.appendChild(setupTile('Keine Govee-Geräte gefunden', 'OK sucht erneut', function () { Z.save('goveeDevicesV', 0); location.reload(); }));
+      } else if (!stripItems().length) {
+        frag.appendChild(setupTile('Keine Lichter gewählt', 'OK: Einstellungen → Start-Seite → Lichter', function () { if (Z.openSettings) Z.openSettings(null, 'cards'); }));
       } else {
-        visible().forEach(function (dev) { frag.appendChild(lightTile(dev)); });
+        stripItems().forEach(function (x) { frag.appendChild(x.extra ? extraTile(x.extra) : lightTile(x.dev)); });
       }
       Z.replace(row, frag);
     });
@@ -306,6 +386,27 @@
     if (Z.floorplan) Z.floorplan.update();
     $('pageLicht').classList.toggle('has-plan', !!(key && devices.length));
     return on;
+  }
+  /** v40.6: a light that is not Govee's (the Ambilight) on the card: OK switches it, ◀▶ dims (if it can). */
+  function extraTile(l) {
+    var b = Z.el('button', 'light focusable' + (l.on ? ' on' : '') + (l.offline ? ' offline' : ''));
+    b.dataset.key = 'xlight:' + l.id;
+    var st = l.offline ? 'Nicht erreichbar' : l.on ? (l.b != null ? 'An · ' + l.b + ' %' : 'An') + (l.synced ? ' · Farben vom Bild' : '') : 'Aus';
+    b.setAttribute('aria-label', l.name + ', ' + st);
+    var dot = Z.el('span', 'ldot');
+    dot.innerHTML = icon(l.icon || 'bulb');
+    if (l.on) { dot.style.background = l.color; dot.style.boxShadow = '0 0 1.2rem ' + l.color; b.style.setProperty('--lc', l.color); b.style.setProperty('--lcs', l.color + '3d'); b.style.setProperty('--lb', l.b != null ? l.b : 100); }
+    b.appendChild(dot);
+    var text = Z.el('span', 'ltext');
+    text.appendChild(Z.el('span', 'lname', l.name));
+    text.appendChild(Z.el('span', 'lstate', st));
+    b.appendChild(text);
+    b.addEventListener('click', function () {
+      if (l.offline) return Z.toast(l.name + ' ist nicht erreichbar');
+      Promise.resolve(Z.lights.toggle(l.id)).then(function () { setTimeout(render, 400); });
+      setTimeout(render, 80);
+    });
+    return b;
   }
   function lightTile(dev) {
     var s = states[dev.id];
@@ -510,18 +611,12 @@
   $('sheetHide').addEventListener('click', function () {
     var dev = byId(sheetId);
     if (!dev) return;
-    hidden.push(dev.id);
-    Z.save('goveeHidden', hidden);
+    var was = stripOff.indexOf(dev.id) < 0;
+    setStrip(dev.id, !was);
     Z.closeSheet();
-    render();
-    Z.toast(dev.name + ' ausgeblendet – in den Einstellungen wieder einblendbar');
+    Z.toast(was ? dev.name + ' ist nicht mehr auf der Start-Seite – Einstellungen → Start-Seite → Lichter' : dev.name + ' ist wieder auf der Start-Seite');
     var first = document.querySelector('#lights .focusable');
     if (first) first.focus({ preventScroll: true });
-  });
-  $('goveeUnhide').addEventListener('click', function () {
-    hidden = []; Z.save('goveeHidden', hidden);
-    renderSettingsState(); render();
-    Z.toast('Alle Lichter werden wieder gezeigt');
   });
   $('sheetLeft').addEventListener('click', function () { if (sheetId) moveLight(sheetId, -1); });
   $('sheetRight').addEventListener('click', function () { if (sheetId) moveLight(sheetId, 1); });
@@ -856,12 +951,7 @@
 
   // ------------------------------------------------------------ settings
   // v29: the Govee key is entered on the phone (Mehr → Geräte); the TV only shows the hidden lights
-  function renderSettingsState() {
-    $('goveeUnhide').hidden = !hidden.length;
-    $('hiddenLightsState').textContent = hidden.length
-      ? devices.filter(function (d) { return hidden.indexOf(d.id) >= 0; }).map(function (d) { return d.name; }).join(', ')
-      : 'Keine';
-  }
+  function renderSettingsState() { renderPicker(); }
   if (DEMO && !key) key = 'demo';
   Z.hooks.settings.push(function () { renderSettingsState(); });
 

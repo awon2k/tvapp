@@ -165,16 +165,60 @@
       var mine = devs.filter(function (d) { return d.room === r.id; }).sort(function (a, b) {
         return (a.mode === 'licht' ? 9 : ORDER[a.kind] != null ? ORDER[a.kind] : 5) - (b.mode === 'licht' ? 9 : ORDER[b.kind] != null ? ORDER[b.kind] : 5);
       });
-      return Object.assign({}, r, { devs: mine });
+      return Object.assign({}, r, { devs: sorted(r.id, mine) });
     }).filter(function (r) { return r.devs.length; });
     var rest = (Z.floorplan.rest() || []).map(function (l) {
       return { key: 'x-' + l.id, extra: true, room: 'more', kind: 'bulb', mode: 'licht', label: l.name, light: l.id, on: !!l.on && !l.offline, dead: !!l.offline,
         b: l.on ? l.b : null, color: l.color, state: l.offline ? 'nicht erreichbar' : l.on ? (l.b != null ? l.b + ' %' : 'an') : 'aus' };
     });
-    if (rest.length) rooms.push({ id: 'more', name: 'Weitere', devs: rest });
+    if (rest.length) rooms.push({ id: 'more', name: 'Weitere', devs: sorted('more', rest) });
     rooms.sort(function (a, b) { return (a.id === HERE() ? -1 : 0) - (b.id === HERE() ? -1 : 0); });   // this TV's room first
     return rooms;
   }
+  // ------------------------------------------------------------ v40.6: the order of a room's list, chosen with ☰ → Nach oben/unten (per TV)
+  var listOrder = Z.load('wnOrder', {});
+  function sorted(room, devs) {
+    var o = listOrder[room];
+    if (!o || !o.length) return devs;
+    return devs.map(function (d, i) { var k = o.indexOf(d.key); return [d, k < 0 ? 1000 + i : k]; })
+      .sort(function (a, b) { return a[1] - b[1]; }).map(function (x) { return x[0]; });
+  }
+  function moveDev(room, key, dir) {
+    var r = model().filter(function (x) { return x.id === room; })[0];
+    if (!r) return;
+    var keys = r.devs.map(function (d) { return d.key; }), i = keys.indexOf(key), j = i + dir;
+    if (i < 0 || j < 0 || j >= keys.length) return;
+    keys.splice(j, 0, keys.splice(i, 1)[0]);
+    listOrder[room] = keys; Z.save('wnOrder', listOrder);
+    render(true);
+    var tileKey = (key.indexOf('x-') === 0 ? 'wnx:' + key.slice(2) : 'wn:' + key);
+    setTimeout(function () { var t = document.querySelector('#wnTiles [data-key="' + tileKey + '"]'); if (t) Z.focusEl ? Z.focusEl(t) : t.focus(); }, 60);
+  }
+  /** ☰ on a tile: what the device can do (a light: its settings), then "Nach oben" / "Nach unten". */
+  var fpMenu = Z.floorplan.menu;
+  Z.floorplan.menu = function (a) {
+    var k = (a && a.dataset && a.dataset.key) || '';
+    if (k.indexOf('wn:') !== 0 && k.indexOf('wnx:') !== 0) return fpMenu(a);
+    var cur = (model().filter(function (x) { return x.id === room; })[0]) || { devs: [] };
+    var d = cur.devs.filter(function (x) { return (x.extra ? 'wnx:' + x.light : 'wn:' + x.key) === k; })[0];
+    if (!d) return fpMenu(a);
+    var acts = [], title = d.label;
+    if (d.mode === 'licht') {
+      var lid = d.light || (Z.floorplan.lightOf(d.key) || {}).id;
+      if (lid && Z.openSheet && String(lid).indexOf('wiz') !== 0) acts.push({ icon: 'sliders', label: 'Helligkeit, Farbe & mehr', run: function () { Z.openSheet(lid); } });
+    } else {
+      var m = Z.floorplan.actsFor(d.key);
+      if (m) { acts = m.acts; title = m.title; }
+    }
+    var i = cur.devs.indexOf(d);
+    if (i > 0) acts.push({ icon: 'moveUp', label: 'Nach oben', run: function () { moveDev(cur.id, d.key, -1); } });
+    if (i < cur.devs.length - 1) acts.push({ icon: 'moveDown', label: 'Nach unten', run: function () { moveDev(cur.id, d.key, 1); } });
+    if (i > 1) acts.push({ icon: 'up', label: 'Ganz nach oben', run: function () { moveDev(cur.id, d.key, -i); } });
+    if (!acts.length) return false;
+    Z.options(title, acts);
+    return true;
+  };
+
   function onCount(r) { return r.devs.filter(function (d) { return d.on && !d.dead; }).length; }
 
   // ------------------------------------------------------------ rail

@@ -1689,3 +1689,23 @@ body.sv-robot .saver .sv-weather { margin-top: 1rem; }
 
 /* v40.5: the caption under the plan, not inside the ring (the ring reaches the plan box's bottom edge) */
 .saver .sv-cap { margin-top: 1rem; }
+
+/* v40.6: Settings → Start-Seite → Lichter: which lights the light card shows, and in which order */
+.strip-pick { display: flex; flex-direction: column; gap: .4rem; margin: .2rem 0 1rem; }
+.sp-row { display: flex; gap: .4rem; align-items: stretch; }
+.sp-tog { flex: 1; display: flex; align-items: center; gap: .9rem; text-align: left; padding: .6rem .9rem; border-radius: .9rem; border: 0;
+  background: rgba(255, 255, 255, .05); color: var(--c2); font: inherit; }
+.sp-row.on .sp-tog { background: rgba(255, 255, 255, .1); color: var(--c1); }
+.sp-box { width: 1.5rem; height: 1.5rem; border-radius: .45rem; border: 2px solid rgba(255, 255, 255, .35); display: grid; place-items: center; flex: none; }
+.sp-box svg { width: 1rem; height: 1rem; }
+.sp-row.on .sp-box { background: var(--accent, #6d8cff); border-color: transparent; color: #fff; }
+.sp-name { flex: 1; font-size: 1rem; }
+.sp-st { font-family: var(--mono); font-size: .62rem; letter-spacing: .12rem; text-transform: uppercase; color: var(--c3); }
+.sp-mv { width: 3rem; border-radius: .9rem; border: 0; background: rgba(255, 255, 255, .05); color: var(--c2); display: grid; place-items: center; }
+.sp-mv svg { width: 1.1rem; height: 1.1rem; }
+.sp-mv:disabled { opacity: .25; }
+.sp-tog.focusable:focus, .sp-mv.focusable:focus { background: #fff; color: var(--page); }
+.sp-tog.focusable:focus .sp-st { color: rgba(18, 20, 32, .6); }
+.sp-tog.focusable:focus .sp-box { border-color: rgba(18, 20, 32, .4); }
+.pane.sp-active .preview-wrap { position: static; }
+.sp-box { font-size: .95rem; font-weight: 700; }
