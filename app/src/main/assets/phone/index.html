@@ -1516,7 +1516,7 @@ body.typing .tabbar { display: none; }
     tilt: parseFloat(localStorage.getItem('zuhause_plan_t')) || 54 };
   var WALL_H = 120, LIFT = 140, SLAB = 22;
   var rot = { on: false, x0: 0, a0: 0, moved: false, raf: 0, two: null };
-  var focusKey = null, curVB = null, vbAnim = 0;
+  var focusKey = null, curVB = null, vbAnim = 0, wallRoom = null;   // v42: wallRoom – a room's wall is shown (tap a room on the plan)
   function proj(g, x, y, z) {
     var t = VIEW.a * Math.PI / 180, T = VIEW.tilt * Math.PI / 180, dx = x - g.w / 2, dy = y - g.h / 2;
     var xr = dx * Math.cos(t) - dy * Math.sin(t), yr = dx * Math.sin(t) + dy * Math.cos(t);
@@ -1538,11 +1538,18 @@ body.typing .tabbar { display: none; }
     var Tr = VIEW.tilt * Math.PI / 180, full = Plan3D.wantVB(g, VIEW, null);
     var asp = flat ? full[3] / full[2] : Math.max(.42, Math.min(.95, Math.cos(Tr) * .9 + Math.sin(Tr) * .1));
     box.classList.toggle('flat', flat);
-    var hits = [];
-    var svg = Plan3D.render(g, { view: VIEW, vb: curVB, focus: focusKey, id: 'hp', box: [box.clientWidth, box.clientWidth * asp], pin: 16, font: 10,
-      state: placeState,                                     // v41.1: the bedroom TV too (small, its own picture)
-      icon: function (n) { return (window.ICONS && ICONS[n]) || IC[n] || IC.bulb; },
-      hit: function (p, st, at, s, r) { hits.push({ dv: { p: p, st: st }, at: at, r: r }); } });
+    var hits = [], hit = function (p, st, at, s, r) { hits.push({ dv: { p: p, st: st }, at: at, r: r }); };
+    var svg;
+    if (wallRoom && Plan3D.wall) {                            // v42: the room's wall – tap: bring it closer, again: on/off
+      svg = Plan3D.wall(g, { room: wallRoom, state: placeState, focus: focusKey, id: 'hw', box: [box.clientWidth, 1e4], hint: '', hit: hit });   // its height follows its wall
+      var vbw = svg.viewBox.baseVal; asp = vbw.height / vbw.width;
+    } else {
+      svg = Plan3D.render(g, { calm: true, view: VIEW, vb: curVB, focus: null, id: 'hp', box: [box.clientWidth, box.clientWidth * asp], pin: 16, font: 10,
+        state: placeState, icon: function (n) { return (window.ICONS && ICONS[n]) || IC[n] || IC.bulb; }, hit: hit,
+        roomHit: function (r, e) {                            // v42: tap a room: its wall
+          e.addEventListener('click', function (ev) { ev.stopPropagation(); if (rot.moved) return; buzz(); wallRoom = r.id; focusKey = null; curVB = null; drawPlan(); });
+        } });
+    }
     svg.style.aspectRatio = '1 / ' + asp.toFixed(3);
     hits.forEach(function (h) {
       var dv = h.dv, p = dv.p;
@@ -1555,10 +1562,11 @@ body.typing .tabbar { display: none; }
         e.stopPropagation();
         if (held || rot.moved) return;
         buzz();
-        if (focusKey === p.key) primary(p); else focusOn(p.key);
+        if (focusKey === p.key) primary(p);
+        else { if (!wallRoom) wallRoom = p.room; focusKey = p.key; curVB = null; drawPlan(); }   // v42: on its room's wall, chosen
       });
     });
-    svg.addEventListener('click', function () { if (!rot.moved && focusKey) focusOn(null); });
+    svg.addEventListener('click', function () { if (!rot.moved && focusKey) { focusKey = null; drawPlan(); } });
     Array.prototype.slice.call(box.children).forEach(function (c) { if (!c.classList.contains('pltools')) box.removeChild(c); });   // old plan or the "connecting" note
     box.insertBefore(svg, box.firstChild);
     if (!box.querySelector('.pltools')) {
@@ -1584,11 +1592,14 @@ body.typing .tabbar { display: none; }
         Plan3D.devices(nx); if (snap.settings) snap.settings.planDevices = nx;
         drawPlan(); toast(nx === 'echt' ? 'Geräte: echt' : 'Geräte: Symbole'); act({ a: 'plan.devices', devices: nx });
       };
-      tools.appendChild(lk); tools.appendChild(dvb); tools.appendChild(turn); tools.appendChild(tilt); box.appendChild(tools);
+      var bk = el('button', 'pltool plback', '<svg viewBox="0 0 24 24" class="i"><path d="M15 6l-6 6 6 6"/></svg>');   // v42: back to the plan
+      bk.setAttribute('aria-label', 'Grundriss'); bk.onclick = function (e) { e.stopPropagation(); buzz(); wallRoom = null; focusKey = null; drawPlan(); };
+      tools.appendChild(bk); tools.appendChild(lk); tools.appendChild(dvb); tools.appendChild(turn); tools.appendChild(tilt); box.appendChild(tools);
     }
-    var tb = box.querySelector('.pltools button[aria-label="Plan kippen"]'); if (tb) tb.hidden = flat;
+    var tb = box.querySelector('.pltools button[aria-label="Plan kippen"]'); if (tb) tb.hidden = flat || !!wallRoom;
+    Array.prototype.forEach.call(box.querySelectorAll('.pltools button'), function (b2) { var back = b2.classList.contains('plback'); b2.hidden = back ? !wallRoom : (!!wallRoom || (b2 === tb && flat)); });
     var lg = document.querySelector('#hPlan + .planlegend');
-    if (lg) lg.textContent = flat ? 'Tippen: heranholen · nochmal: an/aus · ↻: drehen' : 'Tippen: heranholen · nochmal: an/aus · wischen: drehen · zwei Finger: kippen';
+    if (lg) lg.textContent = wallRoom ? 'Tippen: heranholen · nochmal: an/aus · ‹ Grundriss' : 'Tippen: Raum öffnen' + (flat ? ' · ↻: drehen' : ' · wischen: drehen');
     renderQuick();
   }
   /** The second tap on a device: lights on/off, Sonos play/pause, Xbox on; TV and sound open their controls. */
@@ -1706,7 +1717,7 @@ body.typing .tabbar { display: none; }
     var box = $('hPlan');
     box.addEventListener('pointerdown', function (e) { if (e.isPrimary) { rot.on = true; rot.moved = false; rot.x0 = e.clientX; rot.a0 = VIEW.a; } });
     box.addEventListener('pointermove', function (e) {
-      if (!rot.on || !e.isPrimary || rot.two || (Plan3D.isFlat && Plan3D.isFlat())) return;   // v41: flat looks turn with ↻ only
+      if (!rot.on || !e.isPrimary || rot.two || wallRoom || (Plan3D.isFlat && Plan3D.isFlat())) return;   // v41: flat looks turn with ↻ only
       var dx = e.clientX - rot.x0;
       if (!rot.moved && Math.abs(dx) < 8) return;
       if (!rot.moved) { rot.moved = true; clearTimeout(holdT); }

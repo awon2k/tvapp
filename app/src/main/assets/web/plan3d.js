@@ -116,11 +116,11 @@
       return '<defs><pattern id="' + id + 'p" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#000" opacity=".45"/></pattern>' +
         '<linearGradient id="' + id + 'f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3e47"/><stop offset="1" stop-color="#1a1c22"/></linearGradient>' +
         '<linearGradient id="' + id + 'w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a2d35"/><stop offset="1" stop-color="#15171c"/></linearGradient></defs>' +
-        '<rect x="140" y="18" width="50" height="88" rx="6" fill="url(#' + id + 'w)" stroke="#3a3f49"/><circle cx="165" cy="70" r="13" fill="#0e0f13" stroke="#3a3f49"/>' +
-        '<rect x="8" y="70" width="166" height="22" rx="9" fill="url(#' + id + 'f)" stroke="#454a55"/>' +
-        '<rect x="12" y="74" width="158" height="15" rx="7" fill="url(#' + id + 'p)"/>' +
-        '<path d="M18 71.5h146" stroke="#fff" stroke-width="1" opacity=".2"/>' +
-        '<circle cx="160" cy="88" r="1.8" fill="' + (on ? '#86e3a4' : '#59606e') + '"/>';
+        (o.bar ? '' : '<rect x="140" y="18" width="50" height="88" rx="6" fill="url(#' + id + 'w)" stroke="#3a3f49"/><circle cx="165" cy="70" r="13" fill="#0e0f13" stroke="#3a3f49"/>') +   // v42: bar only – the sub stands elsewhere
+        '<path d="M10 78H172L174 88H8Z" fill="url(#' + id + 'f)" stroke="#454a55" stroke-width=".6" stroke-linejoin="round"/>' +   // v42: the Q930 bar, flat and squared
+        '<path d="M11.5 79.6H170.5L172 86.6H10Z" fill="url(#' + id + 'p)"/>' +
+        '<path d="M10.5 78.5H171.5" stroke="#fff" stroke-width=".7" opacity=".28"/>' +
+        '<rect x="150" y="81.6" width="9" height="2.2" rx=".4" fill="' + (on ? '#9fd8ff' : '#2a2d33') + '"/>';
     },
     // rear speaker of the Samsung Q930 set: a compact black box, fabric front, its top slanted back with the up-firing grille
     rear: function (id, c, on, o) {
@@ -134,16 +134,15 @@
         '<rect x="83" y="53" width="32" height="54" rx="2" fill="url(#' + id + 'p)"/>' +
         '<circle cx="99" cy="105" r="1.4" fill="' + (on ? '#86e3a4' : '#59606e') + '"/>';
     },
-    // Philips Hue Play HDMI Sync Box 8K: a flat black box, its light edge in front glows in the colour it sends out
+    // Philips "HDMI Sync Box with TV Backlight, Connected by WiZ": a compact black box between the HDMI device and the TV,
+    // a small status light in front (its light strip sits on the back of the TV – drawn round the TV, not here)
     syncbox: function (id, c, on, o) {
-      return '<defs><filter id="' + id + 'b" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="6"/></filter></defs>' +
-        (on && o.fx ? '<path d="M66 84L156 74" stroke="' + c + '" stroke-width="14" opacity=".6" filter="url(#' + id + 'b)"/>' : '') +
-        '<ellipse cx="110" cy="88" rx="52" ry="6" fill="#000" opacity=".35"/>' +
-        '<path d="M64 76L154 66V75L64 85Z" fill="#15171c" stroke="#3a3f49" stroke-width=".6"/>' +
-        '<path d="M48 62Q46 58 52 57L136 50Q142 50 145 53L157 64Q159 67 154 67L66 76Q62 76 60 73Z" fill="#23262d" stroke="#454a55" stroke-width=".7"/>' +
-        '<path d="M60 62L138 55" stroke="#fff" stroke-width="1" opacity=".12"/>' +
-        '<path d="M70 80L150 71" stroke="' + (on ? c : '#5b606b') + '" stroke-width="2.4" stroke-linecap="round"/>' +
-        '<circle cx="146" cy="60" r="1.5" fill="' + (on ? '#e8ecf3' : '#6c7280') + '"/>';
+      return '<ellipse cx="104" cy="86" rx="40" ry="5" fill="#000" opacity=".35"/>' +
+        '<path d="M70 64L140 58V78L70 84Z" fill="#14161b" stroke="#3a3f49" stroke-width=".6"/>' +
+        '<path d="M70 64L62 58L128 52L140 58Z" fill="#26292f" stroke="#454a55" stroke-width=".6"/>' +
+        '<path d="M62 58L70 64V84L62 78Z" fill="#0f1014" stroke="#33373f" stroke-width=".6"/>' +
+        '<path d="M72 63L138 57.5" stroke="#fff" stroke-width=".8" opacity=".14"/>' +
+        '<circle cx="128" cy="70" r="1.6" fill="' + (on ? '#e8ecf3' : '#5b606b') + '"' + (on && o.fx ? ' style="filter:drop-shadow(0 0 2px #fff)"' : '') + '/>';
     },
     // Xbox Series S, standing, seen from the front left: robot-white box (27.5 × 15.1 × 6.5 cm), the big round black vent
     // in the upper part of its side, power button and USB port on the narrow front; the white controller in front of it
@@ -205,6 +204,26 @@
         '<path d="M158 98h4M160 96v4" stroke="#2a2c31" stroke-width="1.6" stroke-linecap="round"/>' +
         '<g fill="#2a2c31"><circle cx="179" cy="91.5" r="1.3"/><circle cx="176.5" cy="94" r="1.3"/><circle cx="181.5" cy="94" r="1.3"/><circle cx="179" cy="96.5" r="1.3"/></g>';
     },
+    // v42: the tall bathroom cabinet: oak-look doors, a black metal frame, an open niche in the middle, black legs
+    tallcab: function (id, c, on, o) {
+      return '<ellipse cx="100" cy="119" rx="16" ry="1.4" fill="#000" opacity=".35"/>' +
+        '<rect x="88" y="2" width="24" height="2.4" fill="#d6b88c"/>' +
+        '<rect x="88" y="4.4" width="24" height="107" fill="#1c1d20"/>' +
+        '<rect x="89.4" y="6" width="21.2" height="47" fill="#c9a574"/><rect x="89.4" y="76" width="21.2" height="34" fill="#c9a574"/>' +
+        '<rect x="89.4" y="53.6" width="21.2" height="21.8" fill="#6b4a2e"/><rect x="89.4" y="64" width="21.2" height="1.2" fill="#d6b88c"/>' +
+        '<rect x="94" y="22" width=".9" height="9" fill="#141414"/><rect x="94" y="88" width=".9" height="9" fill="#141414"/>' +
+        '<path d="M89 111.4v7M111 111.4v7" stroke="#1c1d20" stroke-width="1.6"/>';
+    },
+    // v42: Xbox Series S lying flat (27.5 × 6.5 cm front), its round black vent on top, the white controller on it
+    xboxflat: function (id, c, on, o) {
+      return '<ellipse cx="104" cy="96" rx="66" ry="5" fill="#000" opacity=".32"/>' +
+        '<path d="M40 68L58 58H170L152 68Z" fill="#f6f7f9" stroke="#c9ced6" stroke-width=".6"/>' +
+        '<path d="M152 68L170 58V84L152 94Z" fill="#d3d7de" stroke="#c4c9d1" stroke-width=".6"/>' +
+        '<rect x="40" y="68" width="112" height="26" fill="#e9ecf0" stroke="#c4c9d1" stroke-width=".6"/>' +
+        '<ellipse cx="134" cy="63" rx="14" ry="3.6" fill="#15161a"/>' +
+        '<path d="M66 60c1-2.6 3.6-4 6.4-4h3l1.4 1h4l1.4-1h3c2.8 0 5.4 1.4 6.4 4l1.6 3.6c.8 2-.6 3.6-2.6 3.6-1.4 0-2.4-.8-3.2-2l-.8-1H75.2l-.8 1c-.8 1.2-1.8 2-3.2 2-2 0-3.4-1.6-2.6-3.6z" fill="#f4f5f7" stroke="#b9bec7" stroke-width=".5"/>' +
+        '<circle cx="49" cy="81" r="1.8" fill="' + (on ? '#ffffff' : '#c3c8d0') + '"/>';
+    },
     // Sonos Roam: a slim triangular prism, standing
     sonos: function (id, c, on, o) {
       return '<defs><linearGradient id="' + id + 'a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2c2f37"/><stop offset="1" stop-color="#17191e"/></linearGradient>' +
@@ -221,9 +240,9 @@
 
   /** Where each picture sits in its 200 × 120 box [x, y, w, h], how wide the device is on the plan (plan units, about real
    * size) and the least it may be on screen (px), so the small ones stay recognisable. */
-  var CROP = { syncbox: [44, 44, 122, 50], bulb: [54, 6, 92, 114], ambi: [34, 6, 132, 104], rope: [10, 18, 176, 96], strip: [2, 40, 186, 40], tv: [12, 6, 176, 114],
+  var CROP = { tallcab: [86, 0, 28, 120], xboxflat: [36, 50, 138, 50], syncbox: [56, 46, 90, 46], bulb: [54, 6, 92, 114], ambi: [34, 6, 132, 104], rope: [10, 18, 176, 96], strip: [2, 40, 186, 40], tv: [12, 6, 176, 114],
     soundbar: [4, 14, 190, 96], rear: [72, 26, 64, 92], robot: [32, 44, 136, 72], xbox: [60, 6, 136, 114], sonos: [74, 4, 62, 114] };
-  var SIZE = { bulb: 46, soundbar: 190, rear: 40, xbox: 90, robot: 86, sonos: 44, tv: 200, syncbox: 66 };
+  var SIZE = { bulb: 46, soundbar: 190, rear: 40, xbox: 90, robot: 86, sonos: 44, tv: 200, syncbox: 54 };
   var MINPX = { bulb: 26, soundbar: 52, rear: 18, xbox: 34, robot: 36, sonos: 22, tv: 60, syncbox: 28 };
   var artN = 0;
   /** The device's picture as SVG markup (viewBox 0 0 200 120). o: {color, on, fx (soft blur glows), go (robot away from its dock)}. */
@@ -233,8 +252,8 @@
     return f ? f('pa' + (++artN) + '-', o.color || '#ffd27a', !!o.on, o) : '';
   }
   /** The picture as an element of w × h (plan units), its box at x, y. */
-  function artEl(par, kind, o, x, y, w, h) {
-    var cr = CROP[kind] || [0, 0, 200, 120];
+  function artEl(par, kind, o, x, y, w, h, crop) {
+    var cr = crop || CROP[kind] || [0, 0, 200, 120];
     var e = sv('svg', { x: f1(x), y: f1(y), width: f1(w), height: f1(h), viewBox: cr.join(' '), class: 'part', preserveAspectRatio: 'xMidYMid meet', overflow: 'visible' }, par);
     try { e.innerHTML = art(kind, o); } catch (er) { /* very old WebView: no picture */ }
     return e;
@@ -250,7 +269,7 @@
     '.p3 .pw{fill:none;stroke:rgba(236,242,255,.78);stroke-linecap:round;stroke-linejoin:round}' +
     '.p3 .pwin{fill:none;stroke:#9ad4ff;stroke-linecap:butt;opacity:.9}' +
     '.p3 .pfl{fill:rgba(255,255,255,.035)}.p3 .pfl.foc{fill:rgba(255,255,255,.075)}' +
-    '.p3 .pname{font-family:inherit;font-weight:600;fill:rgba(255,255,255,.46);pointer-events:none}.p3 .pname.lit{fill:rgba(255,255,255,.9)}' +
+    '.p3 .pname{font-family:inherit;font-weight:600;fill:rgba(255,255,255,.5);pointer-events:none;paint-order:stroke;stroke:rgba(9,11,20,.78);stroke-width:3px;stroke-linejoin:round}.p3 .pname.lit{fill:rgba(255,255,255,.9)}' +
     '.p3 .pin .bg{fill:rgba(19,23,38,.9);stroke:rgba(255,255,255,.26);stroke-width:1}' +
     '.p3 .pin .pic{fill:none;stroke:rgba(255,255,255,.88);stroke-linecap:round;stroke-linejoin:round;pointer-events:none}' +
     '.p3 .pin.on .bg{fill:var(--c);stroke:rgba(255,255,255,.95)}.p3 .pin.on .pic{stroke:#0e111a}' +
@@ -268,6 +287,12 @@
     '.p3 .wave{fill:none;stroke:var(--c);stroke-width:1.6;animation:p3wave 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center;opacity:0}' +
     '.p3 .wave.w2{animation-delay:-1.2s}.p3 .eq .b{fill:var(--c);animation:p3eq .8s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}' +
     '.p3.lite .busy,.p3.lite .wave,.p3.lite .eq .b{animation:none}.p3.lite .wave{opacity:.5}.p3.lite .wave.w2{display:none}' +
+    '.p3 .hroom{fill:transparent}.p3 .wfoc{fill:none;stroke:#fff;stroke-width:2.2}.p3 .wcap{font-family:inherit;font-weight:600;fill:#fff}.p3 .wcap2{font-family:inherit;fill:rgba(255,255,255,.55)}' +
+    '.p3 .whd{font-family:inherit;font-weight:600;letter-spacing:.2em;fill:rgba(255,255,255,.88)}.p3 .whint{font-family:inherit;letter-spacing:.12em;fill:rgba(255,255,255,.45)}' +
+    '.p3-stage{position:relative}.p3-stage>.p3{position:absolute;left:0;top:0;width:100%;height:100%;transition:transform .42s cubic-bezier(.3,.7,.2,1),opacity .42s}' +
+    '.p3-stage>.p3.p3-out-plan,.p3-stage>.p3.p3-in-plan{transform:perspective(900px) rotateX(58deg) translateY(-6%);transform-origin:50% 100%;opacity:0}' +
+    '.p3-stage>.p3.p3-in-wall,.p3-stage>.p3.p3-out-wall{transform:perspective(900px) rotateX(-38deg) translateY(8%);transform-origin:50% 100%;opacity:0}' +
+    '.p3-stage.lite>.p3{transition:opacity .16s}.p3-stage.lite>.p3.p3-out-plan,.p3-stage.lite>.p3.p3-in-wall,.p3-stage.lite>.p3.p3-out-wall,.p3-stage.lite>.p3.p3-in-plan{transform:none}' +
     '@keyframes p3spin{to{transform:rotate(360deg)}}@keyframes p3wave{0%{transform:scale(.7);opacity:.85}100%{transform:scale(1.7);opacity:0}}' +
     '@keyframes p3eq{from{transform:scaleY(.3)}to{transform:scaleY(1)}}';
   var styled = false;
@@ -308,6 +333,19 @@
   function ringOf(g) { var fb = flatBox(g); return [(fb[0] + fb[2]) / 2, (fb[1] + fb[3]) / 2, Math.hypot(fb[2] - fb[0], fb[3] - fb[1]) / 2 * 1.06]; }
   function lift() { return LK.flat ? 0 : LK.lift; }
   function isLine(p) { return !!(p.draw && p.draw.line); }
+  /** v42: a smooth curve through points (Catmull-Rom), sampled: the neon rope's waves. */
+  function smooth(q, n) {
+    var out = [];
+    for (var i = 0; i < q.length - 1; i++) {
+      var p0 = q[Math.max(0, i - 1)], p1 = q[i], p2 = q[i + 1], p3 = q[Math.min(q.length - 1, i + 2)];
+      for (var k = 0; k < n; k++) {
+        var s1 = k / n, s2 = s1 * s1, s3 = s2 * s1;
+        out.push([0, 1].map(function (j) { return .5 * (2 * p1[j] + (-p0[j] + p2[j]) * s1 + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * s2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * s3); }));
+      }
+    }
+    out.push(q[q.length - 1]);
+    return out;
+  }
 
   function bbox(list) {
     var xs = list.map(function (q) { return q[0]; }), ys = list.map(function (q) { return q[1]; });
@@ -403,7 +441,9 @@
     var view = o.view || { a: VIEW_A, tilt: 54 }, focus = o.focus || null, state = o.state, k = cam(g, view);
     var vb = o.vb || wantVB(g, view, focus, o.ring), pre = o.id || 'p3', real = DEV === 'echt';
     var S = o.box && o.box[0] && o.box[1] ? Math.min(o.box[0] / vb[2], o.box[1] / vb[3]) : 560 / vb[2], u = 1 / S;
-    var R = (o.pin || 17) * u, fs = (o.font || 11) * u;
+    // small boxes (the Start card, the screensaver: ~360 × 210 CSS px on the 960 × 540 TV) shrink the devices' least sizes and the pins
+    var bmin = o.box && o.box[0] && o.box[1] ? Math.min(o.box[0], o.box[1]) : 520, fit = Math.max(.4, Math.min(1, bmin / 520)), pfit = Math.max(.6, Math.min(1, bmin / 420));
+    var R = (o.pin || 17) * pfit * u, fs = (o.font || 11) * u;
     var svg = sv('svg', { viewBox: vb.map(f1).join(' '), class: 'p3 hplan p3-' + LOOK + ' p3-' + DEV + (o.lite ? ' lite' : ''), preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': o.hit ? 'false' : 'true' });
     var defs = sv('defs', {}, svg);
     var tint = o.tint ? o.tint.join(',') : null;
@@ -452,7 +492,7 @@
       sv('stop', { offset: 0, 'stop-color': st.color, 'stop-opacity': (.55 * kk).toFixed(2) }, gr);
       sv('stop', { offset: .5, 'stop-color': st.color, 'stop-opacity': (.16 * kk).toFixed(2) }, gr);
       sv('stop', { offset: 1, 'stop-color': st.color, 'stop-opacity': 0 }, gr);
-      sv('circle', { cx: pos[0], cy: pos[1], r: p.kind === 'bulb' ? 360 : 250, fill: 'url(#' + id + ')', 'clip-path': 'url(#' + pre + 'c-' + p.room + ')' }, floor);
+      sv('circle', { cx: pos[0], cy: pos[1], r: p.kind === 'bulb' ? 360 : o.calm ? (p.kind === 'ambi' ? 200 : 170) : 250, fill: 'url(#' + id + ')', 'clip-path': 'url(#' + pre + 'c-' + p.room + ')' }, floor);
     });
     var tdir = null;
     if (o.trail && o.trail.length > 1) {
@@ -485,9 +525,14 @@
       var dv = { p: p, st: st, r: r, a: [Math.max(r.x + 4, Math.min(r.x + r.w - 4, at[0])), Math.max(r.y + 4, Math.min(r.y + r.h - 4, at[1]))], members: [] };
       devs.push(dv); byKey[p.key] = dv;
     });
-    var nodes = [], objs = [];
+    var nodes = [], objs = [], calm = [];
     devs.forEach(function (dv) {
       var p = dv.p, st = dv.st, line = isLine(p), robotGo = p.kind === 'robot' && st.busy;
+      if (o.calm) {                                                       // v42: calm – true scale, light as light
+        var th = p.kind === 'ambi' && p.with && byKey[p.with];
+        if (th) { th.glow = dv; return; }
+        calm.push(dv); return;
+      }
       if (real) {                                                         // Echt: a TV's Ambilight glows round that TV's picture
         var tvh = p.kind === 'ambi' && p.with && byKey[p.with];
         if (tvh) {
@@ -521,26 +566,23 @@
       for (var q = 0; q < r.name.length; q += 2) fixed.push([tx + sx * (q + 1) * fs * .82, ty - fs * .35, fs * .9]);   // pins keep off the name
     });
     spread(k, nodes, fixed, R);
-    labels.forEach(function (lb) {
-      var lit = g.places.some(function (p) { var s2 = p.room === lb.r.id && p.mode === 'licht' && sts[p.key]; return s2 && s2.on; });
-      var t = sv('text', { x: f1(lb.x), y: f1(lb.y), class: 'pname' + (lit || hl === lb.r.id ? ' lit' : ''), 'text-anchor': lb.anchor, 'font-size': f1(fs), 'letter-spacing': f1(fs * .2) }, svg);
-      t.textContent = lb.r.name.toUpperCase();
-    });
 
     var items = [], hits = [], tag = null;
     objs.forEach(function (dv) {
       var c = dv.at || posOf(dv.p, dv.st);
       items.push({ d: P(k, c[0], c[1], 0)[2] - .5 - ((dv.kind || dv.p.kind) === 'tv' && real ? 40 : 0), obj: dv });   // a TV behind its soundbar
     });
+    calm.forEach(function (dv) { items.push({ d: calmDepth(g, k, dv), calm: dv }); });
     nodes.forEach(function (nd) {
       var b = P(k, nd.a[0], nd.a[1], 0), q = P(k, nd.q[0], nd.q[1], 0);
       items.push({ d: b[2], nd: nd, base: b, pinBase: q, head: [q[0], q[1] - lift() * k.st] });
     });
     if (!LK.flat) walls3d(g, k, svg, items, tint);
     items.sort(function (m, n2) { return m.d - n2.d; });
-    var ctx = { k: k, u: u, R: R, mtx: mtx, grad: grad, lite: !!o.lite, focus: focus, real: real, pre: pre, defs: defs, trailDir: tdir, quiet: !!o.ambient, extraHits: [] };
+    var ctx = { fb: fb, sts: sts, fit: fit, k: k, u: u, R: R, mtx: mtx, grad: grad, lite: !!o.lite, focus: focus, real: real, pre: pre, defs: defs, trailDir: tdir, quiet: !!o.ambient, extraHits: [] };
     items.forEach(function (it) {
       if (it.wall) { it.wall(); return; }
+      if (it.calm) { var hc = drawCalm(g, svg, ctx, it.calm); if (hc) hits = hits.concat(hc); return; }
       if (it.obj) {
         var h = drawObject(svg, ctx, it.obj);
         if (h && real) hits.push({ p: it.obj.p, st: it.obj.st, at: h.at, r: h.r });
@@ -549,6 +591,11 @@
       }
       hits.push(drawPin(svg, ctx, it));
     });
+    labels.forEach(function (lb) {                                          // room names last: never hidden under a device
+      var lit = g.places.some(function (p) { var s2 = p.room === lb.r.id && p.mode === 'licht' && sts[p.key]; return s2 && s2.on; });
+      var t = sv('text', { x: f1(lb.x), y: f1(lb.y), class: 'pname' + (lit || hl === lb.r.id ? ' lit' : ''), 'text-anchor': lb.anchor, 'font-size': f1(fs), 'letter-spacing': f1(fs * .2) }, svg);
+      t.textContent = lb.r.name.toUpperCase();
+    });
     if (tag) {                                                              // Echt: the chosen device's name above it
       var tf = fs * 1.15, tw = tag.name.length * tf * .56 + tf * 1.6, th = tf * 2, tx = tag.at[0], ty = tag.at[1] - th * .75 - 6 * u;
       var tg = sv('g', { class: 'ltag', transform: 'translate(' + f1(tx) + ' ' + f1(ty) + ')' }, svg);
@@ -556,6 +603,10 @@
       var tt = sv('text', { y: f1(tf * .36), 'text-anchor': 'middle', 'font-size': f1(tf) }, tg); tt.textContent = tag.name;
     }
     hits = hits.concat(ctx.extraHits);
+    if (o.roomHit) g.rooms.forEach(function (r) {                           // v42: a room to tap (the phone: tap a room, see its wall)
+      var e = sv('polygon', { points: pts([[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]].map(function (q) { return P(k, q[0], q[1], 0); })), class: 'hroom' }, svg);
+      o.roomHit(r, e);
+    });
     if (o.hit) hits.forEach(function (h) { o.hit(h.p, h.st, h.at, svg, h.r); });
     return svg;
   }
@@ -707,7 +758,12 @@
   function sprite(svg, x, dv, g) {
     var p = dv.p, st = dv.st, k = x.k, u = x.u, R = x.R, kind = dv.kind || p.kind, cr = CROP[kind], c = st.color || '#9cc0ff', on = !!st.on, foc = x.focus === p.key;
     var real = kind === 'tv' && p.draw && p.draw.box ? (p.draw.box[2] - p.draw.box[0]) * .6 : SIZE[kind];   // the TVs: 85" and 55", a bit smaller than life
-    var w = Math.max(real, MINPX[kind] * u), h = w * cr[3] / cr[2], r = dv.r, at = dv.at || posOf(p, st), side = Math.abs(k.s) > .5;
+    var w = Math.max(real, MINPX[kind] * x.fit * u), h = w * cr[3] / cr[2], r = dv.r, at = dv.at || posOf(p, st), side = Math.abs(k.s) > .5;
+    // never cover the room: at most a share of the room's width and height on screen (the TV half, small devices a fifth)
+    var rb = bbox([[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]].map(function (q) { return P(k, q[0], q[1], 0); }));
+    var share = { tv: .5, soundbar: .38, robot: .22, xbox: .2 }[kind] || .16, capW = (rb[2] - rb[0]) * share, capH = (rb[3] - rb[1]) * (kind === 'tv' ? .6 : .4);
+    if (w > capW) { w = capW; h = w * cr[3] / cr[2]; }
+    if (h > capH) { h = capH; w = h * cr[2] / cr[3]; }
     var back = false;
     if (kind === 'tv' && !LK.flat && p.draw && p.draw.box) {                // a TV facing away from us: its back
       var bb = p.draw.box, horiz = bb[2] - bb[0] > bb[3] - bb[1], rc = [r.x + r.w / 2, r.y + r.h / 2];
@@ -732,19 +788,417 @@
     if (on && !x.lite) sv('ellipse', { cx: f1(bottom[0]), cy: f1(bottom[1]), rx: f1(w * .75), ry: f1(w * .75 * (LK.flat ? .7 : k.ct * .6)), fill: x.grad(kind === 'robot' ? '#6ee7b7' : c, .4) }, g);
     var amb = back ? null : dv.glow;                                                      // the Ambilight round this TV
     if (amb && amb.st.on) {
-      var pad = Math.max(w * .05, 4 * u), kk = .45 + .55 * ((amb.st.b == null ? 80 : amb.st.b) / 100), ac = amb.st.color || '#b48cff';
-      if (!x.lite) sv('rect', { x: f1(bx[0] - pad * 2), y: f1(bx[1] - pad * 2), width: f1(w + pad * 4), height: f1(h * .86 + pad * 4), rx: f1(pad * 3), fill: 'none', stroke: ac, 'stroke-width': 10, opacity: (.3 * kk).toFixed(2) }, g);
-      sv('rect', { x: f1(bx[0] - pad), y: f1(bx[1] - pad), width: f1(w + pad * 2), height: f1(h * .86 + pad * 2), rx: f1(pad * 1.5), fill: 'none', stroke: ac, 'stroke-width': 3, opacity: kk.toFixed(2) }, g);
+      var pad = Math.max(w * .05, 4 * x.fit * u), kk = .45 + .55 * ((amb.st.b == null ? 80 : amb.st.b) / 100), ac = amb.st.color || '#b48cff';
+      if (!x.lite) sv('rect', { x: f1(bx[0] - pad * 2), y: f1(bx[1] - pad * 2), width: f1(w + pad * 4), height: f1(h * .86 + pad * 4), rx: f1(pad * 3), fill: 'none', stroke: ac, 'stroke-width': f1(10 * x.fit), opacity: (.3 * kk).toFixed(2) }, g);
+      sv('rect', { x: f1(bx[0] - pad), y: f1(bx[1] - pad), width: f1(w + pad * 2), height: f1(h * .86 + pad * 2), rx: f1(pad * 1.5), fill: 'none', stroke: ac, 'stroke-width': f1(Math.max(1.5, 3 * x.fit)), opacity: kk.toFixed(2) }, g);
     }
     if (st.busy) sv('ellipse', { cx: f1(bottom[0]), cy: f1(bottom[1] - (LK.flat ? h * .2 : 0)), rx: f1(w * .62), ry: f1(w * .62 * (LK.flat ? .9 : k.ct * .6)), class: 'busy' }, g);
     if (foc) sv('rect', { x: f1(bx[0] - 5 * u), y: f1(bx[1] - 5 * u), width: f1(w + 10 * u), height: f1(h + 10 * u), rx: f1(8 * u), class: 'sfoc' }, g);
     artEl(g, kind, { color: c, on: on, go: st.busy, back: back }, bx[0], bx[1], w, h);
-    if (kind === 'sonos' && on) [1, 2].forEach(function (i) { sv('circle', { cx: f1(top[0]), cy: f1(bx[1] + h * .45), r: f1(Math.max(w, 14 * u) * .9), class: 'wave' + (i === 2 ? ' w2' : '') }, g); });
+    if (kind === 'sonos' && on) [1, 2].forEach(function (i) { sv('circle', { cx: f1(top[0]), cy: f1(bx[1] + h * .45), r: f1(Math.max(w, 14 * x.fit * u) * .9), class: 'wave' + (i === 2 ? ' w2' : '') }, g); });
     if (kind === 'bulb' && on && st.b != null) { var ag = sv('g', { transform: 'translate(' + f1(top[0]) + ' ' + f1(bx[1] + h * .4) + ')' }, g); arc(ag, Math.max(w, h) * .62, st.b, 2.2 * u); }
     var hit = { at: [bx[0] + w / 2, bx[1] + h / 2], top: top, r: Math.max(R * .9, Math.min(R * 2.4, Math.max(w, h) / 2)) };
     if (amb && !amb.p.device) x.extraHits.push({ p: amb.p, st: amb.st, at: [top[0] - w * .3, bx[1] + h * .15], r: Math.max(R * .8, w * .18) });
     return hit;
   }
+
+  // ================================================================== v42: true scale (1 plan unit ≈ 1 cm: doors are 80–90 wide)
+  /** Front width × height in cm of each kind (a place's own cm: [w, h] wins – the two TVs differ). */
+  /** Plan units per cm, from a TV whose real width is known (the Hisense: 326 units = 189 cm); else 1.72. */
+  function upc(g) {
+    var tv = g.places.filter(function (p) { return p.cm && p.draw && p.draw.box && p.kind === 'tv'; })[0];
+    return tv ? (tv.draw.box[2] - tv.draw.box[0]) / tv.cm[0] : 1.72;
+  }
+  var CM = { tv: [123, 71], soundbar: [122, 7], rear: [13, 20], xbox: [15, 28], sonos: [6, 17], robot: [35, 10], bulb: [6, 11], syncbox: [14, 3] };
+  function cmOf(p, kind) { return (p.cm && p.cm.length === 2 && kind === p.kind) ? p.cm : CM[kind] || [10, 10]; }
+  /** The wall a TV hangs on: {y or x of the wall line, horizontal?, n: the side facing the room (+1/−1)}. */
+  function tvWall(g, p) {
+    var b = p.draw && p.draw.box, r = roomOf(g, p.room);
+    if (!b || !r) return null;
+    var horiz = b[2] - b[0] >= b[3] - b[1], c = horiz ? (b[1] + b[3]) / 2 : (b[0] + b[2]) / 2, best = null;
+    g.walls.forEach(function (w) {
+      if (horiz !== (w[1] === w[3])) return;
+      var line = horiz ? w[1] : w[0], d = Math.abs(line - c);
+      if (d < 40 && (!best || d < best.d)) best = { d: d, line: line };
+    });
+    if (!best) return null;
+    var rc = horiz ? r.y + r.h / 2 : r.x + r.w / 2;
+    return { line: best.line, horiz: horiz, n: rc > best.line ? 1 : -1, mid: horiz ? (b[0] + b[2]) / 2 : (b[1] + b[3]) / 2 };
+  }
+  function calmDepth(g, k, dv) {
+    var p = dv.p;
+    if (p.kind === 'tv') {                                                 // a TV on its wall: after the wall pieces it hangs on
+      var tw = tvWall(g, p);
+      if (tw) {
+        var hw = cmOf(p, 'tv')[0] * upc(g) / 2, a = tw.horiz ? [tw.mid - hw, tw.line] : [tw.line, tw.mid - hw], b = tw.horiz ? [tw.mid + hw, tw.line] : [tw.line, tw.mid + hw];
+        return Math.max(P(k, a[0], a[1], 0)[2], P(k, b[0], b[1], 0)[2]) + 1;
+      }
+    }
+    var c = posOf(p, dv.st);
+    return P(k, c[0], c[1], 0)[2];
+  }
+
+  /** Calm: only what matters at a glance, at its real size. Lights that are on: their pool on the floor (drawn with the
+   * floor) and a tiny lamp; strips and rope: thin glowing lines; TVs: thin panels flat on their wall, the backlight round
+   * them on the wall; what plays: a small dot that breathes; the robot while it drives: a 35 cm disc. The rest: a faint
+   * dot or nothing. Returns where to tap (the phone: a larger, invisible area than the drawing). */
+  function drawCalm(g, svg, x, dv) {
+    var p = dv.p, st = dv.st, k = x.k, u = x.u, on = !!st.on, c = st.color || '#9cc0ff', at = posOf(p, st), hitR = Math.max(x.R, 10 * u), K = upc(g);
+    var foc = x.focus === p.key, gg = sv('g', { class: 'calm k-' + p.kind, style: '--c:' + c }, svg);
+    var faint = function (r0) { var q = P(k, at[0], at[1], 0); sv('circle', { cx: f1(q[0]), cy: f1(q[1]), r: f1(r0 * u), fill: 'rgba(255,255,255,.28)' }, gg); return q; };
+    if (isLine(p)) {                                                        // strips, the rope (and a backlight without its TV): thin light
+      var lz = LK.flat ? 0 : { ambi: 40, rope: 36, strip: 26 }[p.kind] || 26, lg = sv('g', { transform: x.mtx(lz) }, gg), path = pts(p.draw.line);
+      if (on) {
+        var kk = .45 + .55 * ((st.b == null ? 80 : st.b) / 100);
+        if (!x.lite) sv('polyline', { points: path, fill: 'none', stroke: c, 'stroke-width': 6, opacity: (.3 * kk).toFixed(2), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, lg);
+        sv('polyline', { points: path, fill: 'none', stroke: c, 'stroke-width': 1.8, opacity: kk.toFixed(2), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, lg);
+      } else if (!st.off) sv('polyline', { points: path, fill: 'none', stroke: 'rgba(255,255,255,.14)', 'stroke-width': 1, 'stroke-dasharray': '1 4', 'stroke-linecap': 'round' }, lg);
+      var mm = mid(p.draw.line), mq = P(k, mm[0], mm[1], lz);
+      return [{ p: p, st: st, at: mq, r: hitR }];
+    }
+    if (p.kind === 'tv') return calmTV(g, gg, x, dv);
+    if (p.kind === 'bulb') {                                                // a tiny lamp in the middle of its light
+      var bq = P(k, at[0], at[1], 0);
+      if (on) {
+        if (!x.lite) sv('circle', { cx: f1(bq[0]), cy: f1(bq[1]), r: f1(7 * u), fill: x.grad(c, .7) }, gg);
+        sv('circle', { cx: f1(bq[0]), cy: f1(bq[1]), r: f1(Math.max(1.7 * u, 3)), fill: '#fff' }, gg);
+      } else if (st.off) sv('circle', { cx: f1(bq[0]), cy: f1(bq[1]), r: f1(1.6 * u), fill: 'none', stroke: 'rgba(255,255,255,.22)', 'stroke-width': .8, 'stroke-dasharray': '1.5 1.5' }, gg);
+      else faint(1.2);
+      return [{ p: p, st: st, at: bq, r: hitR }];
+    }
+    if (p.kind === 'robot') {                                               // 35 cm, on the floor; while it drives: a turning ring
+      var rr = cmOf(p, 'robot')[0] / 2 * K;
+      if (!st.busy) { var dq = faint(1.4); return [{ p: p, st: st, at: dq, r: hitR }]; }
+      var rg = sv('g', { transform: x.mtx(LK.flat ? 0 : 10) }, gg), tr = x.trailDir || [0, -1];
+      sv('circle', { cx: f1(at[0]), cy: f1(at[1]), r: f1(Math.max(rr, 2.6 * u) + 5 * u), class: 'busy', style: 'stroke:#7fe3c4;stroke-width:1.4' }, rg);
+      sv('circle', { cx: f1(at[0]), cy: f1(at[1]), r: f1(Math.max(rr, 2.6 * u)), fill: '#eef8f4', stroke: '#7fe3c4', 'stroke-width': 1 }, rg);
+      sv('circle', { cx: f1(at[0] + tr[0] * rr * .35), cy: f1(at[1] + tr[1] * rr * .35), r: f1(Math.max(rr, 2.6 * u) * .32), fill: '#2a2e38' }, rg);
+      return [{ p: p, st: st, at: P(k, at[0], at[1], 10), r: hitR }];
+    }
+    if (p.kind === 'sonos') {                                               // playing: a small dot that breathes; else nothing
+      var sq = P(k, at[0], at[1], 0);
+      if (on) {
+        sv('circle', { cx: f1(sq[0]), cy: f1(sq[1]), r: f1(Math.max(3, 1.6 * u)), fill: c }, gg);
+        sv('circle', { cx: f1(sq[0]), cy: f1(sq[1]), r: f1(6 * u), class: 'wave', style: '--c:' + c }, gg);
+      }
+      return [{ p: p, st: st, at: sq, r: hitR }];
+    }
+    if (p.kind === 'xbox' && on) {                                          // on: a small white block by the TV board
+      var xb = p.draw && p.draw.box ? p.draw.box : [at[0] - 7, at[1] - 4, at[0] + 7, at[1] + 4], xc = [(xb[0] + xb[2]) / 2, (xb[1] + xb[3]) / 2];
+      var xg = sv('g', { transform: x.mtx(LK.flat ? 0 : 7 * K) }, gg);
+      sv('rect', { x: f1(xc[0] - 13.75 * K), y: f1(xc[1] - 7.5 * K), width: f1(27.5 * K), height: f1(15 * K), rx: 1, fill: '#f2f4f7', stroke: '#5ee07a', 'stroke-width': .8 }, xg);
+      return [{ p: p, st: st, at: P(k, xc[0], xc[1], 0), r: hitR }];
+    }
+    var oq = P(k, at[0], at[1], 0);                                          // soundbar, rears, the box, an Xbox asleep: not drawn
+    return foc ? (faint(1.6), [{ p: p, st: st, at: oq, r: hitR }]) : [{ p: p, st: st, at: oq, r: hitR }];
+  }
+  /** A TV: a thin panel flat on its wall at its real width (3D: on the wall's face, only when that face looks at us;
+   * flat: a short line along the wall). On: the picture glows. Its backlight glows round it on the wall. */
+  function calmTV(g, gg, x, dv) {
+    var p = dv.p, st = dv.st, k = x.k, u = x.u, tw = tvWall(g, p), on = !!st.on, wcm = cmOf(p, 'tv')[0] * upc(g), amb = dv.glow;
+    if (!tw) return null;
+    var face = tw.line + tw.n * 7.5, hw = wcm / 2, A = function (s, z) { return tw.horiz ? P(k, tw.mid + s, face, z) : P(k, face, tw.mid + s, z); };
+    var hits = [{ p: p, st: st, at: A(0, 30), r: Math.max(x.R, 12 * u) }];
+    var lit = amb && amb.st.on, ac = lit ? amb.st.color || '#b48cff' : null, multi = lit && amb.p.device && amb.p.device.art === 'syncbox';
+    if (amb) hits.push({ p: amb.p, st: amb.st, at: A(-hw * .7, 40), r: Math.max(x.R * .8, 9 * u) });
+    if (LK.flat) {                                                          // seen from above: a thin line along the wall
+      var a = A(-hw, 0), b = A(hw, 0);
+      if (lit) sv('line', { x1: f1(a[0]), y1: f1(a[1]), x2: f1(b[0]), y2: f1(b[1]), stroke: ac, 'stroke-width': 6, opacity: .35, 'stroke-linecap': 'round' }, gg);
+      sv('line', { x1: f1(a[0]), y1: f1(a[1]), x2: f1(b[0]), y2: f1(b[1]), stroke: on ? '#9cb8ff' : 'rgba(10,12,20,.9)', 'stroke-width': 2.4, 'stroke-linecap': 'round' }, gg);
+      sv('line', { x1: f1(a[0]), y1: f1(a[1]), x2: f1(b[0]), y2: f1(b[1]), stroke: 'rgba(255,255,255,.35)', 'stroke-width': .7 }, gg);
+      return hits;
+    }
+    var nrm = tw.horiz ? P(k, tw.mid, face + tw.n, 0) : P(k, face + tw.n, tw.mid, 0), here = A(0, 0);
+    if (nrm[2] <= here[2]) return hits;                                     // its face looks away from us: hidden by its wall
+    var z0 = 8, z1 = LK.wallH - 7;
+    if (lit) {                                                              // the backlight: top, left and right, on the wall
+      var cols = multi ? [ac, '#ff7ac0', '#7aa8ff', ac, '#c69bff', '#ff7ac0'] : [ac, ac, ac, ac, ac, ac], e = 5, zt = z1 + 4;
+      var seg = [[[-hw - e, z0 + 4], [-hw - e, (z0 + zt) / 2]], [[-hw - e, (z0 + zt) / 2], [-hw - e, zt], [-hw / 2, zt]], [[-hw / 2, zt], [0, zt]], [[0, zt], [hw / 2, zt]], [[hw / 2, zt], [hw + e, zt], [hw + e, (z0 + zt) / 2]], [[hw + e, (z0 + zt) / 2], [hw + e, z0 + 4]]];
+      if (amb.p.sides === 4) { seg.push([[hw + e, z0 + 4], [0, z0 + 4]], [[0, z0 + 4], [-hw - e, z0 + 4]]); cols = cols.concat(multi ? ['#7aa8ff', ac] : [ac, ac]); }
+      seg.forEach(function (s, i) {
+        var ps = pts(s.map(function (q) { return A(q[0], q[1]); }));
+        if (!x.lite) sv('polyline', { points: ps, fill: 'none', stroke: cols[i], 'stroke-width': 7, opacity: .28, 'stroke-linejoin': 'round' }, gg);
+        sv('polyline', { points: ps, fill: 'none', stroke: cols[i], 'stroke-width': 1.6, opacity: .95, 'stroke-linejoin': 'round' }, gg);
+      });
+    }
+    var scr = on ? 'url(#' + x.pre + 'cscr)' : 'rgba(9,11,18,.92)';
+    if (on && !x.defs.querySelector('#' + x.pre + 'cscr')) {
+      var lgd = sv('linearGradient', { id: x.pre + 'cscr', x1: 0, y1: 0, x2: 1, y2: 1 }, x.defs);
+      sv('stop', { offset: 0, 'stop-color': '#8db4ff' }, lgd); sv('stop', { offset: 1, 'stop-color': '#3b2f9a' }, lgd);
+    }
+    sv('polygon', { points: pts([A(-hw, z0), A(hw, z0), A(hw, z1), A(-hw, z1)]), fill: scr, stroke: x.focus === p.key ? '#fff' : 'rgba(255,255,255,.32)', 'stroke-width': x.focus === p.key ? 2 : .8, 'stroke-linejoin': 'round' }, gg);
+    return hits;
+  }
+
+  // ================================================================== v42: the wall view (Wohnung page, phone)
+  var WALL_H = 250, DEEP = .82;                                              // room height (cm); how deep into the room we see
+  /** Which wall a room is looked at: its TV's wall; else the wall across from the door to the Flur; the Flur: the front door. */
+  function wallSide(g, r) {
+    var fb = flatBox(g), tv = g.places.filter(function (p) { return p.room === r.id && p.kind === 'tv' && p.draw && p.draw.box; })[0];
+    if (tv) { var tw = tvWall(g, tv); if (tw) return tw.horiz ? (tw.n > 0 ? 'n' : 's') : (tw.n > 0 ? 'w' : 'e'); }
+    var hall = g.rooms.filter(function (x) { return x.id === 'hall'; })[0];
+    var doorOn = function (sd) { return gaps(g, r, sd).some(function (q) { return q[1] - q[0] >= 60 && q[1] - q[0] <= 140; }); };
+    if (hall && r !== hall) {
+      var opp = { n: 's', s: 'n', w: 'e', e: 'w' }, near = { n: hall.y + hall.h === r.y, s: hall.y === r.y + r.h, w: hall.x + hall.w === r.x, e: hall.x === r.x + r.w };
+      for (var sd in near) if (near[sd] && doorOn(sd)) return opp[sd];
+    }
+    var outer = { n: r.y <= fb[1], s: r.y + r.h >= fb[3], w: r.x <= fb[0], e: r.x + r.w >= fb[2] };
+    for (var s2 in outer) if (outer[s2] && doorOn(s2)) return s2;           // the Flur: its front door
+    return 'n';
+  }
+  /** The open stretches (doors, openings) along one side of a room: [[from, to], …] along that side. */
+  function gaps(g, r, sd) {
+    var horiz = sd === 'n' || sd === 's', line = { n: r.y, s: r.y + r.h, w: r.x, e: r.x + r.w }[sd], lo = horiz ? r.x : r.y, hi = horiz ? r.x + r.w : r.y + r.h;
+    var segs = g.walls.filter(function (w) { return horiz ? (w[1] === w[3] && w[1] === line) : (w[0] === w[2] && w[0] === line); })
+      .map(function (w) { return horiz ? [Math.min(w[0], w[2]), Math.max(w[0], w[2])] : [Math.min(w[1], w[3]), Math.max(w[1], w[3])]; })
+      .sort(function (a, b) { return a[0] - b[0]; });
+    var out = [], at = lo;
+    segs.forEach(function (s) { if (s[1] <= lo || s[0] >= hi) return; if (s[0] > at + 1) out.push([at, Math.min(s[0], hi)]); at = Math.max(at, s[1]); });
+    if (at < hi - 1) out.push([at, hi]);
+    return out;
+  }
+  /** Where a plan point is in the view of side sd: u (cm from the left), t (0 = at the wall, 1 = at our back). */
+  function wallMap(r, sd) {
+    if (sd === 'n') return { W: r.w, D: r.h, f: function (x, y) { return [x - r.x, (y - r.y) / r.h]; }, along: function (v) { return v - r.x; } };
+    if (sd === 's') return { W: r.w, D: r.h, f: function (x, y) { return [r.x + r.w - x, (r.y + r.h - y) / r.h]; }, along: function (v) { return r.x + r.w - v; } };
+    if (sd === 'e') return { W: r.h, D: r.w, f: function (x, y) { return [y - r.y, (r.x + r.w - x) / r.w]; }, along: function (v) { return v - r.y; } };
+    return { W: r.h, D: r.w, f: function (x, y) { return [r.y + r.h - y, (x - r.x) / r.w]; }, along: function (v) { return r.y + r.h - v; } };
+  }
+  var TV_WALL = [14, 8, 172, 98];                                          // the TV picture without its feet: flat on the wall
+  var MOUNT = { tv: 86, soundbar: 50, xbox: 50, syncbox: 50, sonos: 0, rear: 0, robot: 0, bulb: 190 };   // bulbs hang from the ceiling on a cord   // bottom edge above the floor (cm)
+  /** The devices of a room, in the order ◀ ▶ walks them (left to right on the wall, then what is behind you). */
+  function wallOrder(g, room, state) {
+    var r = roomOf(g, room); if (!r) return [];
+    var m = wallMap(r, wallSide(g, r)), out = [];
+    g.places.forEach(function (p) {
+      if (p.room !== room || !state(p)) return;
+      var c = p.device && p.device.at ? p.device.at : posOf(p, state(p)), q = m.f(c[0], c[1]);
+      out.push([p.key, q[1] > DEEP ? 1e4 + q[0] : q[0]]);
+    });
+    return out.sort(function (a, b) { return a[1] - b[1]; }).map(function (x) { return x[0]; });
+  }
+  /**
+   * The room's wall as you see it standing in the room: the wall front-on, its side walls and floor in perspective,
+   * every device front-on at its real size and place (no least size – the chosen one is outlined, not enlarged).
+   * What sits on the wall behind you shows in a strip below. o: {room, state(p), focus, box, lite, tint, hit(p, st, at,
+   * svg, r), hint, id}. Returns the <svg> (svg.order: the keys in ◀ ▶ order).
+   */
+  function wall(g, o) {
+    style();
+    var K = upc(g), r = roomOf(g, o.room) || g.rooms[0], sd = wallSide(g, r), m = wallMap(r, sd), W = m.W, H = WALL_H * K, Dz = 72 * K, F = g.places.some(function (p) { return p.room === r.id && p.wave; }) ? 1.5 : 1.26, pre = o.id || 'pw';
+    var sts = {}; g.places.forEach(function (p) { sts[p.key] = o.state(p); });
+    var M = function (t) { return 1 + (F - 1) * Math.min(t, DEEP) / DEEP; };
+    var X = function (uu, t) { return W / 2 + (uu - W / 2) * M(t); }, Y = function (z, t) { return H + Math.min(t, DEEP) / DEEP * Dz - z * M(t); };
+    var vb = [W / 2 - W * F / 2 - 14, -44, W * F + 28, H + Dz + 62];   // v42: the room fills the stage; what's chosen is named in the header line
+    var CMU = function (v) { return v * K; };                             // cm → plan units
+    var S = o.box && o.box[0] ? Math.min(o.box[0] / vb[2], o.box[1] / vb[3]) : 600 / vb[2], u = 1 / S, fs = 11.5 * u;
+    var svg = sv('svg', { viewBox: vb.map(f1).join(' '), class: 'p3 p3-wall' + (o.lite ? ' lite' : ''), preserveAspectRatio: 'xMidYMid meet' });
+    var defs = sv('defs', {}, svg), n = 0, tint = o.tint ? 'rgb(' + o.tint.join(',') + ')' : null;
+    var grad = function (c, a0) { var id = pre + 'g' + (n++), gr = sv('radialGradient', { id: id }, defs); sv('stop', { offset: 0, 'stop-color': c, 'stop-opacity': a0 }, gr); sv('stop', { offset: 1, 'stop-color': c, 'stop-opacity': 0 }, gr); return 'url(#' + id + ')'; };
+    var Q = function (list) { return pts(list.map(function (q) { return [X(q[0], q[1]), Y(q[2], q[1])]; })); };
+    // the room: floor, the two side walls, the wall in front of us
+    sv('polygon', { points: Q([[0, 0, 0], [W, 0, 0], [W, DEEP, 0], [0, DEEP, 0]]), fill: 'rgba(255,255,255,.035)' }, svg);
+    sv('polygon', { points: Q([[0, 0, 0], [0, DEEP, 0], [0, DEEP, H], [0, 0, H]]), fill: 'rgba(255,255,255,.022)', stroke: 'rgba(255,255,255,.1)', 'stroke-width': 1 }, svg);
+    sv('polygon', { points: Q([[W, 0, 0], [W, DEEP, 0], [W, DEEP, H], [W, 0, H]]), fill: 'rgba(255,255,255,.022)', stroke: 'rgba(255,255,255,.1)', 'stroke-width': 1 }, svg);
+    sv('rect', { x: 0, y: 0, width: W, height: H, fill: tint ? 'rgba(' + o.tint.join(',') + ',.07)' : 'rgba(255,255,255,.045)', stroke: 'rgba(255,255,255,.2)', 'stroke-width': 1 }, svg);
+    // doors and windows, on the wall in front and on the side walls
+    var sideOf = { n: { l: 'w', r: 'e' }, s: { l: 'e', r: 'w' }, e: { l: 'n', r: 's' }, w: { l: 's', r: 'n' } }[sd];
+    var tvb = g.places.filter(function (p) { return p.room === r.id && p.kind === 'tv' && p.board; })[0];
+    var feature = function (sd2, a, b, z0, z1, kind) {                  // a, b along that side's line (plan units)
+      var pl;
+      if (sd2 === sd) { var u0 = m.along(a), u1 = m.along(b); pl = [[Math.min(u0, u1), 0, z0], [Math.max(u0, u1), 0, z0], [Math.max(u0, u1), 0, z1], [Math.min(u0, u1), 0, z1]]; }
+      else {
+        var uu = sd2 === sideOf.l ? 0 : W, pa = sd2 === 'n' || sd2 === 's' ? [a, sd2 === 'n' ? r.y : r.y + r.h] : [sd2 === 'w' ? r.x : r.x + r.w, a], pb = sd2 === 'n' || sd2 === 's' ? [b, pa[1]] : [pa[0], b];
+        var ta = m.f(pa[0], pa[1])[1], tb = m.f(pb[0], pb[1])[1];
+        if (Math.min(ta, tb) > DEEP) return;
+        ta = Math.min(ta, DEEP); tb = Math.min(tb, DEEP);
+        pl = [[uu, ta, z0], [uu, tb, z0], [uu, tb, z1], [uu, ta, z1]];
+      }
+      sv('polygon', { points: Q(pl), fill: kind === 'win' ? 'rgba(150,215,255,.16)' : 'rgba(4,6,12,.55)', stroke: kind === 'win' ? 'rgba(150,215,255,.75)' : 'rgba(255,255,255,.22)', 'stroke-width': 1 }, svg);
+    };
+    [sd, sideOf.l, sideOf.r].forEach(function (sd2) {
+      gaps(g, r, sd2).forEach(function (q) {
+        if (q[1] - q[0] < 50) return;
+        var a = q[0], b = q[1], dw = CMU(88), lo = sd2 === 'n' || sd2 === 's' ? r.x : r.y, hi = lo + (sd2 === 'n' || sd2 === 's' ? r.w : r.h);
+        if (b - a < dw) {                                                   // the plan draws doors narrow: here they get their real width
+          var bdx = sd2 === sd && tvb ? [Math.min(tvb.board.x[0], tvb.board.x[1]), Math.max(tvb.board.x[0], tvb.board.x[1])] : null;
+          if (bdx && a >= bdx[0] && a < bdx[1] + 40) { a = bdx[1] + CMU(2); b = a + dw; }        // next to the sideboard, away from it
+          else if (bdx && b <= bdx[1] && b > bdx[0] - 40) { b = bdx[0] - CMU(2); a = b - dw; }
+          else { var mc = (a + b) / 2; a = mc - dw / 2; b = mc + dw / 2; }
+          if (a < lo + 4) { b += lo + 4 - a; a = lo + 4; } if (b > hi - 4) { a -= b - hi + 4; b = hi - 4; }
+        }
+        feature(sd2, a, b, 0, CMU(205), 'door');
+      });
+      var line = { n: r.y, s: r.y + r.h, w: r.x, e: r.x + r.w }[sd2], horiz = sd2 === 'n' || sd2 === 's';
+      (g.windows || []).forEach(function (ow) {
+        var w = g.walls[ow[0]]; if (!w) return;
+        var wh = w[1] === w[3]; if (wh !== horiz || (wh ? w[1] : w[0]) !== line) return;
+        var s0 = wh ? Math.min(w[0], w[2]) : Math.min(w[1], w[3]), a = s0 + ow[1], b = s0 + ow[2], lo = horiz ? r.x : r.y, hi = horiz ? r.x + r.w : r.y + r.h;
+        if (b <= lo || a >= hi) return;
+        feature(sd2, Math.max(a, lo), Math.min(b, hi), CMU(90), CMU(215), 'win');
+      });
+    });
+    // the light of the room's lamps: a pool on the floor, a wash on the wall
+    var here = g.places.filter(function (p) { return p.room === r.id && sts[p.key]; });
+    here.forEach(function (p) {
+      var st = sts[p.key]; if (p.mode !== 'licht' || !st.on) return;
+      var c0 = posOf(p, st), q = m.f(c0[0], c0[1]), kk = .35 + .65 * ((st.b == null ? 80 : st.b) / 100);
+      sv('ellipse', { cx: f1(X(q[0], Math.min(q[1], DEEP))), cy: f1(Y(0, Math.min(q[1], DEEP))), rx: f1(W * .38), ry: f1(Dz * .5), fill: grad(st.color, .32 * kk) }, svg);
+      if (p.kind === 'bulb') sv('ellipse', { cx: f1(X(q[0], 0)), cy: f1(H * .45), rx: f1(W * .35), ry: f1(H * .5), fill: grad(st.color, .14 * kk) }, svg);
+    });
+    // the devices
+    var list = [], behind = [], boxes = {}, hits = [];
+    here.forEach(function (p) {
+      var st = sts[p.key], pos = p.device && p.device.at ? p.device.at : posOf(p, st), q = m.f(pos[0], pos[1]);
+      (q[1] > DEEP ? behind : list).push({ p: p, st: st, u: q[0], t: q[1] });
+    });
+    var tvd = list.filter(function (d) { return d.p.kind === 'tv'; })[0], bd = tvd && tvd.p.board, top = 0, lowTop = 0, low = null;
+    if (bd) {                                                               // the sideboard: dark wood frame and top, white fronts, an open shelf
+      var ux = function (px) { return m.along(px); }, bu0 = Math.min(ux(bd.x[0]), ux(bd.x[1])), bu1 = Math.max(ux(bd.x[0]), ux(bd.x[1])), bt = .03;
+      top = CMU(bd.cm); low = bd.low ? [Math.min(ux(bd.low[0]), ux(bd.low[1])), Math.max(ux(bd.low[0]), ux(bd.low[1]))] : null; lowTop = bd.low ? CMU(bd.low[2]) : top;
+      var box = function (a, b, z0, z1, fill, st2) { sv('rect', { x: f1(X(a, bt)), y: f1(Y(z1, bt)), width: f1((b - a) * M(bt)), height: f1((z1 - z0) * M(bt)), fill: fill, stroke: st2 || 'none', 'stroke-width': .8 }, svg); };
+      var main0 = low ? Math.max(bu0, low[1]) : bu0;
+      if (low) { box(low[0], low[1], CMU(6), lowTop, '#2a221d', 'rgba(255,255,255,.12)'); box(low[0] + CMU(2), low[1] - CMU(1), CMU(9), lowTop - CMU(4), '#cbc7c0'); }
+      box(main0, bu1, CMU(6), top, '#2a221d', 'rgba(255,255,255,.14)');                       // frame
+      var op = bd.open ? [Math.min(ux(bd.open[0]), ux(bd.open[1])), Math.max(ux(bd.open[0]), ux(bd.open[1]))] : null, fr = [main0 + CMU(2), bu1 - CMU(2)];
+      var fronts = op ? [[fr[0], op[0] - CMU(1)], [op[1] + CMU(1), fr[1]]] : [fr];
+      fronts.forEach(function (q) {                                       // white fronts: doors about 60 cm wide, fine seams
+        if (q[1] - q[0] <= CMU(10)) return;
+        box(q[0], q[1], CMU(9), top - CMU(5), '#cbc7c0');
+        var nd = Math.max(1, Math.round((q[1] - q[0]) / CMU(60)));
+        for (var di = 1; di < nd; di++) { var sx = q[0] + (q[1] - q[0]) * di / nd; sv('line', { x1: f1(X(sx, bt)), y1: f1(Y(top - CMU(5), bt)), x2: f1(X(sx, bt)), y2: f1(Y(CMU(9), bt)), stroke: '#8f8b85', 'stroke-width': .8 }, svg); }
+      });
+      if (op) {
+        box(op[0], op[1], CMU(9), top - CMU(5), '#100e0d');                               // the open shelf, the sub in it
+        var sw = Math.min(op[1] - op[0] - CMU(4), CMU(30)), sc = (op[0] + op[1]) / 2;
+        box(sc - sw / 2, sc + sw / 2, CMU(9), CMU(9 + 36), '#1d1f25', 'rgba(255,255,255,.1)');
+        sv('circle', { cx: f1(X(sc, bt)), cy: f1(Y(CMU(27), bt)), r: f1(CMU(9) * M(bt)), fill: '#0d0e11', stroke: 'rgba(255,255,255,.12)', 'stroke-width': .8 }, svg);
+      }
+      box(main0 - CMU(1), bu1 + CMU(1), top - CMU(3), top, '#1c1714', 'rgba(255,255,255,.1)');   // the top: dark wood, a little over
+      if (low) box(low[0] - CMU(1), low[1], lowTop - CMU(3), lowTop, '#1c1714', 'rgba(255,255,255,.1)');
+      sv('line', { x1: f1(X(main0 - CMU(1), bt)), y1: f1(Y(top, bt)), x2: f1(X(bu1 + CMU(1), bt)), y2: f1(Y(top, bt)), stroke: 'rgba(255,255,255,.3)', 'stroke-width': 1 }, svg);
+    }
+    var standOn = function (d) {                                             // what a device stands on: the sideboard (its step), else the floor
+      if (!bd || !/soundbar|xbox|syncbox/.test(d.p.kind + (d.p.device ? d.p.device.art : ''))) return null;
+      return low && d.u >= low[0] && d.u <= low[1] ? lowTop : top;
+    };
+    var put = function (d, kind, wcm, z0, opts, crop) {                   // a picture of real width wcm (cm), standing at z0 (units)
+      var cr = crop || CROP[kind], ah = cr[3] / cr[2], t = Math.min(d.t, DEEP), w = CMU(wcm) * (crop ? 172 / 168 : ART_W[kind] || 1) * M(t), h = w * ah, x0 = X(d.u, t) - w / 2, y0 = Y(z0, t) - h + (crop ? 0 : ART_FOOT[kind] || 0) * h;
+      artEl(svg, kind, opts, x0, y0, w, h, crop);
+      return [x0, y0, w, h];
+    };
+    list.sort(function (a, b) { return a.t - b.t; }).forEach(function (d) {
+      var p = d.p, st = d.st, on = !!st.on, c = st.color || '#9cc0ff', b = null, standTop = null;
+      if (p.stand && CROP[p.stand.kind]) {                                  // what it stands on (the Roam: the tall cabinet)
+        var sbx = p.stand.box, sq = m.f((sbx[0] + sbx[2]) / 2, (sbx[1] + sbx[3]) / 2);
+        put({ u: sq[0], t: sq[1] }, p.stand.kind, p.stand.cm[0], 0, {});
+        standTop = CMU(p.stand.cm[1]);
+      }
+      if (p.kind === 'tv') {
+        var amb = here.filter(function (a) { return a.kind === 'ambi' && a.with === p.key && sts[a.key]; })[0], ast = amb && sts[amb.key];
+        var tw = CMU(cmOf(p, 'tv')[0]), th = CMU(cmOf(p, 'tv')[1]), zb = bd ? top + CMU(14) : CMU(MOUNT.tv + 14), x0 = X(d.u - tw / 2, 0), y1 = Y(zb, 0), y0 = y1 - th;
+        var L = x0 - 7, Rr = x0 + tw + 7, T = y0 - 7, Bt = y1 - 4, mx = (L + Rr) / 2, my = (T + Bt) / 2;
+        var glow = sv('g', {}, svg);                                        // behind the TV: filled once we know where its screen ends
+        b = bd ? put(d, 'tv', cmOf(p, 'tv')[0], top, { on: on }) : put(d, 'tv', cmOf(p, 'tv')[0], zb, { on: on }, TV_WALL);
+        var pb = bd ? b[1] + (106 - CROP.tv[1]) / CROP.tv[3] * b[3] : b[1] + b[3];   // the screen's lower edge (above its feet)
+        if (amb && amb.sides === 4) Bt = pb + 6;                            // lit all round: the light runs under the screen too
+        if (amb) boxes[amb.key] = [L - 4, T - 4, Rr - L + 8, Bt - T + 8];   // the backlight's place, on or off
+        if (ast && ast.on) {                                                // its backlight, on the wall round it (WiZ kit / Govee)
+          var ac = ast.color || '#b48cff', multi = amb.device && amb.device.art === 'syncbox', cols = multi ? [ac, '#ff7ac0', '#7aa8ff', ac, '#c69bff', '#ff7ac0'] : [ac, ac, ac, ac, ac, ac];
+          var segs = [[[L, Bt], [L, my]], [[L, my], [L, T], [L + (Rr - L) / 4, T]], [[L + (Rr - L) / 4, T], [mx, T]], [[mx, T], [Rr - (Rr - L) / 4, T]], [[Rr - (Rr - L) / 4, T], [Rr, T], [Rr, my]], [[Rr, my], [Rr, Bt]]];
+          if (amb.sides === 4) { segs.push([[Rr, Bt], [mx, Bt]], [[mx, Bt], [L, Bt]]); cols = cols.concat(multi ? ['#7aa8ff', ac] : [ac, ac]); }   // the lower edge too
+          segs.forEach(function (s, i) {
+            if (!o.lite) sv('polyline', { points: pts(s), fill: 'none', stroke: cols[i], 'stroke-width': 22, opacity: .2, 'stroke-linejoin': 'round' }, glow);
+            sv('polyline', { points: pts(s), fill: 'none', stroke: cols[i], 'stroke-width': 3, opacity: .95, 'stroke-linejoin': 'round' }, glow);
+          });
+        }
+        if (p.bar) {                                                        // under it: its soundbar on the wall, the sub on the floor below
+          var gz = zb - CMU(p.bar.gap) - CMU(p.bar.cm[1]);                  // the bar on the wall, a hand's width under the screen
+          if (p.bar.sub) {                                                  // the sub on the floor under it: a plain black box
+            var sw2 = CMU(22), sh2 = CMU(40), sx2 = X(d.u - sw2 / 2, .02), sy2 = Y(sh2, .02);
+            sv('rect', { x: f1(sx2), y: f1(sy2), width: f1(sw2 * M(.02)), height: f1(sh2 * M(.02)), rx: 2, fill: '#17181c', stroke: 'rgba(255,255,255,.16)', 'stroke-width': .8 }, svg);
+            sv('line', { x1: f1(sx2 + 1.5), y1: f1(sy2 + 1), x2: f1(sx2 + sw2 * M(.02) - 1.5), y2: f1(sy2 + 1), stroke: 'rgba(255,255,255,.22)', 'stroke-width': .8 }, svg);
+          }
+          var bb = put({ u: d.u, t: 0 }, 'soundbar', p.bar.cm[0] * 170 / 166 / (172 / 168), gz, { on: on, bar: true }, [6, 74, 170, 14]);
+          b = [Math.min(b[0], bb[0]), b[1], Math.max(b[0] + b[2], bb[0] + bb[2]) - Math.min(b[0], bb[0]), bb[1] + bb[3] - b[1]];   // the TV and its bar are one place: outlined together
+        }   // on its feet on the sideboard, or flat on the wall
+      } else if (p.kind === 'ambi') {
+        if (p.device && p.device.art === 'syncbox') { var sb = put(d, 'syncbox', CM.syncbox[0], standOn({ p: { kind: 'syncbox' }, u: d.u }) || 0, { on: on, color: c }); if (!boxes[p.key]) boxes[p.key] = sb; else boxes[p.key + '#box'] = sb; }
+        return;
+      } else if (CROP[p.kind] && !isLine(p)) {
+        var so = standTop != null ? standTop : standOn(d), z0 = so != null ? so : CMU(MOUNT[p.kind] != null ? MOUNT[p.kind] : 0), wcm = cmOf(p, p.kind)[0];
+        if (p.kind === 'bulb') {                                            // a lamp: a small point of light, its light round it
+          var bx = X(d.u, Math.min(d.t, DEEP)), by = Y(z0, Math.min(d.t, DEEP));
+          sv('line', { x1: f1(bx), y1: f1(Y(H, Math.min(d.t, DEEP))), x2: f1(bx), y2: f1(Y(z0 + CMU(11), Math.min(d.t, DEEP))), stroke: 'rgba(255,255,255,.4)', 'stroke-width': 1 }, svg);   // the cord
+          if (on && !o.lite) sv('circle', { cx: f1(bx), cy: f1(by), r: f1(CMU(46)), fill: grad(c, .55) }, svg);
+          b = put(d, 'bulb', wcm, z0, { on: on, color: c });
+        } else if (p.kind === 'xbox' && p.lying) b = put(d, 'xboxflat', 27.5, z0, { on: on });
+        else if (p.kind === 'soundbar') b = put(d, 'soundbar', wcm * 170 / 166 / (172 / 168), z0, { on: on, bar: true }, [6, 74, 170, 14]);   // the bar only, true 122 × 7 cm   // the bar (the sub is in the sideboard)
+        else b = put(d, p.kind, wcm, z0, { on: on, color: c, go: st.busy });
+        if (p.kind === 'sonos' && on) sv('circle', { cx: f1(b[0] + b[2] / 2), cy: f1(b[1] + b[3] / 2), r: f1(Math.max(b[3], 14 * u)), class: 'wave', style: '--c:' + c }, svg);
+      } else if (isLine(p)) {                                               // a light along a side wall (the rope)
+        var wv = p.wave, src = wv ? smooth(wv.pts, 10).map(function (q2) { return [wv.x, q2[0], CMU(q2[1])]; }) : p.draw.line.map(function (q2) { return [q2[0], q2[1], CMU(140)]; });
+        var pl = src.map(function (q2) { var mq = m.f(q2[0], q2[1]); return [mq[0], mq[1], q2[2]]; }), side = pl[0][0] > W / 2 ? W : 0;
+        var path = pts(pl.filter(function (mq) { return mq[1] <= DEEP + .02; }).map(function (mq) { return [X(side, mq[1]), Y(mq[2], mq[1])]; }));
+        if (on && !o.lite) sv('polyline', { points: path, fill: 'none', stroke: c, 'stroke-width': 14, opacity: .3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+        sv('polyline', { points: path, fill: 'none', stroke: on ? c : 'rgba(255,255,255,.35)', 'stroke-width': on ? 3.4 : 1.6, 'stroke-dasharray': on ? 'none' : '1 4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+        if (on) sv('polyline', { points: path, fill: 'none', stroke: '#fff', 'stroke-width': 1, opacity: .8 }, svg);
+        var xs = path.split(' ').map(function (s) { return s.split(',').map(Number); }), bbx = bbox(xs);
+        b = [bbx[0] - 6, bbx[1] - 6, bbx[2] - bbx[0] + 12, bbx[3] - bbx[1] + 12];
+      }
+      if (b) boxes[p.key] = boxes[p.key] || b;
+      if (st.off && b) sv('rect', { x: f1(b[0]), y: f1(b[1]), width: f1(b[2]), height: f1(b[3]), fill: 'rgba(10,12,20,.45)' }, svg);
+    });
+    // behind you: a strip below the room (rears, the wardrobe strips …)
+    var ty = H + Dz - 30;
+    if (behind.length) {
+      var bx0 = vb[0] + 18;
+      behind.sort(function (a, b2) { return a.u - b2.u; }).forEach(function (d) {
+        var p = d.p, st = d.st, on = !!st.on, c = st.color || '#9cc0ff', b2;
+        if (isLine(p)) {
+          var x1 = bx0, x2 = bx0 + 70;
+          if (on && !o.lite) sv('line', { x1: x1, y1: ty + 22, x2: x2, y2: ty + 22, stroke: c, 'stroke-width': 12, opacity: .3, 'stroke-linecap': 'round' }, svg);
+          sv('line', { x1: x1, y1: ty + 22, x2: x2, y2: ty + 22, stroke: on ? c : 'rgba(255,255,255,.35)', 'stroke-width': on ? 3 : 1.5, 'stroke-dasharray': on ? 'none' : '1 4', 'stroke-linecap': 'round' }, svg);
+          b2 = [x1 - 6, ty + 10, 82, 24]; bx0 += 94;
+        } else if (CROP[p.kind]) {
+          var wcm = CMU(cmOf(p, p.kind)[0]) * (ART_W[p.kind] || 1), h = wcm * CROP[p.kind][3] / CROP[p.kind][2];
+          artEl(svg, p.kind, { on: on, color: c }, bx0, ty + 40 - h, wcm, h); b2 = [bx0, ty + 40 - h, wcm, h]; bx0 += wcm + 18;
+        } else return;
+        boxes[p.key] = b2;
+      });
+      var hl = sv('text', { x: f1(bx0), y: f1(ty + 38), 'font-size': f1(fs * .85), class: 'whint' }, svg); hl.textContent = 'HINTER DIR';   // after them
+    }
+    // what ◀ ▶ walks, the chosen one outlined (not enlarged) and named below the room
+    var order = wallOrder(g, r.id, o.state).filter(function (key) { return boxes[key]; });
+    order.forEach(function (key) {
+      var b = boxes[key], p = g.places.filter(function (x2) { return x2.key === key; })[0];
+      hits.push({ p: p, st: sts[key], at: [b[0] + b[2] / 2, b[1] + b[3] / 2], r: Math.max(26 * u, Math.hypot(b[2], b[3]) / 2) });
+    });
+    var head = sv('text', { x: f1(vb[0] + 18), y: -22, 'font-size': f1(fs), class: 'whd' }, svg);
+    head.textContent = r.name.toUpperCase() + (sd && !o.focus && here.some(function (p) { return p.kind === 'tv'; }) ? ' · TV-WAND' : '');
+    var hint = sv('text', { x: f1(vb[0] + vb[2] - 18), y: -22, 'text-anchor': 'end', 'font-size': f1(fs * .82), class: 'whint' }, svg);
+    hint.textContent = o.hint || '';                                        // the page has its own hint line
+    if (!order.length) { var none = sv('text', { x: f1(W / 2), y: f1(H / 2), 'text-anchor': 'middle', 'font-size': f1(fs * 1.1), class: 'wcap2' }, svg); none.textContent = 'Keine Geräte in diesem Raum'; }
+    var fb2 = o.focus && boxes[o.focus];
+    if (fb2) {
+      var pad = 6 * u, fp = g.places.filter(function (x2) { return x2.key === o.focus; })[0], fst = sts[o.focus] || {};
+      sv('rect', { x: f1(fb2[0] - pad), y: f1(fb2[1] - pad), width: f1(fb2[2] + 2 * pad), height: f1(fb2[3] + 2 * pad), rx: f1(8 * u), class: 'wfoc' }, svg);
+      var cap = (fst.name || fp.label) + '  10 / 10 · aus', roomy = (r.name.length * .95 * fs + cap.length * .55 * fs) < vb[2] - 40;
+      if (!roomy) head.setAttribute('y', -28);                              // narrow (the phone): the name goes under the room's
+      var t1 = sv('text', { x: f1(roomy ? vb[0] + vb[2] - 18 : vb[0] + 18), y: roomy ? -22 : -8, 'text-anchor': roomy ? 'end' : 'start', 'font-size': f1(fs * 1.05), class: 'wcap' }, svg);
+      t1.textContent = fst.name || fp.label;
+      var t2 = sv('tspan', { class: 'wcap2', 'font-weight': 400 }, t1);
+      t2.textContent = '  ' + (order.indexOf(o.focus) + 1) + ' / ' + order.length + (fst.off ? ' · nicht erreichbar' : fst.busy ? ' · läuft' : fst.on ? ' · an' : ' · aus');
+      hint.textContent = '';
+    }
+    svg.order = order;
+    if (o.hit) hits.forEach(function (h) { o.hit(h.p, h.st, h.at, svg, h.r); });
+    return svg;
+  }
+  /** How wide each picture is for the device's real front width (the picture also shows a controller, a dock, feet …),
+   * and how much of its height is below its standing line. */
+  var ART_W = { tallcab: 28 / 24, xboxflat: 138 / 112, tv: 176 / 168, xbox: 136 / 52, robot: 136 / 116, syncbox: 90 / 78, sonos: 62 / 48, soundbar: 190 / 166, bulb: 92 / 82, rear: 64 / 38 };
+  var ART_FOOT = { tallcab: .01, xboxflat: .04, tv: .03, robot: .08, xbox: .03, rear: .04, sonos: .04, soundbar: .18, bulb: 0, syncbox: .1 };
 
   /** Doors: the gaps in the inner walls (for the tile look, a little bridge between two rooms). */
   function doors(g) {
@@ -818,7 +1272,7 @@
   }
 
   window.Plan3D = {
-    render: render, art: art, wantVB: wantVB, mix: mix, KIND_IC: KIND_IC, ICONS: PIC, posOf: posOf, bestAngle: bestAngle, look: look, devices: devices,
+    render: render, art: art, wall: wall, wallOrder: wallOrder, wantVB: wantVB, mix: mix, KIND_IC: KIND_IC, ICONS: PIC, posOf: posOf, bestAngle: bestAngle, look: look, devices: devices,
     looks: [['linie', 'Linie'], ['glas', 'Glas 3D'], ['karte', 'Karte']],
     deviceStyles: [['echt', 'Echt'], ['symbole', 'Symbole']],
     /** Is the current look flat (seen from straight above, turned only in steps of 90°)? */

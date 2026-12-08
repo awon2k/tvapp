@@ -69,15 +69,31 @@
    * Returns {draw, focusOn(key), setRoom(id), spin(), off()}. */
   function mount(host, o) {
     o = o || {};
-    var c = { view: { a: o.a != null ? o.a : Plan3D.VIEW_A, tilt: o.tilt || 54 }, focus: null, room: null, vb: null, svg: null, t: 0, spinT: 0, id: o.id || 'tp' + all.length };
+    var c = { mode: 'plan', order: null, view: { a: o.a != null ? o.a : Plan3D.VIEW_A, tilt: o.tilt || 54 }, focus: null, room: null, vb: null, svg: null, t: 0, spinT: 0, id: o.id || 'tp' + all.length };
     c.draw = function () {
       var g = Z.floorplan.geometry();
       if (!g || !g.rooms || !g.rooms.length) return;
       var live = Z.robotMap && Z.robotMap.state();
-      var svg = Plan3D.render(g, { view: c.view, vb: c.vb || null, focus: c.focus, room: c.room, state: stateFn(), icon: iconOf, lite: !!Z.lite, tint: tint,
+      var svg = c.mode === 'wall'                                          // v42: the room's wall (Wohnung page)
+        ? Plan3D.wall(g, { room: c.room, state: stateFn(), focus: c.focus, box: [host.clientWidth, host.clientHeight], lite: !!Z.lite, tint: tint, id: c.id + 'w' })
+        : Plan3D.render(g, { calm: !!o.calm, view: c.view, vb: c.vb || null, focus: c.focus, room: c.room, state: stateFn(), icon: iconOf, lite: !!Z.lite, tint: tint,
         labels: o.labels !== false, id: c.id, trail: live ? live.trail : null, ring: !!o.ring, ambient: !!o.ambient, box: [host.clientWidth, host.clientHeight], pin: o.pin, font: o.font });
       if (c.svg && c.svg.parentNode === host) host.replaceChild(svg, c.svg); else host.appendChild(svg);
-      c.svg = svg;
+      c.svg = svg; c.order = svg.order || null;
+    };
+    /** v42: 'plan' or 'wall' (the chosen room's wall): the camera tilts up to the wall and back down – or, when lite, a short fade. */
+    c.show = function (mode) {
+      if (mode === c.mode) return;
+      var old = c.svg;
+      c.mode = mode; c.vb = null; c.focus = null; c.svg = null;
+      host.classList.add('p3-stage'); host.classList.toggle('lite', !!Z.lite);
+      c.draw();
+      var nw = c.svg;
+      if (!old || !old.parentNode || !nw) { if (old && old.parentNode && old !== nw) old.parentNode.removeChild(old); return; }
+      var inC = mode === 'wall' ? 'p3-in-wall' : 'p3-in-plan', outC = mode === 'wall' ? 'p3-out-plan' : 'p3-out-wall';
+      nw.classList.add(inC); void nw.getBoundingClientRect();
+      requestAnimationFrame(function () { nw.classList.remove(inC); old.classList.add(outC); });
+      setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, Z.lite ? 200 : 470);
     };
     /** v41: light up a room's floor (the room chosen on the Wohnung page); drawn with the next draw(). */
     c.setRoom = function (id) { c.room = id || null; };
@@ -85,6 +101,7 @@
     c.focusOn = function (key) {
       key = key || null;
       if (key === c.focus) return;
+      if (c.mode === 'wall') { c.focus = key; c.draw(); return; }          // the wall: the chosen one is outlined, nothing moves
       var g = Z.floorplan.geometry(), from = c.vb || Plan3D.wantVB(g, c.view, c.focus);
       c.focus = key;
       var to = Plan3D.wantVB(g, c.view, key), i = 0, N = 6;
@@ -129,7 +146,7 @@
   if (pc && !Z.isOverlay) {
     pc.innerHTML = '<span class="plan-head"><span class="plan-title">' + (window.icon ? icon('plan') : '') + 'Wohnung</span><span class="plan-sub"></span></span><span class="p3-box"></span>';
     pc.addEventListener('click', function () { Z.showPage('licht', true); });
-    card = mount(pc.querySelector('.p3-box'), { id: 'tpc', pin: 15, font: 10 });
+    card = mount(pc.querySelector('.p3-box'), { id: 'tpc', pin: 15, font: 10, calm: true });   // v42: calm, true scale
   }
   function sub() {
     var s = pc && pc.querySelector('.plan-sub');
@@ -169,6 +186,6 @@
     /** The cover's colour for every plan (null: the usual blue). */
     tint: function (rgb) { var t = rgb ? rgb.join(',') : null; if (t === (tint ? tint.join(',') : null)) return; tint = rgb || null; all.forEach(function (c) { c.draw(); }); },
     /** The screensaver's plan: returns a function that takes it away. */
-    spin: function (host) { var c = mount(host, { labels: false, id: 'tps', ring: true, ambient: true, pin: 14 }); c.spin(); return c.off; }
+    spin: function (host) { var c = mount(host, { labels: false, id: 'tps', ring: true, ambient: true, calm: true, pin: 14 }); c.spin(); return c.off; }
   };
 })();
