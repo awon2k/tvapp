@@ -139,11 +139,11 @@
   var ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum' };
   var ORDER = { tv: 0, xbox: 1, soundbar: 2, sonos: 3, robot: 4 };
   var HERE = function () { return Z.state && /schlaf|bed/i.test(Z.state.room || '') ? 'bed' : 'living'; };
-  var room = HERE(), tint = null, sig = '', planSig = '';
+  var room = HERE(), tint = null, sig = '', planSig = '', planCtl = null;
 
   // ------------------------------------------------------------ markup
   var root = Z.el('div', 'wn');
-  root.innerHTML = '<div class="wn-rail" id="wnRail"></div><svg class="wn-plan" id="wnPlan" viewBox="0 0 760 700" aria-hidden="true"></svg>' +
+  root.innerHTML = '<div class="wn-rail" id="wnRail"></div><div class="wn-plan" id="wnPlan"></div>' +
     '<div class="wn-panel"><div class="wn-head"><h2 id="wnTitle"></h2><span id="wnSub"></span></div>' +
     '<div class="wn-tiles" id="wnTiles"></div><div class="wn-moods" id="wnMoods"></div><div class="wn-hint">OK an/aus · ◀▶ dimmen · ☰ mehr · Zurück: Räume</div></div>';
   page.insertBefore(root, page.firstChild);
@@ -275,7 +275,7 @@
     img.onerror = function () { if (artNow === a) setTint(null); };
     img.src = a;
   }
-  function setTint(rgb) { tint = rgb ? rgb.join(',') : null; tintEl(root, rgb); root.classList.toggle('tinted', !!rgb); }
+  function setTint(rgb) { tint = rgb ? rgb.join(',') : null; tintEl(root, rgb); root.classList.toggle('tinted', !!rgb); if (Z.plan) Z.plan.tint(rgb); }
 
   // ------------------------------------------------------------ render & rhythm
   function render(force) {
@@ -290,12 +290,23 @@
     }
     var devs = []; rooms.forEach(function (x) { x.devs.forEach(function (d) { if (!d.extra) devs.push(d); }); });
     var ps = JSON.stringify([room, tint, devs.map(function (d) { return [d.key, d.on && !d.dead, d.color]; })]);
-    var fk = focusKey();
-    ps += fk;
-    if (ps !== planSig) { planSig = ps; drawGlass($('wnPlan'), { room: room, devs: devs, pre: 'wn', focus: fk }); }
+    // v40: the one plan (like the phone): a chosen tile zooms in on its device
+    if (Z.plan) {
+      if (!planCtl) planCtl = Z.plan.mount($('wnPlan'), { id: 'tpw' });
+      if (ps !== planSig) { planSig = ps; planCtl.draw(); }
+      planCtl.focusOn(focusKey() || null);
+    } else {
+      var fk = focusKey();
+      ps += fk;
+      if (ps !== planSig) { planSig = ps; drawGlass($('wnPlan'), { room: room, devs: devs, pre: 'wn', focus: fk }); }
+    }
   }
   function focusKey() { var a = document.activeElement, k = a && a.dataset && a.dataset.key || ''; return k.indexOf('wn:') === 0 ? k.slice(3) : ''; }
-  document.addEventListener('focusin', function (e) { if (e.target && e.target.closest && e.target.closest('#wnTiles')) render(); });   // the focused tile's pin lights up
+  document.addEventListener('focusin', function (e) {                       // the focused tile's device is zoomed in on; elsewhere the whole flat
+    if (page.hidden) return;
+    if (e.target && e.target.closest && e.target.closest('#wnTiles')) render();
+    else if (planCtl) planCtl.focusOn(null);
+  });
   var soonT = null;
   function soon(ms) { clearTimeout(soonT); soonT = setTimeout(function () { if (Z.floorplan.update) Z.floorplan.update(); render(); }, ms || 600); }
   function visibleNow() { return !page.hidden && !document.hidden && !(Z.away && Z.away()); }

@@ -1665,3 +1665,16 @@ body.lite .wx-glass { display: none; }
 .rp-hist { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem .2rem; font-size: .88rem; border-bottom: 1px solid rgba(255, 255, 255, .06); }
 .rp-hist:last-child { border-bottom: 0; }
 .rp-hist span { color: var(--c3); font-family: var(--mono); font-size: .72rem; letter-spacing: .05rem; }
+
+/* ============================================================ v40: the one plan (plan3d.js) on the TV */
+.wn-plan { display: flex; align-items: center; justify-content: center; min-height: 30rem; }
+.wn-plan .p3 { width: 100%; max-height: calc(100vh - 13rem); }
+.wn-plan .p3 .hrname { font-size: 22px; }
+.p3-box { display: block; flex: 1; min-height: 0; }
+.p3-box .p3 { width: 100%; height: 100%; }
+.sv-plan .p3 { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 1rem 2rem rgba(0, 0, 0, .35)); }
+.plan-card .p3-box { position: absolute; inset: 2.6rem .6rem .4rem; }
+.plan-card[data-rows="2"] .p3-box { inset: 2.2rem .3rem .2rem; }
+.plan-card .p3 { width: 100%; height: 100%; }
+.wn-plan { overflow: hidden; border-radius: 2rem; }
+.wn-plan .p3 { width: 100%; height: 36rem; max-height: calc(100vh - 13rem); overflow: hidden; }
