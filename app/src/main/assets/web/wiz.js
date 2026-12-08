@@ -22,6 +22,7 @@
   function changed() {
     if (Z.floorplan && Z.floorplan.update) { try { Z.floorplan.update(); } catch (e) { /* plan not there */ } }
     if (Z.phoneSnap) Z.phoneSnap();
+    if (Z.lightStrip) Z.lightStrip.render();                  // v40.6: when it is on the Start card
   }
 
   // ------------------------------------------------------------ talking to the box

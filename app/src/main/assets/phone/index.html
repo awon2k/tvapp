@@ -206,6 +206,14 @@ textarea { min-height: 88px; resize: vertical; }
 .steps a { color: var(--accent-text); }
 .note { font-size: 13px; color: var(--c3); margin-top: 6px; }
 .linkbtn { background: none; border: 0; color: var(--accent-text); font: inherit; font-size: 14px; padding: 8px 0 2px; cursor: pointer; }
+.striprow { display: flex; gap: 6px; align-items: stretch; margin: 4px 0; }
+.stripname { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; background: rgba(255,255,255,.04); border: 0; border-radius: 12px; padding: 10px 12px; color: var(--c2); font: inherit; font-size: 15px; }
+.stripname small { margin-left: auto; color: var(--c3); font-size: 12px; }
+.striprow.on .stripname { background: rgba(255,255,255,.09); color: var(--c1); }
+.stripbox { width: 22px; height: 22px; border-radius: 7px; border: 2px solid rgba(255,255,255,.3); display: grid; place-items: center; font-size: 13px; flex: none; }
+.striprow.on .stripbox { background: var(--accent); border-color: transparent; color: #fff; }
+.stripmv { width: 44px; border: 0; border-radius: 12px; background: rgba(255,255,255,.04); color: var(--c1); font-size: 17px; }
+.stripmv:disabled { opacity: .25; }
 .rbname { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.07); }
 .rbname-h { font-size: 13px; color: var(--c2); margin-bottom: 6px; letter-spacing: .02em; }
 .err { color: var(--coral); }
@@ -643,6 +651,7 @@ body.typing .tabbar { display: none; }
   <div class="setpane" data-p="tv"><div class="card set" id="setTv"></div></div>
   <div class="setpane" data-p="log"><div class="card set" id="setLog"></div></div>
   <div class="setpane" data-p="start"><div class="note" style="margin:0 4px 10px">So sieht die Start-Seite am Fernseher aus – direkt hier ändern.</div><div id="setWidgets"></div>
+    <div class="lbl">Lichter auf der Licht-Karte</div><div class="card set" id="setStrip"></div>
     <div class="lbl">Favoriten</div><div class="card set" id="setFav"></div></div>
   <div class="setpane" data-p="guest"><div class="card set" id="setGuest"></div></div>
   <div class="setpane" data-p="look"><div class="card set" id="setLook"></div></div>
@@ -1995,6 +2004,28 @@ body.typing .tabbar { display: none; }
   // v37.7: what happened on the TV and when – to find out why it slept or the music cut
   var logText = null;
   function loadLog() { api('GET', '/api/log').then(function (r) { logText = (r && r.log) || ''; renderLogCard(); }).catch(function () { toast('Fernseher antwortet nicht'); }); }
+  /** v40.6: the lights of this TV's Start card: tick = on the card, ↑↓ = order. Saved on the TV (each TV its own). */
+  function stripRows(box) {
+    if (!box) return;
+    box.innerHTML = '';
+    var list = (snap && snap.strip) || [];
+    if (!list.length) { box.appendChild(el('div', 'note', 'Noch keine Lichter.')); return; }
+    list.forEach(function (l, i) {
+      var r = el('div', 'striprow' + (l.on ? ' on' : ''));
+      var t = el('button', 'stripname', '<span class="stripbox">' + (l.on ? '✓' : '') + '</span><span></span>' + (l.offline ? '<small>nicht erreichbar</small>' : ''));
+      t.querySelector('span:nth-child(2)').textContent = l.name;
+      t.onclick = function () { buzz(); l.on = !l.on; act({ a: 'strip.set', id: l.id, on: l.on }); stripRows(box); };
+      r.appendChild(t);
+      [[-1, '↑'], [1, '↓']].forEach(function (m) {
+        var b = el('button', 'stripmv', m[1]);
+        b.disabled = m[0] < 0 ? i === 0 : i === list.length - 1;
+        b.onclick = function () { buzz(); var j = i + m[0]; list.splice(j, 0, list.splice(i, 1)[0]); act({ a: 'strip.move', id: l.id, dir: m[0] }); stripRows(box); };
+        r.appendChild(b);
+      });
+      box.appendChild(r);
+    });
+    box.appendChild(el('div', 'note', 'Gilt für diesen Fernseher. Nicht gewählte Lichter bleiben im Plan und auf der Wohnung-Seite.'));
+  }
   function renderLogCard() {
     var box = $('setLog'); if (!box || box.dataset.busy) return;
     box.innerHTML = '';
@@ -2148,6 +2179,7 @@ body.typing .tabbar { display: none; }
       select([[0, 'Wie Fire TV'], [1, '1 Std'], [2, '2 Std'], [4, '4 Std'], [8, '8 Std'], [99, 'Immer']], st.awakeHours != null ? st.awakeHours : 4, function (v) { pref('awakeHours', +v); })));
     tv.appendChild(item('Leistung anzeigen', 'Bilder pro Sekunde in der Ecke des Fernsehers – zum Finden von Rucklern', toggle(!!st.perfMeter, function (v) { busy(2000); act({ a: 'perf', on: v }); })));
     tv.appendChild(item('Version', snap.version || ''));
+    stripRows($('setStrip'));
     // start page widgets
     var wl = $('setWidgets'); wl.innerHTML = '';
     var widgets = pendingWidgets || (st.widgets || []).map(function (w) { return { id: w.id, on: w.on, size: w.size }; });
@@ -2172,6 +2204,7 @@ body.typing .tabbar { display: none; }
     function cardMenu(w) {
       var m = names[w.id] || { name: w.id, sizes: ['M'] };
       sheetOpen(m.name, WICON[w.id] || 'grid', function (body) {
+        if (w.id === 'lights') { body.appendChild(el('div', 'lbl', 'Welche Lichter, in welcher Reihenfolge')); var sb = el('div', 'card set'); stripRows(sb); body.appendChild(sb); }
         if (m.sizes.length > 1) {
           body.appendChild(el('div', 'lbl', 'Größe'));
           body.appendChild(seg(m.sizes.map(function (s2) { return [s2, SIZE_NAME[s2] || s2]; }), w.size, function (v) { w.size = v; commit(); cardMenu(w); }, true));

@@ -1068,6 +1068,7 @@ var Z = (function () {
       title = (a.getAttribute('aria-label') || 'Licht').split(',')[0];
       own = [{ label: 'Helligkeit, Farbe & Position', icon: 'sliders', run: function () { Z.openSheet(id); } }];
     }
+    if (wid === 'lights') own.push({ label: 'Lichter wählen & sortieren', icon: 'bulb', run: function () { openSettings(null, 'cards'); setTimeout(function () { var f = document.querySelector('#stripPick .focusable'); if (f) f.focus(); }, 250); } });   // v40.6
     if (wid && CARD_OPTIONS[wid] && hooks.cardOptions[CARD_OPTIONS[wid]]) own = own.concat(hooks.cardOptions[CARD_OPTIONS[wid]](a) || []);
     if (wid) return options(title, own.concat(widgetMenu(wid)));
     if (own.length) return options(title, own);

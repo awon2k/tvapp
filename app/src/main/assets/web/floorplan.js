@@ -1133,13 +1133,22 @@
   function menuKey(a) {
     var key = keyOf(a), pl = placeOf(key);
     if (!pl || pl.key === 'rotate') return false;
-    var later = function () { setTimeout(update, 700); };
     if (pl.mode === 'licht') {
       var d = assigned[key];
       if (!d || !Z.openSheet) return false;
       Z.openSheet(d.id);
       return true;
     }
+    var m = actsFor(key);
+    if (!m || !m.acts.length || !Z.options) return false;
+    Z.options(m.title, m.acts);
+    return true;
+  }
+  /** v40.6: what ☰ offers for a device (not a light): {title, acts} – the Wohnung page adds "Nach oben/unten" to it. */
+  function actsFor(key) {
+    var pl = placeOf(key);
+    if (!pl || pl.mode === 'licht') return null;
+    var later = function () { setTimeout(update, 700); };
     var acts = [];
     if (pl.kind === 'tv' && isHere(pl)) {
       var np = tvNow();
@@ -1154,7 +1163,7 @@
       }
     } else if (pl.kind === 'soundbar' || pl.kind === 'rear') {
       var sb = soundbarDev();
-      if (!sb || sb.offline) return false;
+      if (!sb || sb.offline) return { title: pl.label, acts: [] };
       var L = function (x) { return (sb.labels || {})[x] || x; }, nx = function (list, c) { var k = (list || []).indexOf(c); return list && list.length ? list[(k + 1) % list.length] : c; };
       acts.push({ icon: 'power', label: sb.on ? 'Ausschalten' : 'Einschalten', run: function () { Z.soundbar.act('sb', 'power'); later(); } });
       if (sb.on) {
@@ -1164,24 +1173,22 @@
       }
     } else if (pl.kind === 'robot') {
       var rb = Z.robot && Z.robot.status();
-      if (!rb || !rb.configured) return false;
+      if (!rb || !rb.configured) return { title: pl.label, acts: [] };
       acts.push({ icon: 'vacuum', label: rb.cleaning ? 'Pause' : 'Saugen', run: function () { Z.robot.act('toggle'); later(); } });
       acts.push({ icon: 'home', label: 'Zur Station', run: function () { Z.robot.act('home'); later(); } });
       acts.push({ icon: 'volume', label: 'Finden (piept)', run: function () { Z.robot.act('find'); } });
     } else if (pl.kind === 'xbox') {
-      if (!Z.xbox) return false;
+      if (!Z.xbox) return { title: pl.label, acts: [] };
       acts.push({ icon: 'gamepad', label: 'Spielen (HDMI 4, Spiel-Klang)', run: function () { Z.xbox.play(); later(); } });
       acts.push({ icon: 'power', label: 'Nur wecken', run: function () { Z.xbox.wake(); later(); } });
     } else if (pl.kind === 'sonos') {
       var sp = bathSonos();
-      if (!sp) return false;
+      if (!sp) return { title: pl.label, acts: [] };
       acts.push({ icon: sp.playing ? 'pause' : 'play', label: sp.playing ? 'Pause' : 'Abspielen', run: function () { Z.sonos.act(sp.ip, 'toggle'); later(); } });
       acts.push({ icon: 'next', label: 'Weiter', run: function () { Z.sonos.act(sp.ip, 'next'); later(); } });
       acts.push({ icon: 'prev', label: 'Zurück', run: function () { Z.sonos.act(sp.ip, 'prev'); later(); } });
     }
-    if (!acts.length || !Z.options) return false;
-    Z.options(pl.kind === 'sonos' ? 'Sonos' : pl.label, acts);
-    return true;
+    return { title: pl.kind === 'sonos' ? 'Sonos' : pl.label, acts: acts };
   }
 
   /** CH +/− (or the volume keys, if they reach TV2K) on a device: a light dims, a TV / soundbar / Sonos gets louder or softer. */
@@ -1214,6 +1221,7 @@
 
   Z.floorplan = {
     menu: menuKey,
+    actsFor: actsFor, lightOf: function (key) { return assigned[key] || null; },
     expand: expand,
     collapse: collapse,
     expanded: function () { return expanded; },

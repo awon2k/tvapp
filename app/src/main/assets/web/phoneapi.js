@@ -37,6 +37,7 @@
       hisense: Z.hisense ? Z.hisense.snap() : null,
       // v31: for the phone app's home screen
       plan: Z.floorplan && Z.floorplan.geometry ? Z.floorplan.geometry() : null,
+      strip: Z.lightStrip ? Z.lightStrip.all() : [],                       // v40.6: the Start card's lights on this TV
       weather: Z.weatherNow ? Z.weatherNow() : null,
       next: Z.calendarNext ? Z.calendarNext() : null,
       xbox: Z.xbox ? Z.xbox.status() : null,
@@ -102,6 +103,8 @@
     'robot.water': function (a) { Z.robot.setWater(+a.code).then(publish); },
     'robot.volume': function (a) { Z.robot.setVolume(+a.value).then(publish); },
     'robot.dnd': function (a) { Z.robot.setDnd(!!a.on, a.from, a.to).then(publish); },
+    'strip.set': function (a) { if (Z.lightStrip) Z.lightStrip.set(String(a.id), !!a.on); publish(); },     // v40.6
+    'strip.move': function (a) { if (Z.lightStrip) Z.lightStrip.move(String(a.id), a.dir < 0 ? -1 : 1); publish(); },
     'robot.name': function (a) { Z.robot.rename(+a.seg, String(a.name || '')); publish(); },          // v40.3: own room name ('' = back to Roborock's)
     'robot.reset': function (a) { Z.robot.resetCare(String(a.key || '')).then(publish); },
     'robot.code': function (a) { robotStep(Z.robot.code(String(a.email || '')), 'Code ist unterwegs – E-Mail prüfen'); },
