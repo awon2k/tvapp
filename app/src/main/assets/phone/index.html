@@ -206,6 +206,11 @@ textarea { min-height: 88px; resize: vertical; }
 .steps a { color: var(--accent-text); }
 .note { font-size: 13px; color: var(--c3); margin-top: 6px; }
 .linkbtn { background: none; border: 0; color: var(--accent-text); font: inherit; font-size: 14px; padding: 8px 0 2px; cursor: pointer; }
+.ambi { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.ambi .note { margin: 0; }
+.ambichips { flex-wrap: wrap; overflow-x: visible; max-height: 196px; overflow-y: auto; }
+.ambi.small .ambichips { max-height: 112px; }
+.swatches .sw.on { outline: 2px solid #fff; outline-offset: 2px; }
 .striprow { display: flex; gap: 6px; align-items: stretch; margin: 4px 0; }
 .stripname { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; background: rgba(255,255,255,.04); border: 0; border-radius: 12px; padding: 10px 12px; color: var(--c2); font: inherit; font-size: 15px; }
 .stripname small { margin-left: auto; color: var(--c3); font-size: 12px; }
@@ -1444,7 +1449,7 @@ body.typing .tabbar { display: none; }
       head.appendChild(dot);
       var name = el('button', 'lname', '<b></b><span></span>');
       name.querySelector('b').textContent = l.name;
-      name.querySelector('span').textContent = l.offline ? 'Nicht erreichbar' : l.on ? 'An' + (l.b != null ? ' · ' + l.b + ' %' : '') + (l.synced ? ' · Farben vom Fernsehbild' : ' · Farbe & Timer') : 'Aus';
+      name.querySelector('span').textContent = l.offline ? 'Nicht erreichbar' : l.on ? 'An' + (l.b != null ? ' · ' + l.b + ' %' : '') + (l.kind === 'wiz' ? ' · ' + (l.modeText || 'Farben vom Bild') : l.synced ? ' · Farben vom Fernsehbild' : ' · Farbe & Timer') : 'Aus';
       name.onclick = function () { expanded[l.id] = !expanded[l.id]; renderLights(); };
       head.appendChild(name);
       var sw = el('button', 'switch' + (l.on ? ' on' : ''));
@@ -1453,8 +1458,8 @@ body.typing .tabbar { display: none; }
       head.appendChild(sw);
       card.appendChild(head);
       if (l.on && l.b != null && !l.offline) card.appendChild(slider(l.b, function (v) { l.b = v; act({ a: 'light.brightness', id: l.id, b: v }); }));
-      if (expanded[l.id] && !l.offline && l.synced) {                     // v37.12: the Ambilight takes its colours from the picture
-        card.appendChild(el('div', 'note', 'Die Farben kommen vom Bild, das durch die Sync Box läuft (Fire TV). Modus, Sättigung und Tempo stellst du in der WiZ-App ein.'));
+      if (expanded[l.id] && !l.offline && l.kind === 'wiz') {               // v40.7: the Ambilight – TV-Sync, scenes, colour, white, tempo
+        card.appendChild(ambiBox(l));
       } else if (expanded[l.id] && !l.offline) {
         var d = el('div', 'ldetail');
         var sws = el('div', 'swatches');
@@ -1633,7 +1638,8 @@ body.typing .tabbar { display: none; }
       var sw = el('button', 'switch' + (l.on ? ' on' : '')); sw.onclick = function () { buzz(); primary(p); };
       head.insertBefore(sw, close);
       if (l.b != null && l.on) q.appendChild(slider(l.b, function (v) { l.b = v; act({ a: 'light.brightness', id: l.id, b: v }); }));
-      if (l.on) {
+      if (l.kind === 'wiz' && !l.offline) q.appendChild(ambiBox(l, true));
+      else if (l.on) {
         var sws = el('div', 'swatches qsw');
         (snap.colors || []).forEach(function (c) {
           var s2 = el('button', 'sw'); s2.style.background = c.css; s2.setAttribute('aria-label', c.label);
@@ -1940,6 +1946,7 @@ body.typing .tabbar { display: none; }
       sw.onclick = function () { buzz(); l.on = !l.on; sw.classList.toggle('on', l.on); busy(); act({ a: 'light.toggle', id: l.id }); };
       row.appendChild(el('span', '', 'Licht')); row.appendChild(sw); body.appendChild(row);
       if (l.b != null) body.appendChild(slider(l.b, function (v) { l.b = v; act({ a: 'light.brightness', id: l.id, b: v }); }));
+      if (l.kind === 'wiz') { body.appendChild(ambiBox(l)); return; }
       var sws = el('div', 'swatches');
       (snap.colors || []).forEach(function (c) {
         var s = el('button', 'sw'); s.style.background = c.css; s.setAttribute('aria-label', c.label);
@@ -2032,6 +2039,52 @@ body.typing .tabbar { display: none; }
   var logText = null;
   function loadLog() { api('GET', '/api/log').then(function (r) { logText = (r && r.log) || ''; renderLogCard(); }).catch(function () { toast('Fernseher antwortet nicht'); }); }
   /** v40.6: the lights of this TV's Start card: tick = on the card, ↑↓ = order. Saved on the TV (each TV its own). */
+  /** v40.7: the Ambilight's controls – like the WiZ app: TV-Sync, a scene (with tempo), an own colour or a white tone. */
+  var ambiTab = null;
+  function ambiBox(l, small) {
+    var a = snap.ambilight || {}, box = el('div', 'ambi' + (small ? ' small' : ''));
+    var tab = ambiTab || (a.mode === 'scene' ? 'scene' : a.mode === 'color' ? 'color' : a.mode === 'white' ? 'white' : 'sync');
+    box.appendChild(el('div', 'note', 'Jetzt: ' + (a.text || '–')));
+    var redo = function () { var n = ambiBox(l, small); box.replaceWith(n); };
+    box.appendChild(seg([['sync', 'TV-Sync'], ['scene', 'Szene'], ['color', 'Farbe'], ['white', 'Weiß']], tab, function (v) { ambiTab = v; redo(); }, true));
+    if (tab === 'sync') {
+      var go = el('button', 'btn wide' + (a.mode === 'sync' ? '' : ' primary'), a.mode === 'sync' ? 'Folgt dem Bild ✓' : 'Zurück zum TV-Sync');
+      go.onclick = function () { buzz(); act({ a: 'wiz.sync' }); toast('Ambilight: zurück zum Bild …'); ambiTab = null; setTimeout(pollSnap, 3800); };
+      box.appendChild(go);
+      box.appendChild(el('div', 'note', 'Sync-Stil und -Stärke gibt die Box nur der WiZ-App frei.' + (a.syncKnown ? '' : ' Den Weg zurück lernt TV2K, sobald es die Box einmal im Sync gesehen hat.')));
+    } else if (tab === 'scene') {
+      var ch = el('div', 'chips ambichips');
+      (a.scenes || []).forEach(function (sc) {
+        var c = el('button', 'chip' + (a.mode === 'scene' && a.sceneId === sc.id ? ' on' : ''), sc.name);
+        c.onclick = function () { buzz(); act({ a: 'wiz.scene', id: sc.id }); a.mode = 'scene'; a.sceneId = sc.id; a.text = 'Szene ' + sc.name; redo(); setTimeout(pollSnap, 1500); };
+        ch.appendChild(c);
+      });
+      box.appendChild(ch);
+      var cur = (a.scenes || []).filter(function (x) { return x.id === a.sceneId; })[0];
+      if (cur && cur.dyn) {
+        box.appendChild(el('div', 'lbl', 'Tempo'));
+        box.appendChild(seg((a.speeds || []).map(function (x) { return [x[0], x[1]]; }), (a.speeds || []).reduce(function (b, x) { return Math.abs(x[0] - a.speed) < Math.abs(b - a.speed) ? x[0] : b; }, 100),
+          function (v) { buzz(); act({ a: 'wiz.speed', v: +v }); a.speed = +v; redo(); }, true));
+      }
+    } else if (tab === 'color') {
+      var sws = el('div', 'swatches');
+      (snap.colors || []).filter(function (c) { return c.rgb; }).forEach(function (c) {
+        var b = el('button', 'sw' + (a.mode === 'color' && a.rgb === c.rgb ? ' on' : '')); b.style.background = c.css; b.setAttribute('aria-label', c.label);
+        b.onclick = function () { buzz(); act({ a: 'wiz.color', rgb: c.rgb }); a.mode = 'color'; a.rgb = c.rgb; a.text = 'eigene Farbe'; redo(); setTimeout(pollSnap, 1500); };
+        sws.appendChild(b);
+      });
+      box.appendChild(sws);
+    } else {
+      var tc = el('div', 'chips');
+      (a.temps || []).forEach(function (k) {
+        var c = el('button', 'chip' + (a.mode === 'white' && Math.abs(a.temp - k) < 150 ? ' on' : ''), k + ' K');
+        c.onclick = function () { buzz(); act({ a: 'wiz.temp', k: k }); a.mode = 'white'; a.temp = k; a.text = 'Weiß ' + k + ' K'; redo(); setTimeout(pollSnap, 1500); };
+        tc.appendChild(c);
+      });
+      box.appendChild(tc);
+    }
+    return box;
+  }
   function stripRows(box) {
     if (!box) return;
     box.innerHTML = '';

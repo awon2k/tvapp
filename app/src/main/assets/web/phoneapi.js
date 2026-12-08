@@ -167,6 +167,11 @@
     'ble.test': function (a) { var p = Z.bleLights.test(a.id); publish(); if (p) p.then(publish); },
     'ble.try': function (a) { var p = Z.bleLights.tryAddress(a.address); publish(); p.then(publish); },
     'wiz.find': function () { var p = Z.ambilight && Z.ambilight.find(); publish(); if (p) p.then(publish); },
+    'wiz.scene': function (a) { if (Z.ambilight) Z.ambilight.scene(+a.id); setTimeout(publish, 900); },         // v40.7
+    'wiz.color': function (a) { if (Z.ambilight) Z.ambilight.color(+a.rgb); setTimeout(publish, 900); },
+    'wiz.temp': function (a) { if (Z.ambilight) Z.ambilight.temp(+a.k); setTimeout(publish, 900); },
+    'wiz.speed': function (a) { if (Z.ambilight) Z.ambilight.speed(+a.v); setTimeout(publish, 900); },
+    'wiz.sync': function () { if (Z.ambilight) { var p = Z.ambilight.sync(); if (p && p.then) p.then(publish); } setTimeout(publish, 3500); },
     'wiz.forget': function () { if (Z.ambilight) Z.ambilight.forget(); publish(); },
     'lights.reload': function () { Z.toast('Lichter übernommen – lädt neu'); setTimeout(function () { location.reload(); }, 900); }
   };

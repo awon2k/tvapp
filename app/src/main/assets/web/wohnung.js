@@ -159,7 +159,7 @@
       var l = d.light && L[d.light];
       if (!l) return Object.assign({}, d, { on: false, dead: true, state: d.bt ? 'Bluetooth · in der Handy-App einrichten' : 'nicht gefunden' });
       return Object.assign({}, d, { label: l.name, on: !!l.on && !l.offline, dead: !!l.offline, b: l.on ? l.b : null, color: l.color || d.color,
-        state: l.offline ? 'nicht erreichbar' : l.on ? (l.b != null ? l.b + ' %' : 'an') + (l.synced ? ' · Farben vom Bild' : '') : 'aus' });
+        state: l.offline ? 'nicht erreichbar' : l.on ? (l.b != null ? l.b + ' %' : 'an') + (l.synced ? ' · Farben vom Bild' : l.modeText ? ' · ' + l.modeText : '') : 'aus' });
     });
     var rooms = Z.floorplan.rooms().map(function (r) {
       var mine = devs.filter(function (d) { return d.room === r.id; }).sort(function (a, b) {
@@ -205,7 +205,7 @@
     var acts = [], title = d.label;
     if (d.mode === 'licht') {
       var lid = d.light || (Z.floorplan.lightOf(d.key) || {}).id;
-      if (lid && Z.openSheet && String(lid).indexOf('wiz') !== 0) acts.push({ icon: 'sliders', label: 'Helligkeit, Farbe & mehr', run: function () { Z.openSheet(lid); } });
+      if (lid && Z.openSheet) acts.push({ icon: 'sliders', label: String(lid).indexOf('wiz') === 0 ? 'Szenen, Farbe & TV-Sync' : 'Helligkeit, Farbe & mehr', run: function () { Z.openSheet(lid); } });
     } else {
       var m = Z.floorplan.actsFor(d.key);
       if (m) { acts = m.acts; title = m.title; }
