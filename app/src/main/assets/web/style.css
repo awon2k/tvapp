@@ -1713,3 +1713,6 @@ body.sv-robot .saver .sv-weather { margin-top: 1rem; }
 /* v42: the Wohnung wall view – the device chosen on the wall is marked in the list; the wall shows its focus by the outline it draws */
 .wn-plan.focusable:focus { outline: none; box-shadow: inset 0 0 0 .12rem rgba(160, 195, 255, .45); }
 .wn-tile.wsel { border-color: rgba(255, 255, 255, .85); box-shadow: 0 0 0 .14rem rgba(255, 255, 255, .55); }
+
+/* v42.1: a tile being dimmed (hold OK, then ▲▼) */
+.wn-tile.dimming { box-shadow: 0 0 0 .16rem var(--c, #ffd27a), 0 0 1.4rem rgba(255, 210, 122, .35); }
