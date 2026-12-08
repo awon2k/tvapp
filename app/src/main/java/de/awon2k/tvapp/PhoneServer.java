@@ -397,6 +397,8 @@ final class PhoneServer {
             if ("GET".equals(method) && ("/".equals(path) || "/index.html".equals(path))) { asset(out, "phone/index.html"); return; }
             if ("GET".equals(method) && path.startsWith("/fonts/") && path.indexOf("..") < 0) { asset(out, "web" + path); return; }
             if ("GET".equals(method) && "/qrcode.js".equals(path)) { asset(out, "web/qrcode.js"); return; }
+            // v40: the one floor plan and the icons – the same files the TV uses (public: drawing code only)
+            if ("GET".equals(method) && ("/plan3d.js".equals(path) || "/icons.js".equals(path))) { asset(out, "web" + path); return; }
             // The TV2K mark: icon for the phone's home screen and the browser tab (public by nature).
             if ("GET".equals(method) && path.matches("/brand/[a-z0-9-]+\\.(png|svg)")) { asset(out, path.substring(1)); return; }
 

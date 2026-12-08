@@ -1269,7 +1269,7 @@
   if (!host || !Z.floorplan || Z.isOverlay) return;            // v34: the control center over other apps needs no plan – it starts much faster
   Z.floorplan.mount(host);
   var pc = document.getElementById('planCard');
-  if (pc) Z.floorplan.mountMini(pc);
+  if (pc && !window.Plan3D) Z.floorplan.mountMini(pc);          // v40: plan.js draws the Start card with the one plan
   setInterval(function () {
     var p1 = document.getElementById('pageLicht'), p0 = document.getElementById('pageStart');
     if (!document.hidden && !(Z.away && Z.away()) && ((p1 && !p1.hidden) || (p0 && !p0.hidden && pc && !pc.hidden))) Z.floorplan.update();
