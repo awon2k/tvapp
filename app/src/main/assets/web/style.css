@@ -1678,3 +1678,11 @@ body.lite .wx-glass { display: none; }
 .plan-card .p3 { width: 100%; height: 100%; }
 .wn-plan { overflow: hidden; border-radius: 2rem; }
 .wn-plan .p3 { width: 100%; height: 36rem; max-height: calc(100vh - 13rem); overflow: hidden; }
+
+/* ============================================================ v40.1: robot cleaning – a bigger plan on the screensaver */
+body.sv-robot .saver .sv-right, body.sv-robot.saver-photos .sv-right, body.sv-robot.saver-art .saver .sv-right { width: 44vw; }
+body.sv-robot .saver .sv-plan, body.sv-robot.saver-photos .sv-plan, body.sv-robot.saver-art .saver .sv-plan { height: 46vh; }
+body.sv-robot .saver .sv-left { bottom: calc(46vh + 5rem); }
+body.sv-robot .saver .saver-time { font-size: 6.4rem; letter-spacing: -.25rem; }
+body.sv-robot .saver .sv-weather { margin-top: 1rem; }
+.saver .sv-right, .saver .sv-plan, .saver .sv-left { transition: width .8s var(--ease), height .8s var(--ease), bottom .8s var(--ease); }

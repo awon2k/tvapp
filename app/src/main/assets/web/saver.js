@@ -35,7 +35,7 @@
     var c = Z.calendarNext && Z.calendarNext();
     if (c) f.appendChild(row('calendar', c.title, c.when, c.color));
     var rb = Z.robot && Z.robot.status();                  // v37: the robot vacuum, while it works or needs help
-    if (rb && rb.configured && (rb.cleaning || rb.error || rb.state === 6)) f.appendChild(row('vacuum', rb.name, rb.text + (rb.detail ? ' · ' + rb.detail : '')));
+    if (rb && rb.configured && (rb.error || rb.state === 6)) f.appendChild(row('vacuum', rb.name, rb.text + (rb.detail ? ' · ' + rb.detail : '')));
     var p = playing();
     if (p && !p.art) f.appendChild(row(p.ic, p.main, p.sub, p.color));
     var song = $('saverSong');                            // v35.8: with a cover the song stands on the cover itself
@@ -51,7 +51,9 @@
     var x = Z.xbox && Z.xbox.status();
     if (x && (x.on || x.onTv)) parts.push('Xbox an');
     var cap = $('saverPlanCap');
-    if (cap) cap.textContent = 'Wohnung · ' + parts.join(' · ');
+    var rs = Z.robot && Z.robot.status();                // v40.1: the robot first while it cleans
+    if (rs && rs.cleaning) parts = [rs.name + ' putzt' + (Z.plan_robotRoom && Z.plan_robotRoom() ? ' · ' + Z.plan_robotRoom() : ''), rs.detail || '', rs.battery != null ? rs.battery + ' %' : ''].filter(Boolean);
+    if (cap) cap.textContent = (rs && rs.cleaning ? '' : 'Wohnung · ') + parts.join(' · ');
   }
 
   // v35.5: music playing (Spotify on this TV or Sonos): its cover, blown up and softened, is the background
@@ -145,13 +147,22 @@
     info();
     if (Z.floorplan && Z.floorplan.update) Z.floorplan.update();
     clearInterval(timer);
-    timer = setInterval(function () { info(); if (Z.floorplan && Z.floorplan.update) Z.floorplan.update(); }, 15000);
+    timer = setInterval(function () { info(); robotBig(); if (Z.floorplan && Z.floorplan.update) Z.floorplan.update(); }, 15000);
+    robotBig();
     clearInterval(shiftTimer);
     shiftTimer = setInterval(shift, 180000);
     clearInterval(fastT); pending = ''; gone = 0; lastTitle = '';
     fastT = setInterval(follow, 700);
   }
+  /** v40.1: while the robot cleans the plan is bigger (same place, bottom left) and shows it pulsing. */
+  function robotBig() {
+    var on = !!(Z.robot && Z.robot.status().cleaning);
+    if (document.body.classList.contains('sv-robot') !== on) { document.body.classList.toggle('sv-robot', on); info(); }
+  }
+  Z.hooks.robot = Z.hooks.robot || [];
+  Z.hooks.robot.push(function () { if ($('saver') && !$('saver').hidden) robotBig(); });
   function stop() {
+    document.body.classList.remove('sv-robot');
     clearInterval(timer); clearInterval(shiftTimer); clearInterval(fastT); timer = shiftTimer = fastT = null;
     if (planOff) { planOff(); planOff = null; }
     setArt('');

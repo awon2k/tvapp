@@ -22,7 +22,8 @@
     '.p3 .hdot{fill:#262b45;stroke:rgba(255,255,255,.3);stroke-width:3}.p3 .hdev.on .hdot{fill:var(--c);stroke:rgba(255,255,255,.8)}' +
     '.p3 .hic{fill:none;stroke:rgba(255,255,255,.82);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}' +
     '.p3 .hdev.on .hic{stroke:#121420}.p3 .hdev.gone{opacity:.4}.p3 .hdev.dim{opacity:.45}.p3 .hdev.foc .hdot{stroke:#fff;stroke-width:5}' +
-    '.p3 .hdev.foc .hhalo{opacity:.4}';
+    '.p3 .hdev.foc .hhalo{opacity:.4}.p3 .hdev.busy .hhalo{opacity:.45;animation:p3busy 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}' +
+    '@keyframes p3busy{0%,100%{transform:scale(.85);opacity:.5}50%{transform:scale(1.35);opacity:.15}}';
   var styled = false;
   function style() {
     if (styled || !document.head) return;
@@ -38,7 +39,7 @@
     return [xr, yr * Math.cos(T) - (z || 0) * Math.sin(T), yr];        // screen x, screen y, depth (bigger = nearer)
   }
   function flatBox(g) { var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; g.rooms.forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); }); return [x0, y0, x1, y1]; }
-  function posOf(p) { return POS[p.key] || [p.x, p.y]; }
+  function posOf(p, st) { return (st && st.at) || POS[p.key] || [p.x, p.y]; }      // st.at: where it is now (the robot in the room it cleans)
 
   /** The view box that fits the flat – or, with a device chosen, a close-up of it. */
   function wantVB(g, view, focus) {
@@ -104,7 +105,7 @@
     g.places.forEach(function (p) {
       var st = sts[p.key];
       if (p.mode !== 'licht' || !st || !st.on) return;
-      var id = pre + 'g' + (n++), pos = posOf(p), k = .35 + .65 * ((st.b == null ? 80 : st.b) / 100);
+      var id = pre + 'g' + (n++), pos = posOf(p, st), k = .35 + .65 * ((st.b == null ? 80 : st.b) / 100);
       var rg = sv('radialGradient', { id: id }, defs);
       sv('stop', { offset: 0, 'stop-color': st.color, 'stop-opacity': (.7 * k).toFixed(2) }, rg);
       sv('stop', { offset: .55, 'stop-color': st.color, 'stop-opacity': (.22 * k).toFixed(2) }, rg);
@@ -115,7 +116,7 @@
     g.places.forEach(function (p) {
       var st = sts[p.key];
       if (!st || (o.skip && o.skip(p))) return;
-      var pos = posOf(p);
+      var pos = posOf(p, st);
       sv('ellipse', { cx: pos[0], cy: pos[1], rx: 26, ry: 26, class: 'hshadow' + (st.on ? ' on' : '') }, floor).style.setProperty('--c', st.color || '#9cc0ff');
       devs.push({ p: p, st: st, pos: pos });
     });
@@ -165,9 +166,9 @@
       if (it.solid) { it.solid(); return; }
       var dv = it.dev, st = dv.st, p = dv.p, small = p.kind === 'rear', foc = focus === p.key;
       sv('line', { x1: it.base[0], y1: it.base[1], x2: it.head[0], y2: it.head[1], class: 'hstem' + (st.on ? ' on' : '') }, svg).style.setProperty('--c', st.color || '#9cc0ff');
-      var m = sv('g', { class: 'hdev' + (st.on ? ' on' : '') + (st.off ? ' gone' : '') + (foc ? ' foc' : '') + (focus && !foc ? ' dim' : ''), transform: 'translate(' + it.head[0].toFixed(1) + ' ' + it.head[1].toFixed(1) + ')' }, svg);
+      var m = sv('g', { class: 'hdev' + (st.on ? ' on' : '') + (st.off ? ' gone' : '') + (st.busy ? ' busy' : '') + (foc ? ' foc' : '') + (focus && !foc ? ' dim' : ''), transform: 'translate(' + it.head[0].toFixed(1) + ' ' + it.head[1].toFixed(1) + ')' }, svg);
       m.style.setProperty('--c', st.color || '#9cc0ff');
-      if (st.on || foc) sv('circle', { r: small ? 46 : 60, class: 'hhalo' }, m);
+      if (st.on || foc || st.busy) sv('circle', { r: small ? 46 : 60, class: 'hhalo' }, m);
       sv('circle', { r: small ? 30 : 40, class: 'hdot' }, m);
       var ic = sv('svg', { x: small ? -17 : -23, y: small ? -17 : -23, width: small ? 34 : 46, height: small ? 34 : 46, viewBox: '0 0 24 24', class: 'hic' }, m);
       try { ic.innerHTML = icon(KIND_IC[p.kind] || 'bulb'); } catch (e) { /* very old WebView: no icon */ }
