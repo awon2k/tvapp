@@ -2047,11 +2047,17 @@ body.typing .tabbar { display: none; }
     box.appendChild(el('div', 'note', 'Jetzt: ' + (a.text || '–')));
     var redo = function () { var n = ambiBox(l, small); box.replaceWith(n); };
     box.appendChild(seg([['sync', 'TV-Sync'], ['scene', 'Szene'], ['color', 'Farbe'], ['white', 'Weiß']], tab, function (v) { ambiTab = v; redo(); }, true));
-    if (tab === 'sync') {
-      var go = el('button', 'btn wide' + (a.mode === 'sync' ? '' : ' primary'), a.mode === 'sync' ? 'Folgt dem Bild ✓' : 'Zurück zum TV-Sync');
-      go.onclick = function () { buzz(); act({ a: 'wiz.sync' }); toast('Ambilight: zurück zum Bild …'); ambiTab = null; setTimeout(pollSnap, 3800); };
-      box.appendChild(go);
-      box.appendChild(el('div', 'note', 'Sync-Modus (Cinematic, Vibrant …), Sättigung und Intensität: TV2K lernt gerade, wie die Box sie meldet – bis dahin in der WiZ-App.' + (a.syncKnown ? '' : ' Den Weg zurück zum Sync lernt TV2K, sobald es die Box einmal im Sync gesehen hat.')));
+    if (tab === 'sync') {                                                // v40.9: the WiZ app's four sync modes
+      var sm = el('div', 'chips ambichips');
+      (a.syncModes || []).forEach(function (m) {
+        var c = el('button', 'chip' + (a.mode === 'sync' && a.sync === m.id ? ' on' : ''), m.name);
+        c.title = m.de;
+        c.onclick = function () { buzz(); act({ a: 'wiz.sync', id: m.id }); a.mode = 'sync'; a.sync = m.id; a.text = 'TV-Sync ' + m.name; ambiTab = null; redo(); setTimeout(pollSnap, 1500); };
+        sm.appendChild(c);
+      });
+      box.appendChild(sm);
+      var cur2 = (a.syncModes || []).filter(function (m) { return m.id === a.sync; })[0];
+      box.appendChild(el('div', 'note', (cur2 ? cur2.name + ': ' + cur2.de + '. ' : '') + 'Sättigung und Intensität: noch in der WiZ-App.'));
     } else if (tab === 'scene') {
       var ch = el('div', 'chips ambichips');
       (a.scenes || []).forEach(function (sc) {
