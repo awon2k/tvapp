@@ -43,6 +43,25 @@
   // windows: [wall index, from, to] along the wall
   var WINDOWS = [[1, 80, 205], [1, 313, 435], [0, 754, 842], [1, 714, 838]];
 
+  /** v42: a smooth curve through points (Catmull-Rom), sampled: [[a, b], …] → many points. */
+  function smooth(q, n) {
+    var out = [];
+    for (var i = 0; i < q.length - 1; i++) {
+      var p0 = q[Math.max(0, i - 1)], p1 = q[i], p2 = q[i + 1], p3 = q[Math.min(q.length - 1, i + 2)];
+      for (var k = 0; k < n; k++) {
+        var s1 = k / n, s2 = s1 * s1, s3 = s2 * s1;
+        out.push([0, 1].map(function (j) { return .5 * (2 * p1[j] + (-p0[j] + p2[j]) * s1 + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * s2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * s3); }));
+      }
+    }
+    out.push(q[q.length - 1]);
+    return out;
+  }
+  /** The neon rope in the glass model: its wave on the wall (walls are 70 high for about 250 cm). */
+  function ropePath() {
+    var w = PLACES.filter(function (p) { return p.key === 'rope'; })[0].wave;
+    return 'M' + smooth(w.pts, 8).map(function (q) { return P(w.x, q[0], q[1] * 70 / 250).join(' '); }).join(' L');
+  }
+
   var PLACES = [
     { key: 'kitchen', room: 'kitchen', kind: 'bulb', x: 790, y: 270, z: 46, match: /k(ü|ue)che|kitchen/i, label: 'Küche' },
     { key: 'bedroom', room: 'bed', kind: 'bulb', x: 300, y: 820, z: 46, match: /schlafzimmer|bedroom/i, label: 'Schlafzimmer' },
@@ -50,25 +69,31 @@
     // frame: [y, x from, x to, z from, z to] round the TV; floor: where its light falls on the floor
     { key: 'ambi-living', room: 'living', kind: 'ambi', x: 189, y: 553, z: 74, frame: [553.5, 22, 356, 19, 71], floor: [189, 480],
       prefer: /ambilight\s*wohnzimmer/i, match: /ambilight\s*wohnzimmer/i, label: 'Ambilight', draw: { line: [[22, 563], [356, 563]] }, with: 'tv-living',
-      device: { art: 'syncbox', at: [58, 530] } },   // v41.1: the Philips Hue Play HDMI Sync Box 8K, on the TV board left of the soundbar
+      device: { art: 'syncbox', at: [58, 530] }, sides: 4 },   // v42: the Philips HDMI Sync Box with TV Backlight (Connected by WiZ), on the TV board; its light runs on all four sides of the TV
     { key: 'ambi', room: 'bed', kind: 'ambi', x: 185, y: 578, z: 66, frame: [576.5, 80, 290, 23, 63], floor: [185, 640],
       match: /backlight|ambi|fernseh|\btv\b/i, label: 'TV-Hintergrund', draw: { line: [[80, 575], [290, 575]] }, with: 'tv-bed' },
-    { key: 'rope', room: 'bed', kind: 'rope', x: 593, y: 820, z: 36, match: /neon|rope/i, label: 'Neon Rope',
-      draw: { line: [[586, 730], [578, 760], [586, 790], [578, 820], [586, 850], [578, 880], [586, 910]] } },
+    // v42: the rope on the wall by the door (x = 600): from low on the right (seen from the room) in soft waves up to the upper
+    // left corner, over the door; wave: [y, height cm] along that wall, drawn as one smooth curve
+    { key: 'rope', room: 'bed', kind: 'rope', x: 593, y: 780, z: 36, match: /neon|rope/i, label: 'Neon Rope',
+      wave: { x: 593, pts: [[995, 30], [935, 82], [880, 72], [830, 122], [795, 178], [770, 224], [700, 233], [640, 228], [580, 240]] },   // it climbs before the door and runs above it (door ≈ y 574–726, 2.05 m high)
+      draw: { line: [[586, 995], [586, 580]] } },
     // the two strips behind the wardrobe: together a frame on the wall, each lighting three sides of its half – no light where
     // the halves meet. Seen from the room (facing that wall), Schrank Links is the left half (east), Schrank Rechts the right
     { key: 'strip1', room: 'bed', kind: 'strip', x: 475, y: 1033, z: 35, inner: 400, outer: 550, prefer: /schrank\s*links/i, match: /schrank\s*links|streifen\s*1|strip\s*1|links/i, label: 'Schrank Links', bt: true, draw: { line: [[402, 1028], [550, 1028]] } },   // H6125, Bluetooth
     { key: 'strip2', room: 'bed', kind: 'strip', x: 325, y: 1033, z: 35, inner: 400, outer: 250, prefer: /schrank\s*rechts/i, match: /schrank\s*rechts|streifen\s*2|strip\s*2|rechts/i, label: 'Schrank Rechts', bt: true, draw: { line: [[250, 1028], [398, 1028]] } },
-    { key: 'tv-living', mode: 'musik', room: 'living', kind: 'tv', x: 189, y: 556, z: 45, label: 'Fernseher Wohnzimmer', draw: { box: [26, 553, 352, 560] } },
-    { key: 'soundbar', mode: 'musik', room: 'living', kind: 'soundbar', x: 190, y: 550, z: 12, label: 'Soundbar', draw: { box: [96, 542, 284, 549] }, with: 'tv-living' },
+    { key: 'tv-living', mode: 'musik', room: 'living', kind: 'tv', x: 189, y: 556, z: 45, label: 'Fernseher Wohnzimmer', draw: { box: [26, 553, 352, 560] }, cm: [189, 108],   // Hisense 85", on its feet on the sideboard
+      board: { x: [4, 440], cm: 50, low: [372, 440, 42], open: [113, 181] } },   // v42: the sideboard along the whole wall up to the bedroom door (plan x; height cm; lower step by the door; the sub's open shelf)
+    { key: 'soundbar', mode: 'musik', room: 'living', kind: 'soundbar', x: 190, y: 550, z: 12, label: 'Soundbar', draw: { box: [86, 542, 294, 549] }, with: 'tv-living', cm: [122, 7] },   // Samsung Q930: bar on the sideboard, sub in its open shelf
     // the Xbox Series S (white) lying on the floor in front of the TV wall, right of the soundbar
-    { key: 'xbox', mode: 'musik', room: 'living', kind: 'xbox', x: 309, y: 534, z: 12, label: 'Xbox Series S', draw: { box: [293, 525, 325, 543] }, with: 'tv-living' },
+    { key: 'xbox', mode: 'musik', room: 'living', kind: 'xbox', x: 408, y: 540, z: 12, label: 'Xbox Series S', draw: { box: [384, 527, 431, 553] }, with: 'tv-living', lying: true },   // v42: lying flat on the sideboard's lower step by the door (seen from the couch: its left end)
     // the soundbar's two rear speakers, left and right of the couch against the back wall (seen from the couch, looking at the TV):
     // the left one in line with the left edge of the TV
     { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 345, y: 70, z: 41, label: 'Rear links', sub: true, minor: true, draw: { box: [333, 22, 357, 40] } },
     { key: 'rear-r', mode: 'musik', room: 'living', kind: 'rear', x: 40, y: 70, z: 41, label: 'Rear rechts', sub: true, minor: true, draw: { box: [28, 22, 52, 40] } },
-    { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tv', x: 185, y: 581, z: 40, label: 'Fernseher Schlafzimmer', minor: true, draw: { box: [80, 578, 290, 584] } },
-    { key: 'sonos', mode: 'musik', room: 'bath', kind: 'sonos', x: 786, y: 880, z: 8, label: 'Sonos' },
+    { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tv', x: 185, y: 581, z: 40, label: 'Fernseher Schlafzimmer', minor: true, draw: { box: [80, 578, 290, 584] }, cm: [123, 71],   // Fire TV 4-Series 55", flat on the wall
+      bar: { cm: [100, 7], gap: 12, sub: true } },   // v42: a Samsung soundbar 12 cm below it (model open: 100 cm wide assumed), its sub on the floor below
+    { key: 'sonos', mode: 'musik', room: 'bath', kind: 'sonos', x: 974, y: 812, z: 8, label: 'Sonos',
+      stand: { kind: 'tallcab', cm: [34, 172], box: [948, 782, 1000, 842] } },   // v42: the Roam 2 on top of the tall cabinet, on the left as you come in
     // v37.9: the Roborock S5 Max on its charging dock, against the window wall below the first window next to the TV wall
     { key: 'robot', mode: 'musik', room: 'living', kind: 'robot', x: 34, y: 385, z: 6, label: 'Saugroboter' }
   ];
@@ -279,7 +304,7 @@
     // neon rope on the wall by the bedroom door and the strips behind the wardrobe: the tube is there when they are off too
     list.push({ v: V(593, 820), draw: function (g0) {
       var g = dev(g0, 'rope');
-      var path = 'M' + [730, 760, 790, 820, 850, 880, 910].map(function (y, i) { return P(593, y, 36 + (i % 2 ? 13 : -13)).join(' '); }).join(' L');
+      var path = ropePath();
       s('path', { d: path, fill: 'none', stroke: 'rgba(230, 238, 250, .55)', 'stroke-width': 5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
     } });
     PLACES.forEach(function (pl) {
@@ -377,9 +402,9 @@
       s('path', { d: fr, fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-linejoin': 'round', class: 'fp-core' }, wall);
       ell(floor, pl.floor[0], pl.floor[1], 0, 200, 200 * TILT, url);
     } else if (pl.kind === 'rope') {                                          // wavy neon on the wall next to the bedroom door
-      var path = 'M' + [730, 760, 790, 820, 850, 880, 910].map(function (y, i) { return P(593, y, 36 + (i % 2 ? 13 : -13)).join(' '); }).join(' L');
-      var len = Math.abs(U(593, 910) - U(593, 730));
-      ell(wall, 593, 820, 36, Math.max(60, len * .7), 95, url);
+      var path = ropePath();
+      var len = Math.abs(U(593, 995) - U(593, 580));
+      ell(wall, 593, 790, 40, Math.max(60, len * .6), 110, url);
       ell(floor, 540, 820, 0, 190, 190 * TILT, url);
       s('path', { d: path, fill: 'none', stroke: '#fff', 'stroke-width': 9, 'stroke-linejoin': 'round', class: 'fp-line', filter: 'url(#fpGlow)' }, wall);
       s('path', { d: path, fill: 'none', stroke: '#fff', 'stroke-width': 3, 'stroke-linejoin': 'round', class: 'fp-core' }, wall);
@@ -1252,7 +1277,7 @@
       assign();
       return { w: W, h: H, rooms: ROOMS.map(function (r) { return { id: r.id, name: r.name, x: r.x, y: r.y, w: r.w, h: r.h }; }), walls: WALLS, windows: WINDOWS,
         places: PLACES.map(function (p) { var d = assigned[p.key]; return { key: p.key, room: p.room, kind: p.kind, x: p.x, y: p.y, label: p.label, mode: p.mode || 'licht', light: d ? d.id : null,
-          draw: p.draw || null, with: p.with || null, minor: !!p.minor, device: p.device || null }; }) };   // v41: its shape from above, the pin it shares, a small pin
+          draw: p.draw || null, with: p.with || null, minor: !!p.minor, device: p.device || null, cm: p.cm || null, board: p.board || null, lying: !!p.lying, bar: p.bar || null, stand: p.stand || null, sides: p.sides || null, wave: p.wave || null }; }) };   // v41: its shape from above, the pin it shares, a small pin
     },
     update: update,
     page: page,

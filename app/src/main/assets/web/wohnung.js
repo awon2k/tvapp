@@ -336,21 +336,56 @@
     var ps = JSON.stringify([room, tint, devs.map(function (d) { return [d.key, d.on && !d.dead, d.color]; })]);
     // v40: the one plan (like the phone): a chosen tile zooms in on its device
     if (Z.plan) {
-      if (!planCtl) planCtl = Z.plan.mount($('wnPlan'), { id: 'tpw', pin: 24, font: 13 });
-      planCtl.setRoom(room);                                                // v41: the chosen room lights up on the plan
+      if (!planCtl) { planCtl = Z.plan.mount($('wnPlan'), { id: 'tpw', pin: 24, font: 13, calm: true }); wallInit(); }
+      var inRoom = inside();                                                // v42: in the room (its tiles, its wall): its wall; else the plan
+      if (planCtl.room !== room && planCtl.mode === 'wall') { planCtl.setRoom(room); planCtl.draw(); }
+      planCtl.setRoom(room);
+      planCtl.show(inRoom ? 'wall' : 'plan');
       if (ps !== planSig) { planSig = ps; planCtl.draw(); }
-      planCtl.focusOn(focusKey() || null);
+      if (focusKey()) wallSel = focusKey();
+      planCtl.focusOn(inRoom ? (focusKey() || wallSel) : null);
+      syncTiles();
     } else {
       var fk = focusKey();
       ps += fk;
       if (ps !== planSig) { planSig = ps; drawGlass($('wnPlan'), { room: room, devs: devs, pre: 'wn', focus: fk }); }
     }
   }
-  function focusKey() { var a = document.activeElement, k = a && a.dataset && a.dataset.key || ''; return k.indexOf('wn:') === 0 ? k.slice(3) : ''; }
+  function focusKey() { var a = document.activeElement, k = a && a.dataset && a.dataset.key || ''; return k.indexOf('wn:') === 0 && k !== 'wn:wall' ? k.slice(3) : ''; }
+  // ------------------------------------------------------------ v42: the wall (◀ ▶ walks its devices, OK switches; the tiles follow)
+  var wallSel = null;
+  function wallEl() { return $('wnPlan'); }
+  function inside() { var a = document.activeElement, pn = root.querySelector('.wn-panel'); return !!a && (a === wallEl() || (pn && pn.contains(a))); }
+  function wallKeys(dir) {
+    var ord = (planCtl && planCtl.order) || [], i = ord.indexOf(wallSel);
+    if (dir === 'left' || dir === 'right') {
+      var j = i < 0 ? 0 : i + (dir === 'right' ? 1 : -1);
+      if (j < 0 || j >= ord.length) return false;                           // past the ends: on to the rooms / the tiles
+      wallSel = ord[j]; planCtl.focusOn(wallSel); syncTiles(); return true;
+    }
+    if (dir === 'enter') { if (wallSel) { Z.floorplan.activate(wallSel); soon(); } return true; }
+    return false;
+  }
+  function syncTiles() {                                                    // the wall's device, marked in the list too
+    var onWall = document.activeElement === wallEl();
+    Array.prototype.forEach.call(document.querySelectorAll('#wnTiles .wn-tile'), function (t) {
+      var on = onWall && t.dataset.key === 'wn:' + wallSel;
+      t.classList.toggle('wsel', on);
+      if (on && t.scrollIntoView) t.scrollIntoView({ block: 'nearest' });
+    });
+  }
+  function wallInit() {
+    var w = wallEl();
+    w.classList.add('focusable'); w.tabIndex = 0; w.dataset.key = 'wn:wall';
+    w.addEventListener('focus', function () {
+      if (!wallSel || !planCtl.order || planCtl.order.indexOf(wallSel) < 0) wallSel = (planCtl.order && planCtl.order[0]) || null;
+      Z.state.capture = wallKeys; render();
+    });
+    w.addEventListener('blur', function () { if (Z.state.capture === wallKeys) Z.state.capture = null; setTimeout(render, 0); });
+  }
   document.addEventListener('focusin', function (e) {                       // the focused tile's device is zoomed in on; elsewhere the whole flat
     if (page.hidden) return;
-    if (e.target && e.target.closest && e.target.closest('#wnTiles')) render();
-    else if (planCtl) planCtl.focusOn(null);
+    render();                                                               // v42: the plan or the room's wall, the chosen device
   });
   var soonT = null;
   function soon(ms) { clearTimeout(soonT); soonT = setTimeout(function () { if (Z.floorplan.update) Z.floorplan.update(); render(); }, ms || 600); }
