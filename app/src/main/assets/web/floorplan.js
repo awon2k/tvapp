@@ -63,10 +63,11 @@
   }
 
   var PLACES = [
-    // v44.1: the open white shelf right of the couch (seen from the TV), standing out from the back wall (≈ 40 cm wide, 110 cm deep,
-    // 2 m high); its Govee strip "Regal LED" (H612F) runs up its back edge and along its top – on its left side only (the couch's side)
-    { key: 'regal', room: 'living', kind: 'shelf', x: 368, y: 100, z: 60, prefer: /regal/i, match: /regal|shelf/i, label: 'Regal LED',
-      draw: { line: [[367, 6], [367, 192]] }, rise: { at: [367, 6], cm: [0, 200] }, shelf: { box: [366, 4, 435, 194], cm: [40, 110, 200] } },
+    // v44.3: the white shelf (a metal frame of cubes, like a room divider) with its back against the wall opposite the TV, right of
+    // the couch (seen from the TV): ≈ 120 cm long, 40 cm deep, 2 m high. Its Govee strip "Regal LED" (H612F) runs up its left end
+    // (the couch's side, seen from the front) and along its top
+    { key: 'regal', room: 'living', kind: 'shelf', x: 483, y: 40, z: 60, prefer: /regal/i, match: /regal|shelf/i, label: 'Regal LED',
+      draw: { line: [[380, 70], [587, 70]] }, rise: { at: [380, 70], cm: [0, 200] }, shelf: { box: [380, 2, 587, 71], cm: [120, 40, 200] } },
     { key: 'kitchen', room: 'kitchen', kind: 'bulb', x: 790, y: 270, z: 46, match: /k(ü|ue)che|kitchen/i, label: 'Küche' },
     { key: 'bedroom', room: 'bed', kind: 'bulb', x: 300, y: 820, z: 46, match: /schlafzimmer|bedroom/i, label: 'Schlafzimmer' },
     // v37.12: the Ambilight round the living-room TV (WiZ sync box) – before the bedroom one, so that one keeps its Govee light.
@@ -95,8 +96,8 @@
     { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 266, y: 70, z: 41, label: 'Rear links', sub: true, minor: true, draw: { box: [254, 22, 278, 40] } },   // v44.1: right of the shelf (seen from the couch)
     // v44.2: the GoveeLife Mini Air Purifier (H7127, Ø 16 cm, 27 cm high) stands in the shelf (Regal): the middle column, the third
     // compartment from the bottom (≈ 65 cm up), seen from the couch's side
-    { key: 'purifier', mode: 'musik', room: 'living', kind: 'purifier', x: 400, y: 99, z: 65, label: 'Luftreiniger', match: /luft|purif|reinig/i,
-      draw: { box: [386, 85, 414, 113] }, cm: [16, 27], inShelf: { key: 'regal', cm: 65 } },
+    { key: 'purifier', mode: 'musik', room: 'living', kind: 'purifier', x: 483, y: 40, z: 65, label: 'Luftreiniger', match: /luft|purif|reinig/i,
+      draw: { box: [469, 26, 497, 54] }, cm: [16, 27], inShelf: { key: 'regal', cm: 65 } },
     { key: 'rear-r', mode: 'musik', room: 'living', kind: 'rear', x: 40, y: 70, z: 41, label: 'Rear rechts', sub: true, minor: true, draw: { box: [28, 22, 52, 40] } },
     { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tv', x: 185, y: 581, z: 40, label: 'Fernseher Schlafzimmer', minor: true, draw: { box: [80, 578, 290, 584] }, cm: [123, 71],   // Fire TV 4-Series 55", flat on the wall
       bar: { cm: [100, 7], gap: 12, sub: true } },   // v42: a Samsung soundbar 12 cm below it (model open: 100 cm wide assumed), its sub on the floor below
