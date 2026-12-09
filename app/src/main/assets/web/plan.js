@@ -4,7 +4,9 @@
 (function () {
   'use strict';
   if (!window.Plan3D || !Z.floorplan || !Z.floorplan.geometry) return;
-  Plan3D.look(Z.load('planLook', 'glas'));                             // v41: Linie, Glas or Karte (Einstellungen → Grundriss)
+  var look0 = Z.load('planLook', 'dunkel');                            // v41: the look (Einstellungen → Grundriss)
+  if (!Z.load('planLook43', false)) { look0 = 'dunkel'; Z.save('planLook', look0); Z.save('planLook43', true); }   // v43: the dark look, once for everyone
+  Plan3D.look(look0);
   Plan3D.devices(Z.load('planDevices', 'echt'));                       // v41: devices drawn as they are, or as round pins
 
   var all = [], tint = null;
@@ -71,29 +73,48 @@
     o = o || {};
     var c = { mode: 'plan', order: null, view: { a: o.a != null ? o.a : Plan3D.VIEW_A, tilt: o.tilt || 54 }, focus: null, room: null, vb: null, svg: null, t: 0, spinT: 0, id: o.id || 'tp' + all.length };
     c.draw = function () {
+      if (c.busy) { c.later = true; return; }                            // v43: not while it moves (a new drawing would jump)
       var g = Z.floorplan.geometry();
       if (!g || !g.rooms || !g.rooms.length) return;
       var live = Z.robotMap && Z.robotMap.state();
       var svg = c.mode === 'wall'                                          // v42: the room's wall (Wohnung page)
         ? Plan3D.wall(g, { room: c.room, state: stateFn(), focus: c.focus, box: [host.clientWidth, host.clientHeight], lite: !!Z.lite, tint: tint, id: c.id + 'w' })
-        : Plan3D.render(g, { calm: !!o.calm, view: c.view, vb: c.vb || null, focus: c.focus, room: c.room, state: stateFn(), icon: iconOf, lite: !!Z.lite, tint: tint,
+        : Plan3D.render(g, { calm: !!o.calm, chips: o.chips !== false, view: c.view, vb: c.vb || null, focus: c.focus, room: c.room, state: stateFn(), icon: iconOf, lite: !!Z.lite, tint: tint,
         labels: o.labels !== false, id: c.id, trail: live ? live.trail : null, ring: !!o.ring, ambient: !!o.ambient, box: [host.clientWidth, host.clientHeight], pin: o.pin, font: o.font });
+      if (c.enter) { svg.classList.add(c.enter); c.enter = null; }       // v43: its first look when it comes in (before it is in the page)
       if (c.svg && c.svg.parentNode === host) host.replaceChild(svg, c.svg); else host.appendChild(svg);
       c.svg = svg; c.order = svg.order || null;
     };
     /** v42: 'plan' or 'wall' (the chosen room's wall): the camera tilts up to the wall and back down – or, when lite, a short fade. */
     c.show = function (mode) {
       if (mode === c.mode) return;
-      var old = c.svg;
+      if (c.busy) { clearTimeout(c.animT); c.busy = false; c.later = false; if (c.gone && c.gone.parentNode) c.gone.parentNode.removeChild(c.gone); if (c.svg) c.svg.setAttribute('class', c.svg.getAttribute('class').replace(/ ?p3-(in|out)-\w+| ?p3-wall-up/g, '')); }
+      var old = c.svg, g = Z.floorplan.geometry();
       c.mode = mode; c.vb = null; c.focus = null; c.svg = null;
       host.classList.add('p3-stage'); host.classList.toggle('lite', !!Z.lite);
+      var inC = mode === 'wall' ? 'p3-in-wall' : 'p3-in-plan', outC = mode === 'wall' ? 'p3-out-plan' : 'p3-out-wall';
+      c.enter = old && old.parentNode ? inC : null;
       c.draw();
       var nw = c.svg;
-      if (!old || !old.parentNode || !nw) { if (old && old.parentNode && old !== nw) old.parentNode.removeChild(old); return; }
-      var inC = mode === 'wall' ? 'p3-in-wall' : 'p3-in-plan', outC = mode === 'wall' ? 'p3-out-plan' : 'p3-out-wall';
-      nw.classList.add(inC); void nw.getBoundingClientRect();
-      requestAnimationFrame(function () { nw.classList.remove(inC); old.classList.add(outC); });
-      setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, Z.lite ? 200 : 470);
+      if (!old || !old.parentNode || !nw) { if (nw) nw.classList.remove(inC); if (old && old.parentNode && old !== nw) old.parentNode.removeChild(old); return; }
+      c.busy = true; c.gone = old;
+      // v43: the camera dives into the chosen room (the plan grows from that room's floor and fades), the wall rises out of
+      // it; back: the wall sinks away, the plan shrinks back from the room. Lite: a short fade.
+      var plan = mode === 'wall' ? old : nw, pt = c.room && Plan3D.roomPoint && Plan3D.roomPoint(g, c.view, c.room), vb = plan.viewBox && plan.viewBox.baseVal;
+      if (pt && vb && vb.width) {
+        var w = host.clientWidth, h = host.clientHeight, s = Math.min(w / vb.width, h / vb.height);
+        plan.style.transformOrigin = ((w - vb.width * s) / 2 + (pt[0] - vb.x) * s).toFixed(1) + 'px ' + ((h - vb.height * s) / 2 + (pt[1] - vb.y) * s).toFixed(1) + 'px';
+      }
+      void nw.getBoundingClientRect();
+      requestAnimationFrame(function () {
+        if (mode === 'wall') nw.classList.add('p3-wall-up');
+        nw.classList.remove(inC); old.classList.add(outC);
+      });
+      c.animT = setTimeout(function () {
+        if (old.parentNode) old.parentNode.removeChild(old);
+        nw.classList.remove('p3-wall-up'); c.busy = false; c.gone = null;
+        if (c.later) { c.later = false; c.draw(); }                       // what changed while it moved (the chosen device …)
+      }, Z.lite ? 200 : 760);
     };
     /** v41: light up a room's floor (the room chosen on the Wohnung page); drawn with the next draw(). */
     c.setRoom = function (id) { c.room = id || null; };
@@ -146,7 +167,7 @@
   if (pc && !Z.isOverlay) {
     pc.innerHTML = '<span class="plan-head"><span class="plan-title">' + (window.icon ? icon('plan') : '') + 'Wohnung</span><span class="plan-sub"></span></span><span class="p3-box"></span>';
     pc.addEventListener('click', function () { Z.showPage('licht', true); });
-    card = mount(pc.querySelector('.p3-box'), { id: 'tpc', pin: 15, font: 10, calm: true });   // v42: calm, true scale
+    card = mount(pc.querySelector('.p3-box'), { id: 'tpc', pin: 15, font: 10, calm: true, chips: false });   // v42: calm, true scale (v43: no icon markers – they crowd the small card)
   }
   function sub() {
     var s = pc && pc.querySelector('.plan-sub');
@@ -186,6 +207,6 @@
     /** The cover's colour for every plan (null: the usual blue). */
     tint: function (rgb) { var t = rgb ? rgb.join(',') : null; if (t === (tint ? tint.join(',') : null)) return; tint = rgb || null; all.forEach(function (c) { c.draw(); }); },
     /** The screensaver's plan: returns a function that takes it away. */
-    spin: function (host) { var c = mount(host, { labels: false, id: 'tps', ring: true, ambient: true, calm: true, pin: 14 }); c.spin(); return c.off; }
+    spin: function (host) { var c = mount(host, { labels: false, id: 'tps', ring: true, ambient: true, calm: true, chips: false, pin: 14 }); c.spin(); return c.off; }
   };
 })();
