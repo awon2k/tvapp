@@ -41,6 +41,7 @@
       weather: Z.weatherNow ? Z.weatherNow() : null,
       next: Z.calendarNext ? Z.calendarNext() : null,
       xbox: Z.xbox ? Z.xbox.status() : null,
+      purifier: Z.purifier ? Z.purifier.list() : [],                     // v44: the GoveeLife air purifier
       settings: {
         planLook: Z.plan ? Z.plan.look() : '', planDevices: Z.plan ? Z.plan.devices() : '',   // v41: the floor plan's look – the phone draws the same
         widgets: Z.state.widgets, favStyle: Z.state.favStyle, surface: Z.state.surface, glass: Z.state.glass, cardTint: Z.state.tint, perfMode: Z.state.perf, perfInfo: Z.meta && Z.meta.perfInfo ? Z.meta.perfInfo() : '',
@@ -119,6 +120,9 @@
     'light.brightness': function (a) { Z.lights.setBrightness(a.id, a.b); },
     'light.color': function (a) { Z.lights.setColor(a.id, a.rgb ? { rgb: a.rgb } : { ct: a.ct }); },
     'light.timer': function (a) { Z.lights.setTimer(a.id, a.minutes, !!a.on); },
+    'purifier.power': function (a) { if (Z.purifier) { var pp = Z.purifier.power(String(a.id), !!a.on); if (pp && pp.then) pp.then(publish); } },   // v44
+    'purifier.set': function (a) { if (Z.purifier) { var pp = Z.purifier.set(String(a.id), +a.work, +a.value); if (pp && pp.then) pp.then(publish); } },
+    'purifier.timer': function (a) { if (Z.purifier) Z.purifier.timer(String(a.id), Math.max(0, Math.min(1440, +a.minutes || 0))); publish(); },
     'lights.all': function (a) { Z.lightsAll(!!a.on); },
     'mood': function (a) { Z.lights.applyMood(a.id); },
     'sonos': function (a) { Z.sonos.act(a.ip, a.what, a.value); },

@@ -721,6 +721,7 @@ body.typing .tabbar { display: none; }
   IC.clock = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
   IC.tilt = '<path d="M4 17l8 4 8-4"/><path d="M4 12l8 4 8-4"/><path d="M12 3v8"/><path d="m9 6 3-3 3 3"/>';
   IC.turn = '<path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/>';
+  IC.wind = '<path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/>';   // v44: the air purifier
   function ic(n) { return '<svg viewBox="0 0 24 24" class="i">' + (IC[n] || IC.home) + '</svg>'; }
   Array.prototype.forEach.call(document.querySelectorAll('[data-ic]'), function (e) { e.innerHTML = ic(e.dataset.ic); });
   var startHash = location.hash;
@@ -1488,9 +1489,9 @@ body.typing .tabbar { display: none; }
 
   // ---------------------------------------------------------------- v31: home – the flat as a plan, scenes, what plays
   // where each device sits on the phone's plan (seen from above; some are moved apart so every one can be tapped)
-  var HPOS = { 'tv-living': [205, 500], soundbar: [95, 505], xbox: [330, 505], 'rear-l': [345, 80], 'rear-r': [70, 80],
+  var HPOS = { 'tv-living': [205, 500], soundbar: [95, 505], xbox: [330, 505], 'rear-l': [295, 80], 'rear-r': [70, 80], purifier: [360, 80],
     ambi: [140, 690], 'ambi-living': [255, 395], 'tv-bed': [225, 640], rope: [540, 820], strip1: [475, 975], strip2: [325, 975], robot: [52, 360] };
-  var KIND_IC = { bulb: 'bulb', ambi: 'tv', rope: 'sparkles', strip: 'bulb', tv: 'tv', soundbar: 'speaker', rear: 'speaker', xbox: 'gamepad', sonos: 'music', robot: 'vacuum' };
+  var KIND_IC = { bulb: 'bulb', ambi: 'tv', rope: 'sparkles', strip: 'bulb', tv: 'tv', soundbar: 'speaker', rear: 'speaker', xbox: 'gamepad', sonos: 'music', robot: 'vacuum', purifier: 'wind' };
   var holdT = null, held = false;
   function hgreet() { var h = new Date().getHours(); return h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : h < 22 ? 'Guten Abend' : 'Gute Nacht'; }
   function lightById(id) { return (snap.lights || []).filter(function (l) { return l.id === id; })[0]; }
@@ -1505,6 +1506,7 @@ body.typing .tabbar { display: none; }
     if (p.kind === 'sonos') { var so = (snap.sonos || [])[0]; return so ? { on: !!so.playing, color: '#6b9bf5', name: 'Sonos ' + so.room } : null; }
     if (p.kind === 'xbox') { var x = snap.xbox; return x && x.known ? { on: !!x.on, color: '#5ee07a', name: x.name || 'Xbox' } : null; }
     if (p.kind === 'robot') { var rb = snap.robot; return rb && rb.configured ? { on: !!rb.cleaning, busy: !!rb.cleaning, color: '#6ee7b7', name: rb.name, off: !rb.online } : null; }
+    if (p.kind === 'purifier') { var pu = (snap.purifier || [])[0]; return pu ? { on: !!pu.on && !pu.offline, color: '#7fd8e8', name: pu.name, off: !!pu.offline, pu: pu } : null; }   // v44
     if (p.kind === 'tv' && p.key === 'tv-living') return { on: !!(snap.tvMedia && snap.tvMedia.playing), color: '#9cc0ff', name: 'Fernseher' };   // v41: lit while something plays
     if (p.kind === 'soundbar' || p.kind === 'rear') { var sb = snap.soundbar && snap.soundbar.devices && snap.soundbar.devices[0]; return { on: !!(sb && sb.on), color: '#9cc0ff', name: sb ? sb.name : 'Soundbar' }; }
     return { on: false, color: '#9cc0ff', name: p.label };
@@ -1611,6 +1613,10 @@ body.typing .tabbar { display: none; }
     } else if (p.kind === 'sonos') { var so = (snap.sonos || [])[0]; if (so) { so.playing = !so.playing; renderHouse(); act({ a: 'sonos', ip: so.ip, what: 'toggle' }); } }
     else if (p.kind === 'xbox') { act({ a: 'xbox.play' }); toast('Xbox startet …'); }
     else if (p.kind === 'robot') { if (snap.robot) { rbOpenAt = 0; robotSheet(); } }   // v39: its own page
+    else if (p.kind === 'purifier' && st && st.pu) {                                     // v44: on / off
+      if (st.pu.offline) return toast(st.pu.name + ' ist nicht erreichbar');
+      st.pu.on = !st.pu.on; busy(); renderHouse(); act({ a: 'purifier.power', id: st.pu.id, on: st.pu.on });
+    }
     else devSheet(p);
   }
   /** Zooms to a device (or back out with null). */
@@ -1678,6 +1684,8 @@ body.typing .tabbar { display: none; }
       if (!rb.docked) { var hm = el('button', 'btn', 'Zur Station'); hm.onclick = function () { buzz(); busy(2500); act({ a: 'robot', what: 'home' }); }; rrow.appendChild(hm); }
       var fd = el('button', 'btn', 'Finden'); fd.onclick = function () { buzz(); act({ a: 'robot', what: 'find' }); toast('Roboter piept'); }; rrow.appendChild(fd);
       q.appendChild(rrow);
+    } else if (p.kind === 'purifier') {
+      puControls(q, p, st.pu, sub, head, close, true);
     } else if (p.kind === 'xbox') {
       sub.textContent = snap.xbox ? (snap.xbox.on ? 'An' : 'Schläft') + ' · nochmal tippen: spielen' : '';
     } else if (p.kind === 'tv') {
@@ -1941,6 +1949,36 @@ body.typing .tabbar { display: none; }
     body.appendChild(slider(more.volume != null ? more.volume : 50, function (v) { more.volume = v; act({ a: 'robot.volume', value: v }); }));
     $('devSheet').hidden = false;
   }
+  /** v44: the air purifier – on/off, its levels and modes, a timer, the filter. quick: the short version under the plan. */
+  var PU_TIMERS = [[30, 'Aus in 30 Min'], [60, 'Aus in 1 Std'], [120, 'Aus in 2 Std'], [240, 'Aus in 4 Std'], [480, 'Aus in 8 Std']];
+  function puControls(box, p, pu, sub, head, before, quick) {
+    if (!pu) { sub.textContent = 'In Govee nicht gefunden – Mehr → Geräte → Govee'; return; }
+    var hm = function (t) { return new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
+    var now = pu.choices.filter(function (c) { return c.active; })[0];
+    sub.textContent = pu.offline ? 'Nicht erreichbar' : (pu.on ? (now ? now.label : 'An') : 'Aus') + (pu.filter != null ? ' · Filter ' + pu.filter + ' %' : '') +
+      (pu.timer ? ' · aus um ' + hm(pu.timer.at) : '');
+    if (pu.offline) return;
+    var sw = el('button', 'switch' + (pu.on ? ' on' : ''));
+    sw.onclick = function () { buzz(); pu.on = !pu.on; sw.classList.toggle('on', pu.on); busy(); act({ a: 'purifier.power', id: pu.id, on: pu.on }); };
+    if (head) head.insertBefore(sw, before);
+    else { var row = el('div', 'drow'); row.appendChild(el('span', '', 'Luftreiniger')); row.appendChild(sw); box.appendChild(row); }
+    var modes = el('div', 'chips wrapchips');
+    pu.choices.forEach(function (c) {
+      var b = el('button', 'chip' + (c.active ? ' on' : ''), esc(c.label));
+      b.onclick = function () { buzz(); pu.choices.forEach(function (x) { x.active = x === c; }); pu.on = true; busy(); act({ a: 'purifier.set', id: pu.id, work: c.work, value: c.value }); renderHouse(); };
+      modes.appendChild(b);
+    });
+    box.appendChild(modes);
+    if (quick) return;
+    box.appendChild(el('div', 'drow', '<span>Timer</span><span class="sub">' + (pu.timer ? 'aus um ' + hm(pu.timer.at) : '–') + '</span>'));
+    var tch = el('div', 'chips wrapchips');
+    (pu.timer ? [[0, 'Timer löschen']] : []).concat(PU_TIMERS).forEach(function (t) {
+      var c = el('button', 'chip', t[1]); c.onclick = function () { buzz(); act({ a: 'purifier.timer', id: pu.id, minutes: t[0] }); toast(pu.name + ': ' + t[1]); }; tch.appendChild(c);
+    });
+    box.appendChild(tch);
+    if (pu.filter != null) box.appendChild(el('div', 'drow', '<span>Filter</span><span class="sub">noch ' + pu.filter + ' %' + (pu.filter <= 10 ? ' – bald wechseln' : '') + '</span>'));
+    if (pu.air != null) box.appendChild(el('div', 'drow', '<span>Luftqualität</span><span class="sub">' + esc(String(pu.air)) + '</span>'));
+  }
   /** Details of one device in a sheet from the bottom (hold a light, or tap any other device). */
   function devSheet(p) {
     var st = placeState(p), body = $('devBody');
@@ -1971,6 +2009,8 @@ body.typing .tabbar { display: none; }
       body.appendChild(tch);
     } else if (p.kind === 'robot') {                                  // v39: the robot's whole page
       return robotSheet();
+    } else if (p.kind === 'purifier') {
+      puControls(body, p, st && st.pu, sub, null, null, false);
     } else if (p.kind === 'sonos') {
       var so = (snap.sonos || [])[0];
       sub.textContent = so ? (so.playing ? 'Spielt' : 'Pausiert') : '';
