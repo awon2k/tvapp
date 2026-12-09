@@ -63,6 +63,10 @@
   }
 
   var PLACES = [
+    // v44.1: the open white shelf right of the couch (seen from the TV), standing out from the back wall (≈ 40 cm wide, 110 cm deep,
+    // 2 m high); its Govee strip "Regal LED" (H612F) runs up its back edge and along its top – on its left side only (the couch's side)
+    { key: 'regal', room: 'living', kind: 'shelf', x: 368, y: 100, z: 60, prefer: /regal/i, match: /regal|shelf/i, label: 'Regal LED',
+      draw: { line: [[367, 6], [367, 192]] }, rise: { at: [367, 6], cm: [0, 200] }, shelf: { box: [366, 4, 435, 194], cm: [40, 110, 200] } },
     { key: 'kitchen', room: 'kitchen', kind: 'bulb', x: 790, y: 270, z: 46, match: /k(ü|ue)che|kitchen/i, label: 'Küche' },
     { key: 'bedroom', room: 'bed', kind: 'bulb', x: 300, y: 820, z: 46, match: /schlafzimmer|bedroom/i, label: 'Schlafzimmer' },
     // v37.12: the Ambilight round the living-room TV (WiZ sync box) – before the bedroom one, so that one keeps its Govee light.
@@ -88,7 +92,7 @@
     { key: 'xbox', mode: 'musik', room: 'living', kind: 'xbox', x: 408, y: 540, z: 12, label: 'Xbox Series S', draw: { box: [384, 527, 431, 553] }, with: 'tv-living', lying: true },   // v42: lying flat on the sideboard's lower step by the door (seen from the couch: its left end)
     // the soundbar's two rear speakers, left and right of the couch against the back wall (seen from the couch, looking at the TV):
     // the left one in line with the left edge of the TV – v44: since the air purifier stands there, just right of it
-    { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 309, y: 70, z: 41, label: 'Rear links', sub: true, minor: true, draw: { box: [297, 22, 321, 40] } },
+    { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 266, y: 70, z: 41, label: 'Rear links', sub: true, minor: true, draw: { box: [254, 22, 278, 40] } },   // v44.1: ≈ 30 cm from the purifier
     // v44: the GoveeLife Mini Air Purifier (H7127, Ø 16 cm, 27 cm high) on the floor against the back wall, where the left rear stood
     { key: 'purifier', mode: 'musik', room: 'living', kind: 'purifier', x: 345, y: 31, z: 0, label: 'Luftreiniger', match: /luft|purif|reinig/i,
       draw: { box: [331, 17, 359, 45] }, cm: [16, 27] },
@@ -411,6 +415,9 @@
       ell(floor, 540, 820, 0, 190, 190 * TILT, url);
       s('path', { d: path, fill: 'none', stroke: '#fff', 'stroke-width': 9, 'stroke-linejoin': 'round', class: 'fp-line', filter: 'url(#fpGlow)' }, wall);
       s('path', { d: path, fill: 'none', stroke: '#fff', 'stroke-width': 3, 'stroke-linejoin': 'round', class: 'fp-core' }, wall);
+    } else if (pl.kind === 'shelf') {                                         // v44.1: the shelf's strip – light on the back wall and the floor beside it
+      ell(wall, pl.draw.line[0][0], 4, 90, 60, 130, url);
+      ell(floor, pl.x - 30, pl.y, 0, 130, 130 * TILT, url);
     } else {                                                                     // strip frame half on the wall behind the wardrobe
       var ln = stripPath(pl);
       ell(floor, pl.x, 985, 0, 140, 140 * TILT, url);
@@ -450,7 +457,7 @@
   // where the sound waves start: on the floor in front of the speaker
   var RIPPLES = [
     { key: 'tv-living', room: 'living', x: 189, y: 520 }, { key: 'soundbar', room: 'living', x: 190, y: 530 },
-    { key: 'rear-l', room: 'living', x: 309, y: 70 }, { key: 'rear-r', room: 'living', x: 40, y: 70 },
+    { key: 'rear-l', room: 'living', x: 266, y: 70 }, { key: 'rear-r', room: 'living', x: 40, y: 70 },
     { key: 'tv-bed', room: 'bed', x: 185, y: 620 }, { key: 'sonos', room: 'bath', x: 786, y: 880 }
   ];
   /** Rings for each device: on while it plays, their size from the volume (0–100). */
@@ -754,7 +761,7 @@
 
   // ------------------------------------------------------------------ the list beside the plan: every device by type and room
   var listBtns = {}, ROOM_ORDER = ['living', 'kitchen', 'bed', 'hall', 'bath'];
-  var KIND_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind' };
+  var KIND_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind', shelf: 'strip' };
   function buildList() {
     var host = document.getElementById('planList');
     if (!host) return;
@@ -1331,7 +1338,7 @@
       assign();
       return { w: W, h: H, rooms: ROOMS.map(function (r) { return { id: r.id, name: r.name, x: r.x, y: r.y, w: r.w, h: r.h }; }), walls: WALLS, windows: WINDOWS,
         places: PLACES.map(function (p) { var d = assigned[p.key]; return { key: p.key, room: p.room, kind: p.kind, x: p.x, y: p.y, label: p.label, mode: p.mode || 'licht', light: d ? d.id : null,
-          draw: p.draw || null, with: p.with || null, minor: !!p.minor, device: p.device || null, cm: p.cm || null, board: p.board || null, lying: !!p.lying, bar: p.bar || null, stand: p.stand || null, sides: p.sides || null, wave: p.wave || null }; }) };   // v41: its shape from above, the pin it shares, a small pin
+          draw: p.draw || null, with: p.with || null, minor: !!p.minor, device: p.device || null, cm: p.cm || null, board: p.board || null, lying: !!p.lying, bar: p.bar || null, stand: p.stand || null, sides: p.sides || null, wave: p.wave || null, rise: p.rise || null, shelf: p.shelf || null }; }) };   // v41: its shape from above, the pin it shares, a small pin
     },
     update: update,
     page: page,

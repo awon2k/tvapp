@@ -10,7 +10,7 @@
 
   // ============================================================ the glass plan (also the screensaver's)
   var NS = 'http://www.w3.org/2000/svg';
-  var PIN_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind' };
+  var PIN_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind', shelf: 'strip' };
   function sv(tag, a, p) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; }
   /** Every placed device with its live state, for the dots on the plan. */
   function planDevices() {
@@ -136,7 +136,7 @@
   var page = document.getElementById('pageLicht');
   if (!page || Z.isOverlay || !Z.floorplan || !Z.floorplan.devices || /[?&]wohnung=classic\b/.test(location.search)) return;
 
-  var ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind' };
+  var ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind', shelf: 'strip' };
   var ORDER = { tv: 0, xbox: 1, soundbar: 2, sonos: 3, robot: 4, purifier: 5 };
   var HERE = function () { return Z.state && /schlaf|bed/i.test(Z.state.room || '') ? 'bed' : 'living'; };
   var room = HERE(), tint = null, sig = '', planSig = '', planCtl = null;
