@@ -12,7 +12,11 @@
   var key = Z.load('goveeKey', '');
   var bleDevs = Z.load('bleLights', []);       // lights that only speak Bluetooth: [{id: 'ble:MAC', ble: MAC, sku, name, caps}]
   function withBle(list) { return list.filter(function (d) { return !d.ble; }).concat(bleDevs); }
-  var devices = withBle(Z.load('goveeDevices', []) || []);   // [{id, sku, name, caps:{power, brightness, rgb, ct}}]
+  // v44: appliances (the GoveeLife air purifier …) are not lights – kept apart, shown as devices of their own
+  var APPLIANCE = /air_purifier|humidifier|heater|\bfan\b|\.fan|aroma|diffuser/i;
+  function isAppliance(d) { return APPLIANCE.test(d.type || '') || /^H71[0-9]{2}$/.test(d.sku || ''); }
+  var appliances = Z.load('goveeAppliances', []) || [];
+  var devices = withBle((Z.load('goveeDevices', []) || []).filter(function (d) { return !isAppliance(d); }));   // [{id, sku, name, caps:{power, brightness, rgb, ct}}]
   var states = {};                             // id -> {on, brightness, rgb, ct, online}
   var hidden = Z.load('goveeHidden', []);      // device ids hidden on this TV (v40.6: emptied – see stripOff)
   var order = Z.load('goveeOrder', []);        // light ids in the order chosen on this TV (also the Start card's order)
@@ -56,10 +60,13 @@
 
   function loadDevices() {
     return request('GET', '/user/devices').then(function (json) {
-      var cloud = (json.data || []).map(parseDevice).filter(function (d) { return d.caps.power && !d.group; });
+      var all = (json.data || []).map(parseDevice).filter(function (d) { return d.caps.power && !d.group; });
+      var cloud = all.filter(function (d) { return !isAppliance(d); });
+      appliances = all.filter(isAppliance);
       Z.save('goveeDevices', cloud);
+      Z.save('goveeAppliances', appliances);
       devices = withBle(cloud);
-      Z.save('goveeDevicesV', 3);                // version 18: toggles (DreamView …), own scenes and snapshots too
+      Z.save('goveeDevicesV', 4);                // version 18: toggles (DreamView …), own scenes and snapshots too; v44: appliances apart
       return devices;
     });
   }
@@ -75,6 +82,9 @@
       else if (c.instance === 'diyScene') caps.diy = true;
       else if (c.instance === 'snapshot') caps.snapshots = ((c.parameters && c.parameters.options) || []).map(function (o) { return { name: o.name, value: o.value }; });
       else if (c.type === 'devices.capabilities.toggle') (caps.toggles = caps.toggles || []).push(c.instance);
+      else if (c.instance === 'workMode') caps.work = workModes(c);                    // v44: the purifier's modes and fan levels
+      else if (c.instance === 'filterLifeTime') caps.filter = true;
+      else if (c.instance === 'airQuality') caps.air = true;
       else if (c.instance === 'musicMode') {
         var f = ((c.parameters && c.parameters.fields) || []).filter(function (x) { return x.fieldName === 'musicMode'; })[0];
         caps.music = f && f.options ? f.options.map(function (o) { return { name: o.name, value: o.value }; }) : [];
@@ -84,7 +94,20 @@
     // unreachable. They show up with a group SKU/type, or with a plain number as id instead of a MAC-style one.
     var group = /group/i.test(d.sku || '') || /group/i.test(d.type || '') ||
       /^\d+$/.test(String(d.device || ''));
-    return { id: d.device, sku: d.sku, name: d.deviceName || d.sku, caps: caps, group: group };
+    return { id: d.device, sku: d.sku, name: d.deviceName || d.sku, caps: caps, group: group, type: d.type || '' };
+  }
+  /** v44: workMode as a flat list of choices: [{work, value, mode, name}] – a mode with levels (gearMode: Sleep, Low, High)
+   * gives one choice per level, the others (Custom, Auto) one each with their default value. */
+  function workModes(c) {
+    var fields = (c.parameters && c.parameters.fields) || [];
+    var f = function (n) { return fields.filter(function (x) { return x.fieldName === n; })[0] || {}; };
+    var modes = f('workMode').options || [], vals = f('modeValue').options || [], out = [];
+    modes.forEach(function (m) {
+      var v = vals.filter(function (x) { return x.name === m.name; })[0] || {};
+      if (v.options && v.options.length) v.options.forEach(function (o) { out.push({ work: m.value, value: o.value, mode: m.name, name: o.name }); });
+      else out.push({ work: m.value, value: v.defaultValue != null ? v.defaultValue : 0, mode: m.name, name: m.name });
+    });
+    return out;
   }
 
   function fetchState(dev) {
@@ -99,15 +122,20 @@
         else if (c.instance === 'colorTemperatureK') s.ct = v;
         else if (c.instance === 'online') s.online = v !== false;
         else if (c.type === 'devices.capabilities.toggle') (s.toggles = s.toggles || {})[c.instance] = v === 1 || v === true;
+        else if (c.instance === 'workMode' && v && typeof v === 'object') s.work = { work: +v.workMode, value: +v.modeValue };   // v44
+        else if (c.instance === 'filterLifeTime') s.filter = num(v);
+        else if (c.instance === 'airQuality') s.air = num(v);
       });
       states[dev.id] = s;
     });
   }
+  /** A property's value: Govee sends a number, or {value: n}; '' or nothing is null. */
+  function num(v) { if (v && typeof v === 'object') v = v.value; return v === '' || v == null || isNaN(+v) ? null : +v; }
   function refreshStates() {
-    if (!key || !devices.length) return Promise.resolve();
+    if (!key || !(devices.length || appliances.length)) return Promise.resolve();
     lastRefresh = Date.now();
     // One after another – gentle on Govee's per-device limits.
-    return devices.filter(function (d) { return !d.ble; }).reduce(function (p, dev) {
+    return devices.filter(function (d) { return !d.ble; }).concat(appliances).reduce(function (p, dev) {
       return p.then(function () { return fetchState(dev).catch(function () { states[dev.id] = { on: false, online: false }; }); });
     }, Promise.resolve()).then(render);
   }
@@ -849,6 +877,51 @@
     setTimer: function (id, minutes, on) { var d = byId(id); if (d) setTimer(d, minutes, on); }
   };
 
+  // ------------------------------------------------------------ v44: the GoveeLife air purifier (H7127 …): on/off, levels, modes, filter, timer
+  var GEAR_DE = { sleep: 'Schlafmodus', low: 'Niedrig', medium: 'Mittel', mid: 'Mittel', high: 'Hoch', custom: 'Eigenes Programm', auto: 'Auto', gearmode: 'Stufe' };
+  function gearDe(n) { var k = String(n || '').toLowerCase().replace(/[^a-z]/g, ''); return GEAR_DE[k] || n; }
+  function appById(id) { for (var i = 0; i < appliances.length; i++) if (appliances[i].id === id) return appliances[i]; return null; }
+  function choices(dev) { return (dev.caps.work || []).map(function (c) { return Object.assign({ label: gearDe(c.name) }, c); }); }
+  function choiceNow(dev) {
+    var w = (states[dev.id] || {}).work;
+    if (!w) return null;
+    var cs = choices(dev);
+    return cs.filter(function (c) { return c.work === w.work && (c.value === w.value || c.name === c.mode); })[0] || null;
+  }
+  function levels(dev) { return choices(dev).filter(function (c) { return c.name !== c.mode; }); }   // the fan levels (Sleep, Low, High)
+  function purifierInfo(dev) {
+    var s = states[dev.id] || {}, ch = choiceNow(dev), t = timers[dev.id], on = isOn(dev.id);
+    return { id: dev.id, sku: dev.sku, name: dev.name, on: on, offline: isOffline(dev.id), mode: ch ? ch.label : null,
+      level: ch && ch.name !== ch.mode ? levels(dev).map(function (x) { return x.name; }).indexOf(ch.name) : -1, levels: levels(dev).length,
+      filter: dev.caps.filter ? (s.filter != null ? s.filter : null) : undefined, air: dev.caps.air && s.air ? s.air : null,
+      timer: t && t.at > Date.now() ? { at: t.at, on: t.on } : null,
+      choices: choices(dev).map(function (c) { return { label: c.label, work: c.work, value: c.value, active: !!(on && ch && ch.work === c.work && ch.value === c.value) }; }) };
+  }
+  function setWork(dev, work, value) {
+    var s = states[dev.id] || (states[dev.id] = {}), before = s.work, wasOn = s.on;
+    s.work = { work: +work, value: +value }; s.on = true; render(); purifierChanged();
+    return (wasOn ? Promise.resolve() : control(dev, 'devices.capabilities.on_off', 'powerSwitch', 1))
+      .then(function () { return control(dev, 'devices.capabilities.work_mode', 'workMode', { workMode: +work, modeValue: +value }); })
+      .catch(function (e) { s.work = before; s.on = wasOn; render(); purifierChanged(); Z.toast(dev.name + ': ' + e.message); });
+  }
+  function purifierChanged() { if (Z.floorplan && Z.floorplan.update) Z.floorplan.update(); if (Z.phoneSnap) Z.phoneSnap(); }
+  Z.purifier = {
+    list: function () { return appliances.filter(function (d) { return /air_purifier/i.test(d.type || '') || /^H712\d$/.test(d.sku || ''); }).map(purifierInfo); },
+    get: function (id) { var d = appById(id); return d ? purifierInfo(d) : null; },
+    power: function (id, on) { var d = appById(id); if (d) return setPower(d, on == null ? !isOn(id) : !!on).then(purifierChanged); },
+    set: function (id, work, value) { var d = appById(id); if (d) return setWork(d, work, value); },
+    /** ▲▼ on its tile: one fan level up or down (off and ▲: on, at the lowest level). */
+    step: function (id, dir) {
+      var d = appById(id); if (!d) return;
+      var ls = levels(d), ch = choiceNow(d), i = ch ? ls.map(function (x) { return x.name; }).indexOf(ch.name) : -1;
+      if (!isOn(id)) { if (dir > 0 && ls[0]) setWork(d, ls[0].work, ls[0].value); else if (dir > 0) setPower(d, true); return; }
+      var j = Math.max(0, Math.min(ls.length - 1, i < 0 ? 0 : i + dir));
+      if (ls[j] && j !== i) setWork(d, ls[j].work, ls[j].value);
+    },
+    timer: function (id, minutes) { var d = appById(id); if (d) { setTimer(d, minutes, false); purifierChanged(); } },
+    refresh: function (id) { var d = appById(id); return d ? fetchState(d).then(function () { render(); purifierChanged(); }) : Promise.resolve(); }
+  };
+
   // ------------------------------------------------------------ scenes and music mode of one light (in its sheet)
   var scenes = {};                                   // id -> [{name, value}]
   var diy = {};                                     // id -> own scenes made in the Govee app
@@ -958,7 +1031,7 @@
   // ------------------------------------------------------------ lifecycle
   Z.hooks.resume.push(function () {
     if (!key) return render();
-    var ready = devices.length && Z.load('goveeDevicesV', 0) >= 3 ? Promise.resolve() : loadDevices();
+    var ready = devices.length && Z.load('goveeDevicesV', 0) >= 4 ? Promise.resolve() : loadDevices();
     render();
     ready.then(function () {
       if (Date.now() - lastRefresh > 60000) return refreshStates();
@@ -984,7 +1057,19 @@
       };
       return { code: 200, data: [mk('a', 'Neon Rope', 'H61A0'), mk('b', 'LED-Streifen 1', 'H6159'), mk('c', 'LED-Streifen 2', 'H6159'),
         mk('d', 'Glühbirne Schlafzimmer', 'H6008'), mk('e', 'Glühbirne Küche', 'H6008'), mk('f', 'TV Backlight', 'H6199'),
-        { device: '11825917', sku: 'H6xxx', deviceName: 'Basic Group Control', capabilities: [{ instance: 'powerSwitch' }] }] };
+        { device: '11825917', sku: 'H6xxx', deviceName: 'Basic Group Control', capabilities: [{ instance: 'powerSwitch' }] },
+        { device: 'p', sku: 'H7127', deviceName: 'Luftreiniger', type: 'devices.types.air_purifier', capabilities: [   // v44: as Govee lists the H7127
+          { type: 'devices.capabilities.on_off', instance: 'powerSwitch' },
+          { type: 'devices.capabilities.work_mode', instance: 'workMode', parameters: { dataType: 'STRUCT', fields: [
+            { fieldName: 'workMode', options: [{ name: 'gearMode', value: 1 }, { name: 'Custom', value: 2 }, { name: 'Auto', value: 3 }] },
+            { fieldName: 'modeValue', options: [{ name: 'gearMode', options: [{ name: 'Sleep', value: 1 }, { name: 'Low', value: 2 }, { name: 'High', value: 3 }] },
+              { name: 'Custom', defaultValue: 0 }, { name: 'Auto', defaultValue: 0 }] }] } },
+          { type: 'devices.capabilities.property', instance: 'filterLifeTime' }, { type: 'devices.capabilities.property', instance: 'airQuality' }] }] };
+    }
+    if (path === '/device/state' && payload.device === 'p') {
+      return { code: 200, payload: { capabilities: [{ instance: 'online', state: { value: true } }, { instance: 'powerSwitch', state: { value: 1 } },
+        { instance: 'workMode', state: { value: { workMode: 1, modeValue: 2 } } }, { instance: 'filterLifeTime', state: { value: { value: 73 } } },
+        { instance: 'airQuality', state: { value: '' } }] } };
     }
     if (path === '/device/state') {
       var on = { a: [1, 40, 0xff375f], b: [1, 65, 0], d: [1, 30, 0], e: [0, 80, 0] }[payload.device] || [0, 50, 0];

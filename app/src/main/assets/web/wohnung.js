@@ -10,7 +10,7 @@
 
   // ============================================================ the glass plan (also the screensaver's)
   var NS = 'http://www.w3.org/2000/svg';
-  var PIN_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum' };
+  var PIN_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind' };
   function sv(tag, a, p) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; }
   /** Every placed device with its live state, for the dots on the plan. */
   function planDevices() {
@@ -136,8 +136,8 @@
   var page = document.getElementById('pageLicht');
   if (!page || Z.isOverlay || !Z.floorplan || !Z.floorplan.devices || /[?&]wohnung=classic\b/.test(location.search)) return;
 
-  var ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum' };
-  var ORDER = { tv: 0, xbox: 1, soundbar: 2, sonos: 3, robot: 4 };
+  var ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind' };
+  var ORDER = { tv: 0, xbox: 1, soundbar: 2, sonos: 3, robot: 4, purifier: 5 };
   var HERE = function () { return Z.state && /schlaf|bed/i.test(Z.state.room || '') ? 'bed' : 'living'; };
   var room = HERE(), tint = null, sig = '', planSig = '', planCtl = null;
 
@@ -281,7 +281,7 @@
       var t = Z.el('button', 'wn-tile focusable ' + (d.dead ? 'dead' : d.on ? 'on' : 'off'));
       t.dataset.key = d.extra ? 'wnx:' + d.light : 'wn:' + d.key;
       t.style.setProperty('--c', d.color || '#ffd27a');
-      var slides = !d.dead && (d.mode === 'licht' || d.kind === 'soundbar' || d.kind === 'sonos' || (d.kind === 'tv' && d.room === HERE()));
+      var slides = !d.dead && (d.mode === 'licht' || d.kind === 'soundbar' || d.kind === 'sonos' || (d.kind === 'tv' && d.room === HERE()) || d.kind === 'purifier');   // v44: the purifier – hold OK, ▲▼ its fan level
       if (slides) t.dataset.hold = '1';                                 // v42.1: hold OK, then ▲▼ dims / louder (◀▶ is for moving)
       var ic = d.kind === 'xbox' && Z.xbox && Z.xbox.iconHtml ? Z.xbox.iconHtml() : window.icon ? icon(ICON[d.kind] || 'bulb') : '';
       t.innerHTML = '<span class="wn-ic">' + ic + '</span><span class="wn-tx"><b></b><i></i>' +   // v43.1: the level under the name (a narrower list)

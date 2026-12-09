@@ -87,8 +87,11 @@
     // the Xbox Series S (white) lying on the floor in front of the TV wall, right of the soundbar
     { key: 'xbox', mode: 'musik', room: 'living', kind: 'xbox', x: 408, y: 540, z: 12, label: 'Xbox Series S', draw: { box: [384, 527, 431, 553] }, with: 'tv-living', lying: true },   // v42: lying flat on the sideboard's lower step by the door (seen from the couch: its left end)
     // the soundbar's two rear speakers, left and right of the couch against the back wall (seen from the couch, looking at the TV):
-    // the left one in line with the left edge of the TV
-    { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 345, y: 70, z: 41, label: 'Rear links', sub: true, minor: true, draw: { box: [333, 22, 357, 40] } },
+    // the left one in line with the left edge of the TV – v44: since the air purifier stands there, just right of it
+    { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 309, y: 70, z: 41, label: 'Rear links', sub: true, minor: true, draw: { box: [297, 22, 321, 40] } },
+    // v44: the GoveeLife Mini Air Purifier (H7127, Ø 16 cm, 27 cm high) on the floor against the back wall, where the left rear stood
+    { key: 'purifier', mode: 'musik', room: 'living', kind: 'purifier', x: 345, y: 31, z: 0, label: 'Luftreiniger', match: /luft|purif|reinig/i,
+      draw: { box: [331, 17, 359, 45] }, cm: [16, 27] },
     { key: 'rear-r', mode: 'musik', room: 'living', kind: 'rear', x: 40, y: 70, z: 41, label: 'Rear rechts', sub: true, minor: true, draw: { box: [28, 22, 52, 40] } },
     { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tv', x: 185, y: 581, z: 40, label: 'Fernseher Schlafzimmer', minor: true, draw: { box: [80, 578, 290, 584] }, cm: [123, 71],   // Fire TV 4-Series 55", flat on the wall
       bar: { cm: [100, 7], gap: 12, sub: true } },   // v42: a Samsung soundbar 12 cm below it (model open: 100 cm wide assumed), its sub on the floor below
@@ -447,7 +450,7 @@
   // where the sound waves start: on the floor in front of the speaker
   var RIPPLES = [
     { key: 'tv-living', room: 'living', x: 189, y: 520 }, { key: 'soundbar', room: 'living', x: 190, y: 530 },
-    { key: 'rear-l', room: 'living', x: 345, y: 70 }, { key: 'rear-r', room: 'living', x: 40, y: 70 },
+    { key: 'rear-l', room: 'living', x: 309, y: 70 }, { key: 'rear-r', room: 'living', x: 40, y: 70 },
     { key: 'tv-bed', room: 'bed', x: 185, y: 620 }, { key: 'sonos', room: 'bath', x: 786, y: 880 }
   ];
   /** Rings for each device: on while it plays, their size from the volume (0–100). */
@@ -676,6 +679,12 @@
           listState(pl, xs && xs.known ? xs.name : pl.label, musicState(pl), xon, '#5ee07a', false);
           return;
         }
+        if (pl.kind === 'purifier') {                                          // v44: the air purifier – lit while it runs
+          var pu = purifierOf(pl), pon = !!(pu && pu.on);
+          if (b) { b.classList.toggle('on', pon); setP(b, '--c', PURIFIER_C); setT(b.querySelector('.fp-tag'), pu ? pu.name : pl.label); }
+          listState(pl, pu ? pu.name : pl.label, musicState(pl), pon, PURIFIER_C, !pu || pu.offline);
+          return;
+        }
         if (pl.kind === 'robot') {                                             // the robot: green while it cleans
           var rs = Z.robot ? Z.robot.status() : null, ron = !!(rs && rs.cleaning);
           b.classList.toggle('on', ron);
@@ -745,7 +754,7 @@
 
   // ------------------------------------------------------------------ the list beside the plan: every device by type and room
   var listBtns = {}, ROOM_ORDER = ['living', 'kitchen', 'bed', 'hall', 'bath'];
-  var KIND_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum' };
+  var KIND_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind' };
   function buildList() {
     var host = document.getElementById('planList');
     if (!host) return;
@@ -783,7 +792,21 @@
     b.classList.toggle('sel', pl.key === selected);
     setP(b, '--c', col || '#ffd27a');
   }
+  // v44: the air purifier (govee.js → Z.purifier): the one whose name fits, else the first
+  var PURIFIER_C = '#7fd8e8';
+  function purifierOf(pl) {
+    var list = Z.purifier ? Z.purifier.list() : [];
+    return list.filter(function (x) { return pl.match && pl.match.test(x.name); })[0] || list[0] || null;
+  }
+  function purifierText(pu) {
+    if (!pu) return 'in Govee nicht gefunden';
+    if (pu.offline) return 'nicht erreichbar';
+    var tm = pu.timer ? ' · ' + (pu.timer.on ? 'an' : 'aus') + ' um ' + new Date(pu.timer.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
+    if (!pu.on) return 'aus' + tm;
+    return (pu.mode || 'an') + (pu.filter != null ? ' · Filter ' + pu.filter + ' %' : '') + tm;
+  }
   function musicState(pl) {
+    if (pl.kind === 'purifier') return purifierText(purifierOf(pl));
     if (pl.kind === 'xbox') return Z.xbox ? Z.xbox.text() : '';
     if (pl.kind === 'robot') { var rs = Z.robot ? Z.robot.status() : null; return rs ? rs.text + (rs.detail ? ' · ' + rs.detail : '') : ''; }
     if (pl.kind === 'tv' && !isHere(pl)) return 'anderer Fire TV';
@@ -962,6 +985,16 @@
       panel.appendChild(xr);
       return;
     }
+    if (pl.kind === 'purifier') {                                             // v44
+      var pu = purifierOf(pl);
+      panel.appendChild(head(pu ? pu.name : pl.label, purifierText(pu), PURIFIER_C, !!(pu && pu.on), 'purifier'));
+      if (!pu || pu.offline || !expanded) return;
+      var pr = row();
+      pr.appendChild(btn('fp-pu-power', pu.on ? 'Aus' : 'An', 'fp-b' + (pu.on ? ' on' : ''), function () { Z.purifier.power(pu.id, !pu.on); setTimeout(update, 800); }));
+      pu.choices.forEach(function (c, i) { pr.appendChild(btn('fp-pu-' + i, c.label, 'fp-b' + (c.active ? ' on' : ''), function () { Z.purifier.set(pu.id, c.work, c.value); setTimeout(update, 800); })); });
+      panel.appendChild(pr);
+      return;
+    }
     if (pl.kind === 'tv' && !isHere(pl)) {
       panel.appendChild(head(pl.label, 'Anderer Fire TV mit TV2K', null, false, 'tv'));
       if (expanded) panel.appendChild(Z.el('p', 'fp-note', 'Steuern: in der Handy-App oben auf diesen Fernseher wechseln.'));
@@ -1083,6 +1116,7 @@
     if (pl.kind === 'tv') return isHere(pl);
     if (pl.kind === 'xbox') return !!Z.xbox;
     if (pl.kind === 'robot') return !!(Z.robot && Z.robot.status().configured);
+    if (pl.kind === 'purifier') { var pu = purifierOf(pl); return !!(pu && !pu.offline); }
     if (pl.kind === 'sonos') return !!bathSonos();
     var sb = soundbarDev(); return !!(sb && !sb.offline);
   }
@@ -1116,6 +1150,12 @@
     Z.lights.toggle(d.id);
   }
   function musicToggle(pl) {                                                   // OK on a music device: play / pause
+    if (pl.kind === 'purifier') {                                             // v44: OK switches the air purifier
+      var pu = purifierOf(pl);
+      if (!pu) return Z.toast('Luftreiniger: in Govee nicht gefunden – Handy-App → Mehr → Geräte → Govee → Suchen');
+      if (pu.offline) return Z.toast(pu.name + ' ist nicht erreichbar');
+      var pp = Z.purifier.power(pu.id, !pu.on); if (pp && pp.then) pp.then(update); update(); return;
+    }
     if (pl.kind === 'xbox') { if (Z.xbox) Z.xbox.play(); setTimeout(update, 1500); return; }
     if (pl.kind === 'robot') { if (Z.robotPanel) return Z.robotPanel.open(); if (Z.robot) Z.robot.act('toggle'); setTimeout(update, 1500); return; }   // v39: its own page
     if (pl.kind === 'tv') { Z.tvMedia.action('toggle'); setTimeout(update, 700); }
@@ -1198,6 +1238,19 @@
         if (sb.inputs) acts.push({ icon: 'plug', label: 'Eingang: ' + L(sb.input || '–') + ' → ' + L(nx(sb.inputs, sb.input)), run: function () { Z.soundbar.act('sb', 'input', nx(sb.inputs, sb.input)); later(); } });
         if (sb.modes) acts.push({ icon: 'music', label: 'Klang: ' + L(sb.mode || '–') + ' → ' + L(nx(sb.modes, sb.mode)), run: function () { Z.soundbar.act('sb', 'mode', nx(sb.modes, sb.mode)); later(); } });
       }
+    } else if (pl.kind === 'purifier') {                                     // v44: on/off, its levels and modes, the timer, the filter
+      var pu = purifierOf(pl);
+      if (!pu || pu.offline) return { title: pu ? pu.name : pl.label, acts: [] };
+      acts.push({ icon: 'power', label: pu.on ? 'Ausschalten' : 'Einschalten', run: function () { Z.purifier.power(pu.id, !pu.on); later(); } });
+      pu.choices.forEach(function (c) {
+        acts.push({ icon: 'wind', label: c.label + (c.active ? ' · läuft' : ''), run: function () { Z.purifier.set(pu.id, c.work, c.value); later(); } });
+      });
+      if (pu.timer) acts.push({ icon: 'close', label: 'Timer löschen (' + purifierText(pu).split(' · ').pop() + ')', run: function () { Z.purifier.timer(pu.id, 0); later(); } });
+      [[30, '30 Min'], [60, '1 Std'], [120, '2 Std'], [240, '4 Std'], [480, '8 Std']].forEach(function (x) {
+        acts.push({ icon: 'timer', label: 'Aus in ' + x[1], run: function () { Z.purifier.timer(pu.id, x[0]); later(); } });
+      });
+      if (pu.filter != null) acts.push({ icon: 'info', label: 'Filter: noch ' + pu.filter + ' %' + (pu.filter <= 10 ? ' – bald wechseln' : ''), run: function () { Z.purifier.refresh(pu.id).then(later); } });
+      return { title: pu.name, acts: acts };
     } else if (pl.kind === 'robot') {
       var rb = Z.robot && Z.robot.status();
       if (!rb || !rb.configured) return { title: pl.label, acts: [] };
@@ -1229,7 +1282,8 @@
       Z.lights.dim(d.id, dir);
       return true;
     }
-    if (pl.kind === 'tv') { if (isHere(pl) && Z.audio) Z.audio.change(dir); }
+    if (pl.kind === 'purifier') { var pu = purifierOf(pl); if (pu && !pu.offline) Z.purifier.step(pu.id, dir); }      // v44: one fan level up / down
+    else if (pl.kind === 'tv') { if (isHere(pl) && Z.audio) Z.audio.change(dir); }
     else if (pl.kind === 'soundbar' || pl.kind === 'rear') { var sb = soundbarDev(); if (sb && sb.on) Z.soundbar.act('sb', 'volume', Math.max(0, (sb.volume || 0) + dir * 2)); }
     else if (pl.kind === 'xbox') { if (Z.soundbar) { var xsb = soundbarDev(); if (xsb && xsb.on) Z.soundbar.act('sb', 'volume', Math.max(0, (xsb.volume || 0) + dir * 2)); } }
     else if (pl.kind === 'sonos') { var sp = bathSonos(); if (sp) Z.sonos.act(sp.ip, 'volume', Math.max(0, Math.min(100, (sp.volume || 0) + dir * 3))); }
