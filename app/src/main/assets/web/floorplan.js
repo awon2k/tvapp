@@ -92,10 +92,11 @@
     { key: 'xbox', mode: 'musik', room: 'living', kind: 'xbox', x: 408, y: 540, z: 12, label: 'Xbox Series S', draw: { box: [384, 527, 431, 553] }, with: 'tv-living', lying: true },   // v42: lying flat on the sideboard's lower step by the door (seen from the couch: its left end)
     // the soundbar's two rear speakers, left and right of the couch against the back wall (seen from the couch, looking at the TV):
     // the left one in line with the left edge of the TV – v44: since the air purifier stands there, just right of it
-    { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 266, y: 70, z: 41, label: 'Rear links', sub: true, minor: true, draw: { box: [254, 22, 278, 40] } },   // v44.1: ≈ 30 cm from the purifier
-    // v44: the GoveeLife Mini Air Purifier (H7127, Ø 16 cm, 27 cm high) on the floor against the back wall, where the left rear stood
-    { key: 'purifier', mode: 'musik', room: 'living', kind: 'purifier', x: 345, y: 31, z: 0, label: 'Luftreiniger', match: /luft|purif|reinig/i,
-      draw: { box: [331, 17, 359, 45] }, cm: [16, 27] },
+    { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 266, y: 70, z: 41, label: 'Rear links', sub: true, minor: true, draw: { box: [254, 22, 278, 40] } },   // v44.1: right of the shelf (seen from the couch)
+    // v44.2: the GoveeLife Mini Air Purifier (H7127, Ø 16 cm, 27 cm high) stands in the shelf (Regal): the middle column, the third
+    // compartment from the bottom (≈ 65 cm up), seen from the couch's side
+    { key: 'purifier', mode: 'musik', room: 'living', kind: 'purifier', x: 400, y: 99, z: 65, label: 'Luftreiniger', match: /luft|purif|reinig/i,
+      draw: { box: [386, 85, 414, 113] }, cm: [16, 27], inShelf: { key: 'regal', cm: 65 } },
     { key: 'rear-r', mode: 'musik', room: 'living', kind: 'rear', x: 40, y: 70, z: 41, label: 'Rear rechts', sub: true, minor: true, draw: { box: [28, 22, 52, 40] } },
     { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tv', x: 185, y: 581, z: 40, label: 'Fernseher Schlafzimmer', minor: true, draw: { box: [80, 578, 290, 584] }, cm: [123, 71],   // Fire TV 4-Series 55", flat on the wall
       bar: { cm: [100, 7], gap: 12, sub: true } },   // v42: a Samsung soundbar 12 cm below it (model open: 100 cm wide assumed), its sub on the floor below
@@ -1338,7 +1339,7 @@
       assign();
       return { w: W, h: H, rooms: ROOMS.map(function (r) { return { id: r.id, name: r.name, x: r.x, y: r.y, w: r.w, h: r.h }; }), walls: WALLS, windows: WINDOWS,
         places: PLACES.map(function (p) { var d = assigned[p.key]; return { key: p.key, room: p.room, kind: p.kind, x: p.x, y: p.y, label: p.label, mode: p.mode || 'licht', light: d ? d.id : null,
-          draw: p.draw || null, with: p.with || null, minor: !!p.minor, device: p.device || null, cm: p.cm || null, board: p.board || null, lying: !!p.lying, bar: p.bar || null, stand: p.stand || null, sides: p.sides || null, wave: p.wave || null, rise: p.rise || null, shelf: p.shelf || null }; }) };   // v41: its shape from above, the pin it shares, a small pin
+          draw: p.draw || null, with: p.with || null, minor: !!p.minor, device: p.device || null, cm: p.cm || null, board: p.board || null, lying: !!p.lying, bar: p.bar || null, stand: p.stand || null, sides: p.sides || null, wave: p.wave || null, rise: p.rise || null, shelf: p.shelf || null, inShelf: p.inShelf || null }; }) };   // v41: its shape from above, the pin it shares, a small pin
     },
     update: update,
     page: page,
