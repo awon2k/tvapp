@@ -66,7 +66,7 @@
       Z.save('goveeDevices', cloud);
       Z.save('goveeAppliances', appliances);
       devices = withBle(cloud);
-      Z.save('goveeDevicesV', 4);                // version 18: toggles (DreamView …), own scenes and snapshots too; v44: appliances apart
+      Z.save('goveeDevicesV', 5);                // version 18: toggles (DreamView …), own scenes and snapshots too; v44: appliances apart
       return devices;
     });
   }
@@ -1031,7 +1031,7 @@
   // ------------------------------------------------------------ lifecycle
   Z.hooks.resume.push(function () {
     if (!key) return render();
-    var ready = devices.length && Z.load('goveeDevicesV', 0) >= 4 ? Promise.resolve() : loadDevices();
+    var ready = devices.length && Z.load('goveeDevicesV', 0) >= 5 ? Promise.resolve() : loadDevices();
     render();
     ready.then(function () {
       if (Date.now() - lastRefresh > 60000) return refreshStates();
@@ -1056,7 +1056,7 @@
             options: [{ name: 'Energisch', value: 1 }, { name: 'Rhythmus', value: 2 }, { name: 'Spektrum', value: 3 }, { name: 'Rolling', value: 4 }] }] } }] };
       };
       return { code: 200, data: [mk('a', 'Neon Rope', 'H61A0'), mk('b', 'LED-Streifen 1', 'H6159'), mk('c', 'LED-Streifen 2', 'H6159'),
-        mk('d', 'Glühbirne Schlafzimmer', 'H6008'), mk('e', 'Glühbirne Küche', 'H6008'), mk('f', 'TV Backlight', 'H6199'),
+        mk('d', 'Glühbirne Schlafzimmer', 'H6008'), mk('e', 'Glühbirne Küche', 'H6008'), mk('f', 'TV Backlight', 'H6199'), mk('g', 'Regal LED', 'H612F'),
         { device: '11825917', sku: 'H6xxx', deviceName: 'Basic Group Control', capabilities: [{ instance: 'powerSwitch' }] },
         { device: 'p', sku: 'H7127', deviceName: 'Luftreiniger', type: 'devices.types.air_purifier', capabilities: [   // v44: as Govee lists the H7127
           { type: 'devices.capabilities.on_off', instance: 'powerSwitch' },
