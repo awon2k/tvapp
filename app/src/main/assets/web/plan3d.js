@@ -15,11 +15,12 @@
 
   var NS = 'http://www.w3.org/2000/svg';
   var LOOKS = {
+    dunkel: { flat: false, wallH: 118, lift: 62, slab: 16, solid: true },   // v43: Roborock-like (v37.11/v40): dark floor, high solid walls
     linie: { flat: true },
     glas: { flat: false, wallH: 54, lift: 62, slab: 14 },
     karte: { flat: true, tiles: true }
   };
-  var LOOK = 'glas', LK = LOOKS[LOOK], DEV = 'echt';
+  var LOOK = 'dunkel', LK = LOOKS[LOOK], DEV = 'echt';
   var VIEW_A = 212;                                                        // v41.1: the usual view – from the living-room couch towards its TV
   /** The look for every plan from now on (unknown names are ignored); returns the current one. */
   function look(name) { if (name && LOOKS[name]) { LOOK = name; LK = LOOKS[name]; } return LOOK; }
@@ -269,7 +270,9 @@
     '.p3 .pw{fill:none;stroke:rgba(236,242,255,.78);stroke-linecap:round;stroke-linejoin:round}' +
     '.p3 .pwin{fill:none;stroke:#9ad4ff;stroke-linecap:butt;opacity:.9}' +
     '.p3 .pfl{fill:rgba(255,255,255,.035)}.p3 .pfl.foc{fill:rgba(255,255,255,.075)}' +
-    '.p3 .pname{font-family:inherit;font-weight:600;fill:rgba(255,255,255,.5);pointer-events:none;paint-order:stroke;stroke:rgba(9,11,20,.78);stroke-width:3px;stroke-linejoin:round}.p3 .pname.lit{fill:rgba(255,255,255,.9)}' +
+    '.p3 .pname{font-family:inherit;font-weight:600;fill:rgba(255,255,255,.44);pointer-events:none;paint-order:stroke;stroke:rgba(10,12,18,.6);stroke-width:2px;stroke-linejoin:round}.p3 .pname.lit{fill:rgba(255,255,255,.74)}' +
+    '.p3 .pname.sel{fill:#fff}.p3 .psel{fill:rgba(110,150,255,.24);stroke:#a9c2ff;stroke-width:2.6}.p3 .pselg{fill:none;stroke:#7fa2ff;opacity:.55}.p3 .pdim{fill:rgba(4,5,9,.55)}' +
+    '.p3 .chip .cb{fill:rgba(16,19,30,.94);stroke:var(--c);stroke-width:1.3}.p3 .chip .ci{fill:none;stroke:#f2f5fb;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.p3 .chip .cs{stroke:var(--c);stroke-width:1;opacity:.55}' +
     '.p3 .pin .bg{fill:rgba(19,23,38,.9);stroke:rgba(255,255,255,.26);stroke-width:1}' +
     '.p3 .pin .pic{fill:none;stroke:rgba(255,255,255,.88);stroke-linecap:round;stroke-linejoin:round;pointer-events:none}' +
     '.p3 .pin.on .bg{fill:var(--c);stroke:rgba(255,255,255,.95)}.p3 .pin.on .pic{stroke:#0e111a}' +
@@ -287,14 +290,16 @@
     '.p3 .wave{fill:none;stroke:var(--c);stroke-width:1.6;animation:p3wave 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center;opacity:0}' +
     '.p3 .wave.w2{animation-delay:-1.2s}.p3 .eq .b{fill:var(--c);animation:p3eq .8s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}' +
     '.p3.lite .busy,.p3.lite .wave,.p3.lite .eq .b{animation:none}.p3.lite .wave{opacity:.5}.p3.lite .wave.w2{display:none}' +
-    '.p3 .hroom{fill:transparent}.p3 .wfoc{fill:none;stroke:#fff;stroke-width:2.2}.p3 .wcap{font-family:inherit;font-weight:600;fill:#fff}.p3 .wcap2{font-family:inherit;fill:rgba(255,255,255,.55)}' +
+    '.p3 .hroom{fill:transparent}.p3 .wfoc{fill:none;stroke:#fff;stroke-width:2.2}.p3 .wfoc2{fill:rgba(255,255,255,.08);stroke:none}.p3 .wcap{font-family:inherit;font-weight:600;fill:#fff}.p3 .wcap2{font-family:inherit;fill:rgba(255,255,255,.55)}' +
     '.p3 .whd{font-family:inherit;font-weight:600;letter-spacing:.2em;fill:rgba(255,255,255,.88)}.p3 .whint{font-family:inherit;letter-spacing:.12em;fill:rgba(255,255,255,.45)}' +
-    '.p3-stage{position:relative}.p3-stage>.p3{position:absolute;left:0;top:0;width:100%;height:100%;transition:transform .42s cubic-bezier(.3,.7,.2,1),opacity .42s}' +
-    '.p3-stage>.p3.p3-out-plan,.p3-stage>.p3.p3-in-plan{transform:perspective(900px) rotateX(58deg) translateY(-6%);transform-origin:50% 100%;opacity:0}' +
-    '.p3-stage>.p3.p3-in-wall,.p3-stage>.p3.p3-out-wall{transform:perspective(900px) rotateX(-38deg) translateY(8%);transform-origin:50% 100%;opacity:0}' +
+    '.p3-stage{position:relative;overflow:hidden}.p3-stage>.p3{position:absolute;left:0;top:0;width:100%;height:100%;will-change:transform,opacity;transition:transform .56s cubic-bezier(.65,0,.25,1),opacity .4s ease}' +
+    '.p3-stage>.p3.p3-out-plan,.p3-stage>.p3.p3-in-plan{transform:scale(2.7);opacity:0;transition:transform .56s cubic-bezier(.65,0,.25,1),opacity .3s ease .2s}' +
+    '.p3-stage>.p3.p3-in-wall,.p3-stage>.p3.p3-out-wall{transform:perspective(1100px) rotateX(16deg) scale(.82);transform-origin:50% 70%;opacity:0}' +
+    '.p3-stage>.p3.p3-wall-up{transition:transform .5s cubic-bezier(.2,.8,.2,1) .2s,opacity .34s ease .2s}' +
     '.p3-stage.lite>.p3{transition:opacity .16s}.p3-stage.lite>.p3.p3-out-plan,.p3-stage.lite>.p3.p3-in-wall,.p3-stage.lite>.p3.p3-out-wall,.p3-stage.lite>.p3.p3-in-plan{transform:none}' +
     '@keyframes p3spin{to{transform:rotate(360deg)}}@keyframes p3wave{0%{transform:scale(.7);opacity:.85}100%{transform:scale(1.7);opacity:0}}' +
     '@keyframes p3eq{from{transform:scaleY(.3)}to{transform:scaleY(1)}}';
+  var NAME = .7;                                                             // v43: room names at 70 % of the page's font (they were far too big)
   var styled = false;
   function style() {
     if (styled || !document.head) return;
@@ -469,7 +474,9 @@
       for (var i = 0; i < 4; i++) {
         var p0 = cs[i], q0 = cs[(i + 1) % 4], a0 = P(k, p0[0], p0[1], 0), b0 = P(k, q0[0], q0[1], 0);
         if ((a0[2] + b0[2]) / 2 < 0) continue;
-        sv('polygon', { points: pts([a0, b0, P(k, q0[0], q0[1], -LK.slab), P(k, p0[0], p0[1], -LK.slab)]), fill: tint ? 'rgba(' + tint + ',.16)' : 'rgba(150,180,255,.12)', stroke: 'rgba(255,255,255,.18)', 'stroke-width': 1 }, svg);
+        var sq = pts([a0, b0, P(k, q0[0], q0[1], -LK.slab), P(k, p0[0], p0[1], -LK.slab)]);
+        if (LK.solid) { var lt = ((q0[0] - p0[0]) * k.c - (q0[1] - p0[1]) * k.s) > 0; sv('polygon', { points: sq, fill: lt ? '#15171d' : '#0c0d11', stroke: lt ? '#15171d' : '#0c0d11', 'stroke-width': .6 }, svg); continue; }
+        sv('polygon', { points: sq, fill: tint ? 'rgba(' + tint + ',.16)' : 'rgba(150,180,255,.12)', stroke: 'rgba(255,255,255,.18)', 'stroke-width': 1 }, svg);
       }
     }
     var floor = sv('g', { transform: mtx(0) }, svg);
@@ -479,8 +486,26 @@
       sv('rect', { x: r.x + gap, y: r.y + gap, width: r.w - 2 * gap, height: r.h - 2 * gap, rx: rad }, cp);
       var f = sv('rect', { x: r.x + gap, y: r.y + gap, width: r.w - 2 * gap, height: r.h - 2 * gap, rx: rad, class: 'pfl' + (on ? ' foc' : '') }, floor);
       if (LK.tiles) { f.setAttribute('style', 'fill:rgba(' + (tint || HUE[r.id] || '140,160,220') + ',' + (on ? .3 : .17) + ')'); f.setAttribute('stroke', 'rgba(255,255,255,.1)'); }
+      else if (LK.solid) f.setAttribute('style', 'fill:' + (on ? '#20242f' : '#1a1c24'));
       else if (tint) f.setAttribute('style', 'fill:rgba(' + tint + ',' + (on ? .16 : .08) + ')');
       else if (!LK.flat) f.setAttribute('style', 'fill:rgba(150,180,255,' + (on ? .14 : .07) + ')');
+    });
+    if (LK.solid) {                                                         // v43: a fine dashed grid, soft shade along the walls
+      var gp = sv('pattern', { id: pre + 'grid', width: 24, height: 24, patternUnits: 'userSpaceOnUse' }, defs);
+      sv('path', { d: 'M24 0 L0 0 0 24', fill: 'none', stroke: tint ? 'rgb(' + tint + ')' : '#5b6fa8', 'stroke-width': .6, 'stroke-dasharray': '2 3', opacity: .32 }, gp);
+      g.rooms.forEach(function (r) { sv('rect', { x: r.x, y: r.y, width: r.w, height: r.h, fill: 'url(#' + pre + 'grid)' }, floor); });
+      if (!o.lite) {
+        var aof = sv('filter', { id: pre + 'ao', x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs); sv('feGaussianBlur', { stdDeviation: 9 }, aof);
+        var aog = sv('g', { filter: 'url(#' + pre + 'ao)', opacity: .5 }, floor);
+        g.walls.forEach(function (w) { sv('line', { x1: w[0], y1: w[1], x2: w[2], y2: w[3], stroke: '#000', 'stroke-width': 52, 'vector-effect': 'none' }, aog); });
+      }
+    }
+    if (o.room && !focus) g.rooms.forEach(function (r) {                   // v43: the chosen room (Wohnung page): lit, outlined; the rest a little darker
+      if (r.id === o.room) {
+        if (!o.lite && LK.solid) sv('rect', { x: r.x + 14, y: r.y + 14, width: r.w - 28, height: r.h - 28, rx: 12, class: 'pselg', 'stroke-width': 26, 'vector-effect': 'none', filter: 'url(#' + pre + 'ao)' }, floor);   // a soft glow round it
+        sv('rect', { x: r.x + 16, y: r.y + 16, width: r.w - 32, height: r.h - 32, rx: 10, class: 'psel' }, floor);
+      }
+      else sv('rect', { x: r.x, y: r.y, width: r.w, height: r.h, class: 'pdim' }, floor);
     });
     if (LK.tiles) doors(g).forEach(function (d) { sv('rect', { x: d[0], y: d[1], width: d[2], height: d[3], style: 'fill:rgba(' + (tint || '150,170,220') + ',.14)' }, floor); });
     // the light of what is on, on its room's floor
@@ -556,11 +581,11 @@
       var anc = devs.filter(function (dv) { return dv.r === r; }).map(function (dv) { return dv.a; });
       var spot = function (c2) {
         var sc = P(k, c2[0], c2[1], 0), cc = P(k, r.x + r.w / 2, r.y + r.h / 2, 0), sx = cc[0] > sc[0] ? 1 : -1, sy = cc[1] > sc[1] ? 1 : -1;
-        var off = 14 * u + gap * .7, tx = sc[0] + sx * off, ty = sc[1] + sy * off + (sy > 0 ? fs * .8 : 0), w = r.name.length * fs * .82;
+        var off = 14 * u + gap * .7, tx = sc[0] + sx * off, ty = sc[1] + sy * off + (sy > 0 ? fs * NAME * .8 : 0), w = r.name.length * fs * NAME * .82;
         return { x0: sx > 0 ? tx : tx - w, x1: sx > 0 ? tx + w : tx, y: ty, sx: sx, tx: tx };
       };
       var clear = function (c2, q) { var s2 = spot(c2); return s2.x1 < q.x0 - fs || s2.x0 > q.x1 + fs || Math.abs(s2.y - q.y) > fs * 1.6; };
-      var c = labelSpot(k, r, anc, r.name.length * fs * .82 + 30 * u, fs * 2, real ? 40 * u : R * 1.6, labels.map(function (l) { return l.box; }), clear);
+      var c = labelSpot(k, r, anc, r.name.length * fs * NAME * .82 + 30 * u, fs * NAME * 2, real ? 40 * u : R * 1.6, labels.map(function (l) { return l.box; }), clear);
       var s1 = spot(c), tx = s1.tx, ty = s1.y, sx = s1.sx;
       labels.push({ r: r, x: tx, y: ty, anchor: sx > 0 ? 'start' : 'end', box: s1 });
       for (var q = 0; q < r.name.length; q += 2) fixed.push([tx + sx * (q + 1) * fs * .82, ty - fs * .35, fs * .9]);   // pins keep off the name
@@ -577,12 +602,12 @@
       var b = P(k, nd.a[0], nd.a[1], 0), q = P(k, nd.q[0], nd.q[1], 0);
       items.push({ d: b[2], nd: nd, base: b, pinBase: q, head: [q[0], q[1] - lift() * k.st] });
     });
-    if (!LK.flat) walls3d(g, k, svg, items, tint);
+    if (LK.solid) wallsSolid(g, k, svg, items, tint); else if (!LK.flat) walls3d(g, k, svg, items, tint);
     items.sort(function (m, n2) { return m.d - n2.d; });
     var ctx = { fb: fb, sts: sts, fit: fit, k: k, u: u, R: R, mtx: mtx, grad: grad, lite: !!o.lite, focus: focus, real: real, pre: pre, defs: defs, trailDir: tdir, quiet: !!o.ambient, extraHits: [] };
     items.forEach(function (it) {
       if (it.wall) { it.wall(); return; }
-      if (it.calm) { var hc = drawCalm(g, svg, ctx, it.calm); if (hc) hits = hits.concat(hc); return; }
+      if (it.calm) { var hc = drawCalm(g, svg, ctx, it.calm); if (hc) { hits = hits.concat(hc); if (o.chips !== false) chipOf(ctx, it.calm, hc[0]); } return; }
       if (it.obj) {
         var h = drawObject(svg, ctx, it.obj);
         if (h && real) hits.push({ p: it.obj.p, st: it.obj.st, at: h.at, r: h.r });
@@ -591,9 +616,10 @@
       }
       hits.push(drawPin(svg, ctx, it));
     });
+    drawChips(svg, ctx);
     labels.forEach(function (lb) {                                          // room names last: never hidden under a device
       var lit = g.places.some(function (p) { var s2 = p.room === lb.r.id && p.mode === 'licht' && sts[p.key]; return s2 && s2.on; });
-      var t = sv('text', { x: f1(lb.x), y: f1(lb.y), class: 'pname' + (lit || hl === lb.r.id ? ' lit' : ''), 'text-anchor': lb.anchor, 'font-size': f1(fs), 'letter-spacing': f1(fs * .2) }, svg);
+      var t = sv('text', { x: f1(lb.x), y: f1(lb.y), class: 'pname' + (lit ? ' lit' : '') + (hl === lb.r.id ? ' sel' : ''), 'text-anchor': lb.anchor, 'font-size': f1(fs * NAME), 'letter-spacing': f1(fs * NAME * .16) }, svg);
       t.textContent = lb.r.name.toUpperCase();
     });
     if (tag) {                                                              // Echt: the chosen device's name above it
@@ -846,7 +872,19 @@
     var p = dv.p, st = dv.st, k = x.k, u = x.u, on = !!st.on, c = st.color || '#9cc0ff', at = posOf(p, st), hitR = Math.max(x.R, 10 * u), K = upc(g);
     var foc = x.focus === p.key, gg = sv('g', { class: 'calm k-' + p.kind, style: '--c:' + c }, svg);
     var faint = function (r0) { var q = P(k, at[0], at[1], 0); sv('circle', { cx: f1(q[0]), cy: f1(q[1]), r: f1(r0 * u), fill: 'rgba(255,255,255,.28)' }, gg); return q; };
-    if (isLine(p)) {                                                        // strips, the rope (and a backlight without its TV): thin light
+    if (p.kind === 'strip') {                                              // v43: behind the wardrobe – its light falls on the floor in front
+      var sl = p.draw.line, sa = sl[0], sb = sl[sl.length - 1], rm = roomOf(g, p.room), hz = sa[1] === sb[1];
+      var inw = rm ? (hz ? (rm.y + rm.h / 2 > sa[1] ? 1 : -1) : (rm.x + rm.w / 2 > sa[0] ? 1 : -1)) : 1, smid = mid(sl);
+      var sc0 = hz ? [smid[0], smid[1] + inw * 34] : [smid[0] + inw * 34, smid[1]], slen = Math.hypot(sb[0] - sa[0], sb[1] - sa[1]);
+      var fg = sv('g', { transform: x.mtx(0) }, gg);
+      if (on) {
+        var sk = .45 + .55 * ((st.b == null ? 80 : st.b) / 100);
+        if (!x.lite) sv('ellipse', { cx: f1(sc0[0]), cy: f1(sc0[1]), rx: f1(hz ? slen / 2 + 36 : 46), ry: f1(hz ? 46 : slen / 2 + 36), fill: x.grad(c, (.5 * sk).toFixed(2)) }, fg);
+        sv('polyline', { points: pts(sl), fill: 'none', stroke: c, 'stroke-width': 1.2, opacity: (.85 * sk).toFixed(2), 'stroke-linecap': 'round' }, sv('g', { transform: x.mtx(3) }, gg));
+      } else if (!st.off) sv('polyline', { points: pts(sl), fill: 'none', stroke: 'rgba(255,255,255,.12)', 'stroke-width': 1, 'stroke-dasharray': '1 4' }, fg);
+      return [{ p: p, st: st, at: P(k, smid[0], smid[1], 0), r: hitR }];
+    }
+    if (isLine(p)) {                                                        // the rope (and a backlight without its TV): thin light
       var lz = LK.flat ? 0 : { ambi: 40, rope: 36, strip: 26 }[p.kind] || 26, lg = sv('g', { transform: x.mtx(lz) }, gg), path = pts(p.draw.line);
       if (on) {
         var kk = .45 + .55 * ((st.b == null ? 80 : st.b) / 100);
@@ -892,12 +930,33 @@
     var oq = P(k, at[0], at[1], 0);                                          // soundbar, rears, the box, an Xbox asleep: not drawn
     return foc ? (faint(1.6), [{ p: p, st: st, at: oq, r: hitR }]) : [{ p: p, st: st, at: oq, r: hitR }];
   }
+  /** v43: what gets a chip – lights that are on, a TV that is on, what plays, the Xbox on, the robot while it drives. */
+  function chipOf(x, dv, h) {
+    var p = dv.p, st = dv.st, kind = p.kind;
+    if (!h || st.off) return;
+    var want = p.mode === 'licht' ? st.on : kind === 'robot' ? st.busy : (kind === 'tv' || kind === 'sonos' || kind === 'xbox') && st.on;
+    if (!want || !PIC[kind]) return;
+    (x.chips = x.chips || []).push({ at: h.at, kind: kind, c: st.color || '#9cc0ff' });
+  }
+  function drawChips(svg, x) {
+    var r = Math.max(x.R * .6, 5.5 * x.u), up = r * 2.6, done = [];
+    (x.chips || []).sort(function (a, b) { return a.at[0] - b.at[0]; }).forEach(function (ch) {
+      var cx = ch.at[0], cy = ch.at[1] - up;
+      done.forEach(function (q) { if (Math.abs(q[0] - cx) < r * 2.2 && Math.abs(q[1] - cy) < r * 2.2) cx = q[0] + r * 2.3; });   // never on top of each other
+      done.push([cx, cy]);
+      var gch = sv('g', { class: 'chip', style: '--c:' + ch.c }, svg);
+      sv('line', { x1: f1(ch.at[0]), y1: f1(ch.at[1]), x2: f1(cx), y2: f1(cy + r), class: 'cs' }, gch);
+      sv('circle', { cx: f1(cx), cy: f1(cy), r: f1(r), class: 'cb' }, gch);
+      var ic = sv('g', { class: 'ci', transform: 'translate(' + f1(cx - r * .62) + ' ' + f1(cy - r * .62) + ') scale(' + (r * 1.24 / 24).toFixed(4) + ')' }, gch);
+      try { ic.innerHTML = PIC[ch.kind]; } catch (e) { /* very old WebView: no icon */ }
+    });
+  }
   /** A TV: a thin panel flat on its wall at its real width (3D: on the wall's face, only when that face looks at us;
    * flat: a short line along the wall). On: the picture glows. Its backlight glows round it on the wall. */
   function calmTV(g, gg, x, dv) {
     var p = dv.p, st = dv.st, k = x.k, u = x.u, tw = tvWall(g, p), on = !!st.on, wcm = cmOf(p, 'tv')[0] * upc(g), amb = dv.glow;
     if (!tw) return null;
-    var face = tw.line + tw.n * 7.5, hw = wcm / 2, A = function (s, z) { return tw.horiz ? P(k, tw.mid + s, face, z) : P(k, face, tw.mid + s, z); };
+    var face = tw.line + tw.n * (LK.solid ? 12.6 : 7.5), hw = wcm / 2, A = function (s, z) { return tw.horiz ? P(k, tw.mid + s, face, z) : P(k, face, tw.mid + s, z); };
     var hits = [{ p: p, st: st, at: A(0, 30), r: Math.max(x.R, 12 * u) }];
     var lit = amb && amb.st.on, ac = lit ? amb.st.color || '#b48cff' : null, multi = lit && amb.p.device && amb.p.device.art === 'syncbox';
     if (amb) hits.push({ p: amb.p, st: amb.st, at: A(-hw * .7, 40), r: Math.max(x.R * .8, 9 * u) });
@@ -910,7 +969,7 @@
     }
     var nrm = tw.horiz ? P(k, tw.mid, face + tw.n, 0) : P(k, face + tw.n, tw.mid, 0), here = A(0, 0);
     if (nrm[2] <= here[2]) return hits;                                     // its face looks away from us: hidden by its wall
-    var z0 = 8, z1 = LK.wallH - 7;
+    var vs = LK.wallH / 250, base = p.board ? p.board.cm + 14 : MOUNT.tv, z0 = base * vs, z1 = Math.min(z0 + cmOf(p, 'tv')[1] * vs, wallAt(g, k, tw.horiz ? tw.mid : tw.line, tw.horiz ? tw.line : tw.mid) - 4);   // v43: its real height
     if (lit) {                                                              // the backlight: top, left and right, on the wall
       var cols = multi ? [ac, '#ff7ac0', '#7aa8ff', ac, '#c69bff', '#ff7ac0'] : [ac, ac, ac, ac, ac, ac], e = 5, zt = z1 + 4;
       var seg = [[[-hw - e, z0 + 4], [-hw - e, (z0 + zt) / 2]], [[-hw - e, (z0 + zt) / 2], [-hw - e, zt], [-hw / 2, zt]], [[-hw / 2, zt], [0, zt]], [[0, zt], [hw / 2, zt]], [[hw / 2, zt], [hw + e, zt], [hw + e, (z0 + zt) / 2]], [[hw + e, (z0 + zt) / 2], [hw + e, z0 + 4]]];
@@ -997,10 +1056,20 @@
     var grad = function (c, a0) { var id = pre + 'g' + (n++), gr = sv('radialGradient', { id: id }, defs); sv('stop', { offset: 0, 'stop-color': c, 'stop-opacity': a0 }, gr); sv('stop', { offset: 1, 'stop-color': c, 'stop-opacity': 0 }, gr); return 'url(#' + id + ')'; };
     var Q = function (list) { return pts(list.map(function (q) { return [X(q[0], q[1]), Y(q[2], q[1])]; })); };
     // the room: floor, the two side walls, the wall in front of us
-    sv('polygon', { points: Q([[0, 0, 0], [W, 0, 0], [W, DEEP, 0], [0, DEEP, 0]]), fill: 'rgba(255,255,255,.035)' }, svg);
-    sv('polygon', { points: Q([[0, 0, 0], [0, DEEP, 0], [0, DEEP, H], [0, 0, H]]), fill: 'rgba(255,255,255,.022)', stroke: 'rgba(255,255,255,.1)', 'stroke-width': 1 }, svg);
-    sv('polygon', { points: Q([[W, 0, 0], [W, DEEP, 0], [W, DEEP, H], [W, 0, H]]), fill: 'rgba(255,255,255,.022)', stroke: 'rgba(255,255,255,.1)', 'stroke-width': 1 }, svg);
-    sv('rect', { x: 0, y: 0, width: W, height: H, fill: tint ? 'rgba(' + o.tint.join(',') + ',.07)' : 'rgba(255,255,255,.045)', stroke: 'rgba(255,255,255,.2)', 'stroke-width': 1 }, svg);
+    var dk = !!LK.solid;                                                    // v43: the dark look – a solid room like the plan
+    sv('polygon', { points: Q([[0, 0, 0], [W, 0, 0], [W, DEEP, 0], [0, DEEP, 0]]), fill: dk ? '#1a1c24' : 'rgba(255,255,255,.035)' }, svg);
+    if (dk) {
+      var gpw = sv('pattern', { id: pre + 'wg', width: 18, height: 18, patternUnits: 'userSpaceOnUse' }, defs);
+      sv('path', { d: 'M18 0 L0 0 0 18', fill: 'none', stroke: '#5b6fa8', 'stroke-width': .6, 'stroke-dasharray': '2 3', opacity: .25 }, gpw);
+      sv('polygon', { points: Q([[0, 0, 0], [W, 0, 0], [W, DEEP, 0], [0, DEEP, 0]]), fill: 'url(#' + pre + 'wg)' }, svg);
+    }
+    sv('polygon', { points: Q([[0, 0, 0], [0, DEEP, 0], [0, DEEP, H], [0, 0, H]]), fill: dk ? '#2a2d34' : 'rgba(255,255,255,.022)', stroke: dk ? 'none' : 'rgba(255,255,255,.1)', 'stroke-width': 1 }, svg);
+    sv('polygon', { points: Q([[W, 0, 0], [W, DEEP, 0], [W, DEEP, H], [W, 0, H]]), fill: dk ? '#24262c' : 'rgba(255,255,255,.022)', stroke: dk ? 'none' : 'rgba(255,255,255,.1)', 'stroke-width': 1 }, svg);
+    sv('rect', { x: 0, y: 0, width: W, height: H, fill: dk ? '#33363e' : tint ? 'rgba(' + o.tint.join(',') + ',.07)' : 'rgba(255,255,255,.045)', stroke: dk ? 'none' : 'rgba(255,255,255,.2)', 'stroke-width': 1 }, svg);
+    if (dk) {                                                               // the wall's top edge and its foot, in light
+      sv('polyline', { points: Q([[0, DEEP, H], [0, 0, H], [W, 0, H], [W, DEEP, H]]), fill: 'none', stroke: '#4a4f5a', 'stroke-width': 2 }, svg);
+      sv('polyline', { points: Q([[0, DEEP, 0], [0, 0, 0], [W, 0, 0], [W, DEEP, 0]]), fill: 'none', stroke: 'rgba(0,0,0,.45)', 'stroke-width': 3 }, svg);
+    }
     // doors and windows, on the wall in front and on the side walls
     var sideOf = { n: { l: 'w', r: 'e' }, s: { l: 'e', r: 'w' }, e: { l: 'n', r: 's' }, w: { l: 's', r: 'n' } }[sd];
     var tvb = g.places.filter(function (p) { return p.room === r.id && p.kind === 'tv' && p.board; })[0];
@@ -1014,7 +1083,7 @@
         ta = Math.min(ta, DEEP); tb = Math.min(tb, DEEP);
         pl = [[uu, ta, z0], [uu, tb, z0], [uu, tb, z1], [uu, ta, z1]];
       }
-      sv('polygon', { points: Q(pl), fill: kind === 'win' ? 'rgba(150,215,255,.16)' : 'rgba(4,6,12,.55)', stroke: kind === 'win' ? 'rgba(150,215,255,.75)' : 'rgba(255,255,255,.22)', 'stroke-width': 1 }, svg);
+      sv('polygon', { points: Q(pl), fill: kind === 'win' ? (dk ? '#3e4a68' : 'rgba(150,215,255,.16)') : (dk ? '#121318' : 'rgba(4,6,12,.55)'), stroke: kind === 'win' ? (dk ? '#5d6c94' : 'rgba(150,215,255,.75)') : (dk ? '#1c1e24' : 'rgba(255,255,255,.22)'), 'stroke-width': 1 }, svg);
     };
     [sd, sideOf.l, sideOf.r].forEach(function (sd2) {
       gaps(g, r, sd2).forEach(function (q) {
@@ -1047,7 +1116,7 @@
       if (p.kind === 'bulb') sv('ellipse', { cx: f1(X(q[0], 0)), cy: f1(H * .45), rx: f1(W * .35), ry: f1(H * .5), fill: grad(st.color, .14 * kk) }, svg);
     });
     // the devices
-    var list = [], behind = [], boxes = {}, hits = [];
+    var list = [], behind = [], boxes = {}, hits = [], paths = {};
     here.forEach(function (p) {
       var st = sts[p.key], pos = p.device && p.device.at ? p.device.at : posOf(p, st), q = m.f(pos[0], pos[1]);
       (q[1] > DEEP ? behind : list).push({ p: p, st: st, u: q[0], t: q[1] });
@@ -1091,8 +1160,8 @@
       var p = d.p, st = d.st, on = !!st.on, c = st.color || '#9cc0ff', b = null, standTop = null;
       if (p.stand && CROP[p.stand.kind]) {                                  // what it stands on (the Roam: the tall cabinet)
         var sbx = p.stand.box, sq = m.f((sbx[0] + sbx[2]) / 2, (sbx[1] + sbx[3]) / 2);
-        put({ u: sq[0], t: sq[1] }, p.stand.kind, p.stand.cm[0], 0, {});
-        standTop = CMU(p.stand.cm[1]);
+        var cb = put({ u: sq[0], t: sq[1] }, p.stand.kind, p.stand.cm[0], 0, {}), tt = Math.min(sq[1], DEEP);
+        standTop = (Y(0, tt) - (cb[1] + cb[3] * 2 / CROP[p.stand.kind][3])) / M(tt) - CMU(1.2);   // v43: right on its top board (it floated)
       }
       if (p.kind === 'tv') {
         var amb = here.filter(function (a) { return a.kind === 'ambi' && a.with === p.key && sts[a.key]; })[0], ast = amb && sts[amb.key];
@@ -1145,6 +1214,7 @@
         if (on) sv('polyline', { points: path, fill: 'none', stroke: '#fff', 'stroke-width': 1, opacity: .8 }, svg);
         var xs = path.split(' ').map(function (s) { return s.split(',').map(Number); }), bbx = bbox(xs);
         b = [bbx[0] - 6, bbx[1] - 6, bbx[2] - bbx[0] + 12, bbx[3] - bbx[1] + 12];
+        paths[p.key] = { d: path, c: on ? c : 'rgba(255,255,255,.6)', w: on ? 3.4 : 1.6 };
       }
       if (b) boxes[p.key] = boxes[p.key] || b;
       if (st.off && b) sv('rect', { x: f1(b[0]), y: f1(b[1]), width: f1(b[2]), height: f1(b[3]), fill: 'rgba(10,12,20,.45)' }, svg);
@@ -1159,7 +1229,7 @@
           var x1 = bx0, x2 = bx0 + 70;
           if (on && !o.lite) sv('line', { x1: x1, y1: ty + 22, x2: x2, y2: ty + 22, stroke: c, 'stroke-width': 12, opacity: .3, 'stroke-linecap': 'round' }, svg);
           sv('line', { x1: x1, y1: ty + 22, x2: x2, y2: ty + 22, stroke: on ? c : 'rgba(255,255,255,.35)', 'stroke-width': on ? 3 : 1.5, 'stroke-dasharray': on ? 'none' : '1 4', 'stroke-linecap': 'round' }, svg);
-          b2 = [x1 - 6, ty + 10, 82, 24]; bx0 += 94;
+          b2 = [x1 - 6, ty + 10, 82, 24]; paths[p.key] = { d: pts([[x1, ty + 22], [x2, ty + 22]]), c: on ? c : 'rgba(255,255,255,.6)', w: on ? 3 : 1.5 }; bx0 += 94;
         } else if (CROP[p.kind]) {
           var wcm = CMU(cmOf(p, p.kind)[0]) * (ART_W[p.kind] || 1), h = wcm * CROP[p.kind][3] / CROP[p.kind][2];
           artEl(svg, p.kind, { on: on, color: c }, bx0, ty + 40 - h, wcm, h); b2 = [bx0, ty + 40 - h, wcm, h]; bx0 += wcm + 18;
@@ -1182,7 +1252,18 @@
     var fb2 = o.focus && boxes[o.focus];
     if (fb2) {
       var pad = 6 * u, fp = g.places.filter(function (x2) { return x2.key === o.focus; })[0], fst = sts[o.focus] || {};
-      sv('rect', { x: f1(fb2[0] - pad), y: f1(fb2[1] - pad), width: f1(fb2[2] + 2 * pad), height: f1(fb2[3] + 2 * pad), rx: f1(8 * u), class: 'wfoc' }, svg);
+      var ring = function (key) {
+        var pq = paths[key], bq = boxes[key];
+        if (pq) {                                                           // v43: along the rope (or strip) itself, not a box round it
+          sv('polyline', { points: pq.d, fill: 'none', stroke: '#fff', 'stroke-width': pq.w + 6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: .95 }, svg);
+          sv('polyline', { points: pq.d, fill: 'none', stroke: '#0b0d14', 'stroke-width': pq.w + 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+          sv('polyline', { points: pq.d, fill: 'none', stroke: pq.c, 'stroke-width': pq.w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+        } else if (bq) sv('rect', { x: f1(bq[0] - pad), y: f1(bq[1] - pad), width: f1(bq[2] + 2 * pad), height: f1(bq[3] + 2 * pad), rx: f1(8 * u), class: 'wfoc' }, svg);
+      };
+      ring(o.focus);
+      if (fp.kind === 'soundbar') g.places.forEach(function (q) {           // v43: its rear speakers belong to it – outlined with it
+        if (q.room === fp.room && q.kind === 'rear' && boxes[q.key]) { ring(q.key); var rb = boxes[q.key]; sv('rect', { x: f1(rb[0] - pad), y: f1(rb[1] - pad), width: f1(rb[2] + 2 * pad), height: f1(rb[3] + 2 * pad), rx: f1(8 * u), class: 'wfoc2' }, svg); }
+      });
       var cap = (fst.name || fp.label) + '  10 / 10 · aus', roomy = (r.name.length * .95 * fs + cap.length * .55 * fs) < vb[2] - 40;
       if (!roomy) head.setAttribute('y', -28);                              // narrow (the phone): the name goes under the room's
       var t1 = sv('text', { x: f1(roomy ? vb[0] + vb[2] - 18 : vb[0] + 18), y: roomy ? -22 : -8, 'text-anchor': roomy ? 'end' : 'start', 'font-size': f1(fs * 1.05), class: 'wcap' }, svg);
@@ -1253,6 +1334,48 @@
     });
   }
 
+  /** v43: how high a solid wall is here – full at the back, lower towards us (a doll's house, so the rooms stay in view). */
+  function wallAt(g, k, x, y) {
+    if (!LK.solid) return LK.wallH || 0;
+    var R0 = Math.hypot(g.w, g.h) / 2, d = P(k, x, y, 0)[2];
+    return LK.wallH * (.22 + .78 * Math.min(1, Math.max(0, (R0 - d) / (1.6 * R0))));
+  }
+  /** v43: the dark look's walls (as v37.11/v40): solid, matte, lit from one side, a lighter top; windows as dark glass. */
+  function wallsSolid(g, k, svg, items, tint) {
+    var TH = 12, H = function (x, y) { return wallAt(g, k, x, y); };
+    var shade = function (nx, ny) {
+      var sx = nx * k.c - ny * k.s, q = Math.max(0, Math.min(1, .5 - .5 * sx)), lo = [31, 33, 39], hi = [60, 64, 74];
+      return 'rgb(' + lo.map(function (v, i) { return Math.round(v + (hi[i] - v) * q); }).join(',') + ')';
+    };
+    g.walls.forEach(function (w, wi) {
+      var vert = w[0] === w[2], c0 = vert ? w[0] : w[1];
+      var lo = (vert ? Math.min(w[1], w[3]) : Math.min(w[0], w[2])) - TH, hi = (vert ? Math.max(w[1], w[3]) : Math.max(w[0], w[2])) + TH;
+      var cnt = Math.max(1, Math.ceil((hi - lo) / 40)), wins = (g.windows || []).filter(function (x) { return x[0] === wi; });
+      var w0 = vert ? Math.min(w[1], w[3]) : Math.min(w[0], w[2]);
+      for (var j = 0; j < cnt; j++) (function (j) {
+        var p0 = lo + (hi - lo) * j / cnt - (j ? .9 : 0), p1 = lo + (hi - lo) * (j + 1) / cnt + (j < cnt - 1 ? .9 : 0);
+        var bx = vert ? [c0 - TH, p0, c0 + TH, p1] : [p0, c0 - TH, p1, c0 + TH], cx = (bx[0] + bx[2]) / 2, cy = (bx[1] + bx[3]) / 2;
+        items.push({ d: P(k, cx, cy, 0)[2], wall: function () {
+          [[0, -1, [[bx[0], bx[1]], [bx[2], bx[1]]], !vert || j === 0], [0, 1, [[bx[2], bx[3]], [bx[0], bx[3]]], !vert || j === cnt - 1],
+            [-1, 0, [[bx[0], bx[3]], [bx[0], bx[1]]], vert || j === 0], [1, 0, [[bx[2], bx[1]], [bx[2], bx[3]]], vert || j === cnt - 1]].forEach(function (f) {
+            if (!f[3]) return;
+            var m = [(f[2][0][0] + f[2][1][0]) / 2, (f[2][0][1] + f[2][1][1]) / 2];
+            if (P(k, m[0] + f[0], m[1] + f[1], 0)[2] <= P(k, m[0], m[1], 0)[2]) return;      // faces away from us
+            var col = shade(f[0], f[1]), a = f[2][0], b = f[2][1];
+            sv('polygon', { points: pts([P(k, a[0], a[1], 0), P(k, b[0], b[1], 0), P(k, b[0], b[1], H(b[0], b[1])), P(k, a[0], a[1], H(a[0], a[1]))]), fill: col, stroke: col, 'stroke-width': .8, 'stroke-linejoin': 'round' }, svg);
+            if ((vert && f[0]) || (!vert && f[1])) wins.forEach(function (ow) {                 // windows: dark glass on the side we see
+              var a1 = Math.max(w0 + ow[1], p0), b1 = Math.min(w0 + ow[2], p1), pl = vert ? a[0] : a[1];
+              if (b1 <= a1 || H(vert ? pl : a1, vert ? a1 : pl) < 40) return;
+              var gq = (vert ? [[pl, a1, 22], [pl, b1, 22], [pl, b1, H(pl, b1) - 12], [pl, a1, H(pl, a1) - 12]] : [[a1, pl, 22], [b1, pl, 22], [b1, pl, H(b1, pl) - 12], [a1, pl, H(a1, pl) - 12]]);
+              sv('polygon', { points: pts(gq.map(function (v) { return P(k, v[0], v[1], v[2]); })), fill: tint ? 'rgba(' + tint + ',.45)' : '#3e4a68', stroke: '#56658c', 'stroke-width': .6 }, svg);
+            });
+          });
+          sv('polygon', { points: pts([[bx[0], bx[1]], [bx[2], bx[1]], [bx[2], bx[3]], [bx[0], bx[3]]].map(function (v) { return P(k, v[0], v[1], H(v[0], v[1])); })), fill: '#4a4f5a', stroke: '#4a4f5a', 'stroke-width': .8, 'stroke-linejoin': 'round' }, svg);
+        } });
+      })(j);
+    });
+  }
+
   function mix(a, b, k) { return a.map(function (v, i) { return v + (b[i] - v) * k; }); }
 
   /** The fixed angle that shows the flat best in a box of aspect w/h (flat looks: always north up). */
@@ -1272,8 +1395,8 @@
   }
 
   window.Plan3D = {
-    render: render, art: art, wall: wall, wallOrder: wallOrder, wantVB: wantVB, mix: mix, KIND_IC: KIND_IC, ICONS: PIC, posOf: posOf, bestAngle: bestAngle, look: look, devices: devices,
-    looks: [['linie', 'Linie'], ['glas', 'Glas 3D'], ['karte', 'Karte']],
+    render: render, art: art, wall: wall, roomPoint: function (g, view, id) { var r = roomOf(g, id); return r ? proj(g, view, r.x + r.w / 2, r.y + r.h / 2, 0) : null; }, wallOrder: wallOrder, wantVB: wantVB, mix: mix, KIND_IC: KIND_IC, ICONS: PIC, posOf: posOf, bestAngle: bestAngle, look: look, devices: devices,
+    looks: [['dunkel', 'Dunkel 3D'], ['linie', 'Linie'], ['glas', 'Glas 3D'], ['karte', 'Karte']],
     deviceStyles: [['echt', 'Echt'], ['symbole', 'Symbole']],
     /** Is the current look flat (seen from straight above, turned only in steps of 90°)? */
     isFlat: function () { return !!LK.flat; },
