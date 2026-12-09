@@ -1716,3 +1716,16 @@ body.sv-robot .saver .sv-weather { margin-top: 1rem; }
 
 /* v42.1: a tile being dimmed (hold OK, then ▲▼) */
 .wn-tile.dimming { box-shadow: 0 0 0 .16rem var(--c, #ffd27a), 0 0 1.4rem rgba(255, 210, 122, .35); }
+
+/* v43.1: Wohnung – a narrower device list (the level under the name), so the plan / wall gets the room; no frame round the wall */
+.wn { grid-template-columns: 14rem minmax(0, 1fr) 21rem; gap: 1.3rem; }
+.wn-tile { grid-template-columns: 2.4rem minmax(0, 1fr); gap: .75rem; padding: .62rem .85rem; }
+.wn-ic { width: 2.4rem; height: 2.4rem; border-radius: .75rem; }
+.wn-ic .ic, .wn-ic svg { width: 1.2rem; height: 1.2rem; }
+.wn-tx b { font-size: 1rem; }
+.wn-tx i { font-size: .78rem; }
+.wn-tx .wn-bar { display: block; width: 100%; height: .26rem; margin-top: .4rem; }
+.wn-head { flex-wrap: wrap; row-gap: .2rem; }
+.wn-head h2 { font-size: 2.1rem; }
+.wn-mood { padding: .55rem .85rem; }
+.wn-plan.focusable:focus, .wn-plan:focus { box-shadow: none; outline: none; }

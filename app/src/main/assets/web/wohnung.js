@@ -284,8 +284,8 @@
       var slides = !d.dead && (d.mode === 'licht' || d.kind === 'soundbar' || d.kind === 'sonos' || (d.kind === 'tv' && d.room === HERE()));
       if (slides) t.dataset.hold = '1';                                 // v42.1: hold OK, then ▲▼ dims / louder (◀▶ is for moving)
       var ic = d.kind === 'xbox' && Z.xbox && Z.xbox.iconHtml ? Z.xbox.iconHtml() : window.icon ? icon(ICON[d.kind] || 'bulb') : '';
-      t.innerHTML = '<span class="wn-ic">' + ic + '</span><span class="wn-tx"><b></b><i></i></span>' +
-        (d.b != null && d.on ? '<span class="wn-bar"><s style="width:' + Math.max(4, Math.min(100, d.b)) + '%"></s></span>' : '');
+      t.innerHTML = '<span class="wn-ic">' + ic + '</span><span class="wn-tx"><b></b><i></i>' +   // v43.1: the level under the name (a narrower list)
+        (d.b != null && d.on ? '<span class="wn-bar"><s style="width:' + Math.max(4, Math.min(100, d.b)) + '%"></s></span>' : '') + '</span>';
       t.querySelector('b').textContent = d.label;
       t.querySelector('i').textContent = d.state;
       t.addEventListener('click', function () {
@@ -367,12 +367,8 @@
   }
   function wallInit() {
     var w = wallEl();
-    w.classList.add('focusable'); w.tabIndex = 0; w.dataset.key = 'wn:wall';
-    w.addEventListener('focus', function () {
-      if (!wallSel || !planCtl.order || planCtl.order.indexOf(wallSel) < 0) wallSel = (planCtl.order && planCtl.order[0]) || null;
-      render();
-    });
-    w.addEventListener('blur', function () { setTimeout(render, 0); });
+    w.dataset.key = 'wn:wall';                                              // v43.1: not focusable – the list is where the remote is; the wall follows it
+    w.addEventListener('focus', function () { setTimeout(function () { go(tileOf(wallSel) || all('#wnTiles .wn-tile')[0]); }, 0); });
   }
   document.addEventListener('focusin', function (e) {                       // the focused tile's device is zoomed in on; elsewhere the whole flat
     if (page.hidden) return;
@@ -382,16 +378,15 @@
   function soon(ms) { clearTimeout(soonT); soonT = setTimeout(function () { if (Z.floorplan.update) Z.floorplan.update(); render(); }, ms || 600); }
   function visibleNow() { return !page.hidden && !document.hidden && !(Z.away && Z.away()); }
 
-  // ------------------------------------------------------------ v42.1: the remote on this page – three columns, nothing out of the blue
-  //   Räume (left): ▲▼ room · ▶ or OK: into the room (its wall) · ▲ at the top: the menu bar
-  //   Wand (middle): ◀▶ device · OK on/off · ▼ scenes · ◀ at the first: Räume · ▶ at the last: the list
-  //   Liste (right): ▲▼ device · OK on/off · hold OK: ▲▼ dims · ◀ the wall (same device) · ▼ at the end: scenes
-  //   Szenen: ◀▶ scene · ▲ the list · ◀ at the first: the wall.   Zurück anywhere in the room: Räume.
+  // ------------------------------------------------------------ v42.1/v43.1: the remote on this page – two columns, the wall in between only shows
+  //   Räume (left): ▲▼ room · ▶ or OK: into the room – straight to its first device in the list · ▲ at the top: the menu bar
+  //   Liste (right): ▲▼ device (the wall outlines it) · OK on/off · hold OK: ▲▼ dims · ◀ Räume · ▼ at the end: scenes
+  //   Szenen: ◀▶ scene · ▲ the list · ◀ at the first: Räume.   Zurück anywhere in the room: Räume.
   var HINTS = {
-    rail: '▲▼ Raum · ▶ oder OK: in den Raum',
-    wall: '◀▶ Gerät · OK an/aus · ☰ mehr · ▼ Szenen · Zurück: Räume',
-    tiles: '▲▼ Gerät · OK an/aus · OK halten: dimmen · ◀ Wand · ☰ mehr · Zurück: Räume',
-    moods: '◀▶ Szene · OK wählen · ▲ Geräte · Zurück: Räume',
+    rail: '▲▼ Raum · ▶ oder OK: Geräte',
+    wall: '▲▼ Gerät · Zurück: Räume',
+    tiles: '▲▼ Gerät · OK an/aus · OK halten: dimmen · ◀ Räume · ☰ mehr',
+    moods: '◀▶ Szene · OK wählen · ▲ Geräte · ◀ Räume',
     dim: '▲▼ heller / dunkler · OK fertig'
   };
   function zoneOf(a) {
@@ -406,12 +401,7 @@
   function go(el) { if (el) Z.focusEl(el); return true; }
   function navTop() { return document.querySelector('.nav-btn[data-page="licht"]'); }
   function tileOf(key) { return all('#wnTiles .wn-tile').filter(function (t) { return t.dataset.key === 'wn:' + key || t.dataset.key === 'wnx:' + String(key).replace(/^x-/, ''); })[0]; }
-  function keyOfTile(t) { var k = t.dataset.key || ''; return k.indexOf('wnx:') === 0 ? 'x-' + k.slice(4) : k.slice(3); }
-  function toWall(key) {
-    var ord = (planCtl && planCtl.order) || [];
-    if (key && ord.indexOf(key) >= 0) wallSel = key;
-    return go(wallEl());
-  }
+  function toList() { return go(all('#wnTiles .wn-tile')[0] || all('#wnMoods .focusable')[0]); }   // v43.1: into the room = its first device
   var dimEl = null, dimArmed = false;
   function startDim(t) { dimEl = t; dimArmed = false; t.classList.add('dimming'); hint('dim'); }
   function endDim() { if (dimEl) dimEl.classList.remove('dimming'); dimEl = null; hint(zoneOf(document.activeElement)); }
@@ -432,38 +422,26 @@
       if (ri >= 0) {
         if (k === 'up') return go(ri > 0 ? rooms[ri - 1] : navTop());
         if (k === 'down') return go(ri < rooms.length - 1 ? rooms[ri + 1] : btns[0]);
-        if (k === 'right' || k === 'enter') return toWall();
+        if (k === 'right' || k === 'enter') return toList();
         return true;                                                        // ◀: nothing to the left
       }
       if (k === 'up') return go(rooms[rooms.length - 1]);
       if (k === 'left') return go(btns[Math.max(0, bi - 1)]);
-      if (k === 'right') return bi < btns.length - 1 ? go(btns[bi + 1]) : toWall();
+      if (k === 'right') return bi < btns.length - 1 ? go(btns[bi + 1]) : toList();
       return k === 'down' ? true : false;                                   // OK: the button itself
     }
-    if (z === 'wall') {
-      var ord = (planCtl && planCtl.order) || [], i = ord.indexOf(wallSel);
-      if (k === 'left' || k === 'right') {
-        var j = i < 0 ? 0 : i + (k === 'right' ? 1 : -1);
-        if (j < 0) return go(sel);
-        if (j >= ord.length) return go(tileOf(wallSel) || all('#wnTiles .wn-tile')[0]);
-        wallSel = ord[j]; planCtl.focusOn(wallSel); syncTiles(); return true;
-      }
-      if (k === 'enter') { if (wallSel) { Z.floorplan.activate(wallSel); soon(); } return true; }
-      if (k === 'down') return go(all('#wnMoods .focusable')[0]) ;
-      if (k === 'up') return go(navTop());
-      return true;
-    }
+    if (z === 'wall') return go(tileOf(wallSel) || all('#wnTiles .wn-tile')[0]);   // v43.1: the wall only shows (never a stop of its own)
     if (z === 'tiles') {
       var ts = all('#wnTiles .wn-tile'), ti = ts.indexOf(a);
       if (k === 'up') return go(ti > 0 ? ts[ti - 1] : navTop());
       if (k === 'down') return go(ti < ts.length - 1 ? ts[ti + 1] : all('#wnMoods .focusable')[0]);
-      if (k === 'left') return toWall(keyOfTile(a));
+      if (k === 'left') return go(sel);
       if (k === 'right') return true;
       return false;                                                         // OK: the tile (a click, or held: dimming)
     }
     if (z === 'moods') {
       var ms = all('#wnMoods .focusable'), mi = ms.indexOf(a);
-      if (k === 'left') return mi > 0 ? go(ms[mi - 1]) : toWall();
+      if (k === 'left') return mi > 0 ? go(ms[mi - 1]) : go(sel);
       if (k === 'right') return mi < ms.length - 1 ? go(ms[mi + 1]) : true;
       if (k === 'up') { var ts2 = all('#wnTiles .wn-tile'); return go(ts2[ts2.length - 1]); }
       if (k === 'down') return true;
