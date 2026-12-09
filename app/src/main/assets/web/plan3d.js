@@ -967,32 +967,39 @@
       } else if (!st.off) sv('polyline', { points: pts(sl), fill: 'none', stroke: 'rgba(255,255,255,.12)', 'stroke-width': 1, 'stroke-dasharray': '1 4' }, fg);
       return [{ p: p, st: st, at: P(k, smid[0], smid[1], 0), r: hitR }];
     }
-    if (p.kind === 'shelf' && p.shelf) {                                    // v44.3: the white shelf; its strip up the left end and along the top
-      var sb = p.shelf.box, y0 = Math.max(sb[1], 13), zt = shelfTop(g, k, p), cut = zt < p.shelf.cm[2] * (LK.wallH || 0) / 250 - .5;
-      var cr = [[sb[0], y0], [sb[2], y0], [sb[2], sb[3]], [sb[0], sb[3]]], sg = sv('g', {}, gg);
-      if (zt > 0) [[0, 1, 0, -1], [1, 2, 1, 0], [2, 3, 0, 1], [3, 0, -1, 0]].forEach(function (f) {   // the sides we see, shaded like the walls
-        var a = cr[f[0]], b = cr[f[1]], m2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-        if (P(k, m2[0] + f[2], m2[1] + f[3], 0)[2] <= P(k, m2[0], m2[1], 0)[2]) return;
-        var lt = Math.max(0, Math.min(1, .5 - .5 * (f[2] * k.c - f[3] * k.s)));
-        var col = 'rgb(' + [196, 201, 209].map(function (v, i) { return Math.round(v + ([246, 247, 249][i] - v) * lt); }).join(',') + ')';
-        sv('polygon', { points: pts([P(k, a[0], a[1], 0), P(k, b[0], b[1], 0), P(k, b[0], b[1], zt), P(k, a[0], a[1], zt)]), fill: col, stroke: '#fff', 'stroke-width': .6, 'stroke-linejoin': 'round' }, sg);
-        var lines = [], len = Math.hypot(b[0] - a[0], b[1] - a[1]), cols = len > 150 ? 3 : 1;
-        for (var ci = 1; ci < cols; ci++) { var tq = ci / cols, xq = a[0] + (b[0] - a[0]) * tq, yq = a[1] + (b[1] - a[1]) * tq; lines.push([P(k, xq, yq, 0), P(k, xq, yq, zt)]); }
-        var rows = Math.floor(zt / ((LK.wallH || 118) * 200 / 250 / 6) + .001);
-        for (var ri = 1; ri <= rows; ri++) { var zq = ri * (LK.wallH || 118) * 200 / 250 / 6; if (zq < zt - .5) lines.push([P(k, a[0], a[1], zq), P(k, b[0], b[1], zq)]); }
-        lines.forEach(function (l) { sv('line', { x1: f1(l[0][0]), y1: f1(l[0][1]), x2: f1(l[1][0]), y2: f1(l[1][1]), stroke: 'rgba(120,128,142,.55)', 'stroke-width': .6 }, sg); });
-      });
-      var tp = cr.map(function (q) { return P(k, q[0], q[1], zt); });
-      sv('polygon', { points: pts(tp), fill: cut ? '#e6e9ee' : '#f7f8fa', stroke: '#fff', 'stroke-width': .7, 'stroke-linejoin': 'round' }, sg);
-      var alongY = sb[3] - y0 > sb[2] - sb[0];
-      if (cut || LK.flat) for (var dv2 = 1; dv2 < 3; dv2++) { var xd = sb[0] + (sb[2] - sb[0]) * dv2 / 3, yd = y0 + (sb[3] - y0) * dv2 / 3, d0 = alongY ? P(k, sb[0], yd, zt) : P(k, xd, y0, zt), d1 = alongY ? P(k, sb[2], yd, zt) : P(k, xd, sb[3], zt); sv('line', { x1: f1(d0[0]), y1: f1(d0[1]), x2: f1(d1[0]), y2: f1(d1[1]), stroke: 'rgba(150,157,170,.7)', 'stroke-width': .6 }, sg); }   // seen from above: its 3 columns
+    if (p.kind === 'shelf' && p.shelf) {                                    // v44.6: a slim, open frame (a room divider), not a block –
+      var sb = p.shelf.box, y0 = Math.max(sb[1], 13), zt = shelfTop(g, k, p), sg = sv('g', {}, gg);   //   the floor shows through it
+      var cr = [[sb[0], y0], [sb[2], y0], [sb[2], sb[3]], [sb[0], sb[3]]], vz = zt / p.shelf.cm[2], zb = Math.min(zt, 33 * vz);
+      var C = function (q, z) { return P(k, q[0], q[1], z); };
+      var ln = function (a, b, s, w) { sv('line', { x1: f1(a[0]), y1: f1(a[1]), x2: f1(b[0]), y2: f1(b[1]), stroke: s, 'stroke-width': w, 'stroke-linecap': 'round' }, sg); };
+      var ring2 = function (z) { return cr.map(function (q) { return C(q, z); }); };
+      var nearC = cr.map(function (q) { return C(q, 0)[2]; }), ni = nearC.indexOf(Math.max.apply(null, nearC));   // the corner nearest to us
+      if (zt > 0) {
+        cr.forEach(function (q, i) { if (i !== ni) ln(C(q, 0), C(q, zt), 'rgba(255,255,255,.55)', .9); });   // the posts behind first
+        [[0, 1, 0, -1], [1, 2, 1, 0], [2, 3, 0, 1], [3, 0, -1, 0]].forEach(function (f) {   // the white boxes in the bottom row: the sides we see
+          var a = cr[f[0]], b = cr[f[1]], m2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+          if (P(k, m2[0] + f[2], m2[1] + f[3], 0)[2] <= P(k, m2[0], m2[1], 0)[2]) return;
+          sv('polygon', { points: pts([C(a, 0), C(b, 0), C(b, zb), C(a, zb)]), fill: 'rgba(236,239,244,.42)', stroke: 'none' }, sg);
+        });
+        [2, 4].forEach(function (lv) { sv('polygon', { points: pts(ring2(zt * lv / 6)), fill: 'none', stroke: 'rgba(255,255,255,.2)', 'stroke-width': .6 }, sg); });   // a few shelves
+        sv('polygon', { points: pts(ring2(zb)), fill: 'none', stroke: 'rgba(255,255,255,.35)', 'stroke-width': .6 }, sg);
+        var alongY = sb[3] - y0 > sb[2] - sb[0];
+        for (var dv2 = 1; dv2 < 3; dv2++) {                                // the compartments along its length: two faint uprights a side
+          var f3 = dv2 / 3;
+          (alongY ? [[sb[0], y0 + (sb[3] - y0) * f3], [sb[2], y0 + (sb[3] - y0) * f3]] : [[sb[0] + (sb[2] - sb[0]) * f3, y0], [sb[0] + (sb[2] - sb[0]) * f3, sb[3]]])
+            .forEach(function (q) { ln(C(q, zb), C(q, zt), 'rgba(255,255,255,.18)', .6); });
+        }
+      }
+      sv('polygon', { points: pts(ring2(zt)), fill: 'rgba(244,246,250,.16)', stroke: '#fff', 'stroke-width': 1, 'stroke-linejoin': 'round' }, sg);   // a light top
+      sv('polygon', { points: pts(ring2(0)), fill: 'none', stroke: 'rgba(255,255,255,.45)', 'stroke-width': .7 }, sg);
+      if (zt > 0) ln(C(cr[ni], 0), C(cr[ni], zt), '#fff', 1.2);           // the post nearest to us, in front
       x.shelfTop = x.shelfTop || {}; x.shelfTop[p.key] = zt;
-      var ra = p.rise ? p.rise.at : p.draw.line[0], ra2 = [ra[0], Math.max(ra[1], y0)];   // v44.4: up its end at the wall, along its top – the couch's side
-      var sp = [P(k, ra2[0], ra2[1], 0), P(k, ra2[0], ra2[1], zt)].concat(p.draw.line.map(function (q) { return P(k, q[0], Math.max(q[1], y0), zt); }));
-      if (on) (x.late = x.late || []).push(function (svg2) {               // light over everything (the shelf stands low on the plan, by a wall)
-        if (!x.lite) sv('polyline', { points: pts(sp), fill: 'none', stroke: c, 'stroke-width': 6, opacity: .32, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg2);
-        sv('polyline', { points: pts(sp), fill: 'none', stroke: c, 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg2);
-      });
+      var ra = p.rise ? p.rise.at : p.draw.line[0], ra2 = [ra[0], Math.max(ra[1], y0)];   // up its end at the wall, along its top – the couch's side
+      var sp = [C(ra2, 0), C(ra2, zt)].concat(p.draw.line.map(function (q) { return C([q[0], Math.max(q[1], y0)], zt); }));
+      if (on) {                                                             // v44.6: in its place, not over the walls – a wall in front hides its foot
+        if (!x.lite) sv('polyline', { points: pts(sp), fill: 'none', stroke: c, 'stroke-width': 6, opacity: .32, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, sg);
+        sv('polyline', { points: pts(sp), fill: 'none', stroke: c, 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, sg);
+      }
       var cq = P(k, (sb[0] + sb[2]) / 2, (y0 + sb[3]) / 2, zt);
       return [{ p: p, st: st, at: cq, r: Math.max(hitR, 16 * u) }];
     }
@@ -1045,25 +1052,17 @@
       if (p.inShelf && x.shelfTop && x.shelfTop[p.inShelf.key] != null && z0 + ph > x.shelfTop[p.inShelf.key] + .5) { hidden = true; ph = 0; z0 = x.shelfTop[p.inShelf.key]; }   // cut away with the shelf: only its light
       var ring = function (z, rr) { var o2 = []; for (var i = 0; i < NQ; i++) { var a = i / NQ * 2 * Math.PI; o2.push(P(k, at[0] + Math.cos(a) * rr, at[1] + Math.sin(a) * rr, z0 + z)); } return o2; };
       var bot = ring(0, pr0), top = ring(ph, pr0), pg = sv('g', { opacity: on ? 1 : st.off ? .3 : .5 }, gg);
-      if (!hidden && p.inShelf) {                                           // v44.4: open to the couch's side only – seen from there, or not at all
-        var hs = g.places.filter(function (q) { return q.key === p.inShelf.key; })[0];
-        if (hs && hs.shelf && hs.draw && hs.draw.line) {
-          var sbx = hs.shelf.box, lx = hs.draw.line[0][0], ly = hs.draw.line[0][1], along = sbx[3] - sbx[1] > sbx[2] - sbx[0];
-          var nx = along ? (lx < (sbx[0] + sbx[2]) / 2 ? -1 : 1) : 0, ny = along ? 0 : (ly < (sbx[1] + sbx[3]) / 2 ? -1 : 1);
-          if (P(k, at[0] + nx, at[1] + ny, 0)[2] <= P(k, at[0], at[1], 0)[2]) hidden = true;
-        }
-      }
-      if (hidden) pg.setAttribute('display', 'none');
-      if (on) {                                                             // its light over everything: it stands low, often behind a wall
+      if (hidden) pg.setAttribute('display', 'none');                       // v44.6: the open frame shows it from every side
+      var glow = function (svg2) {
         var tq = P(k, at[0], at[1], z0 + ph);
-        (x.late = x.late || []).push(function (svg2) {
-          if (!x.lite) sv('circle', { cx: f1(tq[0]), cy: f1(tq[1]), r: f1(8 * u), fill: x.grad(c, .55) }, svg2);
-          sv('circle', { cx: f1(tq[0]), cy: f1(tq[1]), r: f1(Math.max(1.5 * u, 2.4)), fill: c }, svg2);
-        });
-      }
+        if (!x.lite) sv('circle', { cx: f1(tq[0]), cy: f1(tq[1]), r: f1(8 * u), fill: x.grad(c, .55) }, svg2);
+        sv('circle', { cx: f1(tq[0]), cy: f1(tq[1]), r: f1(Math.max(1.5 * u, 2.4)), fill: c }, svg2);
+      };
+      if (on && !p.inShelf) (x.late = x.late || []).push(glow);            // on the floor by a wall: its light over the wall
       if (ph) sv('polygon', { points: pts(hull(bot.concat(top))), fill: '#c9ced6', stroke: 'rgba(0,0,0,.35)', 'stroke-width': .5 }, pg);
       sv('polygon', { points: pts(top), fill: '#f4f5f7', stroke: 'rgba(0,0,0,.25)', 'stroke-width': .4 }, pg);
       sv('polygon', { points: pts(ring(ph, pr0 * .72)), fill: on ? '#2d3a42' : '#454a54', stroke: on ? c : 'none', 'stroke-width': on ? 1.2 : 0 }, pg);
+      if (on && p.inShelf) glow(gg);                                        // in the shelf: in its place (a wall in front may hide it)
       return [{ p: p, st: st, at: P(k, at[0], at[1], z0 + ph), r: hitR }];
     }
     var oq = P(k, at[0], at[1], 0);                                          // soundbar, rears, the box, an Xbox asleep: not drawn
@@ -1249,7 +1248,7 @@
     // the light of the room's lamps: a pool on the floor, a wash on the wall
     var here = g.places.filter(function (p) { return p.room === r.id && sts[p.key]; });
     here.forEach(function (p) {
-      var st = sts[p.key]; if (p.mode !== 'licht' || !st.on) return;
+      var st = sts[p.key]; if (p.mode !== 'licht' || !st.on || p.shelf) return;   // v44.6: the shelf's strip lights the wall behind you, not this floor
       var c0 = posOf(p, st), q = m.f(c0[0], c0[1]), kk = .35 + .65 * ((st.b == null ? 80 : st.b) / 100);
       sv('ellipse', { cx: f1(X(q[0], Math.min(q[1], DEEP))), cy: f1(Y(0, Math.min(q[1], DEEP))), rx: f1(W * .38), ry: f1(Dz * .5), fill: grad(st.color, .32 * kk) }, svg);
       if (p.kind === 'bulb') sv('ellipse', { cx: f1(X(q[0], 0)), cy: f1(H * .45), rx: f1(W * .35), ry: f1(H * .5), fill: grad(st.color, .14 * kk) }, svg);
@@ -1373,24 +1372,27 @@
       var ix = vb[0] + 14, yb = H + Dz + 12, iw = (uMax - uMin) * es + 2 * pad, top0 = yb - CMU(215) * es - 2 * pad - lab;
       var EX = function (uu, key) { return ix + pad + (uu - (shift[key] || 0) - uMin) * es; }, EZ = function (zc) { return yb - pad - CMU(zc) * es; };
       sv('rect', { x: f1(ix), y: f1(top0), width: f1(iw), height: f1(yb - top0), rx: f1(7 * u), fill: LK.solid ? 'rgba(13,15,21,.88)' : 'rgba(10,14,30,.72)', stroke: 'rgba(255,255,255,.14)', 'stroke-width': 1 }, svg);
-      sv('rect', { x: f1(ix + pad), y: f1(EZ(215)), width: f1(iw - 2 * pad), height: f1(CMU(215) * es), fill: LK.solid ? '#4a4e58' : 'rgba(255,255,255,.08)' }, svg);   // a lighter wall: the black rears show on it
-      sv('line', { x1: f1(ix + pad), y1: f1(EZ(0)), x2: f1(ix + iw - pad), y2: f1(EZ(0)), stroke: 'rgba(255,255,255,.28)', 'stroke-width': 1 }, svg);
-      var il = sv('text', { x: f1(ix + pad), y: f1(top0 + pad + fs * .7), 'font-size': f1(fs * .78), class: 'whint' }, svg); il.textContent = 'HINTER DIR';
+      var cid = pre + 'hdc', cpth = sv('clipPath', { id: cid }, defs);       // v44.6: what glows stays in its box (no light spilling onto the room)
+      sv('rect', { x: f1(ix), y: f1(top0), width: f1(iw), height: f1(yb - top0), rx: f1(7 * u) }, cpth);
+      var ig = sv('g', { 'clip-path': 'url(#' + cid + ')' }, svg);
+      sv('rect', { x: f1(ix + pad), y: f1(EZ(215)), width: f1(iw - 2 * pad), height: f1(CMU(215) * es), fill: LK.solid ? '#4a4e58' : 'rgba(255,255,255,.08)' }, ig);   // a lighter wall: the black rears show on it
+      sv('line', { x1: f1(ix + pad), y1: f1(EZ(0)), x2: f1(ix + iw - pad), y2: f1(EZ(0)), stroke: 'rgba(255,255,255,.28)', 'stroke-width': 1 }, ig);
+      var il = sv('text', { x: f1(ix + pad), y: f1(top0 + pad + fs * .7), 'font-size': f1(fs * .78), class: 'whint' }, ig); il.textContent = 'HINTER DIR';
       var shelfD = behind.filter(function (d) { return d.p.shelf; });
       shelfD.concat(behind.filter(function (d) { return !d.p.shelf; })).forEach(function (d) {
         var p = d.p, st = d.st, on = !!st.on, c = st.color || '#9cc0ff', b2;
         if (p.shelf) {                                                      // the shelf: the picture at 120 × 200 cm
           var sp2 = span(p), sw2 = (sp2[1] - sp2[0]) * es * ART_W.shelfEnd, sh2 = sw2 * CROP.shelfEnd[3] / CROP.shelfEnd[2];   // v44.4: end-on, 40 × 200 cm
           var sx2 = EX((sp2[0] + sp2[1]) / 2, p.key) - sw2 / 2, sy2 = EZ(0) - sh2 * (1 - ART_FOOT.shelfEnd);
-          var cu = p.rise ? m.f(p.rise.at[0], p.rise.at[1])[0] : sp2[0], side = cu > (sp2[0] + sp2[1]) / 2 ? 'r' : 'l';   // the couch's side, as we see it
-          if (on && !o.lite) sv('ellipse', { cx: f1(EX(side === 'r' ? sp2[1] : sp2[0], p.key) + (side === 'r' ? 1 : -1) * CMU(20) * es), cy: f1(EZ(120)), rx: f1(CMU(50) * es), ry: f1(CMU(150) * es), fill: grad(c, .42) }, svg);   // the wall beside it
-          artEl(svg, 'shelfEnd', { on: on, color: c, side: side }, sx2, sy2, sw2, sh2); b2 = [sx2, sy2, sw2, sh2];
+          var cu = p.rise ? m.f(p.rise.at[0], p.rise.at[1])[0] : sp2[0], side = cu > (sp2[0] + sp2[1]) / 2 ? 'l' : 'r';   // v44.6: the couch's side as seen facing that wall (the owner's photo), not mirrored
+          if (on && !o.lite) sv('ellipse', { cx: f1(EX(side === 'r' ? sp2[1] : sp2[0], p.key) + (side === 'r' ? 1 : -1) * CMU(20) * es), cy: f1(EZ(120)), rx: f1(CMU(50) * es), ry: f1(CMU(150) * es), fill: grad(c, .42) }, ig);   // the wall beside it
+          artEl(ig, 'shelfEnd', { on: on, color: c, side: side }, sx2, sy2, sw2, sh2); b2 = [sx2, sy2, sw2, sh2];
           paths[p.key] = null;
         } else if (p.inShelf || CROP[p.kind]) {                             // the purifier in its compartment, the rears on the floor
           var wcm = CMU(cmOf(p, p.kind)[0]) * es * (ART_W[p.kind] || 1), h = wcm * CROP[p.kind][3] / CROP[p.kind][2];
           var z0 = p.inShelf ? p.inShelf.cm : MOUNT[p.kind] || 0, bx = EX(d.u, p.key) - wcm / 2, by = EZ(z0) - h * (1 - (ART_FOOT[p.kind] || 0));
-          if (p.kind === 'purifier' && on && !o.lite) sv('ellipse', { cx: f1(EX(d.u, p.key)), cy: f1(by + h * .3), rx: f1(wcm * 1.1), ry: f1(h * .7), fill: grad(c, .5) }, svg);
-          artEl(svg, p.kind, { on: on, color: c }, bx, by, wcm, h); b2 = [bx, by, wcm, h];
+          if (p.kind === 'purifier' && on && !o.lite) sv('ellipse', { cx: f1(EX(d.u, p.key)), cy: f1(by + h * .3), rx: f1(wcm * 1.1), ry: f1(h * .7), fill: grad(c, .5) }, ig);
+          artEl(ig, p.kind, { on: on, color: c }, bx, by, wcm, h); b2 = [bx, by, wcm, h];
         } else return;
         boxes[p.key] = b2;
       });
