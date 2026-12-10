@@ -987,6 +987,7 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
   background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); }
 .fp-b.on { background: rgba(255, 255, 255, .85); color: #12141f; }
 .fp-round { width: 2.4rem; padding: 0; display: grid; place-items: center; font-size: 1rem; }
+.fp-ht-target { min-width: 4.2rem; text-align: center; font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }   /* v44.8: a radiator's target */
 .fp-big { width: 3rem; height: 3rem; background: #fff; color: #12141f; }
 .fp-link { background: transparent; border-color: transparent; padding: 0 .4rem; color: var(--accent-text, #9fbaf7); }
 .fp-b.focusable:focus, .fp-sw.focusable:focus { outline: none; transform: scale(1.08); box-shadow: 0 0 0 .18rem #fff; }

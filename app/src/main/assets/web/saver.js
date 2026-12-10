@@ -32,6 +32,11 @@
     var f = document.createDocumentFragment();
     var wx = $('saverWeather');                           // v35.5: the full weather (now, hours, days)
     if (wx) { var wh = Z.weatherSaver ? Z.weatherSaver() : ''; if (wx.dataset.sig !== wh) { wx.dataset.sig = wh; wx.innerHTML = wh; } }
+    // v44.8: this TV's room – its temperature from the radiator thermostat, and whether it heats now
+    var here = Z.state && /schlaf|bed/i.test(Z.state.room || '') ? 'bed' : 'living';
+    var rt = Z.floorplan && Z.floorplan.roomTemps ? Z.floorplan.roomTemps()[here] : null;
+    if (rt) f.appendChild(row('thermometer', String(rt.temp).replace('.', ',') + ' °C im ' + (here === 'bed' ? 'Schlafzimmer' : 'Wohnzimmer'),
+      rt.off ? 'Heizung aus' : (rt.heating ? 'Heizt · ' : '') + 'Ziel ' + String(rt.target).replace('.', ',') + ' °C', rt.heating ? '#ff9a5c' : null));
     var c = Z.calendarNext && Z.calendarNext();
     if (c) f.appendChild(row('calendar', c.title, c.when, c.color));
     var rb = Z.robot && Z.robot.status();                  // v37: the robot vacuum, while it works or needs help
@@ -50,6 +55,8 @@
     if (sb && sb.on && !sb.offline) parts.push('Soundbar an');
     var x = Z.xbox && Z.xbox.status();
     if (x && (x.on || x.onTv)) parts.push('Xbox an');
+    var hr = Z.floorplan && Z.floorplan.roomTemps ? Z.floorplan.roomTemps() : {}, hn = Object.keys(hr).filter(function (k) { return hr[k].heating; }).length;   // v44.8
+    if (hn) parts.push(hn === 1 ? 'Heizung läuft in 1 Raum' : 'Heizung läuft in ' + hn + ' Räumen');
     var cap = $('saverPlanCap');
     var rs = Z.robot && Z.robot.status();                // v40.1: the robot first while it cleans
     if (rs && rs.cleaning) parts = [rs.name + ' putzt' + (Z.plan_robotRoom && Z.plan_robotRoom() ? ' · ' + Z.plan_robotRoom() : ''), rs.detail || '', rs.battery != null ? rs.battery + ' %' : ''].filter(Boolean);

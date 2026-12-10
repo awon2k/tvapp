@@ -715,6 +715,57 @@ public class WebBridge {
     @JavascriptInterface
     public void syncTestStop() { SyncBridge.stop(); }
 
+    // ------------------------------------------------------------------ v44.8: the Kasa hub and its radiator thermostats
+
+    private KasaHub kasa;
+    private String kasaKey = "";
+
+    /** Who answers TP-Link's discovery (UDP 20002) – broadcast, or one address. JSON [{ip, type, model, scheme, https, port, lv}]. */
+    @JavascriptInterface
+    public void kasaDiscover(final int id, final String ip, final int ms) {
+        worker.execute(() -> {
+            try { deliver(id, true, KasaHub.discover(ip, Math.max(500, Math.min(ms, 5000)))); }
+            catch (Exception e) { deliver(id, false, String.valueOf(e.getMessage())); }
+        });
+    }
+
+    /** One call to the hub: op "children" (all thermostats), "set" (arg: {"id":…, "params":{…}}) or "info".
+     *  cfgJson {ip, scheme, https, port, lv, user, pass} – the session is kept while it stays the same. */
+    @JavascriptInterface
+    public void kasaCall(final int id, final String cfgJson, final String op, final String arg) {
+        kasaWorker.execute(() -> {
+            try {
+                String ip = KasaHub.str(cfgJson, "ip"), user = KasaHub.str(cfgJson, "user"), pass = KasaHub.str(cfgJson, "pass");
+                String key = ip + "|" + KasaHub.str(cfgJson, "scheme") + "|" + KasaHub.hex(KasaHub.sha256((user + "\n" + pass).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                if (kasa == null || !key.equals(kasaKey)) {
+                    if (!ip.matches("\\d{1,3}(\\.\\d{1,3}){3}")) throw new Exception("Keine Hub-Adresse");
+                    kasa = new KasaHub(ip, user, pass).use(KasaHub.str(cfgJson, "scheme"), "true".equals(KasaHub.raw(cfgJson, "https")),
+                            KasaHub.num(KasaHub.raw(cfgJson, "port"), 0), KasaHub.num(KasaHub.raw(cfgJson, "lv"), 2));
+                    kasaKey = key;
+                }
+                String out;
+                if ("children".equals(op)) out = kasa.children();
+                else if ("info".equals(op)) out = kasa.hubInfo();
+                else if ("set".equals(op)) {
+                    String dev = KasaHub.str(arg, "id"), params = KasaHub.obj(arg, "params");
+                    if (dev.isEmpty() || params.isEmpty() || !params.matches("\\{\"(target_temp|frost_protection_on|temp_offset|child_protection)\":(-?\\d+(\\.\\d+)?|true|false)\\}"))
+                        throw new Exception("Ungültige Einstellung");
+                    out = kasa.setChild(dev, params);
+                } else throw new Exception("Unbekannt: " + op);
+                if (!kasa.log.isEmpty()) { for (String l : kasa.log) EventLog.add(activity, "Heizung: " + l); kasa.log.clear(); }
+                deliver(id, true, out);
+            } catch (KasaHub.AuthError e) {
+                kasa = null; kasaKey = "";
+                deliver(id, false, "auth:" + e.getMessage());
+            } catch (Exception e) {
+                if (kasa != null && !kasa.log.isEmpty()) { for (String l : kasa.log) EventLog.add(activity, "Heizung: " + l); kasa.log.clear(); }
+                deliver(id, false, String.valueOf(e.getMessage()));
+            }
+        });
+    }
+    /** One at a time to the hub (its session counter must not be raced). */
+    private final java.util.concurrent.ExecutorService kasaWorker = java.util.concurrent.Executors.newSingleThreadExecutor();
+
     /** Keeps the Fire TV from going to sleep while TV2K wants it awake (Android's "keep screen on" for this window). */
     @JavascriptInterface
     public void keepAwake(final boolean on) {
