@@ -94,10 +94,10 @@
     // the soundbar's two rear speakers, left and right of the couch against the back wall (seen from the couch, looking at the TV):
     // the left one in line with the left edge of the TV – v44: since the air purifier stands there, just right of it
     { key: 'rear-l', mode: 'musik', room: 'living', kind: 'rear', x: 266, y: 70, z: 41, label: 'Rear links', sub: true, minor: true, draw: { box: [254, 22, 278, 40] } },   // v44.1: right of the shelf (seen from the couch)
-    // v44.2: the GoveeLife Mini Air Purifier (H7127, Ø 16 cm, 27 cm high) stands in the shelf (Regal): the middle column, the third
-    // compartment from the bottom (≈ 65 cm up), seen from the couch's side
-    { key: 'purifier', mode: 'musik', room: 'living', kind: 'purifier', x: 400, y: 105, z: 65, label: 'Luftreiniger', match: /luft|purif|reinig/i,
-      draw: { box: [386, 91, 414, 119] }, cm: [16, 27], inShelf: { key: 'regal', cm: 65 } },
+    // v44.9: the Levoit Eleva 300X (Ø 23.8 cm, 38.3 cm high, VeSync cloud – levoit.js) replaces the Govee H7127. Too tall for the
+    // shelf: it stands on the floor right in front of the shelf's free end, as its continuation into the room (centred on the shelf)
+    { key: 'purifier', mode: 'musik', room: 'living', kind: 'purifier', x: 400, y: 232, z: 19, label: 'Luftreiniger', match: /luft|purif|reinig|eleva|levoit/i,
+      draw: { box: [380, 211, 421, 252] }, cm: [24, 38] },
     { key: 'rear-r', mode: 'musik', room: 'living', kind: 'rear', x: 40, y: 70, z: 41, label: 'Rear rechts', sub: true, minor: true, draw: { box: [28, 22, 52, 40] } },
     { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tv', x: 185, y: 581, z: 40, label: 'Fernseher Schlafzimmer', minor: true, draw: { box: [80, 578, 290, 584] }, cm: [123, 71],   // Fire TV 4-Series 55", flat on the wall
       bar: { cm: [100, 7], gap: 12, sub: true } },   // v42: a Samsung soundbar 12 cm below it (model open: 100 cm wide assumed), its sub on the floor below
@@ -826,7 +826,7 @@
     return list.filter(function (x) { return pl.match && pl.match.test(x.name); })[0] || list[0] || null;
   }
   function purifierText(pu) {
-    if (!pu) return 'in Govee nicht gefunden';
+    if (!pu) return Z.levoit && Z.levoit.status().linked ? 'im VeSync-Konto nicht gefunden' : 'VeSync nicht angemeldet';
     if (pu.offline) return 'nicht erreichbar';
     var tm = pu.timer ? ' · ' + (pu.timer.on ? 'an' : 'aus') + ' um ' + new Date(pu.timer.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
     if (!pu.on) return 'aus' + tm;
@@ -1210,7 +1210,7 @@
   function musicToggle(pl) {                                                   // OK on a music device: play / pause
     if (pl.kind === 'purifier') {                                             // v44: OK switches the air purifier
       var pu = purifierOf(pl);
-      if (!pu) return Z.toast('Luftreiniger: in Govee nicht gefunden – Handy-App → Mehr → Geräte → Govee → Suchen');
+      if (!pu) return Z.toast('Luftreiniger: ' + purifierText(pu) + ' – Handy-App → Einstellungen → Geräte & Konten → Luftreiniger');
       if (pu.offline) return Z.toast(pu.name + ' ist nicht erreichbar');
       var pp = Z.purifier.power(pu.id, !pu.on); if (pp && pp.then) pp.then(update); update(); return;
     }

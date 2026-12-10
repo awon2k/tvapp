@@ -42,6 +42,7 @@
       next: Z.calendarNext ? Z.calendarNext() : null,
       xbox: Z.xbox ? Z.xbox.status() : null,
       purifier: Z.purifier ? Z.purifier.list() : [],                     // v44: the GoveeLife air purifier
+      levoit: Z.levoit ? Z.levoit.status() : null,                       // v44.9: the VeSync login state – never the token or the hash
       heating: Z.heating ? Object.assign(Z.heating.status(), { rooms: Z.floorplan && Z.floorplan.roomTemps ? Z.floorplan.roomTemps() : {} }) : null,   // v44.8: never the password
       settings: {
         planLook: Z.plan ? Z.plan.look() : '', planDevices: Z.plan ? Z.plan.devices() : '',   // v41: the floor plan's look – the phone draws the same
@@ -133,6 +134,9 @@
     'heat.step': function (a) { if (Z.heating) { var p = Z.heating.step(String(a.id), +a.dir); publish(); p.then(publish); } },
     'heat.boost': function (a) { if (Z.heating) { var p = Z.heating.boost(String(a.id)); publish(); p.then(publish); } },
     'heat.power': function (a) { if (Z.heating) { var p = Z.heating.frost(String(a.id), !a.on); publish(); p.then(publish); } },
+    'vs.login': function (a) { if (Z.levoit) { var p = Z.levoit.login(a.user, a.pass); publish(); p.then(publish); } },   // v44.9: Levoit (VeSync)
+    'vs.logout': function () { if (Z.levoit) { Z.levoit.logout(); publish(); } },
+    'vs.refresh': function () { if (Z.levoit) Z.levoit.refresh().then(publish); },
     'purifier.timer': function (a) { if (Z.purifier) Z.purifier.timer(String(a.id), Math.max(0, Math.min(1440, +a.minutes || 0))); publish(); },
     'lights.all': function (a) { Z.lightsAll(!!a.on); },
     'mood': function (a) { Z.lights.applyMood(a.id); },

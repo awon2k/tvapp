@@ -763,6 +763,36 @@ public class WebBridge {
             }
         });
     }
+    // ------------------------------------------------------------------ v44.9: the Levoit air purifier (VeSync cloud)
+
+    /** op "login" (p1 e-mail, p2 password, p3 country, p4 terminal id) → {token, accountId, country, region, pwHash}:
+     *  the password is hashed here and only the hash goes back. "relogin": the same with p2 = that hash.
+     *  "devices" (auth). "bypass" (auth, p1 cid, p2 configModule, p3 method, p4 data JSON). */
+    @JavascriptInterface
+    public void vesyncCall(final int id, final String op, final String auth, final String p1, final String p2, final String p3, final String p4) {
+        kasaWorker.execute(() -> {
+            try {
+                String out;
+                if ("login".equals(op) || "relogin".equals(op)) {
+                    String hash = "login".equals(op) ? VeSync.md5Hex(p2 == null ? "" : p2) : String.valueOf(p2);
+                    if (!hash.matches("[0-9a-f]{32}")) throw new Exception("Ungültige Anmeldung");
+                    String r = VeSync.login(p1, hash, p3 == null || p3.isEmpty() ? "DE" : p3, p4 == null ? "" : p4);
+                    out = r.substring(0, r.length() - 1) + ",\"pwHash\":\"" + hash + "\"}";
+                } else if ("devices".equals(op)) out = VeSync.devices(auth);
+                else if ("bypass".equals(op)) {
+                    if (p3 == null || !p3.matches("getPurifierStatus|setSwitch|setPurifierMode|setLevel|addTimerV2|delTimerV2|getTimer|setDisplay|setChildLock"))
+                        throw new Exception("Nicht erlaubt: " + p3);
+                    out = VeSync.bypass(auth, p1, p2, p3, p4);
+                } else throw new Exception("Unbekannt: " + op);
+                deliver(id, true, out);
+            } catch (Exception e) {
+                String m = String.valueOf(e.getMessage());
+                if (!m.startsWith("token:")) EventLog.add(activity, "Luftreiniger: " + m.replaceFirst("^auth:", ""));
+                deliver(id, false, m);
+            }
+        });
+    }
+
     /** One at a time to the hub (its session counter must not be raced). */
     private final java.util.concurrent.ExecutorService kasaWorker = java.util.concurrent.Executors.newSingleThreadExecutor();
 
