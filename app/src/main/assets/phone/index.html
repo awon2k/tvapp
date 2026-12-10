@@ -670,6 +670,8 @@ body.typing .tabbar { display: none; }
   <div class="setpane" data-p="news"><div class="card set" id="setNews"></div></div>
   <div class="setpane" data-p="cal"><div class="card set" id="setCal"></div></div>
   <div class="setpane" data-p="dev">
+    <div class="lbl">Auf allen Fernsehern</div>
+    <div class="card set" id="setAcct"></div>
     <div class="lbl">Hisense-Fernseher</div>
     <div class="card set" id="setHs"></div>
     <div class="lbl">Samsung-Soundbar</div>
@@ -2506,7 +2508,7 @@ body.typing .tabbar { display: none; }
     renderWidgetRows();
     // guest Wi-Fi: QR code in the corner of the Wohnung card
     var gw = $('setGuest'); gw.innerHTML = '';
-    var gi2 = item(snap.guestWifi ? 'QR-Code für „' + snap.guestWifi + '“ ist auf der Wohnung-Karte' : 'Noch kein Gäste-WLAN', 'Gäste scannen den Code mit der Kamera und sind im WLAN. Das Passwort bleibt auf dem Fernseher.');
+    var gi2 = item(snap.guestWifi ? 'QR-Code für „' + snap.guestWifi + '“ ist auf der Wohnung-Karte' : 'Noch kein Gäste-WLAN', 'Gäste scannen den Code mit der Kamera und sind im WLAN. Das Passwort bleibt auf den Fernsehern.');
     gi2.classList.add('col');
     var ssid = draft(el('input', 'field'), 'gssid'); ssid.placeholder = 'WLAN-Name'; ssid.autocapitalize = 'off'; ssid.autocomplete = 'off';
     var gpw = draft(el('input', 'field'), 'gpass'); gpw.placeholder = 'Passwort (leer = offenes WLAN)'; gpw.autocapitalize = 'off'; gpw.autocomplete = 'off'; gpw.style.marginTop = '8px';
@@ -2588,6 +2590,7 @@ body.typing .tabbar { display: none; }
     renderHs();
     renderSt();
     renderRobotSet();
+    renderAcctSet();
     renderHeatSet();
     renderVsSet();
     renderBle();
@@ -2995,6 +2998,23 @@ body.typing .tabbar { display: none; }
     if (s.message) c.appendChild(el('div', 'note err', esc(s.message)));
     box.appendChild(c);
   }
+  // v46: accounts are shared by all TVs (AccountSync on the TVs) – here only where they were last matched
+  function renderAcctSet() {
+    var box = $('setAcct'), a = snap.accounts;
+    if (!box) return;
+    box.innerHTML = '';
+    if (a == null) { box.appendChild(item('TV2K am Fernseher aktualisieren', '')); return; }
+    var head = item('Einmal anmelden – überall da', 'Govee, Heizung, Luftreiniger, Roborock, Spotify, Kalender und Gäste-WLAN gelten auf jedem Fernseher mit TV2K. Hisense, Soundbar und Bluetooth-Lichter gehören zum jeweiligen Fernseher.');
+    head.classList.add('col');
+    box.appendChild(head);
+    if (!a.length) { box.appendChild(item('Noch kein anderer Fernseher gefunden', 'Sobald ein zweiter Fernseher mit TV2K im WLAN ist, gleichen sie sich ab.')); return; }
+    a.forEach(function (t) {
+      var when = t.at ? Math.max(0, Math.round((Date.now() - t.at) / 60000)) : -1;
+      var sub = t.msg ? esc(t.msg) + (when >= 0 ? ' · zuletzt vor ' + (when < 1 ? 'weniger als 1 Min.' : when + ' Min.') : '')
+        : when < 1 ? 'abgeglichen · gerade eben' : 'abgeglichen · vor ' + (when < 120 ? when + ' Min.' : Math.round(when / 60) + ' Std.');
+      box.appendChild(item(esc(t.name || 'Fernseher'), sub));
+    });
+  }
   // v44.8: the radiators – sign in with the TP-Link account (it stays on the TV), the hub, a test
   function renderHeatSet() {
     var box = $('setHeat'), h = snap.heating;
@@ -3019,7 +3039,7 @@ body.typing .tabbar { display: none; }
       if (lines) box.appendChild(lines); else if (note) box.appendChild(note);
       return;
     }
-    var c = el('div', 'item col', '<span>Mit dem TP-Link-Konto verbinden<small>Der Kasa-Hub lässt TV2K nur mit der Anmeldung des TP-Link-Kontos (wie in der Kasa-App) heran. Sie geht nur hier im WLAN an den Fernseher und bleibt dort – das Handy zeigt sie danach nicht mehr.</small></span>');
+    var c = el('div', 'item col', '<span>Mit dem TP-Link-Konto verbinden<small>Der Kasa-Hub lässt TV2K nur mit der Anmeldung des TP-Link-Kontos (wie in der Kasa-App) heran. Sie geht nur hier im WLAN an den Fernseher und bleibt auf den Fernsehern (verschlüsselt an die anderen weitergereicht) – das Handy zeigt sie danach nicht mehr.</small></span>');
     c.appendChild(el('ol', 'steps', '<li>In der Kasa-App unter <b>Me → Third-Party Compatibility</b> einschalten.</li><li>E-Mail und Passwort des <b>TP-Link-Kontos</b> eingeben, <b>Verbinden</b>.</li><li>TV2K sucht den Hub im WLAN und liest die Thermostate.</li>'));
     var mail = draft(el('input', 'field'), 'kasamail'); mail.type = 'email'; mail.placeholder = 'E-Mail (TP-Link-Konto)'; mail.autocomplete = 'username'; mail.style.marginTop = '10px';
     var pw = el('input', 'field'); pw.type = 'password'; pw.placeholder = 'Passwort'; pw.autocomplete = 'current-password'; pw.style.marginTop = '8px';
@@ -3052,7 +3072,7 @@ body.typing .tabbar { display: none; }
       if (note) box.appendChild(note);
       return;
     }
-    var c = el('div', 'item col', '<span>Mit dem VeSync-Konto verbinden<small>Levoit lässt sich nur über seine Cloud steuern. TV2K meldet sich dort an wie die VeSync-App. Das Passwort geht nur hier im WLAN an den Fernseher, der davon nur einen Hash behält.</small></span>');
+    var c = el('div', 'item col', '<span>Mit dem VeSync-Konto verbinden<small>Levoit lässt sich nur über seine Cloud steuern. TV2K meldet sich dort an wie die VeSync-App. Das Passwort geht nur hier im WLAN an den Fernseher, der davon nur einen Hash behält – die anderen Fernseher bekommen ihn verschlüsselt.</small></span>');
     c.appendChild(el('ol', 'steps', '<li>Den Luftreiniger in der <b>VeSync-App</b> hinzufügen.</li><li>E-Mail und Passwort des <b>VeSync-Kontos</b> eingeben, <b>Verbinden</b>.</li>'));
     var mail = draft(el('input', 'field'), 'vsmail'); mail.type = 'email'; mail.placeholder = 'E-Mail (VeSync-Konto)'; mail.autocomplete = 'username'; mail.style.marginTop = '10px';
     var pw = el('input', 'field'); pw.type = 'password'; pw.placeholder = 'Passwort'; pw.autocomplete = 'current-password'; pw.style.marginTop = '8px';

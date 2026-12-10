@@ -987,6 +987,13 @@ public class WebBridge {
     public void setPref(String key, String value) {
         if (value == null) prefs().edit().remove("web_" + key).apply();
         else prefs().edit().putString("web_" + key, value).apply();
+        if (AccountSync.isShared(key)) AccountSync.changedHere(activity);   // v46: the other TVs take it over
+    }
+
+    /** v46: with which TVs the accounts were last matched (for the phone). */
+    @JavascriptInterface
+    public String accountSync() {
+        return AccountSync.status();
     }
 
     // ------------------------------------------------------------------ helpers

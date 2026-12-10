@@ -101,11 +101,19 @@ final class Roborock {
         return info(c).toString();
     }
 
-    static void logout(Context c) {
+    /** v46: the login changed (taken over from another TV): open the connections afresh. */
+    static void dropConnections() {
         if (local != null) local.close();
         local = null;
         synchronized (Roborock.class) { if (cloudMap != null) cloudMap.close(); cloudMap = null; cloudMapKey = null; }
+    }
+
+    static void logout(Context c) {
+        dropConnections();
+        String dev = prefs(c).getString("device", null);
         prefs(c).edit().clear().apply();
+        if (dev != null) prefs(c).edit().putString("device", dev).apply();   // v46: this TV's client id stays
+        AccountSync.changedHere(c);                              // v46: signed out on the other TVs too
     }
 
     /** Robots and room names from the Roborock account. */
@@ -146,6 +154,7 @@ final class Roborock {
         JSONArray rr = res.optJSONArray("rooms");
         for (int i = 0; rr != null && i < rr.length(); i++) rooms.put(String.valueOf(rr.getJSONObject(i).opt("id")), rr.getJSONObject(i).optString("name"));
         p.edit().putString("robots", robots.toString()).putString("rooms", rooms.toString()).apply();
+        AccountSync.changedHere(c);                              // v46: signed in (or rooms changed): the other TVs take it over
     }
 
     // ------------------------------------------------------------------ the robot in the home network

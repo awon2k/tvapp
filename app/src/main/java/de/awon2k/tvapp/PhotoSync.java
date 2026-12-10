@@ -60,7 +60,10 @@ final class PhotoSync {
         return true;
     }
 
-    static boolean houseOk(Context c, String given) {
+    /** v46: the other TV proves it has the key (AccountSync.proof, bound to the path and the minute) – the key itself no
+     *  longer goes over the network. Before v46 the key was sent as it is; still taken from a TV not yet updated. */
+    static boolean houseOk(Context c, String given, String path) {
+        if (given != null && given.startsWith("h1.")) return AccountSync.proofOk(houseKey(c), given, path, System.currentTimeMillis());
         if (given == null || given.length() != 32) return false;
         String k = houseKey(c);
         int diff = 0;                                            // constant time
@@ -304,7 +307,7 @@ final class PhotoSync {
         con.setConnectTimeout(2000);
         con.setReadTimeout(20000);
         con.setRequestMethod(method);
-        con.setRequestProperty("X-House", key);
+        con.setRequestProperty("X-House", AccountSync.proof(key, path, System.currentTimeMillis()));   // v46: a proof, not the key
         if ("POST".equals(method)) { con.setDoOutput(true); con.setFixedLengthStreamingMode(0); con.getOutputStream().close(); }
         return con;
     }
