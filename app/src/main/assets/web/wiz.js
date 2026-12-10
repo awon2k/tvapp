@@ -209,7 +209,66 @@
     if (!cfg.noDim) items.push({ icon: 'sliders', label: 'Helligkeit: ' + (st.dim || '–') + ' %', run: function () { setTimeout(function () {
       Z.options('Ambilight · Helligkeit', [10, 25, 50, 75, 100].map(function (b) { return { icon: 'sun', label: b + ' %', run: function () { setBrightness(b); } }; }));
     }, 60); } });
+    if (N && N.syncTest && cfg.ip) items.push({ icon: 'info', label: 'Test: Regal LED mitsyncen (1 Min.)', run: function () { setTimeout(syncTest, 60); } });
     Z.options(NAME + ' · ' + i.text, items);
+  }
+
+  // ------------------------------------------------------------ v44.7: can the Regal LED (Govee, "LAN-Steuerung" on) follow the box?
+  // One minute: TV2K shows changing colours full-screen (they pass through the box when the Fire TV is plugged into it),
+  // asks the box several times a second what it shows, listens for what it pushes, and sends every colour it reveals to
+  // the light over the LAN. The result goes to a small menu, the box's answers to the event log.
+  var TEST_S = 60, TEST_COLS = ['#ff1e1e', '#1eff3c', '#1e5aff', '#ffd21e', '#ff1ee6', '#1ee6ff', '#ff8c1e', '#ffffff'];
+  function syncTest() {
+    if (!N || !N.syncTest || !N.goveeLanScan) return Z.toast('Der Test geht nur auf dem Fire TV');
+    if (!cfg.ip) return Z.toast('Ambilight nicht gefunden');
+    Z.toast('Suche die Regal LED im WLAN …');
+    Z.nativeAsync('goveeLanScan', 2500).then(JSON.parse).then(function (list) {
+      log('Govee im LAN: ' + JSON.stringify(list || []));
+      var light = (list || []).filter(function (d) { return /^H612F$/i.test(d.sku || ''); })[0] || null;
+      if (!light) Z.toast((list && list.length ? 'Regal LED nicht dabei' : 'Kein Govee-Licht im LAN') + ' – der Test prüft nur die Box');
+      var run = function () {
+        var hide = colourShow();
+        return Z.nativeAsync('syncTest', cfg.ip, light ? light.ip : '', TEST_S).then(function (t) { hide(); testReport(JSON.parse(t), light); },
+          function (e) { hide(); Z.toast('Sync-Test: ' + e.message); });
+      };
+      if (modeOf(st.raw) === 'sync') return run();
+      return toSync().then(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }); }).then(run);
+    }).catch(function (e) { Z.toast('Sync-Test: ' + e.message); });
+  }
+  /** Full-screen colours for the test; any key or ZURÜCK hides them (the test goes on). Returns hide(). */
+  function colourShow() {
+    var d = document.createElement('div'), n = 0, left = TEST_S, gone = false;
+    d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3rem;transition:background .4s;font:600 1.3rem/1.4 sans-serif;color:#000;text-shadow:0 0 6px rgba(255,255,255,.7)';
+    var cap = document.createElement('div'); d.appendChild(cap); document.body.appendChild(d);
+    var tick = function () { d.style.background = TEST_COLS[n++ % TEST_COLS.length]; cap.textContent = 'Sync-Test läuft · noch ' + left + ' s · eine Taste blendet das Bild aus, der Test läuft weiter'; };
+    tick();
+    var t1 = setInterval(tick, 2500), t2 = setInterval(function () { left = Math.max(0, left - 1); }, 1000);
+    var backWas = window.tvBack;
+    var hide = function () {
+      if (gone) return; gone = true;
+      clearInterval(t1); clearInterval(t2); window.removeEventListener('keydown', key, true);
+      if (window.tvBack === back) window.tvBack = backWas;
+      if (d.parentNode) d.parentNode.removeChild(d);
+    };
+    var key = function (e) { e.preventDefault(); e.stopImmediatePropagation(); hide(); };
+    var back = function () { hide(); };
+    window.addEventListener('keydown', key, true);
+    window.tvBack = back;
+    return hide;
+  }
+  function testReport(r, light) {
+    var pk = r.packets || {}, total = Object.keys(pk).reduce(function (s, k) { return s + pk[k]; }, 0);
+    var lines = [];
+    if (!total) lines.push(['close', 'Die Box hat nicht geantwortet']);
+    else if (r.colours > 3) lines.push(['star', 'Die Box verrät ihre Farben: ' + r.colours + ' verschiedene in ' + r.seconds + ' s']);
+    else if (r.withColour) lines.push(['info', 'Die Box meldet eine Farbe, die sich kaum ändert (' + r.colours + ') – wohl nicht das Bild']);
+    else lines.push(['close', 'Die Box verrät während TV-Sync keine Farben']);
+    if (light) lines.push(['palette', r.sent ? 'An die Regal LED geschickt: ' + r.sent + ' Farben' : 'An die Regal LED ging nichts']);
+    else lines.push(['palette', 'Regal LED nicht im LAN gefunden – LAN-Steuerung an?']);
+    lines.push(['info', 'Antworten: ' + (Object.keys(pk).map(function (k) { return k + ' ' + pk[k]; }).join(' · ') || 'keine')]);
+    lines.push(['info', 'Einzelheiten: Handy → Dieser Fernseher → Protokoll']);
+    log('Sync-Test Ergebnis: ' + JSON.stringify({ packets: pk, withColour: r.withColour, colours: r.colours, sent: r.sent, light: !!light }));
+    Z.options('Sync-Test · Ergebnis', lines.map(function (x) { return { icon: x[0], label: x[1], run: function () { } }; }));
   }
   function read() {
     if (DEMO || !cfg.ip) return;
