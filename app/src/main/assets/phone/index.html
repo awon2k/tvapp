@@ -649,7 +649,7 @@ body.typing .tabbar { display: none; }
     <div class="lbl">Geräte</div>
     <div class="setlist">
     <button data-p="tv" style="--tc:#3b82f6"><span class="sic" data-ic="tv"></span><span class="stxt"><span>Dieser Fernseher</span><small>Raum, Wach bleiben, Kontrollzentrum, Version</small></span></button>
-    <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Soundbar, Saugroboter, Heizung, Spotify</small></span></button>
+    <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Soundbar, Saugroboter, Heizung, Luftreiniger, Spotify</small></span></button>
     <button data-p="lightsGo" style="--tc:#eab308"><span class="sic" data-ic="bulb"></span><span class="stxt"><span>Lichter</span><small>Govee, Bluetooth, von anderem Fernseher übernehmen</small></span></button>
     </div>
     <div class="lbl">Hilfe</div>
@@ -678,6 +678,8 @@ body.typing .tabbar { display: none; }
     <div class="card set" id="setRobot"></div>
     <div class="lbl">Heizung (Kasa)</div>
     <div class="card set" id="setHeat"></div>
+    <div class="lbl">Luftreiniger (Levoit)</div>
+    <div class="card set" id="setVs"></div>
     <div class="lbl">Spotify – wo die Musik spielt</div>
     <div class="card set" id="setSpotify"></div>
   </div>
@@ -1496,7 +1498,7 @@ body.typing .tabbar { display: none; }
 
   // ---------------------------------------------------------------- v31: home – the flat as a plan, scenes, what plays
   // where each device sits on the phone's plan (seen from above; some are moved apart so every one can be tapped)
-  var HPOS = { 'tv-living': [205, 500], soundbar: [95, 505], xbox: [330, 505], 'rear-l': [250, 80], 'rear-r': [70, 80], purifier: [400, 150], regal: [420, 40],
+  var HPOS = { 'tv-living': [205, 500], soundbar: [95, 505], xbox: [330, 505], 'rear-l': [250, 80], 'rear-r': [70, 80], purifier: [400, 245], regal: [420, 40],
     ambi: [140, 690], 'ambi-living': [255, 395], 'tv-bed': [225, 640], rope: [540, 820], strip1: [475, 975], strip2: [325, 975], robot: [52, 360],
     'heat-wz-r': [40, 160], 'heat-wz-l': [40, 455], 'heat-sz': [40, 776], 'heat-bz': [850, 1000], 'heat-k': [798, 45] };   // v44.8: the radiators
   var KIND_IC = { bulb: 'bulb', ambi: 'tv', rope: 'sparkles', strip: 'bulb', tv: 'tv', soundbar: 'speaker', rear: 'speaker', xbox: 'gamepad', sonos: 'music', robot: 'vacuum', purifier: 'wind', shelf: 'bulb', radiator: 'thermo' };
@@ -2002,7 +2004,7 @@ body.typing .tabbar { display: none; }
   /** v44: the air purifier – on/off, its levels and modes, a timer, the filter. quick: the short version under the plan. */
   var PU_TIMERS = [[30, 'Aus in 30 Min'], [60, 'Aus in 1 Std'], [120, 'Aus in 2 Std'], [240, 'Aus in 4 Std'], [480, 'Aus in 8 Std']];
   function puControls(box, p, pu, sub, head, before, quick) {
-    if (!pu) { sub.textContent = 'In Govee nicht gefunden – Mehr → Geräte → Govee'; return; }
+    if (!pu) { sub.textContent = snap.levoit && snap.levoit.linked ? 'Im VeSync-Konto nicht gefunden – in der VeSync-App hinzufügen' : 'VeSync nicht angemeldet – Einstellungen → Geräte & Konten → Luftreiniger'; return; }
     var hm = function (t) { return new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
     var now = pu.choices.filter(function (c) { return c.active; })[0];
     sub.textContent = pu.offline ? 'Nicht erreichbar' : (pu.on ? (now ? now.label : 'An') : 'Aus') + (pu.filter != null ? ' · Filter ' + pu.filter + ' %' : '') +
@@ -2587,6 +2589,7 @@ body.typing .tabbar { display: none; }
     renderSt();
     renderRobotSet();
     renderHeatSet();
+    renderVsSet();
     renderBle();
     renderSpotifySet();
   }
@@ -3028,6 +3031,39 @@ body.typing .tabbar { display: none; }
     };
     c.appendChild(mail); c.appendChild(pw); c.appendChild(go);
     if (lines) c.appendChild(lines); else if (note) c.appendChild(note);
+    box.appendChild(c);
+  }
+  // v44.9: the Levoit air purifier – sign in with the VeSync account (only a hash of the password stays on the TV)
+  function renderVsSet() {
+    var box = $('setVs'), v = snap.levoit;
+    if (!box) return;
+    box.innerHTML = '';
+    if (!v) { box.appendChild(item('TV2K am Fernseher aktualisieren', '')); return; }
+    var note = v.msg ? el('div', 'note' + (/Melde an/.test(v.msg) ? '' : ' err'), esc(v.msg)) : null;
+    if (v.linked) {
+      box.appendChild(item('VeSync-Konto', esc(v.user)));
+      (v.devices || []).forEach(function (d) { box.appendChild(item(esc(d.name), esc(d.type) + (d.online ? ' · verbunden' : ' · nicht erreichbar'))); });
+      if (!(v.devices || []).length) box.appendChild(item('Noch kein Luftreiniger', 'In der VeSync-App mit „Add Device“ hinzufügen, dann hier neu laden.'));
+      var row = el('div', 'row');
+      var r = el('button', 'btn primary', 'Neu laden'); r.onclick = function () { busy(4000); act({ a: 'vs.refresh' }); toast('Lade …'); };
+      var off = el('button', 'btn danger', 'Abmelden'); off.onclick = function () { if (confirm('VeSync-Konto aus TV2K entfernen?')) act({ a: 'vs.logout' }); };
+      row.appendChild(r); row.appendChild(off);
+      box.appendChild(item('', '', row));
+      if (note) box.appendChild(note);
+      return;
+    }
+    var c = el('div', 'item col', '<span>Mit dem VeSync-Konto verbinden<small>Levoit lässt sich nur über seine Cloud steuern. TV2K meldet sich dort an wie die VeSync-App. Das Passwort geht nur hier im WLAN an den Fernseher, der davon nur einen Hash behält.</small></span>');
+    c.appendChild(el('ol', 'steps', '<li>Den Luftreiniger in der <b>VeSync-App</b> hinzufügen.</li><li>E-Mail und Passwort des <b>VeSync-Kontos</b> eingeben, <b>Verbinden</b>.</li>'));
+    var mail = draft(el('input', 'field'), 'vsmail'); mail.type = 'email'; mail.placeholder = 'E-Mail (VeSync-Konto)'; mail.autocomplete = 'username'; mail.style.marginTop = '10px';
+    var pw = el('input', 'field'); pw.type = 'password'; pw.placeholder = 'Passwort'; pw.autocomplete = 'current-password'; pw.style.marginTop = '8px';
+    var go = el('button', 'btn primary wide', 'Verbinden'); go.style.marginTop = '10px';
+    go.onclick = function () {
+      var u = mail.value.trim(), p = pw.value;
+      if (!u || !p) return toast('E-Mail und Passwort eingeben');
+      busy(8000); act({ a: 'vs.login', user: u, pass: p }); pw.value = ''; toast('Verbinde …');
+    };
+    c.appendChild(mail); c.appendChild(pw); c.appendChild(go);
+    if (note) c.appendChild(note);
     box.appendChild(c);
   }
   // v37: the Roborock robot vacuum – sign in with the Roborock account (code by e-mail), find the robot

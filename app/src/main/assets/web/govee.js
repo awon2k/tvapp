@@ -1057,14 +1057,7 @@
       };
       return { code: 200, data: [mk('a', 'Neon Rope', 'H61A0'), mk('b', 'LED-Streifen 1', 'H6159'), mk('c', 'LED-Streifen 2', 'H6159'),
         mk('d', 'Glühbirne Schlafzimmer', 'H6008'), mk('e', 'Glühbirne Küche', 'H6008'), mk('f', 'TV Backlight', 'H6199'), mk('g', 'Regal LED', 'H612F'),
-        { device: '11825917', sku: 'H6xxx', deviceName: 'Basic Group Control', capabilities: [{ instance: 'powerSwitch' }] },
-        { device: 'p', sku: 'H7127', deviceName: 'Luftreiniger', type: 'devices.types.air_purifier', capabilities: [   // v44: as Govee lists the H7127
-          { type: 'devices.capabilities.on_off', instance: 'powerSwitch' },
-          { type: 'devices.capabilities.work_mode', instance: 'workMode', parameters: { dataType: 'STRUCT', fields: [
-            { fieldName: 'workMode', options: [{ name: 'gearMode', value: 1 }, { name: 'Custom', value: 2 }, { name: 'Auto', value: 3 }] },
-            { fieldName: 'modeValue', options: [{ name: 'gearMode', options: [{ name: 'Sleep', value: 1 }, { name: 'Low', value: 2 }, { name: 'High', value: 3 }] },
-              { name: 'Custom', defaultValue: 0 }, { name: 'Auto', defaultValue: 0 }] }] } },
-          { type: 'devices.capabilities.property', instance: 'filterLifeTime' }, { type: 'devices.capabilities.property', instance: 'airQuality' }] }] };
+        { device: '11825917', sku: 'H6xxx', deviceName: 'Basic Group Control', capabilities: [{ instance: 'powerSwitch' }] }] };   // v44.9: the H7127 went back – the Levoit is in levoit.js
     }
     if (path === '/device/state' && payload.device === 'p') {
       return { code: 200, payload: { capabilities: [{ instance: 'online', state: { value: true } }, { instance: 'powerSwitch', state: { value: 1 } },
