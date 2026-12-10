@@ -671,6 +671,50 @@ public class WebBridge {
         });
     }
 
+    // ------------------------------------------------------------------ v44.7: Govee over the LAN, and the sync test
+
+    /** Looks for Govee lights with "LAN-Steuerung" on; JSON [{ip, sku}]. */
+    @JavascriptInterface
+    public void goveeLanScan(final int id, final int ms) {
+        worker.execute(() -> {
+            android.net.wifi.WifiManager wifi = (android.net.wifi.WifiManager) activity.getApplicationContext().getSystemService(android.content.Context.WIFI_SERVICE);
+            android.net.wifi.WifiManager.MulticastLock lock = wifi == null ? null : wifi.createMulticastLock("zuhause-govee");
+            try {
+                if (lock != null) { lock.setReferenceCounted(false); lock.acquire(); }
+                deliver(id, true, GoveeLan.scan(ms));
+            } catch (Exception e) {
+                deliver(id, false, String.valueOf(e.getMessage()));
+            } finally {
+                if (lock != null && lock.isHeld()) lock.release();
+            }
+        });
+    }
+
+    /** One command (turn / brightness / colorwc) to a Govee light over the LAN. */
+    @JavascriptInterface
+    public void goveeLanSend(final int id, final String ip, final String body) {
+        worker.execute(() -> {
+            try { GoveeLan.send(ip, body); deliver(id, true, "ok"); } catch (Exception e) { deliver(id, false, String.valueOf(e.getMessage())); }
+        });
+    }
+
+    /** The sync test: for some seconds, what the WiZ sync box says – and its colours passed on to a Govee light (ip may be empty). */
+    @JavascriptInterface
+    public void syncTest(final int id, final String boxIp, final String lightIp, final int seconds) {
+        Thread t = new Thread(() -> {
+            try {
+                deliver(id, true, SyncBridge.run(SelfSetup.ownIp(), boxIp, lightIp, seconds, line -> EventLog.add(activity, line)));
+            } catch (Exception e) {
+                deliver(id, false, String.valueOf(e.getMessage()));
+            }
+        }, "sync-test");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    @JavascriptInterface
+    public void syncTestStop() { SyncBridge.stop(); }
+
     /** Keeps the Fire TV from going to sleep while TV2K wants it awake (Android's "keep screen on" for this window). */
     @JavascriptInterface
     public void keepAwake(final boolean on) {
