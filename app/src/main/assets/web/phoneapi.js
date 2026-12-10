@@ -44,6 +44,7 @@
       purifier: Z.purifier ? Z.purifier.list() : [],                     // v44: the GoveeLife air purifier
       levoit: Z.levoit ? Z.levoit.status() : null,                       // v44.9: the VeSync login state – never the token or the hash
       heating: Z.heating ? Object.assign(Z.heating.status(), { rooms: Z.floorplan && Z.floorplan.roomTemps ? Z.floorplan.roomTemps() : {} }) : null,   // v44.8: never the password
+      accounts: N && N.accountSync ? (function () { try { return JSON.parse(N.accountSync()); } catch (e) { return []; } })() : (DEMO ? [{ name: 'Schlafzimmer', at: Date.now() - 120000, msg: '' }] : null),   // v46: shared with the other TVs
       settings: {
         planLook: Z.plan ? Z.plan.look() : '', planDevices: Z.plan ? Z.plan.devices() : '',   // v41: the floor plan's look – the phone draws the same
         widgets: Z.state.widgets, favStyle: Z.state.favStyle, surface: Z.state.surface, glass: Z.state.glass, cardTint: Z.state.tint, perfMode: Z.state.perf, perfInfo: Z.meta && Z.meta.perfInfo ? Z.meta.perfInfo() : '',
@@ -193,7 +194,8 @@
     'wiz.fade': function (a) { if (Z.ambilight) Z.ambilight.fade(a.which === 'out' ? 'out' : 'in', +a.ms); setTimeout(publish, 900); },   // v40.8
     'wiz.sync': function (a) { if (Z.ambilight) { var p = Z.ambilight.sync(a.id ? +a.id : 0); if (p && p.then) p.then(publish); } setTimeout(publish, 1200); },
     'wiz.forget': function () { if (Z.ambilight) Z.ambilight.forget(); publish(); },
-    'lights.reload': function () { Z.toast('Lichter übernommen – lädt neu'); setTimeout(function () { location.reload(); }, 900); }
+    'lights.reload': function () { Z.toast('Lichter übernommen – lädt neu'); setTimeout(function () { location.reload(); }, 900); },
+    'accounts.reload': function () { Z.toast('Konten vom anderen Fernseher übernommen'); setTimeout(function () { location.reload(); }, 1200); }   // v46
   };
 
   // Messages from the phone server (MainActivity → __phoneChanged). Photos and pages stay with background.js.

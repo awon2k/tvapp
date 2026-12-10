@@ -115,6 +115,7 @@ final class PhoneServer {
         st.setDaemon(true);
         st.start();
         PhotoSync.start(ctx, listener);                        // v37.5: photos shared with the other TVs
+        AccountSync.start(ctx, listener);                      // v46: accounts shared with the other TVs
     }
     private volatile ServerSocket secure;
 
@@ -429,8 +430,9 @@ final class PhoneServer {
             boolean local = sock.getInetAddress().isLoopbackAddress();
             String given = headers.containsKey("x-pin") ? headers.get("x-pin") : params.get("pin");
             // v37.5: the other TVs (house key) may only read and poke the shared photos
-            boolean house = !local && headers.containsKey("x-house") && PhotoSync.houseOk(ctx, headers.get("x-house"))
-                    && (path.startsWith("/photos/") || "/api/sync/manifest".equals(path) || "/api/sync/poke".equals(path));
+            boolean house = !local && headers.containsKey("x-house") && PhotoSync.houseOk(ctx, headers.get("x-house"), path)
+                    && (path.startsWith("/photos/") || "/api/sync/manifest".equals(path) || "/api/sync/poke".equals(path)
+                        || "/api/accounts/sync".equals(path) || "/api/accounts/poke".equals(path));   // v46: + the shared accounts (sealed)
             if (!local && !house && !checkPin(given)) { send(out, 401, "application/json", "{\"error\":\"pin\"}".getBytes(StandardCharsets.UTF_8)); return; }
 
             if (certUpload) {
@@ -500,6 +502,9 @@ final class PhoneServer {
             // v37.5: shared photos between the TVs
             if ("GET".equals(method) && "/api/sync/manifest".equals(path)) { json(out, PhotoSync.manifest(ctx)); return; }
             if ("POST".equals(method) && "/api/sync/poke".equals(path)) { PhotoSync.soon(ctx, listener, 1500); json(out, new JSONObject().put("ok", true)); return; }
+            // v46: the accounts shared by all TVs – sealed with the house key; a poke: fetch them soon
+            if ("GET".equals(method) && "/api/accounts/sync".equals(path) && house) { send(out, 200, "text/plain", AccountSync.sealedExport(ctx).getBytes(StandardCharsets.UTF_8)); return; }
+            if ("POST".equals(method) && "/api/accounts/poke".equals(path) && house) { AccountSync.poked(); json(out, new JSONObject().put("ok", true)); return; }
             // v37.7: event log (phone: Dieser Fernseher → Protokoll)
             if ("GET".equals(method) && "/api/log".equals(path)) { json(out, new JSONObject().put("log", EventLog.read(ctx))); return; }
             if ("POST".equals(method) && "/api/log/clear".equals(path)) { EventLog.clear(ctx); json(out, new JSONObject().put("ok", true)); return; }

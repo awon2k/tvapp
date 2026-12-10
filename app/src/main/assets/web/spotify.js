@@ -95,14 +95,28 @@
       .then(function () { Z.toast('Spotify verbunden'); poll(); if (Z.phoneSnap) Z.phoneSnap(); },
         function (e) { lastErr = e.message || String(e); Z.toast('Spotify: ' + lastErr); if (Z.phoneSnap) Z.phoneSnap(); });
   }
-  function token() {
-    if (!cfg.refresh) return Promise.reject(new Error('Spotify nicht verbunden'));
-    if (cfg.access && Date.now() < cfg.exp - 60000) return Promise.resolve(cfg.access);
+  // v46: the login is shared by all TVs (AccountSync): read what is stored – another TV may have renewed it – and renew at a
+  // different moment on each TV, so two TVs do not turn the same refresh token over at once
+  var JITTER = 60000 + Math.floor(Math.random() * 15 * 60000), deadRefresh = '';
+  function fresh() {
+    var s = Z.load('spotify', null);
+    if (s && s.refresh && (s.refresh !== cfg.refresh || (s.exp || 0) > (cfg.exp || 0))) { cfg = s; if (s.refresh !== deadRefresh) deadRefresh = ''; }
+    else if (s === null && cfg.refresh && !pending) cfg = {};                 // signed out on another TV
+  }
+  function token(again) {
+    fresh();
+    if (!cfg.refresh || cfg.refresh === deadRefresh) return Promise.reject(new Error(cfg.refresh ? lastErr : 'Spotify nicht verbunden'));
+    if (cfg.access && Date.now() < cfg.exp - JITTER) return Promise.resolve(cfg.access);
+    var used = cfg.refresh;
     return Z.http('POST', 'https://accounts.spotify.com/api/token', { 'Content-Type': 'application/x-www-form-urlencoded' },
-      form({ grant_type: 'refresh_token', refresh_token: cfg.refresh, client_id: cfg.clientId }))
+      form({ grant_type: 'refresh_token', refresh_token: used, client_id: cfg.clientId }))
       .then(function (r) {
         if (r.status !== 200 || !r.json || !r.json.access_token) {
-          if (r.status === 400) { cfg.refresh = ''; Z.save('spotify', cfg); lastErr = 'Bitte am Handy neu mit Spotify verbinden'; }
+          if (r.status === 400) {                                               // turned over meanwhile on another TV? then use that
+            fresh();
+            if (!again && cfg.refresh && cfg.refresh !== used) return token(true);
+            deadRefresh = used; lastErr = 'Bitte am Handy neu mit Spotify verbinden';   // kept stored: one TV's failure must not sign out the others
+          }
           throw new Error(lastErr || 'Spotify antwortet ' + r.status);
         }
         cfg.access = r.json.access_token; cfg.exp = Date.now() + (r.json.expires_in || 3600) * 1000;
@@ -234,7 +248,7 @@
   }
 
   Z.spotify = {
-    linked: function () { return !!cfg.refresh; },
+    linked: function () { fresh(); return !!cfg.refresh && cfg.refresh !== deadRefresh; },
     choose: choose, control: control, devices: devices, transfer: transfer, transferTo: transferTo,
     hereId: function () { return here; },
     active: function () { return active; },
@@ -249,7 +263,8 @@
     begin: begin, onCode: onCode,
     unlink: function () { cfg = { clientId: cfg.clientId }; Z.save('spotify', cfg); remote = null; if (Z.pollNowPlaying) Z.pollNowPlaying(); },
     info: function () {
-      return { linked: !!cfg.refresh, user: cfg.user || '', clientId: cfg.clientId ? '…' + cfg.clientId.slice(-4) : '', hasClientId: !!cfg.clientId,
+      fresh();
+      return { linked: !!cfg.refresh && cfg.refresh !== deadRefresh, user: cfg.user || '', clientId: cfg.clientId ? '…' + cfg.clientId.slice(-4) : '', hasClientId: !!cfg.clientId,
         authUrl: authUrl(), error: lastErr, playingOn: remote && remote.playing ? remote.where : '' };
     }
   };
