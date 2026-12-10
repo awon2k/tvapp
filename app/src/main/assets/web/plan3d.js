@@ -738,13 +738,13 @@
       var t = sv('text', { x: f1(lb.x), y: f1(lb.y), class: 'pname' + (lit ? ' lit' : '') + (hl === lb.r.id ? ' sel' : ''), 'text-anchor': lb.anchor, 'font-size': f1(fs * NAME), 'letter-spacing': f1(fs * NAME * .16) }, svg);
       t.textContent = lb.r.name.toUpperCase();
       var t0 = o.temps && o.temps[lb.r.id];                                 // v45: its temperature, quiet, under the name
-      if (t0 && t0.temp != null) tempLabel(svg, t0, lb.x, lb.y + fs * NAME * 1.3, fs * NAME * 1.08, lb.anchor);
+      if (t0 && t0.temp != null) tempLabel(svg, t0, lb.x, lb.y + fs * NAME * 1.18, fs * NAME * .85, lb.anchor);   // v46.1: smaller than the name (owner: too big)
     });
     if (o.labels === false && o.temps) g.rooms.forEach(function (r) {       // v45: no names (the screensaver): just the temperatures, in the rooms
       var t0 = o.temps[r.id];
       if (!t0 || t0.temp == null) return;
       var cp = P(k, r.x + r.w / 2, r.y + r.h / 2, 0);
-      tempLabel(svg, t0, cp[0], cp[1] + fs * .35, fs * .95, 'middle');
+      tempLabel(svg, t0, cp[0], cp[1] + fs * .3, fs * .78, 'middle');   // v46.1: smaller
     });
     if (tag) {                                                              // Echt: the chosen device's name above it
       var tf = fs * 1.15, tw = tag.name.length * tf * .56 + tf * 1.6, th = tf * 2, tx = tag.at[0], ty = tag.at[1] - th * .75 - 6 * u;
