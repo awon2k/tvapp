@@ -182,7 +182,11 @@
         trv_states: x[1] < x[2] ? ['heating'] : [], battery_percentage: x[3], at_low_battery: false, status: 'online', min_control_temp: 5, max_control_temp: 30 };
     });
     if (op === 'children') return Promise.resolve(JSON.parse(JSON.stringify(demo)));
-    if (op === 'set') { var c = demo.filter(function (x) { return x.device_id === arg.id; })[0]; if (c) Object.assign(c, arg.params); return Promise.resolve({ error_code: 0 }); }
+    if (op === 'set') {
+      var c = demo.filter(function (x) { return x.device_id === arg.id; })[0];
+      if (c) { Object.assign(c, arg.params); c.trv_states = !c.frost_protection_on && c.current_temp < c.target_temp ? ['heating'] : []; }   // as the KE100 reports it
+      return Promise.resolve({ error_code: 0 });
+    }
     return Promise.resolve({ error_code: 0 });
   }
 

@@ -1554,10 +1554,10 @@ body.typing .tabbar { display: none; }
     var hits = [], hit = function (p, st, at, s, r) { hits.push({ dv: { p: p, st: st }, at: at, r: r }); };
     var svg;
     if (wallRoom && Plan3D.wall) {                            // v42: the room's wall – tap: bring it closer, again: on/off
-      svg = Plan3D.wall(g, { room: wallRoom, state: placeState, focus: focusKey, id: 'hw', box: [box.clientWidth, 1e4], hint: '', hit: hit });   // its height follows its wall
+      svg = Plan3D.wall(g, { room: wallRoom, state: placeState, focus: focusKey, id: 'hw', box: [box.clientWidth, 1e4], hint: '', hit: hit, temps: snap.heating && snap.heating.rooms });   // v45: + the room's temperature   // its height follows its wall
       var vbw = svg.viewBox.baseVal; asp = vbw.height / vbw.width;
     } else {
-      svg = Plan3D.render(g, { calm: true, view: VIEW, vb: curVB, focus: null, id: 'hp', box: [box.clientWidth, box.clientWidth * asp], pin: 16, font: 10,
+      svg = Plan3D.render(g, { calm: true, view: VIEW, vb: curVB, focus: null, id: 'hp', box: [box.clientWidth, box.clientWidth * asp], pin: 16, font: 10, temps: snap.heating && snap.heating.rooms,   // v45: room temperatures
         state: placeState, icon: function (n) { return (window.ICONS && ICONS[n]) || IC[n] || IC.bulb; }, hit: hit,
         roomHit: function (r, e) {                            // v42: tap a room: its wall
           e.addEventListener('click', function (ev) { ev.stopPropagation(); if (rot.moved) return; buzz(); wallRoom = r.id; focusKey = null; curVB = null; drawPlan(); });
