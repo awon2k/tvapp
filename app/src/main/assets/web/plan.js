@@ -12,6 +12,8 @@
   var all = [], tint = null;
   function iconOf(n) { return (window.ICONS && (ICONS[n] || ICONS.bulb)) || ''; }
   /** What each place shows now: lights from Z.lights, the rest from the plan's own state (floorplan.devices). */
+  /** v45: each room's temperature and whether it heats (heating.js via floorplan.js) – drawn on the plan and the wall. */
+  function temps() { return Z.floorplan && Z.floorplan.roomTemps ? Z.floorplan.roomTemps() : null; }
   function stateFn() {
     var L = {}, D = {};
     (Z.lights ? Z.lights.list() : []).forEach(function (l) { L[l.id] = l; });
@@ -78,9 +80,9 @@
       if (!g || !g.rooms || !g.rooms.length) return;
       var live = Z.robotMap && Z.robotMap.state();
       var svg = c.mode === 'wall'                                          // v42: the room's wall (Wohnung page)
-        ? Plan3D.wall(g, { room: c.room, state: stateFn(), focus: c.focus, box: [host.clientWidth, host.clientHeight], lite: !!Z.lite, tint: tint, id: c.id + 'w' })
+        ? Plan3D.wall(g, { room: c.room, state: stateFn(), focus: c.focus, box: [host.clientWidth, host.clientHeight], lite: !!Z.lite, tint: tint, id: c.id + 'w', temps: temps() })
         : Plan3D.render(g, { calm: !!o.calm, chips: o.chips !== false, view: c.view, vb: c.vb || null, focus: c.focus, room: c.room, state: stateFn(), icon: iconOf, lite: !!Z.lite, tint: tint,
-        labels: o.labels !== false, id: c.id, trail: live ? live.trail : null, ring: !!o.ring, ambient: !!o.ambient, box: [host.clientWidth, host.clientHeight], pin: o.pin, font: o.font });
+        labels: o.labels !== false, temps: temps(), id: c.id, trail: live ? live.trail : null, ring: !!o.ring, ambient: !!o.ambient, box: [host.clientWidth, host.clientHeight], pin: o.pin, font: o.font });
       if (c.enter) { svg.classList.add(c.enter); c.enter = null; }       // v43: its first look when it comes in (before it is in the page)
       if (c.svg && c.svg.parentNode === host) host.replaceChild(svg, c.svg); else host.appendChild(svg);
       c.svg = svg; c.order = svg.order || null;

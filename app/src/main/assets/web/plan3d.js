@@ -40,6 +40,7 @@
     xbox: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><circle cx="12" cy="9.5" r="3.6"/><circle cx="12" cy="9.5" r="1.3"/><path d="M8 17h.01"/>',
     sonos: '<path d="M12 4.5c.8 0 1.5.4 1.9 1.1l6.2 10.8c.8 1.4-.2 3.1-1.9 3.1H5.8c-1.6 0-2.7-1.7-1.9-3.1l6.2-10.8c.4-.7 1.1-1.1 1.9-1.1z"/><circle cx="12" cy="14.6" r="2.2"/>',
     robot: '<circle cx="12" cy="12.5" r="8.5"/><circle cx="12" cy="8.6" r="2.4"/><path d="M5.3 16a8.5 8.5 0 0 0 13.4 0"/>',
+    radiator: '<rect x="3.5" y="10" width="17" height="10" rx="1.5"/><path d="M7.7 10v10M12 10v10M16.3 10v10M8 7.2c-.8-.8.8-1.6 0-2.4M12 7.2c-.8-.8.8-1.6 0-2.4M16 7.2c-.8-.8.8-1.6 0-2.4"/>',   // v45: a panel radiator, heat rising
     shelf: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9.7 3v18M14.3 3v18M5 9h14M5 15h14"/>',   // v44.3: the shelf (Regal) – open cubes
     purifier: '<path d="M6.5 11v7.6c0 1.4 2.5 2.4 5.5 2.4s5.5-1 5.5-2.4V11"/><ellipse cx="12" cy="11" rx="5.5" ry="2"/><path d="M9.5 15.5h.01M12 15.5h.01M14.5 15.5h.01M8.2 6c1.3-1.3 2.5-1.3 3.8 0s2.5 1.3 3.8 0"/>'   // v44: the air purifier – a cylinder, air rising
   };
@@ -165,6 +166,42 @@
         '<polyline points="' + x0 + ',' + (y0 + h) + ' ' + x0 + ',' + y0 + ' ' + (x0 + w) + ',' + y0 + '" fill="none" stroke="' + shade(c, 1.35) + '" stroke-width="1.3" stroke-linejoin="round"/>';
       return s;
     },
+    // v45: a white panel radiator (Kompaktheizkörper, fine vertical profile) with the Kasa KE100 thermostat head on its valve
+    // at the lower right; heating: warm light on the wall above it, heat rising, the thermostat's ring warm. o.note: no thermostat.
+    radiator: function (id, c, on, o) {
+      if (o.towel) {                                                        // v45: the bathroom's towel radiator (Handtuchheizkörper), 60 × 160 cm
+        var tx0 = 81, ty0 = 8, tww = 38, thh = 98, ts = '';
+        if (on) ts += '<defs><radialGradient id="' + id + 'w"><stop offset="0" stop-color="' + c + '" stop-opacity=".5"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient></defs>' +
+          '<ellipse cx="100" cy="' + (ty0 + thh * .45) + '" rx="44" ry="' + (thh * .62) + '" fill="url(#' + id + 'w)"/>';
+        ts += '<ellipse cx="100" cy="' + (ty0 + thh + 7) + '" rx="26" ry="2.2" fill="#000" opacity=".2"/>';
+        var q = [[tx0, ty0 + thh], [tx0 + tww, ty0 + thh], [tx0 + tww, ty0], [tx0, ty0]], hold = [];
+        var fake = { appendChild: function (e) { hold.push(e.outerHTML || new XMLSerializer().serializeToString(e)); return e; } };
+        towelRails(fake, q, on, c, false);
+        ts += hold.join('') +
+          '<path d="M' + (tx0 - 1) + ' ' + (ty0 + 10) + 'q-4 0-4 4M' + (tx0 + tww + 1) + ' ' + (ty0 + 10) + 'q4 0 4 4" fill="none" stroke="#c9ced6" stroke-width="1.3" stroke-linecap="round"/>' +   // the hooks
+          '<path d="M' + (tx0 + tww) + ' ' + (ty0 + thh + 2) + 'v5h6" fill="none" stroke="#c9ced6" stroke-width="2.2"/>' +
+          '<rect x="' + (tx0 + tww + 5) + '" y="' + (ty0 + thh - 6) + '" width="10" height="16" rx="4" fill="#f7f8fa" stroke="#b9bfc8" stroke-width=".6"/>' +
+          '<circle cx="' + (tx0 + tww + 10) + '" cy="' + (ty0 + thh + 5) + '" r="1.8" fill="none" stroke="' + (on ? c : '#9aa1ad') + '" stroke-width=".9"/>';
+        if (on) ts += '<path d="M90 6c-2-2 2-4 0-6M100 6c-2-2 2-4 0-6M110 6c-2-2 2-4 0-6" fill="none" stroke="' + c + '" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>';
+        return ts;
+      }
+      var x0 = 42, y0 = 34, w = 110, h = 64, s = '';
+      if (on) s += '<defs><radialGradient id="' + id + 'w" cy=".7"><stop offset="0" stop-color="' + c + '" stop-opacity=".55"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient></defs>' +
+        '<ellipse cx="' + (x0 + w / 2) + '" cy="' + (y0 + 4) + '" rx="' + (w * .7) + '" ry="34" fill="url(#' + id + 'w)"/>';
+      s += '<ellipse cx="' + (x0 + w / 2 + 6) + '" cy="' + (y0 + h + 10) + '" rx="' + (w * .56) + '" ry="3" fill="#000" opacity=".22"/>' +
+        '<path d="M' + (x0 + 12) + ' ' + (y0 + h) + 'v9M' + (x0 + w - 12) + ' ' + (y0 + h) + 'v9" stroke="#c9ced6" stroke-width="2.4"/>' +       // the pipes
+        '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '" rx="2.5" fill="' + (on ? '#fff3ea' : '#eef0f3') + '" stroke="#b9bfc8" stroke-width=".7"/>' +
+        '<rect x="' + (x0 + 2) + '" y="' + (y0 + 3) + '" width="' + (w - 4) + '" height="5" rx="1.2" fill="' + (on ? '#ffe7d6' : '#e2e5ea') + '"/>';   // the top grille
+      for (var i = 1; i < 22; i++) s += '<path d="M' + (x0 + i * w / 22).toFixed(1) + ' ' + (y0 + 10) + 'v' + (h - 13) + '" stroke="' + (on ? 'rgba(220,120,70,.22)' : 'rgba(120,128,142,.2)') + '" stroke-width=".7"/>';
+      var tx = x0 + w + 4, ty = y0 + h - 22;                                // the thermostat on the valve (none: a plain valve cap)
+      if (o.note) return s + '<path d="M' + (x0 + w) + ' ' + (ty + 13) + 'h4" stroke="#c9ced6" stroke-width="2.4"/><circle cx="' + (tx + 4) + '" cy="' + (ty + 13) + '" r="4.6" fill="#f7f8fa" stroke="#b9bfc8" stroke-width=".6"/>';
+      s += '<path d="M' + (x0 + w) + ' ' + (ty + 13) + 'h5" stroke="#c9ced6" stroke-width="2.4"/>' +
+        '<rect x="' + tx + '" y="' + ty + '" width="13" height="22" rx="5" fill="#f7f8fa" stroke="#b9bfc8" stroke-width=".6"/>' +
+        '<rect x="' + (tx + 3) + '" y="' + (ty + 5) + '" width="7" height="4.5" rx="1" fill="#2b2f37"/>' +
+        '<circle cx="' + (tx + 6.5) + '" cy="' + (ty + 15.5) + '" r="2.3" fill="none" stroke="' + (on ? c : o.note ? '#c9ced6' : '#9aa1ad') + '" stroke-width="1"/>';
+      if (on) s += '<path d="M' + (x0 + 30) + ' 26c-3-3 3-6 0-9s3-6 0-9M' + (x0 + 55) + ' 26c-3-3 3-6 0-9s3-6 0-9M' + (x0 + 80) + ' 26c-3-3 3-6 0-9s3-6 0-9" fill="none" stroke="' + c + '" stroke-width="1.3" stroke-linecap="round" opacity=".6"/>';
+      return s;
+    },
     // v44.4: the shelf seen end-on (40 × 200 cm, the owner's photo from the TV side): one tall column of 6 compartments you look
     // into, the white box below; its strip runs up the edge on the couch's side (o.side 'l'/'r') and lights the wall and ceiling there
     shelfEnd: function (id, c, on, o) {
@@ -191,24 +228,24 @@
         '<polyline points="' + sd + ',' + (y0 + h) + ' ' + sd + ',' + y0 + '" fill="none" stroke="' + shade(c, 1.35) + '" stroke-width="1.3" stroke-linecap="round"/>';
       return s;
     },
-    // v44: the GoveeLife Smart Mini Air Purifier (H7127): a white cylinder (Ø 16 cm, 27 cm high), air drawn in round its
-    // perforated lower body, blown out through the round grille on top; running: a cyan ring round the grille, the air rising
+    // v45: the Levoit Eleva 300X (Ø 23.8 cm, 38.3 cm high): a white cylinder, air drawn in round its perforated lower body,
+    // a dark top ring and top with the outlet grille and a round display in the middle – running, the display glows (blue,
+    // by the air quality) and the air rises; off: the display dark
     purifier: function (id, c, on, o) {
-      var lc = on ? '#7fd8e8' : '#9aa1ad';
+      var lc = on ? c || '#7fd8e8' : '#9aa1ad';
       return '<defs><linearGradient id="' + id + 'b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c3c8d0"/><stop offset=".32" stop-color="#ffffff"/><stop offset=".62" stop-color="#eff1f4"/><stop offset="1" stop-color="#b9bfc8"/></linearGradient>' +
-        '<pattern id="' + id + 'p" width="3.2" height="3.2" patternUnits="userSpaceOnUse"><circle cx="1.6" cy="1.6" r=".62" fill="#7d838e"/></pattern>' +
-        '<radialGradient id="' + id + 'g"><stop offset="0" stop-color="' + lc + '" stop-opacity=".55"/><stop offset="1" stop-color="' + lc + '" stop-opacity="0"/></radialGradient></defs>' +
-        (on ? '<ellipse cx="100" cy="36" rx="38" ry="20" fill="url(#' + id + 'g)"/>' : '') +
+        '<pattern id="' + id + 'p" width="2.8" height="2.8" patternUnits="userSpaceOnUse"><circle cx="1.4" cy="1.4" r=".55" fill="#7d838e"/></pattern>' +
+        '<radialGradient id="' + id + 'g"><stop offset="0" stop-color="' + lc + '" stop-opacity=".6"/><stop offset="1" stop-color="' + lc + '" stop-opacity="0"/></radialGradient></defs>' +
+        (on ? '<ellipse cx="100" cy="30" rx="36" ry="17" fill="url(#' + id + 'g)"/>' : '') +
         '<ellipse cx="100" cy="111" rx="27" ry="4.2" fill="#000" opacity=".3"/>' +
-        '<path d="M77 38V105A23 5 0 0 0 123 105V38Z" fill="url(#' + id + 'b)" stroke="#a7adb7" stroke-width=".6"/>' +
-        '<path d="M79.5 60V101A20.5 4.4 0 0 0 120.5 101V60A20.5 4.4 0 0 1 79.5 60Z" fill="url(#' + id + 'p)" opacity=".75"/>' +   // the intake all round
-        '<path d="M77 56A23 5 0 0 0 123 56" fill="none" stroke="#b4bac3" stroke-width=".6"/>' +
-        '<circle cx="100" cy="48" r="1.3" fill="' + lc + '"' + (on ? '' : ' opacity=".7"') + '/>' +                              // its light in front
-        '<ellipse cx="100" cy="38" rx="23" ry="5" fill="#f4f5f7" stroke="#b9bfc8" stroke-width=".6"/>' +
-        '<ellipse cx="100" cy="38" rx="17.5" ry="3.7" fill="#3a3f48"/>' +                                                      // the grille on top
-        '<ellipse cx="100" cy="38" rx="13.5" ry="2.8" fill="none" stroke="#5e646f" stroke-width=".5"/><ellipse cx="100" cy="38" rx="9" ry="1.9" fill="none" stroke="#5e646f" stroke-width=".5"/><ellipse cx="100" cy="38" rx="4.2" ry=".9" fill="#5e646f"/>' +
-        '<ellipse cx="100" cy="38" rx="18.6" ry="4" fill="none" stroke="' + (on ? c : '#d4d8de') + '" stroke-width="' + (on ? 1.3 : .7) + '"/>' +
-        (on ? '<path d="M90 28c3-3.5 6-3.5 9 0s6 3.5 9 0M93 20c2.4-2.6 4.8-2.6 7 0s4.6 2.6 7 0" fill="none" stroke="' + c + '" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>' : '');
+        '<path d="M77 31V105A23 5 0 0 0 123 105V31Z" fill="url(#' + id + 'b)" stroke="#a7adb7" stroke-width=".6"/>' +
+        '<path d="M79.3 50V101A20.7 4.4 0 0 0 120.7 101V50A20.7 4.4 0 0 1 79.3 50Z" fill="url(#' + id + 'p)" opacity=".8"/>' +   // the intake all round
+        '<path d="M77 31V39A23 5 0 0 0 123 39V31Z" fill="#2b2f37"/>' +                                                          // the dark top ring
+        '<ellipse cx="100" cy="31" rx="23" ry="5" fill="#363b44" stroke="#2b2f37" stroke-width=".6"/>' +
+        '<ellipse cx="100" cy="31" rx="18" ry="3.8" fill="none" stroke="#4a505a" stroke-width=".5"/><ellipse cx="100" cy="31" rx="13" ry="2.7" fill="none" stroke="#4a505a" stroke-width=".5"/>' +   // the outlet grille
+        '<ellipse cx="100" cy="31" rx="6.5" ry="1.5" fill="' + (on ? lc : '#4f555f') + '"' + (on ? '' : ' stroke="#5d636e" stroke-width=".4"') + '/>' +   // the round display
+        (on ? '<ellipse cx="100" cy="31" rx="9.5" ry="2.3" fill="none" stroke="' + lc + '" stroke-width=".8" opacity=".55"/>' +
+          '<path d="M90 21c3-3.5 6-3.5 9 0s6 3.5 9 0M93 13c2.4-2.6 4.8-2.6 7 0s4.6 2.6 7 0" fill="none" stroke="' + lc + '" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>' : '');
     },
     // Philips "HDMI Sync Box with TV Backlight, Connected by WiZ": a compact black box between the HDMI device and the TV,
     // a small status light in front (its light strip sits on the back of the TV – drawn round the TV, not here)
@@ -317,7 +354,7 @@
   /** Where each picture sits in its 200 × 120 box [x, y, w, h], how wide the device is on the plan (plan units, about real
    * size) and the least it may be on screen (px), so the small ones stay recognisable. */
   var CROP = { tallcab: [86, 0, 28, 120], xboxflat: [36, 50, 138, 50], syncbox: [56, 46, 90, 46], bulb: [54, 6, 92, 114], ambi: [34, 6, 132, 104], rope: [10, 18, 176, 96], strip: [2, 40, 186, 40], tv: [12, 6, 176, 114],
-    soundbar: [4, 14, 190, 96], rear: [72, 26, 64, 92], robot: [32, 44, 136, 72], xbox: [60, 6, 136, 114], sonos: [74, 4, 62, 114], purifier: [70, 14, 60, 102], shelf: [68, 6, 64, 106], shelfEnd: [86, 4, 28, 108] };
+    soundbar: [4, 14, 190, 96], rear: [72, 26, 64, 92], robot: [32, 44, 136, 72], xbox: [60, 6, 136, 114], sonos: [74, 4, 62, 114], purifier: [70, 14, 60, 102], shelf: [68, 6, 64, 106], shelfEnd: [86, 4, 28, 108], radiator: [34, 4, 142, 112] };
   var SIZE = { shelf: 70, purifier: 34, bulb: 46, soundbar: 190, rear: 40, xbox: 90, robot: 86, sonos: 44, tv: 200, syncbox: 54 };
   var MINPX = { shelf: 34, purifier: 18, bulb: 26, soundbar: 52, rear: 18, xbox: 34, robot: 36, sonos: 22, tv: 60, syncbox: 28 };
   var artN = 0;
@@ -335,7 +372,7 @@
     return e;
   }
 
-  var KIND_IC = { bulb: 'bulb', ambi: 'ambi', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'soundbar', rear: 'rear', xbox: 'xbox', sonos: 'sonos', robot: 'robot', purifier: 'purifier', shelf: 'shelf' };
+  var KIND_IC = { bulb: 'bulb', ambi: 'ambi', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'soundbar', rear: 'rear', xbox: 'xbox', sonos: 'sonos', robot: 'robot', purifier: 'purifier', shelf: 'shelf', radiator: 'radiator' };
 
   var CSS = '.p3{display:block;width:100%;height:auto;overflow:visible;-webkit-user-select:none;user-select:none}' +
     '.p3 *{vector-effect:non-scaling-stroke}.p3 .pic *,.p3 .parc,.p3 .part *{vector-effect:none}' +
@@ -346,6 +383,8 @@
     '.p3 .pwin{fill:none;stroke:#9ad4ff;stroke-linecap:butt;opacity:.9}' +
     '.p3 .pfl{fill:rgba(255,255,255,.035)}.p3 .pfl.foc{fill:rgba(255,255,255,.075)}' +
     '.p3 .pname{font-family:inherit;font-weight:600;fill:rgba(255,255,255,.44);pointer-events:none;paint-order:stroke;stroke:rgba(10,12,18,.6);stroke-width:2px;stroke-linejoin:round}.p3 .pname.lit{fill:rgba(255,255,255,.74)}' +
+    '.p3 .ptemp{font-family:inherit;font-weight:500;fill:rgba(255,255,255,.5);pointer-events:none;paint-order:stroke;stroke:rgba(10,12,18,.6);stroke-width:2px;stroke-linejoin:round;font-variant-numeric:tabular-nums}' +
+    '.p3 .ptemp.heat{fill:#ffb084}.p3 .ptw{fill:none;stroke:#ffb084;stroke-width:1.4;stroke-linecap:round;pointer-events:none}.p3 .whd .wtemp{fill:rgba(255,255,255,.62);letter-spacing:0}.p3 .whd .wtemp.heat{fill:#ffb084}' +
     '.p3 .pname.sel{fill:#fff}.p3 .psel{fill:rgba(110,150,255,.24);stroke:#a9c2ff;stroke-width:2.6}.p3 .pselg{fill:none;stroke:#7fa2ff;opacity:.55}.p3 .pdim{fill:rgba(4,5,9,.55)}' +
     '.p3 .chip .cb{fill:rgba(16,19,30,.94);stroke:var(--c);stroke-width:1.3}.p3 .chip .ci{fill:none;stroke:#f2f5fb;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.p3 .chip .cs{stroke:var(--c);stroke-width:1;opacity:.55}' +
     '.p3 .pin .bg{fill:rgba(19,23,38,.9);stroke:rgba(255,255,255,.26);stroke-width:1}' +
@@ -664,6 +703,7 @@
       var s1 = spot(c), tx = s1.tx, ty = s1.y, sx = s1.sx;
       labels.push({ r: r, x: tx, y: ty, anchor: sx > 0 ? 'start' : 'end', box: s1 });
       for (var q = 0; q < r.name.length; q += 2) fixed.push([tx + sx * (q + 1) * fs * .82, ty - fs * .35, fs * .9]);   // pins keep off the name
+      if (o.temps && o.temps[r.id]) fixed.push([tx + sx * fs * 1.6, ty + fs * NAME * 1, fs * .8]);   // … and off its temperature
     });
     spread(k, nodes, fixed, R);
 
@@ -697,6 +737,14 @@
       var lit = g.places.some(function (p) { var s2 = p.room === lb.r.id && p.mode === 'licht' && sts[p.key]; return s2 && s2.on; });
       var t = sv('text', { x: f1(lb.x), y: f1(lb.y), class: 'pname' + (lit ? ' lit' : '') + (hl === lb.r.id ? ' sel' : ''), 'text-anchor': lb.anchor, 'font-size': f1(fs * NAME), 'letter-spacing': f1(fs * NAME * .16) }, svg);
       t.textContent = lb.r.name.toUpperCase();
+      var t0 = o.temps && o.temps[lb.r.id];                                 // v45: its temperature, quiet, under the name
+      if (t0 && t0.temp != null) tempLabel(svg, t0, lb.x, lb.y + fs * NAME * 1.3, fs * NAME * 1.08, lb.anchor);
+    });
+    if (o.labels === false && o.temps) g.rooms.forEach(function (r) {       // v45: no names (the screensaver): just the temperatures, in the rooms
+      var t0 = o.temps[r.id];
+      if (!t0 || t0.temp == null) return;
+      var cp = P(k, r.x + r.w / 2, r.y + r.h / 2, 0);
+      tempLabel(svg, t0, cp[0], cp[1] + fs * .35, fs * .95, 'middle');
     });
     if (tag) {                                                              // Echt: the chosen device's name above it
       var tf = fs * 1.15, tw = tag.name.length * tf * .56 + tf * 1.6, th = tf * 2, tx = tag.at[0], ty = tag.at[1] - th * .75 - 6 * u;
@@ -911,7 +959,7 @@
     var tv = g.places.filter(function (p) { return p.cm && p.draw && p.draw.box && p.kind === 'tv'; })[0];
     return tv ? (tv.draw.box[2] - tv.draw.box[0]) / tv.cm[0] : 1.72;
   }
-  var CM = { shelf: [120, 200], purifier: [16, 27], tv: [123, 71], soundbar: [122, 7], rear: [13, 20], xbox: [15, 28], sonos: [6, 17], robot: [35, 10], bulb: [6, 11], syncbox: [14, 3] };
+  var CM = { radiator: [100, 60], shelf: [120, 200], purifier: [24, 38], tv: [123, 71], soundbar: [122, 7], rear: [13, 20], xbox: [15, 28], sonos: [6, 17], robot: [35, 10], bulb: [6, 11], syncbox: [14, 3] };
   function cmOf(p, kind) { return (p.cm && p.cm.length === 2 && kind === p.kind) ? p.cm : CM[kind] || [10, 10]; }
   /** The wall a TV hangs on: {y or x of the wall line, horizontal?, n: the side facing the room (+1/−1)}. */
   function tvWall(g, p) {
@@ -936,6 +984,7 @@
         return Math.max(P(k, a[0], a[1], 0)[2], P(k, b[0], b[1], 0)[2]) + 1;
       }
     }
+    if (p.kind === 'radiator') { var rw = radWall(g, p); if (rw) { var fo = rw.line + rw.n * 24; return (rw.horiz ? P(k, rw.mid, fo, 0) : P(k, fo, rw.mid, 0))[2]; } }   // v45: just inside its wall
     if (p.shelf) { var sb = p.shelf.box; return P(k, (sb[0] + sb[2]) / 2, (sb[1] + sb[3]) / 2, 0)[2]; }   // v44.3: the shelf, by its middle
     if (p.inShelf) { var hs = g.places.filter(function (q) { return q.key === p.inShelf.key; })[0]; if (hs && hs.shelf) { var sb2 = hs.shelf.box; return P(k, (sb2[0] + sb2[2]) / 2, (sb2[1] + sb2[3]) / 2, 0)[2] + .5; } }   // just after its shelf
     var c = posOf(p, dv.st);
@@ -966,6 +1015,30 @@
         sv('polyline', { points: pts(sl), fill: 'none', stroke: c, 'stroke-width': 1.2, opacity: (.85 * sk).toFixed(2), 'stroke-linecap': 'round' }, sv('g', { transform: x.mtx(3) }, gg));
       } else if (!st.off) sv('polyline', { points: pts(sl), fill: 'none', stroke: 'rgba(255,255,255,.12)', 'stroke-width': 1, 'stroke-dasharray': '1 4' }, fg);
       return [{ p: p, st: st, at: P(k, smid[0], smid[1], 0), r: hitR }];
+    }
+    if (p.kind === 'radiator') {                                           // v45: a slim panel on its wall, 15 cm over the floor, at true size
+      var rw = radWall(g, p);
+      if (!rw) return null;
+      var vzr = LK.flat ? 0 : (LK.wallH || 0) / 250, rc = p.cm || cmOf(p, 'radiator'), zm = (p.z || 45), z0r = (zm - rc[1] / 2) * vzr, z1r = (zm + rc[1] / 2) * vzr;
+      var half = rc[0] * K / 2, face = rw.line + rw.n * ((LK.solid ? 12 : LK.flat ? 0 : 7) + .6), fr = face + rw.n * 9;
+      var A3 = function (al, off, z) { return rw.horiz ? P(k, rw.mid + al, off, z) : P(k, off, rw.mid + al, z); };
+      var heat = on && !st.off, hc2 = c || HEAT_C, rg = sv('g', {}, gg);
+      var looks = (rw.horiz ? P(k, rw.mid, face + rw.n, 0) : P(k, face + rw.n, rw.mid, 0))[2] > (rw.horiz ? P(k, rw.mid, face, 0) : P(k, face, rw.mid, 0))[2];   // its front towards us
+      if (heat && !x.lite) {                                                // warm air: on the floor in front, on the wall above
+        var fl2 = sv('g', { transform: x.mtx(0) }, rg), fcx = rw.horiz ? rw.mid : face + rw.n * 40, fcy = rw.horiz ? face + rw.n * 40 : rw.mid;
+        sv('ellipse', { cx: f1(fcx), cy: f1(fcy), rx: f1(rw.horiz ? half + 30 : 48), ry: f1(rw.horiz ? 48 : half + 30), fill: x.grad(hc2, .38) }, fl2);
+        if (looks && !LK.flat) { var wq = A3(0, face, z1r + 14 * vzr * 2); sv('ellipse', { cx: f1(wq[0]), cy: f1(wq[1]), rx: f1(Math.abs(A3(half, face, z1r)[0] - A3(-half, face, z1r)[0]) / 2 + 10 * u), ry: f1(16 * u), fill: x.grad(hc2, .45) }, rg); }
+      }
+      if ((looks || LK.flat) && p.towel && !LK.flat) {                     // v45: the bathroom's towel radiator – rails, not a panel
+        var fr2 = face + rw.n * 4;
+        towelRails(rg, [A3(-half, fr2, z0r), A3(half, fr2, z0r), A3(half, fr2, z1r), A3(-half, fr2, z1r)], heat, hc2, x.lite);
+      } else if (looks || LK.flat) {
+        var col = heat ? '#ffe9dc' : p.minor || p.noThermostat ? 'rgba(214,218,226,.5)' : '#d9dde3';
+        if (!LK.flat) sv('polygon', { points: pts([A3(-half, fr, z1r), A3(half, fr, z1r), A3(half, face, z1r), A3(-half, face, z1r)]), fill: heat ? '#fff4ec' : '#eef0f3', stroke: 'none' }, rg);   // its top
+        sv('polygon', { points: pts([A3(-half, fr, z0r), A3(half, fr, z0r), A3(half, fr, z1r), A3(-half, fr, z1r)]), fill: col, stroke: heat ? hc2 : 'rgba(255,255,255,.6)', 'stroke-width': heat ? 1 : .6, 'stroke-linejoin': 'round' }, rg);
+        if (!LK.flat) for (var ri2 = 1; ri2 < 6; ri2++) { var al = -half + 2 * half * ri2 / 6, ra0 = A3(al, fr, z0r + .6), ra1 = A3(al, fr, z1r - .6); sv('line', { x1: f1(ra0[0]), y1: f1(ra0[1]), x2: f1(ra1[0]), y2: f1(ra1[1]), stroke: heat ? 'rgba(220,120,70,.35)' : 'rgba(120,128,142,.35)', 'stroke-width': .5 }, rg); }
+      }
+      return [{ p: p, st: st, at: A3(0, fr, z1r), r: hitR }];
     }
     if (p.kind === 'shelf' && p.shelf) {                                    // v44.6: a slim, open frame (a room divider), not a block –
       var sb = p.shelf.box, y0 = Math.max(sb[1], 13), zt = shelfTop(g, k, p), sg = sv('g', {}, gg);   //   the floor shows through it
@@ -1058,21 +1131,60 @@
         if (!x.lite) sv('circle', { cx: f1(tq[0]), cy: f1(tq[1]), r: f1(8 * u), fill: x.grad(c, .55) }, svg2);
         sv('circle', { cx: f1(tq[0]), cy: f1(tq[1]), r: f1(Math.max(1.5 * u, 2.4)), fill: c }, svg2);
       };
-      if (on && !p.inShelf) (x.late = x.late || []).push(glow);            // on the floor by a wall: its light over the wall
       if (ph) sv('polygon', { points: pts(hull(bot.concat(top))), fill: '#c9ced6', stroke: 'rgba(0,0,0,.35)', 'stroke-width': .5 }, pg);
       sv('polygon', { points: pts(top), fill: '#f4f5f7', stroke: 'rgba(0,0,0,.25)', 'stroke-width': .4 }, pg);
       sv('polygon', { points: pts(ring(ph, pr0 * .72)), fill: on ? '#2d3a42' : '#454a54', stroke: on ? c : 'none', 'stroke-width': on ? 1.2 : 0 }, pg);
-      if (on && p.inShelf) glow(gg);                                        // in the shelf: in its place (a wall in front may hide it)
+      if (on) glow(gg);                                                     // v45: its light in its place (it stands free in the room now)
       return [{ p: p, st: st, at: P(k, at[0], at[1], z0 + ph), r: hitR }];
     }
     var oq = P(k, at[0], at[1], 0);                                          // soundbar, rears, the box, an Xbox asleep: not drawn
     return foc ? (faint(1.6), [{ p: p, st: st, at: oq, r: hitR }]) : [{ p: p, st: st, at: oq, r: hitR }];
   }
+  /** v45: a room's temperature on the plan: "22,8°", quiet like its name; warm, with heat rising beside it, while it heats. */
+  var HEAT_C = '#ff9a5c';
+  function tempLabel(svg, t0, x, y, size, anchor, cls) {
+    var txt = String(t0.temp).replace('.', ',') + '°', w = txt.length * size * .56, gw = size * .95;
+    var tx = anchor === 'middle' && t0.heating ? x + gw * .55 : x;
+    var el = sv('text', { x: f1(tx), y: f1(y), class: 'ptemp' + (t0.heating ? ' heat' : '') + (cls ? ' ' + cls : ''), 'text-anchor': anchor, 'font-size': f1(size) }, svg);
+    el.textContent = txt;
+    if (t0.heating) {                                                       // three little waves of heat, on the side away from the text
+      var gx = anchor === 'end' ? x + size * .25 : anchor === 'middle' ? tx - w / 2 - gw * 1.05 : x + w + size * .25;
+      if (anchor === 'start') { el.setAttribute('x', f1(x + gw * 1.1)); gx = x; }
+      sv('path', { d: [0, .38, .76].map(function (k0) { var px = gx + k0 * gw; return 'M' + f1(px) + ' ' + f1(y) + 'c' + f1(-gw * .2) + ' ' + f1(-gw * .2) + ' ' + f1(gw * .2) + ' ' + f1(-gw * .4) + ' 0 ' + f1(-gw * .6) + 's' + f1(gw * .2) + ' ' + f1(-gw * .4) + ' 0 ' + f1(-gw * .6); }).join(''), class: 'ptw', 'stroke-width': f1(Math.max(1, size * .11)) }, svg);
+    }
+    return el;
+  }
+  /** v45: a towel radiator's rails between its four corners on screen [bl, br, tr, tl]: two round side tubes, horizontal rails in
+   *  two groups with a gap (for the towels), white – warm while it heats. */
+  var TOWEL = [.04, .1, .16, .22, .28, .34, .4, .46, .6, .66, .72, .78, .84, .9, .96];   // rail heights (0 = bottom, 1 = top)
+  function towelRails(par, q, heat, hc, lite) {
+    var L = function (a, b, f) { return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+    var hgt = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]), rw = Math.max(.9, hgt * 2.4 / 160), tw = Math.max(1.2, hgt * 3.6 / 160);
+    var col = heat ? '#ffe2d0' : '#eef0f3', edge = heat ? hc : '#b9bfc8';
+    TOWEL.forEach(function (f) {
+      var a = L(q[0], q[3], f), b = L(q[1], q[2], f);
+      sv('line', { x1: f1(a[0]), y1: f1(a[1]), x2: f1(b[0]), y2: f1(b[1]), stroke: edge, 'stroke-width': f1(rw + .8), 'stroke-linecap': 'round', opacity: heat ? .7 : .55 }, par);
+      sv('line', { x1: f1(a[0]), y1: f1(a[1] - rw * .15), x2: f1(b[0]), y2: f1(b[1] - rw * .15), stroke: col, 'stroke-width': f1(rw), 'stroke-linecap': 'round' }, par);
+    });
+    [[q[0], q[3]], [q[1], q[2]]].forEach(function (s) {                    // the two side tubes, over the rails
+      var a = L(s[0], s[1], -.02), b = L(s[0], s[1], 1.02);
+      sv('line', { x1: f1(a[0]), y1: f1(a[1]), x2: f1(b[0]), y2: f1(b[1]), stroke: edge, 'stroke-width': f1(tw + .9), 'stroke-linecap': 'round', opacity: heat ? .75 : .6 }, par);
+      sv('line', { x1: f1(a[0]), y1: f1(a[1]), x2: f1(b[0]), y2: f1(b[1]), stroke: heat ? '#fff1e8' : '#f7f8fa', 'stroke-width': f1(tw), 'stroke-linecap': 'round' }, par);
+    });
+  }
+  /** v45: which wall a radiator hangs on (its thin side), and where along it: {horiz, line, n (into the room), a, b (along)}. */
+  function radWall(g, p) {
+    var b = p.draw && p.draw.box, r = roomOf(g, p.room);
+    if (!b || !r) return null;
+    if (b[2] - b[0] < b[3] - b[1]) { var lx = Math.abs(b[0] - r.x) < Math.abs(b[2] - (r.x + r.w)) ? r.x : r.x + r.w; return { horiz: false, line: lx, n: lx === r.x ? 1 : -1, mid: (b[1] + b[3]) / 2 }; }
+    var ly = Math.abs(b[1] - r.y) < Math.abs(b[3] - (r.y + r.h)) ? r.y : r.y + r.h;
+    return { horiz: true, line: ly, n: ly === r.y ? 1 : -1, mid: (b[0] + b[2]) / 2 };
+  }
   /** v43: what gets a chip – lights that are on, a TV that is on, what plays, the Xbox on, the robot while it drives. */
   function chipOf(x, dv, h) {
     var p = dv.p, st = dv.st, kind = p.kind;
     if (!h || st.off) return;
-    var want = p.mode === 'licht' ? st.on : kind === 'robot' ? st.busy : (kind === 'tv' || kind === 'sonos' || kind === 'xbox' || kind === 'purifier') && st.on;
+    var want = p.mode === 'licht' ? st.on : kind === 'robot' ? st.busy : (kind === 'tv' || kind === 'sonos' || kind === 'xbox' || kind === 'purifier' || kind === 'radiator') && st.on;
     if (!want || !PIC[kind]) return;
     (x.chips = x.chips || []).push({ at: h.at, kind: kind, c: st.color || '#9cc0ff' });
   }
@@ -1296,6 +1408,33 @@
     };
     list.sort(function (a, b) { return a.t - b.t; }).forEach(function (d) {
       var p = d.p, st = d.st, on = !!st.on, c = st.color || '#9cc0ff', b = null, standTop = null;
+      if (p.kind === 'radiator') {                                          // v45: a slim white panel under its window, true size
+        var rw2 = radWall(g, p), rcm = p.cm || CM.radiator, zmc = p.z || 45, rz0 = CMU(zmc - rcm[1] / 2), rz1 = CMU(zmc + rcm[1] / 2), hh = CMU(rcm[0]) / 2;
+        if (!rw2) return;
+        var e0 = rw2.horiz ? m.f(rw2.mid - hh, rw2.line) : m.f(rw2.line, rw2.mid - hh), e1 = rw2.horiz ? m.f(rw2.mid + hh, rw2.line) : m.f(rw2.line, rw2.mid + hh);
+        var heat2 = on && !st.off, hc3 = st.color || HEAT_C, onSide = Math.abs(e0[0] - e1[0]) < 4, poly, ribs = [];
+        if (onSide) {                                                       // on a side wall: along its depth, a hand off the wall
+          var sx2 = e0[0] < W / 2 ? CMU(3) : W - CMU(3), ta = Math.min(Math.min(e0[1], e1[1]), DEEP), tb = Math.min(Math.max(e0[1], e1[1]), DEEP);
+          if (tb - ta < .01) return;
+          poly = [[sx2, ta, rz0], [sx2, tb, rz0], [sx2, tb, rz1], [sx2, ta, rz1]];
+          for (var rk = 1; rk < 8; rk++) { var tk = ta + (tb - ta) * rk / 8; ribs.push([[sx2, tk, rz0 + 2], [sx2, tk, rz1 - 2]]); }
+          if (heat2 && !o.lite) [[.2, 14], [.12, 30], [.06, 52]].forEach(function (gl) { sv('polygon', { points: Q([[sx2, ta, rz1], [sx2, tb, rz1], [sx2, tb, rz1 + CMU(gl[1])], [sx2, ta, rz1 + CMU(gl[1])]]), fill: hc3, opacity: gl[0] }, svg); });
+        } else {                                                            // on the back wall: front-on
+          var ua = Math.min(e0[0], e1[0]), ub = Math.max(e0[0], e1[0]), tt2 = .015;
+          poly = [[ua, tt2, rz0], [ub, tt2, rz0], [ub, tt2, rz1], [ua, tt2, rz1]];
+          for (var rk2 = 1; rk2 < 12; rk2++) { var uk = ua + (ub - ua) * rk2 / 12; ribs.push([[uk, tt2, rz0 + 2], [uk, tt2, rz1 - 2]]); }
+          if (heat2 && !o.lite) sv('ellipse', p.towel ? { cx: f1(X((ua + ub) / 2, 0)), cy: f1(Y((rz0 + rz1) / 2, 0)), rx: f1((ub - ua) * 1.1), ry: f1((rz1 - rz0) * .7), fill: grad(hc3, .4) }
+            : { cx: f1(X((ua + ub) / 2, 0)), cy: f1(Y(rz1 + CMU(18), 0)), rx: f1((ub - ua) * .7), ry: f1(CMU(34)), fill: grad(hc3, .42) }, svg);
+        }
+        if (p.towel) towelRails(svg, poly.map(function (q) { return [X(q[0], q[1]), Y(q[2], q[1])]; }), heat2, hc3, o.lite);   // v45: rails, not a panel
+        else {
+          sv('polygon', { points: Q(poly), fill: heat2 ? '#ffe9dc' : p.noThermostat ? '#b8bdc6' : '#d9dde3', stroke: heat2 ? hc3 : 'rgba(255,255,255,.5)', 'stroke-width': heat2 ? 1.4 : .8, 'stroke-linejoin': 'round' }, svg);
+          ribs.forEach(function (rb) { sv('polyline', { points: Q(rb), fill: 'none', stroke: heat2 ? 'rgba(220,120,70,.35)' : 'rgba(110,118,132,.35)', 'stroke-width': .7 }, svg); });
+        }
+        var pp = poly.map(function (q) { return [X(q[0], q[1]), Y(q[2], q[1])]; }), bbr = bbox(pp);
+        boxes[p.key] = [bbr[0], bbr[1], bbr[2] - bbr[0], bbr[3] - bbr[1]];
+        return;
+      }
       if (p.stand && CROP[p.stand.kind]) {                                  // what it stands on (the Roam: the tall cabinet)
         var sbx = p.stand.box, sq = m.f((sbx[0] + sbx[2]) / 2, (sbx[1] + sbx[3]) / 2);
         var cb = put({ u: sq[0], t: sq[1] }, p.stand.kind, p.stand.cm[0], 0, {}), tt = Math.min(sq[1], DEEP);
@@ -1425,6 +1564,8 @@
     });
     var head = sv('text', { x: f1(vb[0] + 18), y: -22, 'font-size': f1(fs), class: 'whd' }, svg);
     head.textContent = r.name.toUpperCase() + (sd && !o.focus && here.some(function (p) { return p.kind === 'tv'; }) ? ' · TV-WAND' : '');
+    var tw0 = o.temps && o.temps[r.id];                                     // v45: the room's temperature, warm while it heats
+    if (tw0 && tw0.temp != null) { var hts = sv('tspan', { class: 'wtemp' + (tw0.heating ? ' heat' : '') }, head); hts.textContent = '  ' + String(tw0.temp).replace('.', ',') + ' °C' + (tw0.heating ? ' · heizt' : ''); }
     var hint = sv('text', { x: f1(vb[0] + vb[2] - 18), y: -22, 'text-anchor': 'end', 'font-size': f1(fs * .82), class: 'whint' }, svg);
     hint.textContent = o.hint || '';                                        // the page has its own hint line
     if (!order.length) { var none = sv('text', { x: f1(W / 2), y: f1(H / 2), 'text-anchor': 'middle', 'font-size': f1(fs * 1.1), class: 'wcap2' }, svg); none.textContent = 'Keine Geräte in diesem Raum'; }
@@ -1443,9 +1584,13 @@
       if (fp.kind === 'soundbar') g.places.forEach(function (q) {           // v43: its rear speakers belong to it – outlined with it
         if (q.room === fp.room && q.kind === 'rear' && boxes[q.key]) { ring(q.key); var rb = boxes[q.key]; sv('rect', { x: f1(rb[0] - pad), y: f1(rb[1] - pad), width: f1(rb[2] + 2 * pad), height: f1(rb[3] + 2 * pad), rx: f1(8 * u), class: 'wfoc2' }, svg); }
       });
-      var cap = (fst.name || fp.label) + '  10 / 10 · aus', roomy = (r.name.length * .95 * fs + cap.length * .55 * fs) < vb[2] - 40;
-      if (!roomy) head.setAttribute('y', -28);                              // narrow (the phone): the name goes under the room's
-      var t1 = sv('text', { x: f1(roomy ? vb[0] + vb[2] - 18 : vb[0] + 18), y: roomy ? -22 : -8, 'text-anchor': roomy ? 'end' : 'start', 'font-size': f1(fs * 1.05), class: 'wcap' }, svg);
+      var cap = (fst.name || fp.label) + '  10 / 10 · aus', roomy = (head.textContent.length * .98 * fs + cap.length * .58 * fs) < vb[2] - 40;
+      if (!roomy) {                                                         // narrow: the name goes under the room's – v45: and the view grows
+        var up = fs * 1.5;                                                  //   upwards by one line, so the room's name is never cut off (TV)
+        vb[1] -= up; vb[3] += up; svg.setAttribute('viewBox', vb.map(f1).join(' '));
+        head.setAttribute('y', f1(-22 - up));
+      }
+      var t1 = sv('text', { x: f1(roomy ? vb[0] + vb[2] - 18 : vb[0] + 18), y: roomy ? -22 : -22 + fs * .15, 'text-anchor': roomy ? 'end' : 'start', 'font-size': f1(fs * 1.05), class: 'wcap' }, svg);
       t1.textContent = fst.name || fp.label;
       var t2 = sv('tspan', { class: 'wcap2', 'font-weight': 400 }, t1);
       t2.textContent = '  ' + (order.indexOf(o.focus) + 1) + ' / ' + order.length + (fst.off ? ' · nicht erreichbar' : fst.busy ? ' · läuft' : fst.on ? ' · an' : ' · aus');

@@ -113,8 +113,9 @@
       draw: { box: [4, 324, 18, 424] }, cm: [100, 60], pending: 'Thermostat bestellt' },   // under the window by the TV (robot dock in front)
     { key: 'heat-sz', mode: 'musik', room: 'bed', kind: 'radiator', x: 14, y: 776, z: 45, label: 'Heizung', match: /\bsz\b|schlaf/i,
       draw: { box: [4, 726, 18, 826] }, cm: [100, 60] },
-    { key: 'heat-bz', mode: 'musik', room: 'bath', kind: 'radiator', x: 850, y: 1026, z: 60, label: 'Heizung', match: /\bbz\b|bad/i,
-      draw: { box: [805, 1022, 895, 1036] }, cm: [60, 90] },              // on the wall opposite the door, a little left of the middle (seen from the door)
+    { key: 'heat-bz', mode: 'musik', room: 'bath', kind: 'radiator', x: 850, y: 1026, z: 125, label: 'Heizung', match: /\bbz\b|bad/i, towel: true,
+      draw: { box: [805, 1022, 895, 1036] }, cm: [60, 160] },             // on the wall opposite the door, a little left of the middle (seen from the door);
+                                                                           // v45: a tall white towel radiator (Handtuchheizkörper, owner's photo): ~60 × 160 cm, hung high – ~45 cm free below (owner)
     { key: 'heat-k', mode: 'musik', room: 'kitchen', kind: 'radiator', x: 798, y: 14, z: 45, label: 'Heizung Küche', minor: true,
       draw: { box: [758, 4, 838, 18] }, cm: [80, 60], noThermostat: 'aus · hier hängt der Raumregler der Therme' }
   ];
@@ -703,7 +704,7 @@
         if (pl.kind === 'radiator') {                                          // v44.8: lit (warm) while its thermostat heats
           var ht = heaterOf(pl), hon = !!(ht && ht.heating && !ht.offline);
           if (b) { b.classList.toggle('on', hon); setP(b, '--c', HEAT_C); setT(b.querySelector('.fp-tag'), pl.label); }
-          listState(pl, heaterName(pl), heaterText(pl), hon, HEAT_C, !ht || !!ht.offline);
+          listState(pl, heaterName(pl), heaterText(pl), hon, HEAT_C, !!(ht && ht.offline));   // no thermostat (kitchen, ordered): not "unreachable"
           return;
         }
         if (pl.kind === 'purifier') {                                          // v44: the air purifier – lit while it runs
@@ -932,10 +933,10 @@
     return b;
   }
   /** Card head: the product as it looks (lit in its colour when on), then its name and state. */
-  function head(title, sub, color, on, kind, photo) {
+  function head(title, sub, color, on, kind, photo, note, towel) {
     var hero = Z.el('div', 'fp-hero' + (on ? ' on' : ''));
     if (color) hero.style.setProperty('--c', color);
-    hero.innerHTML = Z.productArt ? Z.productArt(kind, { color: color, on: on }) : '';
+    hero.innerHTML = Z.productArt ? Z.productArt(kind, { color: color, on: on, note: note, towel: towel }) : '';   // v45: note – a radiator without thermostat; towel – the bath's
     if (photo) {                                                               // the device's own picture (Sonos has one), if it loads
       var im = new Image();
       im.className = 'fp-photo';
@@ -1031,7 +1032,7 @@
     }
     if (pl.kind === 'radiator') {                                             // v44.8: temperature, target −/+, boost, off
       var ht = heaterOf(pl);
-      panel.appendChild(head(heaterName(pl), heaterText(pl), HEAT_C, !!(ht && ht.heating), 'thermometer'));
+      panel.appendChild(head(heaterName(pl), heaterText(pl), HEAT_C, !!(ht && ht.heating), 'radiator', null, pl.noThermostat || null, !!pl.towel));
       if (!ht || ht.offline || !expanded) return;
       var hr = row();
       hr.appendChild(btn('fp-ht-1', '−', 'fp-b fp-round', function () { Z.heating.step(ht.id, -1); setTimeout(update, 300); }));
@@ -1404,8 +1405,8 @@
     geometry: function () {
       assign();
       return { w: W, h: H, rooms: ROOMS.map(function (r) { return { id: r.id, name: r.name, x: r.x, y: r.y, w: r.w, h: r.h }; }), walls: WALLS, windows: WINDOWS,
-        places: PLACES.map(function (p) { var d = assigned[p.key]; return { key: p.key, room: p.room, kind: p.kind, x: p.x, y: p.y, label: p.label, mode: p.mode || 'licht', light: d ? d.id : null,
-          draw: p.draw || null, with: p.with || null, heat: p.kind === 'radiator' ? ((heaterOf(p) || {}).id || null) : null, note: p.pending || p.noThermostat || null, minor: !!p.minor, device: p.device || null, cm: p.cm || null, board: p.board || null, lying: !!p.lying, bar: p.bar || null, stand: p.stand || null, sides: p.sides || null, wave: p.wave || null, rise: p.rise || null, shelf: p.shelf || null, inShelf: p.inShelf || null }; }) };   // v41: its shape from above, the pin it shares, a small pin
+        places: PLACES.map(function (p) { var d = assigned[p.key]; return { key: p.key, room: p.room, kind: p.kind, x: p.x, y: p.y, z: p.z == null ? null : p.z, label: p.label, mode: p.mode || 'licht', light: d ? d.id : null,
+          draw: p.draw || null, with: p.with || null, heat: p.kind === 'radiator' ? ((heaterOf(p) || {}).id || null) : null, note: p.pending || p.noThermostat || null, towel: !!p.towel, minor: !!p.minor, device: p.device || null, cm: p.cm || null, board: p.board || null, lying: !!p.lying, bar: p.bar || null, stand: p.stand || null, sides: p.sides || null, wave: p.wave || null, rise: p.rise || null, shelf: p.shelf || null, inShelf: p.inShelf || null }; }) };   // v41: its shape from above, the pin it shares, a small pin
     },
     update: update,
     page: page,
