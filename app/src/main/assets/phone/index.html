@@ -469,6 +469,10 @@ body.typing .tabbar { display: none; }
 .quick input[type=range] { margin-top: 12px; }
 .qsw { margin-top: 12px; }
 .qrow { display: flex; gap: 8px; margin-top: 12px; }
+.heatrow { align-items: center; }                                           /* v44.8: the radiator's target −/+ */
+.heatrow .btn.round { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; font-size: 22px; }
+.heatrow .btn:not(.round) { margin-left: auto; }
+.heatval { min-width: 78px; text-align: center; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .qrow .btn { flex: 1; justify-content: center; }
 .qmore { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--accent-text); font-size: 14px; }
 .quick .wrapchips { margin-top: 12px; }
@@ -645,7 +649,7 @@ body.typing .tabbar { display: none; }
     <div class="lbl">Geräte</div>
     <div class="setlist">
     <button data-p="tv" style="--tc:#3b82f6"><span class="sic" data-ic="tv"></span><span class="stxt"><span>Dieser Fernseher</span><small>Raum, Wach bleiben, Kontrollzentrum, Version</small></span></button>
-    <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Soundbar, Saugroboter, Spotify</small></span></button>
+    <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Soundbar, Saugroboter, Heizung, Spotify</small></span></button>
     <button data-p="lightsGo" style="--tc:#eab308"><span class="sic" data-ic="bulb"></span><span class="stxt"><span>Lichter</span><small>Govee, Bluetooth, von anderem Fernseher übernehmen</small></span></button>
     </div>
     <div class="lbl">Hilfe</div>
@@ -672,6 +676,8 @@ body.typing .tabbar { display: none; }
     <div class="card set" id="setSt"></div>
     <div class="lbl">Saugroboter (Roborock)</div>
     <div class="card set" id="setRobot"></div>
+    <div class="lbl">Heizung (Kasa)</div>
+    <div class="card set" id="setHeat"></div>
     <div class="lbl">Spotify – wo die Musik spielt</div>
     <div class="card set" id="setSpotify"></div>
   </div>
@@ -721,6 +727,7 @@ body.typing .tabbar { display: none; }
   IC.clock = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
   IC.tilt = '<path d="M4 17l8 4 8-4"/><path d="M4 12l8 4 8-4"/><path d="M12 3v8"/><path d="m9 6 3-3 3 3"/>';
   IC.turn = '<path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/>';
+  IC.thermo = '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>';   // v44.8: the radiators
   IC.wind = '<path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/>';   // v44: the air purifier
   function ic(n) { return '<svg viewBox="0 0 24 24" class="i">' + (IC[n] || IC.home) + '</svg>'; }
   Array.prototype.forEach.call(document.querySelectorAll('[data-ic]'), function (e) { e.innerHTML = ic(e.dataset.ic); });
@@ -1490,8 +1497,9 @@ body.typing .tabbar { display: none; }
   // ---------------------------------------------------------------- v31: home – the flat as a plan, scenes, what plays
   // where each device sits on the phone's plan (seen from above; some are moved apart so every one can be tapped)
   var HPOS = { 'tv-living': [205, 500], soundbar: [95, 505], xbox: [330, 505], 'rear-l': [250, 80], 'rear-r': [70, 80], purifier: [400, 150], regal: [420, 40],
-    ambi: [140, 690], 'ambi-living': [255, 395], 'tv-bed': [225, 640], rope: [540, 820], strip1: [475, 975], strip2: [325, 975], robot: [52, 360] };
-  var KIND_IC = { bulb: 'bulb', ambi: 'tv', rope: 'sparkles', strip: 'bulb', tv: 'tv', soundbar: 'speaker', rear: 'speaker', xbox: 'gamepad', sonos: 'music', robot: 'vacuum', purifier: 'wind', shelf: 'bulb' };
+    ambi: [140, 690], 'ambi-living': [255, 395], 'tv-bed': [225, 640], rope: [540, 820], strip1: [475, 975], strip2: [325, 975], robot: [52, 360],
+    'heat-wz-r': [40, 160], 'heat-wz-l': [40, 455], 'heat-sz': [40, 776], 'heat-bz': [850, 1000], 'heat-k': [798, 45] };   // v44.8: the radiators
+  var KIND_IC = { bulb: 'bulb', ambi: 'tv', rope: 'sparkles', strip: 'bulb', tv: 'tv', soundbar: 'speaker', rear: 'speaker', xbox: 'gamepad', sonos: 'music', robot: 'vacuum', purifier: 'wind', shelf: 'bulb', radiator: 'thermo' };
   var holdT = null, held = false;
   function hgreet() { var h = new Date().getHours(); return h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : h < 22 ? 'Guten Abend' : 'Gute Nacht'; }
   function lightById(id) { return (snap.lights || []).filter(function (l) { return l.id === id; })[0]; }
@@ -1506,6 +1514,7 @@ body.typing .tabbar { display: none; }
     if (p.kind === 'sonos') { var so = (snap.sonos || [])[0]; return so ? { on: !!so.playing, color: '#6b9bf5', name: 'Sonos ' + so.room } : null; }
     if (p.kind === 'xbox') { var x = snap.xbox; return x && x.known ? { on: !!x.on, color: '#5ee07a', name: x.name || 'Xbox' } : null; }
     if (p.kind === 'robot') { var rb = snap.robot; return rb && rb.configured ? { on: !!rb.cleaning, busy: !!rb.cleaning, color: '#6ee7b7', name: rb.name, off: !rb.online } : null; }
+    if (p.kind === 'radiator') { var ht = heaterOfPlace(p); return ht ? { on: !!ht.heating && !ht.offline, color: '#ff9a5c', name: heaterTitle(p), off: !!ht.offline, ht: ht } : { on: false, color: '#ff9a5c', name: heaterTitle(p), note: p.note }; }   // v44.8
     if (p.kind === 'purifier') { var pu = (snap.purifier || [])[0]; return pu ? { on: !!pu.on && !pu.offline, color: '#7fd8e8', name: pu.name, off: !!pu.offline, pu: pu } : null; }   // v44
     if (p.kind === 'tv' && p.key === 'tv-living') return { on: !!(snap.tvMedia && snap.tvMedia.playing), color: '#9cc0ff', name: 'Fernseher' };   // v41: lit while something plays
     if (p.kind === 'soundbar' || p.kind === 'rear') { var sb = snap.soundbar && snap.soundbar.devices && snap.soundbar.devices[0]; return { on: !!(sb && sb.on), color: '#9cc0ff', name: sb ? sb.name : 'Soundbar' }; }
@@ -1604,6 +1613,44 @@ body.typing .tabbar { display: none; }
     if (lg) lg.textContent = wallRoom ? 'Tippen: heranholen · nochmal: an/aus · ‹ Grundriss' : 'Tippen: Raum öffnen' + (flat ? ' · ↻: drehen' : ' · wischen: drehen');
     renderQuick();
   }
+  // v44.8: the radiators – their Kasa thermostat (by the id the TV matched), the room name, the controls
+  function heaterOfPlace(p) { var h = snap.heating; return h && p.heat ? (h.list || []).filter(function (d) { return d.id === p.heat; })[0] || null : null; }
+  function heaterTitle(p) {
+    var r = (snap.plan && snap.plan.rooms || []).filter(function (x) { return x.id === p.room; })[0];
+    return p.room === 'living' ? p.label : 'Heizung ' + (r ? r.name : '');
+  }
+  function heatFmt(t) { return t == null ? '–' : String(t).replace('.', ','); }
+  function heatControls(box, p, ht, sub, head, before, quick) {
+    var h = snap.heating || {};
+    if (!ht) { sub.textContent = p.note || (h.linked ? 'Thermostat nicht gefunden' : 'Kasa nicht angemeldet – Einstellungen → Geräte & Konten → Heizung'); return; }
+    sub.textContent = ht.text || '';
+    if (ht.offline) return;
+    var sw = el('button', 'switch' + (ht.off ? '' : ' on'));
+    sw.onclick = function () { buzz(); ht.off = !ht.off; sw.classList.toggle('on', !ht.off); busy(); act({ a: 'heat.power', id: ht.id, on: !ht.off }); };
+    if (head) head.insertBefore(sw, before);
+    else { var row = el('div', 'drow'); row.appendChild(el('span', '', 'Heizung')); row.appendChild(sw); box.appendChild(row); }
+    var tr = el('div', 'qrow heatrow');
+    var minus = el('button', 'btn round', '−'), plus = el('button', 'btn round', '+'), val = el('div', 'heatval', ht.off ? 'aus' : heatFmt(ht.target) + ' °C');
+    minus.onclick = function () { buzz(); if (ht.target == null) return; ht.target -= 1; ht.off = false; val.textContent = heatFmt(ht.target) + ' °C'; busy(); act({ a: 'heat.step', id: ht.id, dir: -1 }); };
+    plus.onclick = function () { buzz(); if (ht.target == null) return; ht.target += 1; ht.off = false; val.textContent = heatFmt(ht.target) + ' °C'; busy(); act({ a: 'heat.step', id: ht.id, dir: 1 }); };
+    tr.appendChild(minus); tr.appendChild(val); tr.appendChild(plus);
+    var bst = el('button', 'btn' + (ht.boost ? ' primary' : ''), ht.boost ? 'Boost aus' : 'Boost');
+    bst.onclick = function () { buzz(); busy(); act({ a: 'heat.boost', id: ht.id }); toast(ht.boost ? 'Boost beendet' : 'Boost: ' + (h.boostC || 23) + ' °C für ' + (h.boostMin || 30) + ' Min'); };
+    tr.appendChild(bst);
+    box.appendChild(tr);
+    if (quick) return;
+    var ch = el('div', 'chips wrapchips');
+    [17, 19, 20, 21, 22].forEach(function (t) {
+      var c = el('button', 'chip' + (ht.target === t && !ht.off ? ' on' : ''), t + ' °C');
+      c.onclick = function () { buzz(); ht.target = t; ht.off = false; busy(); act({ a: 'heat.set', id: ht.id, t: t }); val.textContent = t + ' °C';
+        Array.prototype.forEach.call(ch.children, function (x) { x.classList.toggle('on', x === c); }); };
+      ch.appendChild(c);
+    });
+    box.appendChild(ch);
+    box.appendChild(el('div', 'drow', '<span>Raum</span><span class="sub">' + heatFmt(ht.temp) + ' °C' + (ht.heating ? ' · heizt' : '') + '</span>'));
+    if (ht.battery != null) box.appendChild(el('div', 'drow', '<span>Batterie</span><span class="sub">' + ht.battery + ' %' + (ht.low ? ' – bald wechseln' : '') + '</span>'));
+    box.appendChild(el('div', 'note', 'Der Zeitplan aus der Kasa-App läuft weiter: die nächste Regel stellt die Temperatur wieder um.'));
+  }
   /** The second tap on a device: lights on/off, Sonos play/pause, Xbox on; TV and sound open their controls. */
   function primary(p) {
     var st = placeState(p);
@@ -1613,6 +1660,7 @@ body.typing .tabbar { display: none; }
     } else if (p.kind === 'sonos') { var so = (snap.sonos || [])[0]; if (so) { so.playing = !so.playing; renderHouse(); act({ a: 'sonos', ip: so.ip, what: 'toggle' }); } }
     else if (p.kind === 'xbox') { act({ a: 'xbox.play' }); toast('Xbox startet …'); }
     else if (p.kind === 'robot') { if (snap.robot) { rbOpenAt = 0; robotSheet(); } }   // v39: its own page
+    else if (p.kind === 'radiator') { if (st && st.ht && !st.ht.offline) { busy(); act({ a: 'heat.boost', id: st.ht.id }); toast(st.ht.boost ? 'Boost beendet' : 'Boost'); } else devSheet(p); }   // v44.8
     else if (p.kind === 'purifier' && st && st.pu) {                                     // v44: on / off
       if (st.pu.offline) return toast(st.pu.name + ' ist nicht erreichbar');
       st.pu.on = !st.pu.on; busy(); renderHouse(); act({ a: 'purifier.power', id: st.pu.id, on: st.pu.on });
@@ -1686,6 +1734,8 @@ body.typing .tabbar { display: none; }
       q.appendChild(rrow);
     } else if (p.kind === 'purifier') {
       puControls(q, p, st.pu, sub, head, close, true);
+    } else if (p.kind === 'radiator') {                                                  // v44.8
+      heatControls(q, p, st.ht, sub, head, close, true);
     } else if (p.kind === 'xbox') {
       sub.textContent = snap.xbox ? (snap.xbox.on ? 'An' : 'Schläft') + ' · nochmal tippen: spielen' : '';
     } else if (p.kind === 'tv') {
@@ -2011,6 +2061,8 @@ body.typing .tabbar { display: none; }
       return robotSheet();
     } else if (p.kind === 'purifier') {
       puControls(body, p, st && st.pu, sub, null, null, false);
+    } else if (p.kind === 'radiator') {                                                  // v44.8
+      heatControls(body, p, st && st.ht, sub, null, null, false);
     } else if (p.kind === 'sonos') {
       var so = (snap.sonos || [])[0];
       sub.textContent = so ? (so.playing ? 'Spielt' : 'Pausiert') : '';
@@ -2534,6 +2586,7 @@ body.typing .tabbar { display: none; }
     renderHs();
     renderSt();
     renderRobotSet();
+    renderHeatSet();
     renderBle();
     renderSpotifySet();
   }
@@ -2937,6 +2990,44 @@ body.typing .tabbar { display: none; }
     use.onclick = function () { if (!ip.value.trim()) return; busy(800); act({ a: 'sb.ip', ip: ip.value.trim() }); ip.value = drafts.sbip = ''; };
     ipRow.appendChild(ip); ipRow.appendChild(use); c.appendChild(ipRow);
     if (s.message) c.appendChild(el('div', 'note err', esc(s.message)));
+    box.appendChild(c);
+  }
+  // v44.8: the radiators – sign in with the TP-Link account (it stays on the TV), the hub, a test
+  function renderHeatSet() {
+    var box = $('setHeat'), h = snap.heating;
+    if (!box) return;
+    box.innerHTML = '';
+    if (!h) { box.appendChild(item('TV2K am Fernseher aktualisieren', '')); return; }
+    var lines = h.test && h.test.length ? el('div', 'note' + (h.test.some(function (t) { return /^⚠/.test(t); }) ? ' err' : ''), h.test.map(esc).join('<br>')) : null;
+    var note = !lines && h.msg ? el('div', 'note' + (/Test läuft/.test(h.msg) ? '' : ' err'), esc(h.msg)) : null;
+    if (h.linked) {
+      box.appendChild(item('TP-Link-Konto', esc(h.user) + (h.hub ? ' · Hub ' + esc(h.hub.model || 'KH100') + ' · ' + esc(h.hub.ip) : ' · Hub noch nicht gefunden')));
+      (h.list || []).forEach(function (d) { box.appendChild(item(esc(d.name), esc(d.text))); });
+      var row = el('div', 'row');
+      var t = el('button', 'btn primary', 'Testen'); t.onclick = function () { busy(6000); act({ a: 'heat.test' }); toast('Teste die Verbindung …'); };
+      var off = el('button', 'btn danger', 'Abmelden'); off.onclick = function () { if (confirm('TP-Link-Konto aus TV2K entfernen?')) act({ a: 'heat.logout' }); };
+      row.appendChild(t); row.appendChild(off);
+      box.appendChild(item('', '', row));
+      var ipRow = el('div', 'typerow');
+      var ip = draft(el('input', 'field'), 'kasaip'); ip.placeholder = 'Feste Hub-Adresse (leer = automatisch)'; ip.inputMode = 'decimal';
+      if (!ip.value && h.fixedIp) ip.value = h.fixedIp;
+      var sv2 = el('button', 'btn', 'Speichern'); sv2.onclick = function () { busy(3000); act({ a: 'heat.ip', ip: ip.value.trim() }); toast('Gespeichert'); };
+      ipRow.appendChild(ip); ipRow.appendChild(sv2); box.appendChild(ipRow);
+      if (lines) box.appendChild(lines); else if (note) box.appendChild(note);
+      return;
+    }
+    var c = el('div', 'item col', '<span>Mit dem TP-Link-Konto verbinden<small>Der Kasa-Hub lässt TV2K nur mit der Anmeldung des TP-Link-Kontos (wie in der Kasa-App) heran. Sie geht nur hier im WLAN an den Fernseher und bleibt dort – das Handy zeigt sie danach nicht mehr.</small></span>');
+    c.appendChild(el('ol', 'steps', '<li>In der Kasa-App unter <b>Me → Third-Party Compatibility</b> einschalten.</li><li>E-Mail und Passwort des <b>TP-Link-Kontos</b> eingeben, <b>Verbinden</b>.</li><li>TV2K sucht den Hub im WLAN und liest die Thermostate.</li>'));
+    var mail = draft(el('input', 'field'), 'kasamail'); mail.type = 'email'; mail.placeholder = 'E-Mail (TP-Link-Konto)'; mail.autocomplete = 'username'; mail.style.marginTop = '10px';
+    var pw = el('input', 'field'); pw.type = 'password'; pw.placeholder = 'Passwort'; pw.autocomplete = 'current-password'; pw.style.marginTop = '8px';
+    var go = el('button', 'btn primary wide', 'Verbinden'); go.style.marginTop = '10px';
+    go.onclick = function () {
+      var u = mail.value.trim(), p = pw.value;
+      if (!u || !p) return toast('E-Mail und Passwort eingeben');
+      busy(8000); act({ a: 'heat.login', user: u, pass: p }); pw.value = ''; toast('Verbinde …');
+    };
+    c.appendChild(mail); c.appendChild(pw); c.appendChild(go);
+    if (lines) c.appendChild(lines); else if (note) c.appendChild(note);
     box.appendChild(c);
   }
   // v37: the Roborock robot vacuum – sign in with the Roborock account (code by e-mail), find the robot

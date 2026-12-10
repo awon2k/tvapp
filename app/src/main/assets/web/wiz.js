@@ -353,8 +353,36 @@
   // ☰ / "Mehr" on the Ambilight anywhere on the TV opens its menu (the Govee sheet is for Govee lights)
   var sheetBase = Z.openSheet;
   Z.openSheet = function (id) { if (id === ID) return menu(); return sheetBase ? sheetBase(id) : null; };
+  // v44.8: the sync box only sees this Fire TV – while the Xbox is on the Hisense it would keep following TV2K's picture.
+  // So: Xbox on the screen → calm, dimmed warm white; back to the Fire TV → the sync mode (and brightness) it had.
+  // Only if it was syncing before, and back only if nobody changed it meanwhile.
+  var XBOX_K = 2700, XBOX_DIM = 35, xboxCalm = Z.load('wizXbox', null);
+  function xboxWatch() {
+    if (Z.isOverlay || !Z.xbox || !Z.xbox.onTv) return;
+    var onTv = !!Z.xbox.onTv();
+    if (onTv && !xboxCalm) {
+      if (!known() || !st.on || st.offline || modeOf(st.raw) !== 'sync') return;
+      xboxCalm = { at: Date.now(), back: st.raw && isSyncId(st.raw.sceneId) ? +st.raw.sceneId : cfg.syncScene || 202, dim: st.dim };
+      Z.save('wizXbox', xboxCalm);
+      var p = { temp: XBOX_K };
+      if (!cfg.noDim) p.dimming = XBOX_DIM;
+      pilot(p, 'Xbox läuft – ruhiges Licht');
+    } else if (!onTv && xboxCalm) {
+      var was = xboxCalm, i = info();
+      xboxCalm = null; Z.save('wizXbox', null);
+      if (!known() || !st.on || st.offline || i.mode !== 'white' || i.temp !== XBOX_K) return;      // changed by hand: leave it
+      var m = syncOf(was.back) || syncOf(cfg.syncScene) || syncOf(202), q = { sceneId: m.id };
+      if (!cfg.noDim && was.dim != null) q.dimming = Math.max(10, Math.min(100, was.dim));
+      pilot(q, 'Zurück am Fire TV – TV-Sync ' + m.name);
+    }
+  }
+  setTimeout(function () {                                                // xbox.js and hisense.js load after this file
+    if (Z.xbox && Z.xbox.onChange) Z.xbox.onChange(xboxWatch);
+    if (Z.hisense && Z.hisense.onChange) Z.hisense.onChange(xboxWatch);
+  }, 0);
+
   Z.ambilight = {
-    id: ID, menu: menu, scene: setScene, color: setColorRgb, temp: setTemp, speed: setSpeed, sync: toSync, fade: setFade,
+    id: ID, menu: menu, xboxWatch: xboxWatch, scene: setScene, color: setColorRgb, temp: setTemp, speed: setSpeed, sync: toSync, fade: setFade,
     status: function () { var i = info(); return { known: known(), ip: cfg.ip || '', on: !!st.on, dim: st.dim, offline: !!st.offline, raw: st.raw || null, noDim: !!cfg.noDim,
       mode: i.mode, sceneId: i.sceneId, speed: i.speed, temp: i.temp, rgb: i.rgb, text: i.text,
       scenes: SCENES, temps: TEMPS, speeds: SPEEDS, syncModes: SYNC, sync: i.sync, syncName: i.syncName, fadeIn: (cfg.user || {}).fadeIn, fadeOut: (cfg.user || {}).fadeOut, fades: FADES }; },

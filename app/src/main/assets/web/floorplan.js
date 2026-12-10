@@ -104,7 +104,19 @@
     { key: 'sonos', mode: 'musik', room: 'bath', kind: 'sonos', x: 974, y: 812, z: 8, label: 'Sonos',
       stand: { kind: 'tallcab', cm: [34, 172], box: [948, 782, 1000, 842] } },   // v42: the Roam 2 on top of the tall cabinet, on the left as you come in
     // v37.9: the Roborock S5 Max on its charging dock, against the window wall below the first window next to the TV wall
-    { key: 'robot', mode: 'musik', room: 'living', kind: 'robot', x: 34, y: 385, z: 6, label: 'Saugroboter' }
+    { key: 'robot', mode: 'musik', room: 'living', kind: 'robot', x: 34, y: 385, z: 6, label: 'Saugroboter' },
+    // v44.8: the radiators under the windows (and in the bathroom opposite the door), each with its Kasa thermostat (heating.js).
+    // Panel radiators ~60 cm high, ~15 cm above the floor; z is the height of their middle. match: the thermostat's name in the Kasa app.
+    { key: 'heat-wz-r', mode: 'musik', room: 'living', kind: 'radiator', x: 14, y: 142, z: 45, label: 'Heizung rechts', match: /\bwz\b.*rechts|wohn.*rechts|rechts.*\bwz\b/i,
+      draw: { box: [4, 92, 18, 192] }, cm: [100, 60] },                    // under the window by the sofa
+    { key: 'heat-wz-l', mode: 'musik', room: 'living', kind: 'radiator', x: 14, y: 374, z: 45, label: 'Heizung links', match: /\bwz\b.*links|wohn.*links|links.*\bwz\b/i,
+      draw: { box: [4, 324, 18, 424] }, cm: [100, 60], pending: 'Thermostat bestellt' },   // under the window by the TV (robot dock in front)
+    { key: 'heat-sz', mode: 'musik', room: 'bed', kind: 'radiator', x: 14, y: 776, z: 45, label: 'Heizung', match: /\bsz\b|schlaf/i,
+      draw: { box: [4, 726, 18, 826] }, cm: [100, 60] },
+    { key: 'heat-bz', mode: 'musik', room: 'bath', kind: 'radiator', x: 850, y: 1026, z: 60, label: 'Heizung', match: /\bbz\b|bad/i,
+      draw: { box: [805, 1022, 895, 1036] }, cm: [60, 90] },              // on the wall opposite the door, a little left of the middle (seen from the door)
+    { key: 'heat-k', mode: 'musik', room: 'kitchen', kind: 'radiator', x: 798, y: 14, z: 45, label: 'Heizung Küche', minor: true,
+      draw: { box: [758, 4, 838, 18] }, cm: [80, 60], noThermostat: 'aus · hier hängt der Raumregler der Therme' }
   ];
 
   var box, stage, svg, glowLayer, wallGlow, panel, rotBtn, hot = {}, assigned = {}, selected = null, built = false, extraBox;
@@ -688,6 +700,12 @@
           listState(pl, xs && xs.known ? xs.name : pl.label, musicState(pl), xon, '#5ee07a', false);
           return;
         }
+        if (pl.kind === 'radiator') {                                          // v44.8: lit (warm) while its thermostat heats
+          var ht = heaterOf(pl), hon = !!(ht && ht.heating && !ht.offline);
+          if (b) { b.classList.toggle('on', hon); setP(b, '--c', HEAT_C); setT(b.querySelector('.fp-tag'), pl.label); }
+          listState(pl, heaterName(pl), heaterText(pl), hon, HEAT_C, !ht || !!ht.offline);
+          return;
+        }
         if (pl.kind === 'purifier') {                                          // v44: the air purifier – lit while it runs
           var pu = purifierOf(pl), pon = !!(pu && pu.on);
           if (b) { b.classList.toggle('on', pon); setP(b, '--c', PURIFIER_C); setT(b.querySelector('.fp-tag'), pu ? pu.name : pl.label); }
@@ -763,7 +781,7 @@
 
   // ------------------------------------------------------------------ the list beside the plan: every device by type and room
   var listBtns = {}, ROOM_ORDER = ['living', 'kitchen', 'bed', 'hall', 'bath'];
-  var KIND_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind', shelf: 'strip' };
+  var KIND_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind', shelf: 'strip', radiator: 'thermometer' };
   function buildList() {
     var host = document.getElementById('planList');
     if (!host) return;
@@ -814,7 +832,24 @@
     if (!pu.on) return 'aus' + tm;
     return (pu.mode || 'an') + (pu.filter != null ? ' · Filter ' + pu.filter + ' %' : '') + tm;
   }
+  // v44.8: the radiators (heating.js → Z.heating): the thermostat whose name fits the place
+  var HEAT_C = '#ff9a5c';
+  function heaterOf(pl) {
+    if (!pl.match || !Z.heating) return null;
+    return Z.heating.list().filter(function (d) { return pl.match.test(d.name); })[0] || null;
+  }
+  function heaterName(pl) {
+    var r = roomById(pl.room), base = pl.room === 'living' ? pl.label : 'Heizung ' + (r ? r.name : '');
+    return base;
+  }
+  function heaterText(pl) {
+    if (pl.noThermostat) return pl.noThermostat;
+    var ht = heaterOf(pl);
+    if (!ht) return pl.pending || (Z.heating && Z.heating.linked() ? 'Thermostat nicht gefunden' : 'Kasa nicht angemeldet');
+    return Z.heating.text(ht);
+  }
   function musicState(pl) {
+    if (pl.kind === 'radiator') return heaterText(pl);
     if (pl.kind === 'purifier') return purifierText(purifierOf(pl));
     if (pl.kind === 'xbox') return Z.xbox ? Z.xbox.text() : '';
     if (pl.kind === 'robot') { var rs = Z.robot ? Z.robot.status() : null; return rs ? rs.text + (rs.detail ? ' · ' + rs.detail : '') : ''; }
@@ -994,6 +1029,19 @@
       panel.appendChild(xr);
       return;
     }
+    if (pl.kind === 'radiator') {                                             // v44.8: temperature, target −/+, boost, off
+      var ht = heaterOf(pl);
+      panel.appendChild(head(heaterName(pl), heaterText(pl), HEAT_C, !!(ht && ht.heating), 'thermometer'));
+      if (!ht || ht.offline || !expanded) return;
+      var hr = row();
+      hr.appendChild(btn('fp-ht-1', '−', 'fp-b fp-round', function () { Z.heating.step(ht.id, -1); setTimeout(update, 300); }));
+      hr.appendChild(Z.el('span', 'fp-ht-target', ht.off ? 'aus' : String(ht.target).replace('.', ',') + ' °C'));
+      hr.appendChild(btn('fp-ht1', '+', 'fp-b fp-round', function () { Z.heating.step(ht.id, 1); setTimeout(update, 300); }));
+      hr.appendChild(btn('fp-ht-boost', ht.boost ? 'Boost aus' : 'Boost', 'fp-b' + (ht.boost ? ' on' : ''), function () { Z.heating.boost(ht.id); setTimeout(update, 300); }));
+      hr.appendChild(btn('fp-ht-off', ht.off ? 'An' : 'Aus', 'fp-b', function () { Z.heating.frost(ht.id, !ht.off); setTimeout(update, 300); }));
+      panel.appendChild(hr);
+      return;
+    }
     if (pl.kind === 'purifier') {                                             // v44
       var pu = purifierOf(pl);
       panel.appendChild(head(pu ? pu.name : pl.label, purifierText(pu), PURIFIER_C, !!(pu && pu.on), 'purifier'));
@@ -1126,6 +1174,7 @@
     if (pl.kind === 'xbox') return !!Z.xbox;
     if (pl.kind === 'robot') return !!(Z.robot && Z.robot.status().configured);
     if (pl.kind === 'purifier') { var pu = purifierOf(pl); return !!(pu && !pu.offline); }
+    if (pl.kind === 'radiator') { var ht = heaterOf(pl); return !!(ht && !ht.offline); }
     if (pl.kind === 'sonos') return !!bathSonos();
     var sb = soundbarDev(); return !!(sb && !sb.offline);
   }
@@ -1164,6 +1213,12 @@
       if (!pu) return Z.toast('Luftreiniger: in Govee nicht gefunden – Handy-App → Mehr → Geräte → Govee → Suchen');
       if (pu.offline) return Z.toast(pu.name + ' ist nicht erreichbar');
       var pp = Z.purifier.power(pu.id, !pu.on); if (pp && pp.then) pp.then(update); update(); return;
+    }
+    if (pl.kind === 'radiator') {                                             // v44.8: OK = boost (again = back)
+      var ht = heaterOf(pl);
+      if (!ht) return Z.toast(pl.label + ': ' + heaterText(pl));
+      if (ht.offline) return Z.toast(ht.name + ' ist nicht erreichbar');
+      Z.heating.boost(ht.id); update(); return;
     }
     if (pl.kind === 'xbox') { if (Z.xbox) Z.xbox.play(); setTimeout(update, 1500); return; }
     if (pl.kind === 'robot') { if (Z.robotPanel) return Z.robotPanel.open(); if (Z.robot) Z.robot.act('toggle'); setTimeout(update, 1500); return; }   // v39: its own page
@@ -1247,6 +1302,15 @@
         if (sb.inputs) acts.push({ icon: 'plug', label: 'Eingang: ' + L(sb.input || '–') + ' → ' + L(nx(sb.inputs, sb.input)), run: function () { Z.soundbar.act('sb', 'input', nx(sb.inputs, sb.input)); later(); } });
         if (sb.modes) acts.push({ icon: 'music', label: 'Klang: ' + L(sb.mode || '–') + ' → ' + L(nx(sb.modes, sb.mode)), run: function () { Z.soundbar.act('sb', 'mode', nx(sb.modes, sb.mode)); later(); } });
       }
+    } else if (pl.kind === 'radiator') {                                     // v44.8: target, boost, off/on
+      var ht = heaterOf(pl);
+      if (!ht || ht.offline) return { title: heaterName(pl), acts: [] };
+      [17, 19, 20, 21, 22].forEach(function (t) {
+        acts.push({ icon: 'thermometer', label: t + ' °C' + (ht.target === t && !ht.off ? ' · jetzt' : ''), run: function () { Z.heating.set(ht.id, t); later(); } });
+      });
+      acts.push({ icon: 'flame', label: ht.boost ? 'Boost beenden' : 'Boost: ' + Z.heating.status().boostC + ' °C für ' + Z.heating.status().boostMin + ' Min', run: function () { Z.heating.boost(ht.id); later(); } });
+      acts.push({ icon: 'power', label: ht.off ? 'Einschalten' : 'Ausschalten (Frostschutz)', run: function () { Z.heating.frost(ht.id, !ht.off); later(); } });
+      return { title: heaterName(pl) + ' · ' + Z.heating.text(ht), acts: acts };
     } else if (pl.kind === 'purifier') {                                     // v44: on/off, its levels and modes, the timer, the filter
       var pu = purifierOf(pl);
       if (!pu || pu.offline) return { title: pu ? pu.name : pl.label, acts: [] };
@@ -1292,6 +1356,7 @@
       return true;
     }
     if (pl.kind === 'purifier') { var pu = purifierOf(pl); if (pu && !pu.offline) Z.purifier.step(pu.id, dir); }      // v44: one fan level up / down
+    else if (pl.kind === 'radiator') { var ht = heaterOf(pl); if (ht && !ht.offline) Z.heating.step(ht.id, dir); }     // v44.8: target ±1 °C
     else if (pl.kind === 'tv') { if (isHere(pl) && Z.audio) Z.audio.change(dir); }
     else if (pl.kind === 'soundbar' || pl.kind === 'rear') { var sb = soundbarDev(); if (sb && sb.on) Z.soundbar.act('sb', 'volume', Math.max(0, (sb.volume || 0) + dir * 2)); }
     else if (pl.kind === 'xbox') { if (Z.soundbar) { var xsb = soundbarDev(); if (xsb && xsb.on) Z.soundbar.act('sb', 'volume', Math.max(0, (xsb.volume || 0) + dir * 2)); } }
@@ -1340,7 +1405,7 @@
       assign();
       return { w: W, h: H, rooms: ROOMS.map(function (r) { return { id: r.id, name: r.name, x: r.x, y: r.y, w: r.w, h: r.h }; }), walls: WALLS, windows: WINDOWS,
         places: PLACES.map(function (p) { var d = assigned[p.key]; return { key: p.key, room: p.room, kind: p.kind, x: p.x, y: p.y, label: p.label, mode: p.mode || 'licht', light: d ? d.id : null,
-          draw: p.draw || null, with: p.with || null, minor: !!p.minor, device: p.device || null, cm: p.cm || null, board: p.board || null, lying: !!p.lying, bar: p.bar || null, stand: p.stand || null, sides: p.sides || null, wave: p.wave || null, rise: p.rise || null, shelf: p.shelf || null, inShelf: p.inShelf || null }; }) };   // v41: its shape from above, the pin it shares, a small pin
+          draw: p.draw || null, with: p.with || null, heat: p.kind === 'radiator' ? ((heaterOf(p) || {}).id || null) : null, note: p.pending || p.noThermostat || null, minor: !!p.minor, device: p.device || null, cm: p.cm || null, board: p.board || null, lying: !!p.lying, bar: p.bar || null, stand: p.stand || null, sides: p.sides || null, wave: p.wave || null, rise: p.rise || null, shelf: p.shelf || null, inShelf: p.inShelf || null }; }) };   // v41: its shape from above, the pin it shares, a small pin
     },
     update: update,
     page: page,
@@ -1358,6 +1423,21 @@
     activate: function (key) { var pl = placeOf(key); if (!pl) return; if (pl.mode === 'licht') toggle(pl); else musicToggle(pl); },
     nudge: function (key, dir) { return volumeKey({ dataset: { key: 'wn:' + key } }, dir); },  // ◀▶ on a tile: dim / louder
     rooms: function () { return ROOMS.map(function (r) { return { id: r.id, name: r.name, x: r.x, y: r.y, w: r.w, h: r.h }; }); },
+    /** v44.8: each room's temperature from its thermostats (several: the mean), the target and whether one heats now.
+     *  {living: {temp, target, heating, off, n}, …} – rooms without a thermostat are left out. */
+    roomTemps: function () {
+      var out = {};
+      (Z.heating ? Z.heating.list() : []).forEach(function (d) {
+        var pl = PLACES.filter(function (p) { return p.kind === 'radiator' && p.match && p.match.test(d.name); })[0], room = pl ? pl.room : d.room;
+        if (!room || d.offline || d.temp == null) return;
+        var o = out[room] || (out[room] = { temp: 0, target: null, heating: false, off: true, n: 0 });
+        o.temp += d.temp; o.n++;
+        if (!d.off) { o.off = false; o.target = Math.max(o.target == null ? -99 : o.target, d.target); }
+        if (d.heating) o.heating = true;
+      });
+      Object.keys(out).forEach(function (k) { out[k].temp = Math.round(out[k].temp / out[k].n * 10) / 10; });
+      return out;
+    },
     walls: function () { return WALLS; }
   };
 })();

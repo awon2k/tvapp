@@ -42,6 +42,7 @@
       next: Z.calendarNext ? Z.calendarNext() : null,
       xbox: Z.xbox ? Z.xbox.status() : null,
       purifier: Z.purifier ? Z.purifier.list() : [],                     // v44: the GoveeLife air purifier
+      heating: Z.heating ? Object.assign(Z.heating.status(), { rooms: Z.floorplan && Z.floorplan.roomTemps ? Z.floorplan.roomTemps() : {} }) : null,   // v44.8: never the password
       settings: {
         planLook: Z.plan ? Z.plan.look() : '', planDevices: Z.plan ? Z.plan.devices() : '',   // v41: the floor plan's look – the phone draws the same
         widgets: Z.state.widgets, favStyle: Z.state.favStyle, surface: Z.state.surface, glass: Z.state.glass, cardTint: Z.state.tint, perfMode: Z.state.perf, perfInfo: Z.meta && Z.meta.perfInfo ? Z.meta.perfInfo() : '',
@@ -122,6 +123,16 @@
     'light.timer': function (a) { Z.lights.setTimer(a.id, a.minutes, !!a.on); },
     'purifier.power': function (a) { if (Z.purifier) { var pp = Z.purifier.power(String(a.id), !!a.on); if (pp && pp.then) pp.then(publish); } },   // v44
     'purifier.set': function (a) { if (Z.purifier) { var pp = Z.purifier.set(String(a.id), +a.work, +a.value); if (pp && pp.then) pp.then(publish); } },
+    // v44.8: the radiators (Kasa) – the login is entered on the phone and stays on this TV
+    'heat.login': function (a) { if (Z.heating) Z.heating.setLogin(a.user, a.pass, a.ip).then(publish); },
+    'heat.ip': function (a) { if (Z.heating) { Z.heating.setIp(a.ip); Z.heating.refresh().then(publish); } },
+    'heat.logout': function () { if (Z.heating) { Z.heating.logout(); publish(); } },
+    'heat.test': function () { if (Z.heating) { var p = Z.heating.test(); publish(); p.then(publish); } },
+    'heat.refresh': function () { if (Z.heating) Z.heating.refresh().then(publish); },
+    'heat.set': function (a) { if (Z.heating) { var p = Z.heating.set(String(a.id), +a.t); publish(); p.then(publish); } },
+    'heat.step': function (a) { if (Z.heating) { var p = Z.heating.step(String(a.id), +a.dir); publish(); p.then(publish); } },
+    'heat.boost': function (a) { if (Z.heating) { var p = Z.heating.boost(String(a.id)); publish(); p.then(publish); } },
+    'heat.power': function (a) { if (Z.heating) { var p = Z.heating.frost(String(a.id), !a.on); publish(); p.then(publish); } },
     'purifier.timer': function (a) { if (Z.purifier) Z.purifier.timer(String(a.id), Math.max(0, Math.min(1440, +a.minutes || 0))); publish(); },
     'lights.all': function (a) { Z.lightsAll(!!a.on); },
     'mood': function (a) { Z.lights.applyMood(a.id); },

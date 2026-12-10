@@ -10,7 +10,7 @@
 
   // ============================================================ the glass plan (also the screensaver's)
   var NS = 'http://www.w3.org/2000/svg';
-  var PIN_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind', shelf: 'strip' };
+  var PIN_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind', shelf: 'strip', radiator: 'thermometer' };
   function sv(tag, a, p) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; }
   /** Every placed device with its live state, for the dots on the plan. */
   function planDevices() {
@@ -136,8 +136,8 @@
   var page = document.getElementById('pageLicht');
   if (!page || Z.isOverlay || !Z.floorplan || !Z.floorplan.devices || /[?&]wohnung=classic\b/.test(location.search)) return;
 
-  var ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind', shelf: 'strip' };
-  var ORDER = { tv: 0, xbox: 1, soundbar: 2, sonos: 3, robot: 4, purifier: 5 };
+  var ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind', shelf: 'strip', radiator: 'thermometer' };
+  var ORDER = { tv: 0, xbox: 1, soundbar: 2, sonos: 3, robot: 4, purifier: 5, radiator: 6 };
   var HERE = function () { return Z.state && /schlaf|bed/i.test(Z.state.room || '') ? 'bed' : 'living'; };
   var room = HERE(), tint = null, sig = '', planSig = '', planCtl = null;
 
@@ -222,6 +222,11 @@
   function onCount(r) { return r.devs.filter(function (d) { return d.on && !d.dead; }).length; }
 
   // ------------------------------------------------------------ rail
+  /** v44.8: "21,6 °C · heizt · " for a room with a thermostat, else ''. */
+  function tempOf(id) {
+    var t = Z.floorplan.roomTemps ? Z.floorplan.roomTemps()[id] : null;
+    return t ? String(t.temp).replace('.', ',') + ' °C' + (t.heating ? ' · heizt' : '') + ' · ' : '';
+  }
   function renderRail(rooms) {
     var f = document.createDocumentFragment();
     rooms.forEach(function (r) {
@@ -231,7 +236,7 @@
       b.innerHTML = '<span class="wn-rn"></span><span class="wn-rs"></span><span class="wn-dots"></span>';
       b.querySelector('.wn-rn').textContent = r.name;
       if (r.id === HERE()) b.querySelector('.wn-rn').appendChild(Z.el('em', '', 'hier'));
-      b.querySelector('.wn-rs').textContent = (n ? n + ' an · ' : '') + r.devs.length + (r.devs.length === 1 ? ' Gerät' : ' Geräte');
+      b.querySelector('.wn-rs').textContent = tempOf(r.id) + (n ? n + ' an · ' : '') + r.devs.length + (r.devs.length === 1 ? ' Gerät' : ' Geräte');
       r.devs.forEach(function (d) {
         var i = Z.el('i', d.on && !d.dead ? 'on' : '');
         if (d.on && !d.dead) i.style.setProperty('--c', d.color);
@@ -255,7 +260,7 @@
   // ------------------------------------------------------------ panel
   function renderPanel(r) {
     $('wnTitle').textContent = r.name;
-    $('wnSub').textContent = (onCount(r) ? onCount(r) + ' an · ' : '') + r.devs.length + (r.devs.length === 1 ? ' Gerät' : ' Geräte');
+    $('wnSub').textContent = tempOf(r.id) + (onCount(r) ? onCount(r) + ' an · ' : '') + r.devs.length + (r.devs.length === 1 ? ' Gerät' : ' Geräte');
     // moods (the flat's) and "this room off"
     var mf = document.createDocumentFragment();
     (Z.lights && Z.lights.moods ? Z.lights.moods() : []).slice(0, 4).forEach(function (m) {
@@ -281,7 +286,7 @@
       var t = Z.el('button', 'wn-tile focusable ' + (d.dead ? 'dead' : d.on ? 'on' : 'off'));
       t.dataset.key = d.extra ? 'wnx:' + d.light : 'wn:' + d.key;
       t.style.setProperty('--c', d.color || '#ffd27a');
-      var slides = !d.dead && (d.mode === 'licht' || d.kind === 'soundbar' || d.kind === 'sonos' || (d.kind === 'tv' && d.room === HERE()) || d.kind === 'purifier');   // v44: the purifier – hold OK, ▲▼ its fan level
+      var slides = !d.dead && (d.mode === 'licht' || d.kind === 'soundbar' || d.kind === 'sonos' || (d.kind === 'tv' && d.room === HERE()) || d.kind === 'purifier' || d.kind === 'radiator');   // v44: the purifier – hold OK, ▲▼ its fan level; v44.8: a radiator ▲▼ its target
       if (slides) t.dataset.hold = '1';                                 // v42.1: hold OK, then ▲▼ dims / louder (◀▶ is for moving)
       var ic = d.kind === 'xbox' && Z.xbox && Z.xbox.iconHtml ? Z.xbox.iconHtml() : window.icon ? icon(ICON[d.kind] || 'bulb') : '';
       t.innerHTML = '<span class="wn-ic">' + ic + '</span><span class="wn-tx"><b></b><i></i>' +   // v43.1: the level under the name (a narrower list)
