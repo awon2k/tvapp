@@ -97,11 +97,13 @@ public class MainActivity extends Activity {
         makeWeb();
 
         // Phone page (photos, folders): tells the launcher when something changed
-        phone = new PhoneServer(this, what -> {
+        PhoneServer.Listener toPage = what -> {
             final String script = "window.__phoneChanged && window.__phoneChanged(" + org.json.JSONObject.quote(what) + ")";
             if (web != null) web.post(() -> js(script));
-        });
+        };
+        phone = new PhoneServer(this, toPage);
         phone.start();
+        HomeKit.get(this).listener(toPage);                    // v48: what Apple Home / Siri switch goes to the page
 
         root = new android.widget.FrameLayout(this);
         root.addView(web);

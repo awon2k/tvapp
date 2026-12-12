@@ -990,6 +990,26 @@ public class WebBridge {
         if (AccountSync.isShared(key)) AccountSync.changedHere(activity);   // v46: the other TVs take it over
     }
 
+    // ------------------------------------------------------------------ v48: Apple Home (HomeKit bridge)
+
+    /** This TV's id, whether its bridge runs, and – only then – the setup code, pairings and Bonjour state. */
+    @JavascriptInterface
+    public String hapInfo() { return HomeKit.get(activity).info(); }
+
+    @JavascriptInterface
+    public void hapEnable(boolean on) { HomeKit.get(activity).enable(on); }
+
+    /** The accessory database (JSON), its structure signature and the readable values ("aid.iid=json" per line). */
+    @JavascriptInterface
+    public void hapModel(String accessories, String sig, String values) {
+        if (accessories == null || accessories.length() > 512 * 1024 || values == null || sig == null) return;
+        HomeKit.get(activity).model(accessories, sig, values);
+    }
+
+    /** Forget every iPhone/Home hub and start as a new bridge (new setup code). */
+    @JavascriptInterface
+    public void hapReset() { HomeKit.get(activity).reset(); }
+
     /** v46: with which TVs the accounts were last matched (for the phone). */
     @JavascriptInterface
     public String accountSync() {

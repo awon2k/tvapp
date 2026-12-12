@@ -44,6 +44,7 @@
       purifier: Z.purifier ? Z.purifier.list() : [],                     // v44: the GoveeLife air purifier
       levoit: Z.levoit ? Z.levoit.status() : null,                       // v44.9: the VeSync login state – never the token or the hash
       heating: Z.heating ? Object.assign(Z.heating.status(), { rooms: Z.floorplan && Z.floorplan.roomTemps ? Z.floorplan.roomTemps() : {} }) : null,   // v44.8: never the password
+      homekit: Z.homekit ? Z.homekit.snap() : null,                     // v48: Apple Home & Siri (the setup code only from the TV running the bridge)
       accounts: N && N.accountSync ? (function () { try { return JSON.parse(N.accountSync()); } catch (e) { return []; } })() : (DEMO ? [{ name: 'Schlafzimmer', at: Date.now() - 120000, msg: '' }] : null),   // v46: shared with the other TVs
       settings: {
         planLook: Z.plan ? Z.plan.look() : '', planDevices: Z.plan ? Z.plan.devices() : '',   // v41: the floor plan's look – the phone draws the same
@@ -195,6 +196,14 @@
     'wiz.sync': function (a) { if (Z.ambilight) { var p = Z.ambilight.sync(a.id ? +a.id : 0); if (p && p.then) p.then(publish); } setTimeout(publish, 1200); },
     'wiz.forget': function () { if (Z.ambilight) Z.ambilight.forget(); publish(); },
     'lights.reload': function () { Z.toast('Lichter übernommen – lädt neu'); setTimeout(function () { location.reload(); }, 900); },
+    // v48: Apple Home & Siri
+    'hk.host': function (a) { if (Z.homekit) { Z.homekit.host(!!a.on); setTimeout(publish, 400); } },
+    'hk.reset': function () { if (Z.homekit) { Z.homekit.reset(); setTimeout(publish, 400); } },
+    'hk.show': function () { if (Z.homekit) Z.homekit.showCode(); },
+    'hk.dev': function (a) { if (Z.homekit) { Z.homekit.device(String(a.key || ''), { name: a.name, shown: a.shown, kind: a.kind }); publish(); } },
+    'hk.cmd': function (a) { if (Z.homekit) { Z.homekit.saveCmd(a.cmd); publish(); } },
+    'hk.cmddel': function (a) { if (Z.homekit) { Z.homekit.removeCmd(String(a.id || '')); publish(); } },
+    'hk.run': function (a) { if (Z.homekit) Z.homekit.runCmd(String(a.id || '')); },
     'accounts.reload': function () { Z.toast('Konten vom anderen Fernseher übernommen'); setTimeout(function () { location.reload(); }, 1200); }   // v46
   };
 

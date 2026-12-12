@@ -205,6 +205,12 @@ textarea { min-height: 88px; resize: vertical; }
 .steps { margin: 6px 0 0 18px; padding: 0; color: var(--c2); font-size: 14px; line-height: 1.5; }
 .steps a { color: var(--accent-text); }
 .note { font-size: 13px; color: var(--c3); margin-top: 6px; }
+.hkcode { font-size: 34px; font-weight: 500; letter-spacing: .14em; text-align: center; padding: 14px 0 12px; font-variant-numeric: tabular-nums; }
+.hkdev > span { cursor: pointer; flex: 1; }
+.hked { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 14px; border-bottom: 1px solid var(--border); }
+.hked .seg.small { flex-wrap: wrap; }
+.hkadd { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.04); border: 1px solid var(--border); }
+.hkstep > span { font-size: 14px; }
 .linkbtn { background: none; border: 0; color: var(--accent-text); font: inherit; font-size: 14px; padding: 8px 0 2px; cursor: pointer; }
 .ambi { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
 .ambi .note { margin: 0; }
@@ -650,6 +656,7 @@ body.typing .tabbar { display: none; }
     <div class="setlist">
     <button data-p="tv" style="--tc:#3b82f6"><span class="sic" data-ic="tv"></span><span class="stxt"><span>Dieser Fernseher</span><small>Raum, Wach bleiben, Kontrollzentrum, Version</small></span></button>
     <button data-p="dev" style="--tc:#10b981"><span class="sic" data-ic="plan"></span><span class="stxt"><span>Geräte &amp; Konten</span><small>Hisense, Soundbar, Saugroboter, Heizung, Luftreiniger, Spotify</small></span></button>
+    <button data-p="hk" style="--tc:#f97316"><span class="sic" data-ic="home"></span><span class="stxt"><span>Apple Home &amp; Siri</span><small>Bridge, Siri-Namen, eigene Befehle</small></span></button>
     <button data-p="lightsGo" style="--tc:#eab308"><span class="sic" data-ic="bulb"></span><span class="stxt"><span>Lichter</span><small>Govee, Bluetooth, von anderem Fernseher übernehmen</small></span></button>
     </div>
     <div class="lbl">Hilfe</div>
@@ -669,6 +676,15 @@ body.typing .tabbar { display: none; }
   <div class="setpane" data-p="saver"><div class="card set" id="setSaver"></div></div>
   <div class="setpane" data-p="news"><div class="card set" id="setNews"></div></div>
   <div class="setpane" data-p="cal"><div class="card set" id="setCal"></div></div>
+  <div class="setpane" data-p="hk">
+    <div class="card set" id="setHk"></div>
+    <div class="lbl">Geräte in Apple Home</div>
+    <div class="card set" id="setHkDev"></div>
+    <div class="lbl">Eigene Befehle</div>
+    <div class="card set" id="setHkCmd"></div>
+    <div class="lbl">So klappt es mit Siri</div>
+    <div class="card set" id="setHkTips"></div>
+  </div>
   <div class="setpane" data-p="dev">
     <div class="lbl">Auf allen Fernsehern</div>
     <div class="card set" id="setAcct"></div>
@@ -2593,6 +2609,7 @@ body.typing .tabbar { display: none; }
     renderAcctSet();
     renderHeatSet();
     renderVsSet();
+    renderHkSet();
     renderBle();
     renderSpotifySet();
   }
@@ -3004,7 +3021,7 @@ body.typing .tabbar { display: none; }
     if (!box) return;
     box.innerHTML = '';
     if (a == null) { box.appendChild(item('TV2K am Fernseher aktualisieren', '')); return; }
-    var head = item('Einmal anmelden – überall da', 'Govee, Heizung, Luftreiniger, Roborock, Spotify, Kalender und Gäste-WLAN gelten auf jedem Fernseher mit TV2K. Hisense, Soundbar und Bluetooth-Lichter gehören zum jeweiligen Fernseher.');
+    var head = item('Einmal anmelden – überall da', 'Govee, Heizung, Luftreiniger, Roborock, Spotify, Kalender, Gäste-WLAN und die Apple-Home-Einstellungen gelten auf jedem Fernseher mit TV2K. Hisense, Soundbar und Bluetooth-Lichter gehören zum jeweiligen Fernseher.');
     head.classList.add('col');
     box.appendChild(head);
     if (!a.length) { box.appendChild(item('Noch kein anderer Fernseher gefunden', 'Sobald ein zweiter Fernseher mit TV2K im WLAN ist, gleichen sie sich ab.')); return; }
@@ -3014,6 +3031,220 @@ body.typing .tabbar { display: none; }
         : when < 1 ? 'abgeglichen · gerade eben' : 'abgeglichen · vor ' + (when < 120 ? when + ' Min.' : Math.round(when / 60) + ' Std.');
       box.appendChild(item(esc(t.name || 'Fernseher'), sub));
     });
+  }
+  // v48: Apple Home & Siri – the HomeKit bridge on one TV, which devices Home sees, their Siri names, own commands, tips
+  var hkOpen = null, hkEdit = null, hkAdd = { t: 'light' };
+  var HK_KIND = { light: 'Licht', 'switch': 'Schalter', purifier: 'Luftreiniger', thermostat: 'Thermostat', momentary: 'Taster' };
+  function hkDescribe(s, cat) {
+    function nm(list, id, key) { var x = (list || []).filter(function (o) { return String(o[key || 'id']) === String(id); })[0]; return x ? x.name : '?'; }
+    if (s.t === 'light') return nm(cat.lights, s.id) + (s.on === false ? ' aus' : s.b != null ? ' ' + s.b + ' %' : ' an') + (s.rgb != null || s.ct ? ' · ' + (s.label || 'Farbe') : '');
+    if (s.t === 'lights') return 'Alle Lichter ' + (s.on ? 'an' : 'aus');
+    if (s.t === 'mood') return 'Stimmung ' + nm(cat.moods, s.id);
+    if (s.t === 'heat') return (s.id === 'all' ? 'Alle Heizungen' : nm(cat.heaters, s.id)) + ({ boost: ' Boost', off: ' aus', on: ' an' }[s.mode] || ' auf ' + String(s.temp).replace('.', ',') + ' °C');
+    if (s.t === 'air') return nm(cat.air, s.id) + (s.on === false ? ' aus' : ' ' + (s.choice || 'an'));
+    if (s.t === 'amb') return 'Ambilight ' + ({ sync: 'TV-Sync', on: 'an', off: 'aus' }[s.what] || nm(cat.scenes, s.id));
+    if (s.t === 'tv') return { on: 'Fernseher an', off: 'Fernseher aus', xbox: 'Zur Xbox', fire: 'Zum Fire TV' }[s.what] || 'Fernseher';
+    if (s.t === 'robot') return s.what === 'home' ? 'Saugroboter zur Station' : s.what === 'rooms' ? 'Saugroboter: ' + (s.rooms || []).map(function (r) { return nm(cat.rooms, r, 'seg'); }).join(', ') : 'Saugroboter startet';
+    if (s.t === 'sleep') return s.minutes ? 'Fernseher in ' + s.minutes + ' Min aus' : 'Sleep-Timer aus';
+    if (s.t === 'wait') return s.s + ' Sek. warten';
+    if (s.t === 'saver') return 'Bildschirmschoner';
+    return s.t;
+  }
+  function hkPhrases(d) {
+    var n = d.name;
+    if (d.kind === 'light') return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, stell ' + n + ' auf 40 %', 'Hey Siri, mach ' + n + ' blau'];
+    if (d.kind === 'thermostat') return ['Hey Siri, stell ' + n + ' auf 21 Grad', 'Hey Siri, wie warm ist es im Raum?', 'Hey Siri, schalte ' + n + ' aus'];
+    if (d.kind === 'purifier') return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, stell ' + n + ' auf Automatik', 'Hey Siri, wie ist die Luftqualität?'];
+    if (d.kind === 'momentary') return ['Hey Siri, schalte ' + n + ' ein'];
+    return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, schalte ' + n + ' aus'];
+  }
+  function hkSelect(opts, cur, pick) { var s = select(opts, cur, pick); s.className = 'field'; return s; }
+  function renderHkSet() {
+    var box = $('setHk'), h = snap.homekit;
+    if (!box) return;
+    var dv = $('setHkDev'), cm = $('setHkCmd'), tp = $('setHkTips');
+    box.innerHTML = ''; dv.innerHTML = ''; cm.innerHTML = ''; tp.innerHTML = '';
+    if (!h) { box.appendChild(item('TV2K am Fernseher aktualisieren', 'Apple Home braucht TV2K 48 oder neuer.')); return; }
+    // --- the bridge
+    var lead = item('Apple Home auf diesem Fernseher', h.here ? 'Die Bridge läuft hier – alle TV2K-Geräte erscheinen in der Home-App.'
+      : h.on ? 'Läuft gerade auf: ' + (h.hostName || 'anderer Fernseher') + '. Hier einschalten verschiebt sie hierher (dann TV2K in Home neu hinzufügen).'
+      : 'Ein Fernseher im Haus genügt – am besten der, der immer am Strom ist.',
+      toggle(h.here, function (on) { if (!on && !confirm('Apple Home ausschalten? Siri kann die Geräte dann nicht mehr schalten.')) return renderHkSet(); busy(2500); act({ a: 'hk.host', on: on }); }));
+    box.appendChild(lead);
+    if (h.here) {
+      if (h.error) box.appendChild(el('div', 'note err', esc(h.error)));
+      if (h.paired) {
+        box.appendChild(item('In Apple Home', h.pairings.length + (h.pairings.length === 1 ? ' Gerät gekoppelt' : ' Geräte gekoppelt') + (h.sessions ? ' · ' + h.sessions + ' verbunden' : '')));
+      } else {
+        var c = item('Noch nicht in Apple Home', 'iPhone: Home-App → + → „Gerät hinzufügen“ → „Weitere Optionen …“ → TV2K wählen → diesen Code eingeben. Oder den QR-Code am Fernseher mit der Kamera erfassen.');
+        c.classList.add('col'); box.appendChild(c);
+        var code = el('div', 'hkcode', esc(String(h.code || '').replace(/-/g, ' ')));
+        box.appendChild(code);
+        var row = el('div', 'qrow');
+        var cp = el('button', 'btn', 'Code kopieren'); cp.onclick = function () { buzz(); try { navigator.clipboard.writeText(String(h.code).replace(/-/g, '')); toast('Kopiert'); } catch (e) { toast(h.code); } };
+        var sh = el('button', 'btn primary', 'QR am Fernseher'); sh.onclick = function () { buzz(); act({ a: 'hk.show' }); toast('QR-Code am Fernseher'); };
+        row.appendChild(cp); row.appendChild(sh); box.appendChild(row);
+      }
+      var rs = el('button', 'btn danger', 'Zurücksetzen');
+      rs.onclick = function () { if (confirm('Alle Kopplungen löschen? TV2K verschwindet aus Apple Home und bekommt einen neuen Code. Danach in der Home-App die alte „TV2K“-Bridge entfernen und neu hinzufügen.')) { busy(2500); act({ a: 'hk.reset' }); } };
+      box.appendChild(item('Kopplung zurücksetzen', 'Wenn Home „Keine Antwort“ zeigt oder TV2K neu hinzugefügt werden soll', rs));
+    }
+    // --- devices
+    var cat = h.catalog || {};
+    var shown = h.devices.filter(function (d) { return d.shown; }).length;
+    dv.appendChild(el('div', 'note', shown + ' von ' + h.devices.length + ' in Apple Home. Tippen zum Umbenennen – Siri hört auf genau diese Namen.'));
+    var groups = [];
+    h.devices.forEach(function (d) { if (groups.indexOf(d.label) < 0) groups.push(d.label); });
+    groups.forEach(function (g) {
+      dv.appendChild(el('div', 'lbl', esc(g)));
+      h.devices.filter(function (d) { return d.label === g; }).forEach(function (d) {
+        var r = item(d.name, (HK_KIND[d.kind] || d.kind) + (d.renamed ? ' · in TV2K „' + d.def + '“' : ''),
+          toggle(d.shown, function (on) { busy(2500); act({ a: 'hk.dev', key: d.key, shown: on }); }));
+        r.classList.add('hkdev'); r.firstChild.onclick = function () { buzz(); hkOpen = hkOpen === d.key ? null : d.key; renderHkSet(); };
+        dv.appendChild(r);
+        if (hkOpen !== d.key) return;
+        var ed = el('div', 'hked');
+        var nr = el('div', 'typerow');
+        var f = draft(el('input', 'field'), 'hk:' + d.key); f.placeholder = d.def; if (!f.value) f.value = d.name;
+        f.setAttribute('autocapitalize', 'sentences');
+        var sv = el('button', 'btn primary', 'Sichern');
+        sv.onclick = function () { buzz(); busy(2500); act({ a: 'hk.dev', key: d.key, name: f.value.trim() }); drafts['hk:' + d.key] = ''; toast('Siri-Name gespeichert'); };
+        nr.appendChild(f); nr.appendChild(sv); ed.appendChild(nr);
+        if (d.renamed) { var back = el('button', 'btn', 'TV2K-Name „' + esc(d.def) + '“'); back.onclick = function () { busy(2500); act({ a: 'hk.dev', key: d.key, name: '' }); drafts['hk:' + d.key] = ''; }; ed.appendChild(item('', '', back)); }
+        if (d.kinds.length > 1) {
+          var ki = item('In Home als', 'Schalter: nur an/aus. Nach dem Wechsel in der Home-App dem Raum neu zuordnen.'); ki.classList.add('col');
+          ki.appendChild(seg(d.kinds.map(function (k) { return [k, HK_KIND[k] || k]; }), d.kind, function (k) { busy(2500); act({ a: 'hk.dev', key: d.key, kind: k }); }, true));
+          ed.appendChild(ki);
+        }
+        var ph = el('div', 'note', hkPhrases(d).map(function (p) { return '„' + esc(p) + '“'; }).join('<br>'));
+        ed.appendChild(ph);
+        dv.appendChild(ed);
+      });
+    });
+    // --- own commands
+    cm.appendChild(el('div', 'note', 'Ein Befehl erscheint in Home als Schalter. „Hey Siri, schalte Filmabend ein“ – oder in der Home-App eine Szene mit diesem Schalter anlegen, dann reicht „Hey Siri, Filmabend“.'));
+    (h.cmds || []).forEach(function (c) {
+      var row = el('div', 'row'); row.style.flexWrap = 'nowrap';
+      var run = el('button', 'btn', '▶'); run.onclick = function () { buzz(); act({ a: 'hk.run', id: c.id }); toast(c.name + ' läuft'); };
+      var edb = el('button', 'btn', 'Ändern'); edb.onclick = function () { buzz(); hkEdit = JSON.parse(JSON.stringify(c)); renderHkSet(); };
+      row.appendChild(run); row.appendChild(edb);
+      cm.appendChild(item(c.name, (c.steps || []).map(function (s) { return hkDescribe(s, cat); }).join(' → ') || 'Noch keine Schritte', row));
+    });
+    if (!hkEdit) {
+      var nb = el('button', 'btn primary wide', '+ Neuer Befehl'); nb.style.marginTop = '10px';
+      nb.onclick = function () { buzz(); hkEdit = { name: '', steps: [] }; renderHkSet(); };
+      cm.appendChild(nb);
+    } else cm.appendChild(hkEditor(cat));
+    // --- tips
+    var tips = [
+      ['Räume zuordnen', 'In der Home-App jedes Gerät einem Raum geben. Dann geht „Hey Siri, mach das Licht im Schlafzimmer aus“ und „Hey Siri, wie warm ist es im Bad?“.'],
+      ['Kurze, eindeutige Namen', 'Ein Name pro Gerät, ohne Raum darin („Stehlampe“ statt „Wohnzimmer Stehlampe“) – Siri kombiniert Raum und Name selbst.'],
+      ['Szenen statt Stimmungen', 'Eine Home-Szene „Kino“ mit dem Schalter „Stimmung Kino“ – dann reicht „Hey Siri, Kino“.'],
+      ['Steuerzentrale', 'Ein HomePod oder Apple TV zu Hause lässt Siri auch unterwegs schalten und macht Automationen möglich.'],
+      ['Namen geändert?', 'Home merkt sich die Namen beim Hinzufügen. Später in TV2K umbenannt: in der Home-App ebenfalls umbenennen (oder umgekehrt – TV2K übernimmt Namen aus Home).']
+    ];
+    tips.forEach(function (t) { var r = item(t[0], t[1]); r.classList.add('col'); tp.appendChild(r); });
+  }
+  function hkEditor(cat) {
+    var e = hkEdit, wrap = el('div', 'hked');
+    wrap.appendChild(el('div', 'lbl', e.id ? 'Befehl ändern' : 'Neuer Befehl'));
+    var nm = el('input', 'field'); nm.value = e.name || ''; nm.placeholder = 'Name, z. B. Filmabend'; nm.setAttribute('autocapitalize', 'sentences');
+    nm.oninput = function () { e.name = nm.value; };
+    wrap.appendChild(nm);
+    e.steps.forEach(function (s, i) {
+      var row = el('div', 'row');
+      var up = el('button', 'btn', '↑'); up.disabled = i === 0; up.onclick = function () { buzz(); e.steps.splice(i - 1, 0, e.steps.splice(i, 1)[0]); renderHkSet(); };
+      var rm = el('button', 'btn danger', '✕'); rm.onclick = function () { buzz(); e.steps.splice(i, 1); renderHkSet(); };
+      row.appendChild(up); row.appendChild(rm);
+      var it = item((i + 1) + '. ' + hkDescribe(s, cat), '', row); it.classList.add('hkstep'); wrap.appendChild(it);
+    });
+    // the next step
+    var a = hkAdd, TYPES = [['light', 'Licht'], ['lights', 'Alle Lichter'], ['mood', 'Stimmung']];
+    if ((cat.heaters || []).length) TYPES.push(['heat', 'Heizung']);
+    if ((cat.air || []).length) TYPES.push(['air', 'Luftreiniger']);
+    if (cat.amb) TYPES.push(['amb', 'Ambilight']);
+    if (cat.tv) TYPES.push(['tv', 'Fernseher']);
+    if (cat.robot) TYPES.push(['robot', 'Saugroboter']);
+    TYPES.push(['sleep', 'Sleep-Timer'], ['saver', 'Bildschirmschoner'], ['wait', 'Warten']);
+    var add = el('div', 'hkadd');
+    add.appendChild(el('div', 'lbl', 'Schritt hinzufügen'));
+    add.appendChild(hkSelect(TYPES, a.t, function (v) { hkAdd = { t: v }; renderHkSet(); }));
+    function opt(list, key, val, labelKey) { return hkSelect(list.map(function (o) { return [o[key || 'id'], o[labelKey || 'name']]; }), val, function (v) { a[key === 'seg' ? 'room' : 'id'] = v; }); }
+    function pick(field, opts, def) { if (a[field] == null) a[field] = def; return seg(opts, a[field], function (v) { a[field] = v; renderHkSet(); }, true); }
+    if (a.t === 'light') {
+      if (a.id == null && cat.lights && cat.lights[0]) a.id = cat.lights[0].id;
+      add.appendChild(opt(cat.lights || [], 'id', a.id));
+      add.appendChild(pick('what', [['on', 'An'], ['off', 'Aus'], ['b', 'Helligkeit'], ['color', 'Farbe']], 'on'));
+      if (a.what === 'b') add.appendChild(hkSelect([5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(function (n) { return [n, n + ' %']; }), a.b || 50, function (v) { a.b = +v; }));
+      if (a.what === 'color') add.appendChild(hkSelect((cat.colors || []).map(function (c, k) { return [k, c.label]; }), a.color || 0, function (v) { a.color = +v; }));
+    } else if (a.t === 'lights') add.appendChild(pick('on', [[1, 'An'], [0, 'Aus']], 0));
+    else if (a.t === 'mood') { if (a.id == null && cat.moods && cat.moods[0]) a.id = cat.moods[0].id; add.appendChild(opt(cat.moods || [], 'id', a.id)); }
+    else if (a.t === 'heat') {
+      if (a.id == null) a.id = 'all';
+      add.appendChild(hkSelect([['all', 'Alle Heizungen']].concat((cat.heaters || []).map(function (x) { return [x.id, x.name]; })), a.id, function (v) { a.id = v; }));
+      add.appendChild(pick('mode', [['set', 'Temperatur'], ['boost', 'Boost'], ['on', 'An'], ['off', 'Aus']], 'set'));
+      if (a.mode === 'set') add.appendChild(hkSelect([15, 16, 17, 18, 18.5, 19, 19.5, 20, 20.5, 21, 21.5, 22, 22.5, 23, 24, 25].map(function (n) { return [n, String(n).replace('.', ',') + ' °C']; }), a.temp || 21, function (v) { a.temp = +v; }));
+    } else if (a.t === 'air') {
+      if (a.id == null && cat.air[0]) a.id = cat.air[0].id;
+      add.appendChild(opt(cat.air, 'id', a.id));
+      var ap = cat.air.filter(function (x) { return x.id === a.id; })[0] || cat.air[0];
+      add.appendChild(hkSelect([['', 'Aus']].concat((ap ? ap.choices : []).map(function (c) { return [c, c]; })), a.choice == null ? 'Auto' : a.choice, function (v) { a.choice = v; }));
+    } else if (a.t === 'amb') {
+      add.appendChild(pick('what', [['sync', 'TV-Sync'], ['on', 'An'], ['off', 'Aus'], ['scene', 'Szene']], 'sync'));
+      if (a.what === 'scene') { if (a.id == null && cat.scenes[0]) a.id = cat.scenes[0].id; add.appendChild(opt(cat.scenes, 'id', a.id)); }
+    } else if (a.t === 'tv') add.appendChild(pick('what', [['on', 'An'], ['off', 'Aus'], ['xbox', 'Xbox'], ['fire', 'Fire TV']], 'on'));
+    else if (a.t === 'robot') {
+      add.appendChild(pick('what', [['start', 'Alles'], ['rooms', 'Räume'], ['home', 'Zur Station']], 'start'));
+      if (a.what === 'rooms') {
+        a.rooms = a.rooms || [];
+        var chs = el('div', 'chips wrapchips');
+        (cat.rooms || []).forEach(function (r) {
+          var on = a.rooms.indexOf(r.seg) >= 0, ch = el('button', 'chip' + (on ? ' on' : ''), esc(r.name));
+          ch.onclick = function () { var k = a.rooms.indexOf(r.seg); if (k >= 0) a.rooms.splice(k, 1); else a.rooms.push(r.seg); ch.classList.toggle('on'); };
+          chs.appendChild(ch);
+        });
+        add.appendChild(chs);
+      }
+    } else if (a.t === 'sleep') add.appendChild(hkSelect([[15, '15 Min'], [30, '30 Min'], [45, '45 Min'], [60, '60 Min'], [90, '90 Min'], [0, 'Aus']], a.minutes == null ? 30 : a.minutes, function (v) { a.minutes = +v; }));
+    else if (a.t === 'wait') add.appendChild(hkSelect([2, 5, 10, 20, 30, 60, 120].map(function (n) { return [n, n + ' Sek.']; }), a.s || 5, function (v) { a.s = +v; }));
+    var ab = el('button', 'btn wide', '+ Schritt');
+    ab.onclick = function () {
+      buzz();
+      var s = { t: a.t };
+      if (a.t === 'light') {
+        s.id = a.id;
+        if (a.what === 'off') s.on = false; else if (a.what === 'b') s.b = a.b || 50;
+        else if (a.what === 'color') { var c = (cat.colors || [])[a.color || 0]; if (c) { if (c.rgb) s.rgb = c.rgb; else s.ct = c.ct; s.label = c.label; } }
+      } else if (a.t === 'lights') s.on = !!+a.on;
+      else if (a.t === 'mood') s.id = a.id;
+      else if (a.t === 'heat') { s.id = a.id || 'all'; s.mode = a.mode || 'set'; if (s.mode === 'set') s.temp = a.temp || 21; }
+      else if (a.t === 'air') { s.id = a.id; if (a.choice === '') s.on = false; else s.choice = a.choice == null ? 'Auto' : a.choice; }
+      else if (a.t === 'amb') { s.what = a.what || 'sync'; if (s.what === 'scene') s.id = a.id; }
+      else if (a.t === 'tv') s.what = a.what || 'on';
+      else if (a.t === 'robot') { s.what = a.what || 'start'; if (s.what === 'rooms') { if (!(a.rooms || []).length) return toast('Bitte Räume wählen'); s.rooms = a.rooms.slice(); } }
+      else if (a.t === 'sleep') s.minutes = a.minutes == null ? 30 : a.minutes;
+      else if (a.t === 'wait') s.s = a.s || 5;
+      if (e.steps.length >= 30) return toast('Höchstens 30 Schritte');
+      e.steps.push(s); hkAdd = { t: a.t }; renderHkSet();
+    };
+    add.appendChild(ab);
+    wrap.appendChild(add);
+    var row = el('div', 'qrow');
+    var cancel = el('button', 'btn', 'Abbrechen'); cancel.onclick = function () { buzz(); hkEdit = null; renderHkSet(); };
+    var save = el('button', 'btn primary', 'Sichern');
+    save.onclick = function () {
+      buzz();
+      if (!String(e.name || '').trim()) return toast('Bitte einen Namen');
+      if (!e.steps.length) return toast('Bitte mindestens einen Schritt');
+      busy(2500); act({ a: 'hk.cmd', cmd: e }); hkEdit = null; renderHkSet();
+    };
+    row.appendChild(cancel); row.appendChild(save); wrap.appendChild(row);
+    if (e.id) {
+      var del = el('button', 'btn danger wide', 'Befehl löschen'); del.style.marginTop = '10px';
+      del.onclick = function () { if (confirm('„' + e.name + '“ löschen? Er verschwindet auch aus Apple Home.')) { busy(2500); act({ a: 'hk.cmddel', id: e.id }); hkEdit = null; renderHkSet(); } };
+      wrap.appendChild(del);
+    }
+    return wrap;
   }
   // v44.8: the radiators – sign in with the TP-Link account (it stays on the TV), the hub, a test
   function renderHeatSet() {
