@@ -34,30 +34,37 @@
     });
     (L && L.moods ? L.moods() : []).forEach(function (m) {
       if (m.id === 'aus') return;                                  // "Alles aus" is the "Alle Lichter" switch
-      out.push({ key: 'mood:' + m.id, kind: 'momentary', kinds: ['momentary'], def: 'Stimmung ' + m.name, label: 'Stimmung', d: m });
+      out.push({ key: 'mood:' + m.id, kind: 'momentary', kinds: ['momentary'], def: 'Stimmung ' + m.name, label: 'Stimmung', d: m, defHidden: true });   // v48.1: owner – no scenes in Home
     });
     if (L && L.list().length) out.push({ key: 'lights:all', kind: 'switch', kinds: ['switch'], def: 'Alle Lichter', label: 'Alle Lichter', d: null });
     var hs = Z.floorplan && Z.floorplan.heaters ? Z.floorplan.heaters() : [];
     hs.forEach(function (h) { out.push({ key: 'heat:' + h.id, kind: 'thermostat', kinds: ['thermostat'], def: h.name, label: 'Heizung', d: h.d }); });
-    (Z.purifier ? Z.purifier.list() : []).forEach(function (p) {
-      out.push({ key: 'air:' + p.id, kind: 'purifier', kinds: ['purifier', 'switch'], def: p.name, label: 'Luftreiniger', d: p });
+    var airs = Z.purifier ? Z.purifier.list() : [], hasLevoit = airs.some(function (p) { return p.brand === 'levoit'; });
+    airs.forEach(function (p) {   // v48.1: with a Levoit there, the returned Govee purifier (still in the Govee account) starts hidden
+      out.push({ key: 'air:' + p.id, kind: 'purifier', kinds: ['purifier', 'switch'], def: p.name, label: 'Luftreiniger', d: p, defHidden: hasLevoit && p.brand !== 'levoit' });
     });
     var amb = Z.ambilight && Z.ambilight.status();
     if (amb && amb.known) out.push({ key: 'amb:sync', kind: 'switch', kinds: ['switch'], def: 'TV-Sync', label: 'Ambilight', d: amb });
     var hi = Z.hisense && Z.hisense.snap();
     if (hi && hi.paired) {
-      out.push({ key: 'tv:power', kind: 'switch', kinds: ['switch'], def: 'Fernseher', label: 'Hisense', d: hi });
-      out.push({ key: 'tv:xbox', kind: 'momentary', kinds: ['momentary'], def: 'Xbox', label: 'Hisense-Eingang', d: hi });
-      out.push({ key: 'tv:fire', kind: 'momentary', kinds: ['momentary'], def: 'Fire TV', label: 'Hisense-Eingang', d: hi });
+      // v48.1: a real TV in Home – on/off, the inputs (Fire TV, Xbox, HDMI …), volume and the iPhone's remote
+      out.push({ key: 'tv:power', kind: 'television', kinds: ['television', 'switch'], def: 'Fernseher', label: 'Fernseher', d: hi });
+      if (Z.xbox) out.push({ key: 'tv:xbox', kind: 'switch', kinds: ['switch'], def: 'Xbox', label: 'Fernseher', d: Z.xbox.status() });
     }
     var rb = Z.robot && Z.robot.status();
-    if (rb && rb.configured) out.push({ key: 'robot', kind: 'switch', kinds: ['switch'], def: 'Saugroboter', label: 'Saugroboter', d: rb });
+    if (rb && rb.configured) {
+      out.push({ key: 'robot', kind: 'switch', kinds: ['switch'], def: 'Saugroboter', label: 'Saugroboter', d: rb });
+      // v48.1: one switch per room – "Küche saugen"; rooms without an own name start hidden
+      (rb.rooms || []).forEach(function (r) {
+        out.push({ key: 'robot:room:' + r.seg, kind: 'switch', kinds: ['switch'], def: r.name + ' saugen', label: 'Saugroboter', d: { robot: rb, room: r }, defHidden: /^Raum \d+$/.test(r.name) });
+      });
+    }
     cfg().cmds.forEach(function (c) { out.push({ key: 'cmd:' + c.id, kind: 'momentary', kinds: ['momentary'], def: c.name, label: 'Eigener Befehl', d: c }); });
     var c = cfg();
     out.forEach(function (x) {
       if (c.kinds[x.key] && x.kinds.indexOf(c.kinds[x.key]) >= 0) x.kind = c.kinds[x.key];
       x.name = clean(c.names[x.key] || x.def);
-      x.shown = !c.hidden[x.key];
+      x.shown = c.hidden[x.key] != null ? !c.hidden[x.key] : !x.defHidden;
     });
     return out;
   }
@@ -98,6 +105,22 @@
     }, 150);
   }
 
+  var robotRoom = null;                       // the room Home last sent the robot to (its switch shows on while it cleans)
+  /** The Hisense's inputs for Home: stable numbers from the TV's source ids; the soundbar input is left out. */
+  function tvInputs(hi) {
+    return (hi.sources || []).filter(function (q) { return q.kind !== 'sound' && q.kind !== 'off'; }).map(function (q) {
+      var n = parseInt(q.id, 10);
+      if (!(n >= 0)) { n = 0; for (var i = 0; i < String(q.id).length; i++) n = (n * 31 + String(q.id).charCodeAt(i)) % 100000; }
+      return { id: q.id, kind: q.kind, label: clean(q.kind === 'xbox' ? 'Xbox' : q.kind === 'fire' ? 'Fire TV' : q.label), ident: n + 1 };
+    }).slice(0, 12);
+  }
+  /** Home's remote keys → this Fire TV (Control Center → Remote). */
+  var KEYS = { 0: 'rewind', 1: 'forward', 4: 'up', 5: 'down', 6: 'left', 7: 'right', 8: 'ok', 9: 'back', 10: 'back', 11: 'playpause', 15: 'menu' };
+  function remoteKey(k) {
+    var name = KEYS[k];
+    if (name && N && N.hapKey) N.hapKey(name);
+  }
+
   function build() {
     var c = cfg(), list = devices().filter(function (x) { return x.shown; }), changed = false;
     handlers = {};
@@ -120,7 +143,7 @@
         ch(a, 4, '21', 'string', ['pr'], model),
         ch(a, 5, '23', 'string', ['pr'], name),
         ch(a, 6, '30', 'string', ['pr'], serial),
-        ch(a, 7, '52', 'string', ['pr'], '48.0')] };
+        ch(a, 7, '52', 'string', ['pr'], '48.1')] };
     }
     var RW = ['pr', 'pw', 'ev'], R = ['pr', 'ev'];
     function names(a, x, from) {                                  // the service's name, and the one Home may change
@@ -201,9 +224,55 @@
           if (v) Z.ambilight.sync(); else Z.lights.toggle('wiz-ambilight');
         })].concat(names(a, x, 13)) });
       } else if (x.key === 'tv:power') {
-        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.connected, null, function (v) { Z.hisense.power(!!v); })].concat(names(a, x, 13)) });
+        var cur = Z.hisense.current ? Z.hisense.current() : null, tvOn = !!(d.connected && !(cur && cur.kind === 'off'));
+        if (x.kind === 'switch') {
+          svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, tvOn, null, function (v) { Z.hisense.power(!!v); })].concat(names(a, x, 13)) });
+        } else {
+          var ins = tvInputs(d), active = ins.filter(function (q) { return cur && q.id === cur.id; })[0];
+          var linked = ins.map(function (q, k) { return 50 + k * 10; }).concat([40]);
+          svc.push({ iid: 8, type: 'D8', primary: true, linked: linked, characteristics: [
+            ch(a, 9, 'B0', 'uint8', RW, tvOn ? 1 : 0, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }, function (v) { Z.hisense.power(!!+v); }),
+            ch(a, 10, 'E7', 'uint32', RW, active ? active.ident : (ins[0] ? ins[0].ident : 1), null, function (v) {
+              var q = ins.filter(function (y) { return y.ident === +v; })[0];
+              if (!q) return;
+              if (q.kind === 'xbox' && Z.xbox) Z.xbox.play(); else if (q.kind === 'fire') Z.hisense.fire(); else Z.hisense.selectId(q.id);
+            }),
+            ch(a, 11, 'E3', 'string', RW, x.name, { maxLen: 64 }, function (v) { rename(x.key, v); }),
+            ch(a, 12, 'E8', 'uint8', ['pr', 'ev'], 1, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }),
+            ch(a, 13, 'E1', 'uint8', ['pw'], null, { minValue: 0, maxValue: 16 }, function (v) { remoteKey(+v); }),
+            ch(a, 14, '23', 'string', ['pr'], x.name)] });
+          svc.push({ iid: 40, type: '113', characteristics: [
+            ch(a, 41, '11A', 'bool', RW, false, null, function () { Z.phoneAct({ a: 'sound', what: 'mute' }); }),
+            ch(a, 42, 'E9', 'uint8', ['pr', 'ev'], 1, { minValue: 0, maxValue: 3 }),
+            ch(a, 43, 'EA', 'uint8', ['pw'], null, { minValue: 0, maxValue: 1 }, function (v) { Z.phoneAct({ a: 'sound', dir: +v === 0 ? 1 : -1 }); })] });
+          ins.forEach(function (q, k) {
+            var b = 50 + k * 10;
+            svc.push({ iid: b, type: 'D9', characteristics: [
+              ch(a, b + 1, '23', 'string', ['pr'], q.label),
+              ch(a, b + 2, 'E3', 'string', RW, q.label, { maxLen: 64 }, function () { }),
+              ch(a, b + 3, 'DB', 'uint8', ['pr', 'ev'], q.kind === 'tv' ? 2 : 3, { minValue: 0, maxValue: 10 }),
+              ch(a, b + 4, 'D6', 'uint8', RW, 1, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }, function () { }),
+              ch(a, b + 5, '135', 'uint8', ['pr', 'ev'], 0, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }),
+              ch(a, b + 6, 'E6', 'uint32', ['pr'], q.ident)] });
+          });
+        }
+      } else if (x.key === 'tv:xbox') {
+        // on while the Xbox is awake on the LAN or the Hisense shows it; on = wake it and switch to it, off = back to the Fire TV
+        var xOn = !!(Z.xbox.on() || Z.xbox.onTv());
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, xOn, null, function (v) {
+          if (v) Z.xbox.play(); else if (Z.xbox.onTv()) Z.hisense.fire();
+        })].concat(names(a, x, 13)) });
       } else if (x.key === 'robot') {
-        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.cleaning, null, function (v) { Z.robot.act(v ? 'start' : 'home'); })].concat(names(a, x, 13)) });
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.cleaning, null, function (v) { robotRoom = null; Z.robot.act(v ? 'start' : 'home'); })].concat(names(a, x, 13)) });
+        if (d.battery != null) svc.push({ iid: 20, type: '96', characteristics: [
+          ch(a, 21, '68', 'uint8', R, Math.max(0, Math.min(100, +d.battery)), { minValue: 0, maxValue: 100, unit: 'percentage' }),
+          ch(a, 22, '8F', 'uint8', R, d.docked && d.battery < 100 ? 1 : 0, { minValue: 0, maxValue: 2 }),
+          ch(a, 23, '79', 'uint8', R, d.battery < 20 ? 1 : 0, { minValue: 0, maxValue: 1 })] });
+      } else if (x.key.indexOf('robot:room:') === 0) {
+        var seg = +x.key.slice(11), busy = !!(d.robot.cleaning && robotRoom === seg);
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, busy, null, function (v) {
+          if (v) { robotRoom = seg; Z.robot.clean([seg], 1); } else { robotRoom = null; Z.robot.act('home'); }
+        })].concat(names(a, x, 13)) });
       } else return;
       acc.push({ aid: a, services: svc });
     });
@@ -391,7 +460,7 @@
       update(function (c) {
         c.names = c.names || {}; c.hidden = c.hidden || {}; c.kinds = c.kinds || {};
         if (o.name != null) { var n = String(o.name).trim(); if (n) c.names[key] = clean(n); else delete c.names[key]; }
-        if (o.shown != null) { if (o.shown) delete c.hidden[key]; else c.hidden[key] = true; }
+        if (o.shown != null) c.hidden[key] = !o.shown;
         if (o.kind != null) c.kinds[key] = String(o.kind);
       });
     },

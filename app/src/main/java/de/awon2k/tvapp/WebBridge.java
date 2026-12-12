@@ -1006,6 +1006,13 @@ public class WebBridge {
         HomeKit.get(activity).model(accessories, sig, values);
     }
 
+    /** v48.1: the iPhone's remote (Control Center → Remote, the TV in Home) – keys to this Fire TV like the phone app's remote. */
+    @JavascriptInterface
+    public void hapKey(String key) {
+        if (key == null || !key.matches("^[a-z]{2,10}$")) return;
+        try { Remote.handle(activity, new org.json.JSONObject().put("type", "key").put("key", key)); } catch (Exception ignored) { }
+    }
+
     /** Forget every iPhone/Home hub and start as a new bridge (new setup code). */
     @JavascriptInterface
     public void hapReset() { HomeKit.get(activity).reset(); }
