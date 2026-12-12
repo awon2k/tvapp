@@ -34,13 +34,14 @@
     });
     (L && L.moods ? L.moods() : []).forEach(function (m) {
       if (m.id === 'aus') return;                                  // "Alles aus" is the "Alle Lichter" switch
-      out.push({ key: 'mood:' + m.id, kind: 'momentary', kinds: ['momentary'], def: 'Stimmung ' + m.name, label: 'Stimmung', d: m });
+      out.push({ key: 'mood:' + m.id, kind: 'momentary', kinds: ['momentary'], def: 'Stimmung ' + m.name, label: 'Stimmung', d: m, defHidden: true });   // v48.1: owner – no scenes in Home
     });
     if (L && L.list().length) out.push({ key: 'lights:all', kind: 'switch', kinds: ['switch'], def: 'Alle Lichter', label: 'Alle Lichter', d: null });
     var hs = Z.floorplan && Z.floorplan.heaters ? Z.floorplan.heaters() : [];
     hs.forEach(function (h) { out.push({ key: 'heat:' + h.id, kind: 'thermostat', kinds: ['thermostat'], def: h.name, label: 'Heizung', d: h.d }); });
-    (Z.purifier ? Z.purifier.list() : []).forEach(function (p) {
-      out.push({ key: 'air:' + p.id, kind: 'purifier', kinds: ['purifier', 'switch'], def: p.name, label: 'Luftreiniger', d: p });
+    var airs = Z.purifier ? Z.purifier.list() : [], hasLevoit = airs.some(function (p) { return p.brand === 'levoit'; });
+    airs.forEach(function (p) {   // v48.1: with a Levoit there, the returned Govee purifier (still in the Govee account) starts hidden
+      out.push({ key: 'air:' + p.id, kind: 'purifier', kinds: ['purifier', 'switch'], def: p.name, label: 'Luftreiniger', d: p, defHidden: hasLevoit && p.brand !== 'levoit' });
     });
     var amb = Z.ambilight && Z.ambilight.status();
     if (amb && amb.known) out.push({ key: 'amb:sync', kind: 'switch', kinds: ['switch'], def: 'TV-Sync', label: 'Ambilight', d: amb });

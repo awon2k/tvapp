@@ -3057,7 +3057,7 @@ body.typing .tabbar { display: none; }
     if (d.kind === 'purifier') return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, stell ' + n + ' auf Automatik', 'Hey Siri, wie ist die Luftqualität?'];
     if (d.kind === 'momentary') return ['Hey Siri, schalte ' + n + ' ein'];
     if (d.kind === 'television') return ['Hey Siri, schalte ' + n + ' ein', 'Eingang (Fire TV, Xbox …): in Home auf den Fernseher tippen', 'Fernbedienung: Kontrollzentrum → Fernbedienung → ' + n];
-    if (/^robot:room:/.test(d.key)) return ['Hey Siri, schalte ' + n + ' ein', 'Mit einer Home-Szene „' + n + '“: „Hey Siri, ' + n + '“'];
+    if (/^robot:room:/.test(d.key)) return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, schalte ' + n + ' aus (zurück zur Station)'];
     return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, schalte ' + n + ' aus'];
   }
   function hkSelect(opts, cur, pick) { var s = select(opts, cur, pick); s.className = 'field'; return s; }
@@ -3124,7 +3124,7 @@ body.typing .tabbar { display: none; }
       });
     });
     // --- own commands
-    cm.appendChild(el('div', 'note', 'Ein Befehl erscheint in Home als Schalter. „Hey Siri, schalte Filmabend ein“ – oder in der Home-App eine Szene mit diesem Schalter anlegen, dann reicht „Hey Siri, Filmabend“.'));
+    cm.appendChild(el('div', 'note', 'Ein Befehl erscheint in Home als Schalter: „Hey Siri, schalte Filmabend ein“.'));
     (h.cmds || []).forEach(function (c) {
       var row = el('div', 'row'); row.style.flexWrap = 'nowrap';
       var run = el('button', 'btn', '▶'); run.onclick = function () { buzz(); act({ a: 'hk.run', id: c.id }); toast(c.name + ' läuft'); };
@@ -3141,7 +3141,7 @@ body.typing .tabbar { display: none; }
     var tips = [
       ['Räume zuordnen', 'In der Home-App jedes Gerät einem Raum geben. Dann geht „Hey Siri, mach das Licht im Schlafzimmer aus“ und „Hey Siri, wie warm ist es im Bad?“.'],
       ['Kurze, eindeutige Namen', 'Ein Name pro Gerät, ohne Raum darin („Stehlampe“ statt „Wohnzimmer Stehlampe“) – Siri kombiniert Raum und Name selbst.'],
-      ['Szenen statt Stimmungen', 'Eine Home-Szene „Kino“ mit dem Schalter „Stimmung Kino“ – dann reicht „Hey Siri, Kino“.'],
+      ['Stimmungen', 'Sind in Home ausgeblendet. Wer sie doch möchte: oben unter „Stimmung“ einschalten.'],
       ['Steuerzentrale', 'Ein HomePod oder Apple TV zu Hause lässt Siri auch unterwegs schalten und macht Automationen möglich.'],
       ['Namen geändert?', 'Home merkt sich die Namen beim Hinzufügen. Später in TV2K umbenannt: in der Home-App ebenfalls umbenennen (oder umgekehrt – TV2K übernimmt Namen aus Home).']
     ];
