@@ -29,9 +29,11 @@ var Z = (function () {
     saver: { name: 'Bildschirmschoner', icon: 'monitor', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
     nextbg: { name: 'Nächstes Bild', icon: 'image', sizes: { S: [2, 1], M: [3, 1] }, def: 'S', flat: true },
     xbox: { name: 'Xbox', icon: 'gamepad', sizes: { S: [3, 1], M: [4, 2], L: [5, 2] }, def: 'M' },
-    robot: { name: 'Saugroboter', icon: 'vacuum', sizes: { S: [3, 1], M: [4, 2] }, def: 'S' }
+    robot: { name: 'Saugroboter', icon: 'vacuum', sizes: { S: [3, 1], M: [4, 2] }, def: 'S' },
+    purifier: { name: 'Luftreiniger', icon: 'wind', sizes: { S: [3, 1], M: [4, 2] }, def: 'S' },          // v47 (devcards.js)
+    heating: { name: 'Heizung', icon: 'thermometer', sizes: { S: [3, 1], M: [4, 2] }, def: 'S' }          // v47 (devcards.js)
   };
-  var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'plan', 'lights', 'news', 'sleep', 'timer', 'dim', 'saver', 'nextbg', 'album', 'favorites', 'music', 'xbox', 'robot'];
+  var DEFAULT_WIDGETS = ['playing', 'weather', 'calendar', 'plan', 'lights', 'news', 'sleep', 'timer', 'dim', 'saver', 'nextbg', 'album', 'favorites', 'music', 'xbox', 'robot', 'heating', 'purifier'];
   var SURFACES = [['solid', 'Deckend'], ['glass', 'Glas']];
   // v35.3: card colours – [id, name, top colour, bottom colour]; glass and solid both use them
   var TINTS = [['night', 'Nacht', [44, 48, 80], [24, 27, 46]], ['graphite', 'Graphit', [58, 60, 66], [28, 29, 33]],
@@ -1035,7 +1037,7 @@ var Z = (function () {
     if (optionsReturn && document.body.contains(optionsReturn) && visible(optionsReturn)) optionsReturn.focus({ preventScroll: true });
     else if (!silent) homeFirst().focus({ preventScroll: true });
   }
-  var CARD_OPTIONS = { weather: 'today', calendar: 'today', music: 'music', favorites: 'favorites', news: 'news', album: 'album', nextbg: 'nextbg', sleep: 'sleep', timer: 'timer' };
+  var CARD_OPTIONS = { weather: 'today', calendar: 'today', music: 'music', favorites: 'favorites', news: 'news', album: 'album', nextbg: 'nextbg', sleep: 'sleep', timer: 'timer', purifier: 'purifier', heating: 'heating' };
   function menuFor(a) {
     if (window.Z && Z.floorplan && Z.floorplan.menu && Z.floorplan.menu(a)) return;   // ☰ on a light in the plan: its settings
     var key = a && a.dataset ? a.dataset.key || '' : '';

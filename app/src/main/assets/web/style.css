@@ -1730,3 +1730,10 @@ body.sv-robot .saver .sv-weather { margin-top: 1rem; }
 .wn-head h2 { font-size: 2.1rem; }
 .wn-mood { padding: .55rem .85rem; }
 .wn-plan.focusable:focus, .wn-plan:focus { box-shadow: none; outline: none; }
+
+/* v47: the air purifier and heating cards on the start page */
+.purifier-card.active .q-ic { background: linear-gradient(160deg, #a6ecf6, #3fb6c9); color: #0f1b22; box-shadow: 0 0 1.2rem rgba(127, 216, 232, .5); }
+.purifier-card.active .q-txt span { color: #a6ecf6; }
+.heat-card.active .q-ic { background: linear-gradient(160deg, #ffc29a, #ff7a3c); color: #24120a; box-shadow: 0 0 1.2rem rgba(255, 154, 92, .5); }
+.heat-card.active .q-txt span { color: #ffc29a; }
+.purifier-card .q-txt small, .heat-card .q-txt small { display: block; margin-top: .3rem; font-family: var(--mono); font-size: .62rem; letter-spacing: .1rem; text-transform: uppercase; color: rgba(255, 255, 255, .55); }

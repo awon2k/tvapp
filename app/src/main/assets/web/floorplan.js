@@ -1440,7 +1440,19 @@
       Object.keys(out).forEach(function (k) { out[k].temp = Math.round(out[k].temp / out[k].n * 10) / 10; });
       return out;
     },
-    walls: function () { return WALLS; }
+    walls: function () { return WALLS; },
+    /** v47: the thermostats by their place on the plan: [{id, name ("Heizung rechts"), room, d (Z.heating's)}], this TV's room first. */
+    heaters: function () {
+      var out = [];
+      PLACES.forEach(function (pl) {
+        if (pl.kind !== 'radiator' || pl.noThermostat) return;
+        var d = heaterOf(pl);
+        if (d && !out.some(function (o) { return o.id === d.id; })) out.push({ id: d.id, name: heaterName(pl), room: pl.room, d: d });
+      });
+      (Z.heating ? Z.heating.list() : []).forEach(function (d) { if (!out.some(function (o) { return o.id === d.id; })) out.push({ id: d.id, name: d.name, room: d.room || '', d: d }); });
+      var here = Z.state && /schlaf|bed/i.test(Z.state.room || '') ? 'bed' : 'living';
+      return out.filter(function (o) { return o.room === here; }).concat(out.filter(function (o) { return o.room !== here; }));
+    }
   };
 })();
 
