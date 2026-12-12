@@ -357,11 +357,22 @@
   // So: Xbox on the screen → calm, dimmed warm white; back to the Fire TV → the sync mode (and brightness) it had.
   // Only if it was syncing before, and back only if nobody changed it meanwhile.
   var XBOX_K = 2700, XBOX_DIM = 35, xboxCalm = Z.load('wizXbox', null);
+  // v46.2: is the Xbox on screen? The Hisense says which input it shows; when it says nothing (not connected, or a set
+  // that never reports its input), the Xbox being awake on the network counts instead – it switches the TV to itself.
+  function xboxOnScreen() {
+    var c = Z.hisense && Z.hisense.current ? Z.hisense.current() : null;
+    if (c && c.kind) return { on: c.kind === 'xbox', why: 'Hisense zeigt ' + (c.label || c.kind) };
+    if (Z.xbox && Z.xbox.on && Z.xbox.on()) return { on: true, why: 'Xbox ist an, die Hisense meldet keinen Eingang' };
+    return { on: false, why: 'Hisense meldet keinen Eingang, Xbox aus' };
+  }
+  var xbWas = null, xbSkip = '';
   function xboxWatch() {
-    if (Z.isOverlay || !Z.xbox || !Z.xbox.onTv) return;
-    var onTv = !!Z.xbox.onTv();
+    if (Z.isOverlay || !Z.xbox) return;
+    var seen = xboxOnScreen(), onTv = seen.on;
+    if (onTv !== xbWas) { if (xbWas !== null || onTv) log('Ambilight: ' + (onTv ? 'Xbox am Fernseher' : 'nicht mehr auf der Xbox') + ' (' + seen.why + ')'); xbWas = onTv; xbSkip = ''; }
     if (onTv && !xboxCalm) {
-      if (!known() || !st.on || st.offline || modeOf(st.raw) !== 'sync') return;
+      var why = !known() ? 'Ambilight nicht gefunden' : st.offline ? 'Ambilight nicht erreichbar' : !st.on ? 'Ambilight ist aus' : modeOf(st.raw) !== 'sync' ? 'Ambilight ist nicht im TV-Sync (' + modeOf(st.raw) + ')' : '';
+      if (why) { if (why !== xbSkip) { xbSkip = why; log('Ambilight: Xbox – bleibt so, ' + why); } return; }
       xboxCalm = { at: Date.now(), back: st.raw && isSyncId(st.raw.sceneId) ? +st.raw.sceneId : cfg.syncScene || 202, dim: st.dim };
       Z.save('wizXbox', xboxCalm);
       var p = { temp: XBOX_K };
@@ -379,6 +390,14 @@
   setTimeout(function () {                                                // xbox.js and hisense.js load after this file
     if (Z.xbox && Z.xbox.onChange) Z.xbox.onChange(xboxWatch);
     if (Z.hisense && Z.hisense.onChange) Z.hisense.onChange(xboxWatch);
+    // v46.2: also every 15 s – a change can come before the box's status is known (after a restart: no change event at
+    // all), and the Xbox is looked for here too (xbox.js only looks while the Start page is visible, not behind the saver)
+    if (!Z.isOverlay && !DEMO) setInterval(function () {
+      if (!known()) return;
+      var c = Z.hisense && Z.hisense.current ? Z.hisense.current() : null;
+      if (!(c && c.kind) && Z.xbox && Z.xbox.scan && st.on && (modeOf(st.raw) === 'sync' || xboxCalm)) Z.xbox.scan();
+      xboxWatch();
+    }, 15000);
   }, 0);
 
   Z.ambilight = {

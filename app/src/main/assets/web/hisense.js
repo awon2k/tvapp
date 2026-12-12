@@ -57,7 +57,7 @@
   // ------------------------------------------------------------ inputs
   function inputs() { return Object.assign({ xbox: 'HDMI4', fire: 'HDMI1' }, Z.load('hisenseInputs', {})); }
   function kind(s) {
-    var c = inputs(), n = String(s.sourcename || '').toUpperCase(), d = String(s.displayname || '');
+    var c = inputs(), n = String(s.sourcename || '').toUpperCase().replace(/\s+/g, ''), d = String(s.displayname || '');   // v46.2: "HDMI 4" too
     if (n === c.xbox.toUpperCase() || /xbox/i.test(d)) return 'xbox';
     if (n === c.fire.toUpperCase() || /fire ?tv|amazon/i.test(d)) return 'fire';
     if (n === 'TV' || String(s.sourceid) === '0') return 'tv';
