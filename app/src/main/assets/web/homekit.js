@@ -691,6 +691,11 @@
       update(function (c) { c.host = on ? i.tv : ''; c.hostName = on ? (Z.state.room || '') : ''; });
       Z.toast(on ? 'Apple Home: Bridge läuft auf diesem Fernseher' : 'Apple Home aus');
     },
+    /** v48.6: for the HomePod on the plan – the bridge's link to Home */
+    hub: function () {
+      var c = cfg(), i = info(), me = running();
+      return { on: !!c.host || solo(), here: me, hostName: (Z.load('hapCfg', {}) || {}).hostName || '', paired: !!i.paired, sessions: i.sessions || 0 };
+    },
     mode: function (id, on) { if (MODES.some(function (md) { return md[0] === id; })) setMode(id, on); },
     solo: function (on) { Z.save('hapSolo', !!on); last = ''; setTimeout(tick, 50); Z.toast(on ? 'Apple Home: dieser Fernseher einzeln' : 'Apple Home aus'); },
     reset: function () {

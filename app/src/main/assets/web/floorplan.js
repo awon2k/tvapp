@@ -98,6 +98,11 @@
     // shelf: it stands on the floor right in front of the shelf's free end, as its continuation into the room (centred on the shelf)
     { key: 'purifier', mode: 'musik', room: 'living', kind: 'purifier', x: 400, y: 232, z: 19, label: 'Luftreiniger', match: /luft|purif|reinig|eleva|levoit/i,
       draw: { box: [380, 211, 421, 252] }, cm: [24, 38] },
+    // v48.6: the HomePod mini (home hub for Apple Home, Ø 9.8 cm, 8.4 cm high) in the white shelf: the compartment at its free end
+    // (towards the room), third from the bottom (≈ 67 cm), open to the couch's side. Not drawn on the plan until the design chat
+    // has its art (artPending: left out of geometry()); in the Wohnung list, the ☰ menu and the phone it is there already
+    { key: 'homepod', mode: 'musik', room: 'living', kind: 'homepod', x: 400, y: 175, z: 72, label: 'HomePod', draw: { box: [392, 167, 408, 183] }, cm: [10, 8],
+      inShelf: { key: 'regal', cm: 67 }, artPending: true },
     { key: 'rear-r', mode: 'musik', room: 'living', kind: 'rear', x: 40, y: 70, z: 41, label: 'Rear rechts', sub: true, minor: true, draw: { box: [28, 22, 52, 40] } },
     { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tv', x: 185, y: 581, z: 40, label: 'Fernseher Schlafzimmer', minor: true, draw: { box: [80, 578, 290, 584] }, cm: [123, 71],   // Fire TV 4-Series 55", flat on the wall
       bar: { cm: [100, 7], gap: 12, sub: true } },   // v42: a Samsung soundbar 12 cm below it (model open: 100 cm wide assumed), its sub on the floor below
@@ -726,6 +731,14 @@
           listState(pl, rs && rs.configured ? rs.name : pl.label, musicState(pl), ron, '#6ee7b7', !!(rs && rs.configured && !rs.online));
           return;
         }
+        if (pl.kind === 'homepod') {                                           // v48.6: lit while Apple Home is connected to the bridge
+          var hb = hubState();
+          b.classList.toggle('on', hb.on);
+          setP(b, '--c', '#c9d3ff');
+          setT(b.querySelector('.fp-tag'), pl.label);
+          listState(pl, pl.label, hb.text, hb.on, '#c9d3ff', false);
+          return;
+        }
         var playing = pl.kind === 'sonos' ? !!(bathSonos() && bathSonos().playing) : pl.kind === 'tv' ? isHere(pl) && !!(tvNow() && tvNow().playing)
           : pl.kind === 'soundbar' || pl.kind === 'rear' ? !!(soundbarDev() && soundbarDev().on) : false;
         b.classList.toggle('on', playing);
@@ -782,7 +795,7 @@
 
   // ------------------------------------------------------------------ the list beside the plan: every device by type and room
   var listBtns = {}, ROOM_ORDER = ['living', 'kitchen', 'bed', 'hall', 'bath'];
-  var KIND_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind', shelf: 'strip', radiator: 'thermometer' };
+  var KIND_ICON = { bulb: 'bulb', ambi: 'sparkles', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'speaker', sonos: 'music', xbox: 'gamepad', robot: 'vacuum', purifier: 'wind', shelf: 'strip', radiator: 'thermometer', homepod: 'homepod' };
   function buildList() {
     var host = document.getElementById('planList');
     if (!host) return;
@@ -850,7 +863,18 @@
     if (!ht) return pl.pending || (Z.heating && Z.heating.linked() ? 'Thermostat nicht gefunden' : 'Kasa nicht angemeldet');
     return Z.heating.text(ht);
   }
+  /** v48.6: the HomePod – Apple Home's hub. TV2K cannot talk to it; it shows the bridge's link to Home and the house modes. */
+  function hubState() {
+    var h = Z.homekit && Z.homekit.hub ? Z.homekit.hub() : null, modes = [];
+    if (Z.houseMode && Z.houseMode('away')) modes.push('Abwesend');
+    if (Z.houseMode && Z.houseMode('night')) modes.push('Nacht');
+    if (Z.houseMode && Z.houseMode('air')) modes.push('Lüften');
+    var t = !h || !h.on ? 'Steuerzentrale für Apple Home' : !h.here ? 'Apple Home · Bridge auf ' + (h.hostName || 'anderem Fernseher')
+      : !h.paired ? 'Apple Home · TV2K noch nicht hinzugefügt' : h.sessions ? 'Apple Home · verbunden' : 'Apple Home · wartet auf Verbindung';
+    return { on: !!(h && h.here && h.paired && h.sessions), text: t + (modes.length ? ' · ' + modes.join(', ') : '') };
+  }
   function musicState(pl) {
+    if (pl.kind === 'homepod') return hubState().text;
     if (pl.kind === 'radiator') return heaterText(pl);
     if (pl.kind === 'purifier') return purifierText(purifierOf(pl));
     if (pl.kind === 'xbox') return Z.xbox ? Z.xbox.text() : '';
@@ -1021,6 +1045,18 @@
       panel.appendChild(rr);
       return;
     }
+    if (pl.kind === 'homepod') {
+      var hp = hubState();
+      panel.appendChild(head('HomePod', hp.text, '#c9d3ff', hp.on, 'homepod'));
+      if (!expanded || !Z.homekit) return;
+      var hr = row();
+      [['away', 'Abwesend'], ['night', 'Nacht'], ['air', 'Lüften']].forEach(function (m) {
+        var mon = Z.houseMode && Z.houseMode(m[0]);
+        hr.appendChild(btn('fp-hp-' + m[0], m[1], 'fp-b' + (mon ? ' on' : ''), function () { Z.homekit.mode(m[0], !mon); setTimeout(update, 300); }));
+      });
+      panel.appendChild(hr);
+      return;
+    }
     if (pl.kind === 'xbox') {
       var xs = Z.xbox ? Z.xbox.status() : { name: 'Xbox', text: '', on: false };
       panel.appendChild(head(xs.known ? xs.name : 'Xbox', xs.text, '#5ee07a', xs.on || xs.onTv, 'xbox'));
@@ -1174,6 +1210,7 @@
     if (pl.mode === 'licht') { var d = assigned[pl.key]; return !!(d && !d.offline); }
     if (pl.kind === 'tv') return isHere(pl);
     if (pl.kind === 'xbox') return !!Z.xbox;
+    if (pl.kind === 'homepod') return !!Z.homekit;
     if (pl.kind === 'robot') return !!(Z.robot && Z.robot.status().configured);
     if (pl.kind === 'purifier') { var pu = purifierOf(pl); return !!(pu && !pu.offline); }
     if (pl.kind === 'radiator') { var ht = heaterOf(pl); return !!(ht && !ht.offline); }
@@ -1223,6 +1260,11 @@
       Z.heating.boost(ht.id); update(); return;
     }
     if (pl.kind === 'xbox') { if (Z.xbox) Z.xbox.play(); setTimeout(update, 1500); return; }
+    if (pl.kind === 'homepod') {                                              // v48.6: OK – "Nacht" on/off (the mode you switch most by hand)
+      if (!Z.homekit) return;
+      var nOn = Z.houseMode && Z.houseMode('night');
+      Z.homekit.mode('night', !nOn); Z.toast(nOn ? 'Nacht aus' : 'Nacht an'); setTimeout(update, 300); return;
+    }
     if (pl.kind === 'robot') { if (Z.robotPanel) return Z.robotPanel.open(); if (Z.robot) Z.robot.act('toggle'); setTimeout(update, 1500); return; }   // v39: its own page
     if (pl.kind === 'tv') { Z.tvMedia.action('toggle'); setTimeout(update, 700); }
     else if (pl.kind === 'sonos') { var sp = bathSonos(); if (sp) { Z.sonos.act(sp.ip, 'toggle'); setTimeout(update, 700); } }
@@ -1332,6 +1374,14 @@
       acts.push({ icon: 'vacuum', label: rb.cleaning ? 'Pause' : 'Saugen', run: function () { Z.robot.act('toggle'); later(); } });
       acts.push({ icon: 'home', label: 'Zur Station', run: function () { Z.robot.act('home'); later(); } });
       acts.push({ icon: 'volume', label: 'Finden (piept)', run: function () { Z.robot.act('find'); } });
+    } else if (pl.kind === 'homepod') {
+      if (!Z.homekit) return { title: pl.label, acts: [] };
+      [['away', 'Abwesend', 'home'], ['night', 'Nacht', 'moon'], ['air', 'Lüften', 'wind']].forEach(function (m) {
+        var mon = Z.houseMode && Z.houseMode(m[0]);
+        acts.push({ icon: m[2], label: m[1] + (mon ? ' ausschalten' : ' einschalten'), run: function () { Z.homekit.mode(m[0], !mon); later(); } });
+      });
+      var hh = Z.homekit.hub();
+      if (hh.here && !hh.paired) acts.push({ icon: 'info', label: 'Apple-Home-Code zeigen', run: function () { Z.homekit.showCode(); } });
     } else if (pl.kind === 'xbox') {
       if (!Z.xbox) return { title: pl.label, acts: [] };
       acts.push({ icon: 'gamepad', label: 'Spielen (HDMI 4, Spiel-Klang)', run: function () { Z.xbox.play(); later(); } });
@@ -1406,7 +1456,7 @@
     geometry: function () {
       assign();
       return { w: W, h: H, rooms: ROOMS.map(function (r) { return { id: r.id, name: r.name, x: r.x, y: r.y, w: r.w, h: r.h }; }), walls: WALLS, windows: WINDOWS,
-        places: PLACES.map(function (p) { var d = assigned[p.key]; return { key: p.key, room: p.room, kind: p.kind, x: p.x, y: p.y, z: p.z == null ? null : p.z, label: p.label, mode: p.mode || 'licht', light: d ? d.id : null,
+        places: PLACES.filter(function (p) { return !p.artPending; }).map(function (p) { var d = assigned[p.key]; return { key: p.key, room: p.room, kind: p.kind, x: p.x, y: p.y, z: p.z == null ? null : p.z, label: p.label, mode: p.mode || 'licht', light: d ? d.id : null,
           draw: p.draw || null, with: p.with || null, heat: p.kind === 'radiator' ? ((heaterOf(p) || {}).id || null) : null, note: p.pending || p.noThermostat || null, towel: !!p.towel, minor: !!p.minor, device: p.device || null, cm: p.cm || null, board: p.board || null, lying: !!p.lying, bar: p.bar || null, stand: p.stand || null, sides: p.sides || null, wave: p.wave || null, rise: p.rise || null, shelf: p.shelf || null, inShelf: p.inShelf || null }; }) };   // v41: its shape from above, the pin it shares, a small pin
     },
     update: update,

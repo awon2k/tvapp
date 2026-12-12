@@ -1519,7 +1519,7 @@ body.typing .tabbar { display: none; }
   var HPOS = { 'tv-living': [205, 500], soundbar: [95, 505], xbox: [330, 505], 'rear-l': [250, 80], 'rear-r': [70, 80], purifier: [400, 245], regal: [420, 40],
     ambi: [140, 690], 'ambi-living': [255, 395], 'tv-bed': [225, 640], rope: [540, 820], strip1: [475, 975], strip2: [325, 975], robot: [52, 360],
     'heat-wz-r': [40, 160], 'heat-wz-l': [40, 455], 'heat-sz': [40, 776], 'heat-bz': [850, 1000], 'heat-k': [798, 45] };   // v44.8: the radiators
-  var KIND_IC = { bulb: 'bulb', ambi: 'tv', rope: 'sparkles', strip: 'bulb', tv: 'tv', soundbar: 'speaker', rear: 'speaker', xbox: 'gamepad', sonos: 'music', robot: 'vacuum', purifier: 'wind', shelf: 'bulb', radiator: 'thermo' };
+  var KIND_IC = { bulb: 'bulb', ambi: 'tv', rope: 'sparkles', strip: 'bulb', tv: 'tv', soundbar: 'speaker', rear: 'speaker', xbox: 'gamepad', sonos: 'music', robot: 'vacuum', purifier: 'wind', shelf: 'bulb', radiator: 'thermo', homepod: 'homepod' };
   var holdT = null, held = false;
   function hgreet() { var h = new Date().getHours(); return h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : h < 22 ? 'Guten Abend' : 'Gute Nacht'; }
   function lightById(id) { return (snap.lights || []).filter(function (l) { return l.id === id; })[0]; }
@@ -1533,6 +1533,7 @@ body.typing .tabbar { display: none; }
     if (p.mode === 'licht') { var l = p.light && lightById(p.light); return l ? { on: l.on && !l.offline, color: l.color, b: l.b, off: l.offline, name: l.name, l: l } : null; }
     if (p.kind === 'sonos') { var so = (snap.sonos || [])[0]; return so ? { on: !!so.playing, color: '#6b9bf5', name: 'Sonos ' + so.room } : null; }
     if (p.kind === 'xbox') { var x = snap.xbox; return x && x.known ? { on: !!x.on, color: '#5ee07a', name: x.name || 'Xbox' } : null; }
+    if (p.kind === 'homepod') { var hk = snap.homekit; return hk ? { on: !!(hk.here && hk.paired && hk.sessions), color: '#c9d3ff', name: 'HomePod' } : null; }   // v48.6: Apple Home's hub
     if (p.kind === 'robot') { var rb = snap.robot; return rb && rb.configured ? { on: !!rb.cleaning, busy: !!rb.cleaning, color: '#6ee7b7', name: rb.name, off: !rb.online } : null; }
     if (p.kind === 'radiator') { var ht = heaterOfPlace(p); return ht ? { on: !!ht.heating && !ht.offline, color: '#ff9a5c', name: heaterTitle(p), off: !!ht.offline, ht: ht } : { on: false, color: '#ff9a5c', name: heaterTitle(p), note: p.note }; }   // v44.8
     if (p.kind === 'purifier') { var pu = (snap.purifier || [])[0]; return pu ? { on: !!pu.on && !pu.offline, color: '#7fd8e8', name: pu.name, off: !!pu.offline, pu: pu } : null; }   // v44
@@ -1679,6 +1680,7 @@ body.typing .tabbar { display: none; }
       st.l.on = !st.l.on; busy(); renderHouse(); act({ a: 'light.toggle', id: st.l.id });
     } else if (p.kind === 'sonos') { var so = (snap.sonos || [])[0]; if (so) { so.playing = !so.playing; renderHouse(); act({ a: 'sonos', ip: so.ip, what: 'toggle' }); } }
     else if (p.kind === 'xbox') { act({ a: 'xbox.play' }); toast('Xbox startet …'); }
+    else if (p.kind === 'homepod') { show('more'); showSetTab('hk'); window.scrollTo(0, 0); }   // v48.6: Apple Home & Siri
     else if (p.kind === 'robot') { if (snap.robot) { rbOpenAt = 0; robotSheet(); } }   // v39: its own page
     else if (p.kind === 'radiator') { if (st && st.ht && !st.ht.offline) { busy(); act({ a: 'heat.boost', id: st.ht.id }); toast(st.ht.boost ? 'Boost beendet' : 'Boost'); } else devSheet(p); }   // v44.8
     else if (p.kind === 'purifier' && st && st.pu) {                                     // v44: on / off
