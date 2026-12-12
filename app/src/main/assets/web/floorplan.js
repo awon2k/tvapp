@@ -824,7 +824,8 @@
   var PURIFIER_C = '#7fd8e8';
   function purifierOf(pl) {
     var list = Z.purifier ? Z.purifier.list() : [];
-    return list.filter(function (x) { return pl.match && pl.match.test(x.name); })[0] || list[0] || null;
+    var fit = list.filter(function (x) { return pl.match && pl.match.test(x.name); });   // v46.3: one that answers first
+    return fit.filter(function (x) { return !x.offline; })[0] || fit[0] || list.filter(function (x) { return !x.offline; })[0] || list[0] || null;
   }
   function purifierText(pu) {
     if (!pu) return Z.levoit && Z.levoit.status().linked ? 'im VeSync-Konto nicht gefunden' : 'VeSync nicht angemeldet';
