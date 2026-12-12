@@ -3034,7 +3034,7 @@ body.typing .tabbar { display: none; }
   }
   // v48: Apple Home & Siri – the HomeKit bridge on one TV, which devices Home sees, their Siri names, own commands, tips
   var hkOpen = null, hkEdit = null, hkAdd = { t: 'light' };
-  var HK_KIND = { light: 'Licht', 'switch': 'Schalter', purifier: 'Luftreiniger', thermostat: 'Thermostat', momentary: 'Taster' };
+  var HK_KIND = { light: 'Licht', 'switch': 'Schalter', purifier: 'Luftreiniger', thermostat: 'Thermostat', momentary: 'Taster', television: 'Fernseher' };
   function hkDescribe(s, cat) {
     function nm(list, id, key) { var x = (list || []).filter(function (o) { return String(o[key || 'id']) === String(id); })[0]; return x ? x.name : '?'; }
     if (s.t === 'light') return nm(cat.lights, s.id) + (s.on === false ? ' aus' : s.b != null ? ' ' + s.b + ' %' : ' an') + (s.rgb != null || s.ct ? ' · ' + (s.label || 'Farbe') : '');
@@ -3056,6 +3056,8 @@ body.typing .tabbar { display: none; }
     if (d.kind === 'thermostat') return ['Hey Siri, stell ' + n + ' auf 21 Grad', 'Hey Siri, wie warm ist es im Raum?', 'Hey Siri, schalte ' + n + ' aus'];
     if (d.kind === 'purifier') return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, stell ' + n + ' auf Automatik', 'Hey Siri, wie ist die Luftqualität?'];
     if (d.kind === 'momentary') return ['Hey Siri, schalte ' + n + ' ein'];
+    if (d.kind === 'television') return ['Hey Siri, schalte ' + n + ' ein', 'Eingang (Fire TV, Xbox …): in Home auf den Fernseher tippen', 'Fernbedienung: Kontrollzentrum → Fernbedienung → ' + n];
+    if (/^robot:room:/.test(d.key)) return ['Hey Siri, schalte ' + n + ' ein', 'Mit einer Home-Szene „' + n + '“: „Hey Siri, ' + n + '“'];
     return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, schalte ' + n + ' aus'];
   }
   function hkSelect(opts, cur, pick) { var s = select(opts, cur, pick); s.className = 'field'; return s; }
