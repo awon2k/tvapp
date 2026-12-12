@@ -77,7 +77,10 @@
     var mus = musicRooms();
     mus.forEach(function (r) { out.push({ key: 'music:' + r.id, kind: 'speaker', kinds: ['speaker', 'switch'], def: 'Musik ' + r.name, label: 'Musik', d: r }); });
     var sb = sbDev();
-    if (sb) out.push({ key: 'soundbar', kind: 'speaker', kinds: ['speaker'], def: 'Soundbar', label: 'Musik', d: sb });
+    if (sb) out.push({ key: 'soundbar', kind: 'speaker', kinds: ['speaker', 'switch'], def: 'Soundbar', label: 'Musik', d: sb });
+    // v48.3: the outside temperature (TV2K's weather) – for Home automations once a home hub is there ("Draußen unter 0 °C")
+    var wx = Z.weatherNow && Z.weatherNow();
+    if (wx && wx.temp != null) out.push({ key: 'weather:temp', kind: 'sensor', kinds: ['sensor'], def: 'Draußen', label: 'Wetter', d: wx });
     out.push({ key: 'sleep', kind: 'switch', kinds: ['switch'], def: 'Sleep-Timer', label: 'Fernseher', d: null });
     out.push({ key: 'saver', kind: 'momentary', kinds: ['momentary'], def: 'Bildschirmschoner', label: 'Fernseher', d: null });
     if (window.guestWifi && guestWifi.ready()) out.push({ key: 'guest', kind: 'momentary', kinds: ['momentary'], def: 'Gäste-WLAN', label: 'Fernseher', d: null });
@@ -222,7 +225,7 @@
         ch(a, 4, '21', 'string', ['pr'], model),
         ch(a, 5, '23', 'string', ['pr'], name),
         ch(a, 6, '30', 'string', ['pr'], serial),
-        ch(a, 7, '52', 'string', ['pr'], '48.2')] };
+        ch(a, 7, '52', 'string', ['pr'], '48.3')] };
     }
     function names(a, x, from) {                                  // the service's name, and the one Home may change
       return [ch(a, from, '23', 'string', ['pr'], x.name),
@@ -354,6 +357,10 @@
           ch(a, 10, '29', 'float', RW, vol, { minValue: 0, maxValue: 100, minStep: 1, unit: 'percentage' }, volW),
           ch(a, 11, '23', 'string', ['pr'], x.name),
           ch(a, 12, 'E3', 'string', RW, x.name, { maxLen: 64 }, function (v) { rename(x.key, v); })] });
+      } else if (x.key === 'weather:temp') {
+        svc.push({ iid: 8, type: '8A', primary: true, characteristics: [
+          ch(a, 9, '11', 'float', R, Math.round(+d.temp * 10) / 10, { minValue: -50, maxValue: 60, minStep: 0.1, unit: 'celsius' }),
+          ch(a, 10, '23', 'string', ['pr'], x.name)] });
       } else if (x.key === 'sleep') {
         svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!(Z.sleep && Z.sleep.on()), null, function (v) {
           if (v) { if (!(Z.sleep && Z.sleep.on())) Z.sleep.step(); } else if (N && N.setAlarm) N.setAlarm('sleep', 0);
