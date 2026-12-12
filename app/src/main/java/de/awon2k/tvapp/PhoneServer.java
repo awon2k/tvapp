@@ -464,6 +464,14 @@ final class PhoneServer {
                 send(out, 200, "application/json", (snap == null ? "{}" : snap).getBytes(StandardCharsets.UTF_8));
                 return;
             }
+            // v48.2: an own command by link – for the iPhone's Shortcuts app ("Hey Siri, Filmabend"), home Wi-Fi only, PIN in the link
+            if ("GET".equals(method) && "/api/run".equals(path)) {
+                String cmd = params.get("cmd");
+                if (cmd == null || !cmd.matches("^[a-z0-9]{1,24}$")) { bad(out, "Unbekannt"); return; }
+                send(out, 200, "application/json", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8));
+                if (listener != null) listener.changed("act:{\"a\":\"hk.run\",\"id\":\"" + cmd + "\"}");
+                return;
+            }
             if ("POST".equals(method) && "/api/act".equals(path)) {
                 if (body.length > 8192) { bad(out, "Zu lang"); return; }
                 JSONObject a = new JSONObject(new String(body, StandardCharsets.UTF_8));

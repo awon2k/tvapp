@@ -1013,6 +1013,14 @@ public class WebBridge {
         try { Remote.handle(activity, new org.json.JSONObject().put("type", "key").put("key", key)); } catch (Exception ignored) { }
     }
 
+    /** v48.2: the bridge's name in Bonjour ("TV2K", or "TV2K Schlafzimmer" for a TV shown on its own). */
+    @JavascriptInterface
+    public void hapName(String name) { HomeKit.get(activity).name(name); }
+
+    /** v48.2: whether this Fire TV's screen is on (the TV's on/off in Home for a TV without a Hisense link). */
+    @JavascriptInterface
+    public boolean screenOn() { return Remote.awake(activity); }
+
     /** Forget every iPhone/Home hub and start as a new bridge (new setup code). */
     @JavascriptInterface
     public void hapReset() { HomeKit.get(activity).reset(); }
