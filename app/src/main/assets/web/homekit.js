@@ -314,7 +314,7 @@
         ch(a, 4, '21', 'string', ['pr'], model),
         ch(a, 5, '23', 'string', ['pr'], name),
         ch(a, 6, '30', 'string', ['pr'], serial),
-        ch(a, 7, '52', 'string', ['pr'], '48.9')] };
+        ch(a, 7, '52', 'string', ['pr'], '48.12')] };
     }
     function names(a, x, from) {                                  // the service's name, and the one Home may change
       return [ch(a, from, '23', 'string', ['pr'], x.name),
@@ -445,7 +445,15 @@
           v = !!+v;
           if (isSb) { var sbn = sbDev(); if (sbn && !!sbn.on !== v) Z.soundbar.act('sb', 'power'); return; }
           var r = (Z.ton.rooms() || []).filter(function (y) { return y.id === mid; })[0];
-          if (r && !!r.playing !== v) Z.ton.act(mid, 'toggle');
+          if (!r || !!r.playing === v) return;
+          // v48.12: "Musik an" in a room where nothing plays: Spotify moves there (on this TV: the Fire TV's Spotify app, the
+          // Hisense switched to the Fire TV first) – instead of resuming whatever played last on that device
+          var S = Z.spotify && Z.spotify.linked && Z.spotify.linked();
+          if (v && S && r.spotifyId) {
+            if (r.here && Z.hisense && Z.hisense.snap().paired) { var cur = Z.hisense.current ? Z.hisense.current() : null; if (!(cur && cur.kind === 'fire')) Z.hisense.fire(); }
+            return Z.ton.act(mid, 'spotify');
+          }
+          Z.ton.act(mid, 'toggle');
         };
         var volW = function (v) { if (+v <= 0) return onW2(false); if (isSb) Z.soundbar.act('sb', 'volume', +v); else Z.ton.act(mid, 'volume', +v); };
         if (x.kind === 'switch') svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, play, null, onW2)].concat(names(a, x, 13)) });
