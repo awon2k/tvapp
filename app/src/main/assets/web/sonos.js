@@ -113,8 +113,10 @@
     }
     return Promise.all(jobs).then(function () { i.asleep = false; }, function () { i.asleep = true; });
   }
+  var awayRead = 0;
   function refresh() {
     if (!speakers.length) return Promise.resolve();
+    if (Z.houseMode && Z.houseMode('away')) { if (Date.now() - awayRead < 120000) return Promise.resolve(); awayRead = Date.now(); }   // v48.4
     return Promise.all(speakers.map(readSpeaker)).then(function () {
       render(); checkBattery();
       if (Z.state.page === 'musik' && heroSpeaker()) return readHero(heroSpeaker()).then(renderHero);

@@ -28,6 +28,10 @@ final class HomeKit {
     private NsdManager.RegistrationListener reg;
     private String error = "";
     private String name = "TV2K";
+    // v48.4: what Home sent, until the page confirms it (a reload in between must not lose a Siri command)
+    private final java.util.ArrayDeque<long[]> pendingAt = new java.util.ArrayDeque<>();      // [seq, time]
+    private final java.util.Map<Long, String> pending = new java.util.HashMap<>();
+    private long seq;
 
     private HomeKit(Context c) {
         ctx = c.getApplicationContext();
@@ -65,8 +69,15 @@ final class HomeKit {
         }
         server = new HapServer(store(), (aid, iid, value) -> {
             try {
-                String v = HapServer.MiniJson.literal(value);
-                if (listener != null) listener.changed("hap:{\"aid\":" + aid + ",\"iid\":" + iid + ",\"v\":" + v + "}");
+                String msg;
+                synchronized (pending) {
+                    long n = ++seq;
+                    msg = "{\"seq\":" + n + ",\"aid\":" + aid + ",\"iid\":" + iid + ",\"v\":" + HapServer.MiniJson.literal(value) + "}";
+                    pending.put(n, msg);
+                    pendingAt.add(new long[] { n, System.currentTimeMillis() });
+                    while (pendingAt.size() > 60) pending.remove(pendingAt.poll()[0]);
+                }
+                if (listener != null) listener.changed("hap:" + msg);
             } catch (Exception ignored) { }
         }, this::reannounce);
         try {
@@ -87,6 +98,25 @@ final class HomeKit {
         if (n.isEmpty() || n.length() > 40 || n.equals(name)) return;
         name = n;
         if (server != null) reannounce();
+    }
+
+    /** The page handled a command. */
+    void ack(long n) { synchronized (pending) { pending.remove(n); } }
+
+    /** Commands of the last 30 s the page has not confirmed (it was reloading) – the page replays them once. */
+    String pending() {
+        StringBuilder b = new StringBuilder("[");
+        long now = System.currentTimeMillis();
+        synchronized (pending) {
+            for (long[] p : pendingAt) {
+                String m = pending.get(p[0]);
+                if (m == null || now - p[1] > 30000) continue;
+                b.append(b.length() > 1 ? "," : "").append(m);
+            }
+            pending.clear();
+            pendingAt.clear();
+        }
+        return b.append("]").toString();
     }
 
     synchronized void model(String accessories, String sig, String values) {

@@ -1742,3 +1742,6 @@ body.sv-robot .saver .sv-weather { margin-top: 1rem; }
 
 /* v47.2: screensaver rows that would run into the plan: a second column beside the first rows */
 .saver .sv-info.two { display: grid; grid-auto-flow: column; grid-auto-columns: max-content; column-gap: 3rem; width: max-content; max-width: 62vw; }
+
+/* v48.4: Home's "Nacht" mode – a darker screensaver */
+body.night-mode .saver { filter: brightness(.5); }

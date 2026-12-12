@@ -1013,6 +1013,13 @@ public class WebBridge {
         try { Remote.handle(activity, new org.json.JSONObject().put("type", "key").put("key", key)); } catch (Exception ignored) { }
     }
 
+    /** v48.4: Home's commands the page has not handled yet (after a reload), and the page's receipt for one. */
+    @JavascriptInterface
+    public String hapPending() { return HomeKit.get(activity).pending(); }
+
+    @JavascriptInterface
+    public void hapAck(long seq) { HomeKit.get(activity).ack(seq); }
+
     /** v48.2: the bridge's name in Bonjour ("TV2K", or "TV2K Schlafzimmer" for a TV shown on its own). */
     @JavascriptInterface
     public void hapName(String name) { HomeKit.get(activity).name(name); }

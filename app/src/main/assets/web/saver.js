@@ -66,6 +66,8 @@
     var f = document.createDocumentFragment();
     var wx = $('saverWeather');                           // v35.5: the full weather (now, hours, days)
     if (wx) { var wh = Z.weatherSaver ? Z.weatherSaver() : ''; if (wx.dataset.sig !== wh) { wx.dataset.sig = wh; wx.innerHTML = wh; } }
+    // v48.4: Home's "Lüften" mode (e.g. a HomePod automation: humidity over 60 %)
+    if (Z.houseMode && Z.houseMode('air')) f.appendChild(row('wind', 'Bitte lüften', 'Luftfeuchte hoch – laut Apple Home', '#7fd8e8'));
     // v44.8: this TV's room – its temperature from the radiator thermostat, and whether it heats now
     var here = Z.state && /schlaf|bed/i.test(Z.state.room || '') ? 'bed' : 'living';
     var rt = Z.floorplan && Z.floorplan.roomTemps ? Z.floorplan.roomTemps()[here] : null;

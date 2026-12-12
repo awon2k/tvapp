@@ -1566,7 +1566,7 @@ var Z = (function () {
     widgets: Object.keys(WIDGETS).map(function (id) { return { id: id, name: WIDGETS[id].name, sizes: Object.keys(WIDGETS[id].sizes), dims: WIDGETS[id].sizes, icon: WIDGETS[id].icon }; })
   };
   return {
-    tvMedia: tvMedia, isOverlay: OVERLAY, meta: meta, away: function () { return !!state.away; },
+    tvMedia: tvMedia, isOverlay: OVERLAY, meta: meta, away: function () { return !!state.away || !!(Z.houseMode && Z.houseMode('away')); },   // v48.4: + Home's "Abwesend"
     start: start, http: http, load: load, save: save, toast: toast, hooks: hooks, state: state,
     el: el, replace: replace, keepFocus: keepFocus, focusEl: focusEl, renderStatus: renderStatus,
     openSettings: openSettings, isNative: !!native, $: $, nativeAsync: nativeAsync,

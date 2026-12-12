@@ -3059,6 +3059,7 @@ body.typing .tabbar { display: none; }
     if (d.kind === 'thermostat') return ['Hey Siri, stell ' + n + ' auf 21 Grad', 'Hey Siri, wie warm ist es im Raum?', 'Hey Siri, schalte ' + n + ' aus'];
     if (d.kind === 'purifier') return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, stell ' + n + ' auf Automatik', 'Hey Siri, wie ist die Luftqualität?'];
     if (d.kind === 'momentary') return ['Hey Siri, schalte ' + n + ' ein'];
+    if (/^mode:/.test(d.key)) return ['Hey Siri, schalte ' + n + ' ein', 'Am besten per Automation: ' + ({ 'mode:away': '„Die letzte Person geht“ → an, „Die erste kommt“ → aus', 'mode:night': 'Uhrzeit 23:00 → an, 7:00 → aus', 'mode:air': 'HomePod-Luftfeuchte über 60 % → an, unter 50 % → aus' }[d.key] || '')];
     if (d.kind === 'sensor') return ['Hey Siri, wie warm ist es ' + n.toLowerCase() + '?', 'Mit HomePod: Automation „wenn ' + n + ' unter 0 °C …“'];
     if (d.kind === 'speaker') return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, stell ' + n + ' auf 30 %', 'Hey Siri, schalte ' + n + ' aus'];
     if (d.kind === 'television') return ['Hey Siri, schalte ' + n + ' ein', 'Eingang (Fire TV, Xbox …): in Home auf den Fernseher tippen', 'Fernbedienung: Kontrollzentrum → Fernbedienung → ' + n];
@@ -3100,6 +3101,18 @@ body.typing .tabbar { display: none; }
       var rs = el('button', 'btn danger', 'Zurücksetzen');
       rs.onclick = function () { if (confirm('Alle Kopplungen löschen? TV2K verschwindet aus Apple Home und bekommt einen neuen Code. Danach in der Home-App die alte „TV2K“-Bridge entfernen und neu hinzufügen.')) { busy(2500); act({ a: 'hk.reset' }); } };
       box.appendChild(item('Kopplung zurücksetzen', 'Wenn Home „Keine Antwort“ zeigt oder TV2K neu hinzugefügt werden soll', rs));
+    }
+    // --- v48.4: the house modes (Home automations switch them; TV2K follows on every TV) and what Home did lately
+    if (h.modes && h.on) {
+      var MD = { away: 'Fernseher aus, TV2K fragt die Geräte seltener ab; beim Ausschalten wird alles frisch gelesen.', night: 'Bildschirmschoner dunkler, Ambilight aus, Soundbar höchstens 15.', air: '„Bitte lüften“ auf dem Bildschirmschoner.' };
+      box.appendChild(el('div', 'lbl', 'Modi'));
+      h.modes.forEach(function (m) { box.appendChild(item(m.name, MD[m.id] || '', toggle(m.on, function (on) { busy(2000); act({ a: 'hk.mode', id: m.id, on: on }); }))); });
+    }
+    if (h.log && h.log.length) {
+      box.appendChild(el('div', 'lbl', 'Zuletzt aus Home & Siri'));
+      var lg = el('div', 'note');
+      lg.innerHTML = h.log.map(function (l) { var d = new Date(l.t); return '<b>' + (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes() + '</b> ' + esc(l.x); }).join('<br>');
+      box.appendChild(lg);
     }
     // --- devices
     var cat = h.catalog || {};
@@ -3166,10 +3179,11 @@ body.typing .tabbar { display: none; }
     [
       ['HomePod einem Raum geben', 'Dann gilt „Hey Siri, Licht aus“ am HomePod nur für seinen Raum. Alle TV2K-Geräte vorher den Räumen zuordnen (nichts in „Default Room“ lassen).'],
       ['Steuerzentrale prüfen', 'Home-App → ⋯ → Home-Einstellungen → Steuerzentralen & Bridges: HomePod „Verbunden“. Danach geht alles auch unterwegs, und eingeladene Personen können es auch.'],
-      ['Automation „Alle weg“', 'Home-App → Automation → + → „Die letzte Person geht“: Alle Lichter aus, Fernseher aus, Musik Wohnzimmer aus, Heizungen 18 °C, Saugroboter an.'],
-      ['Automation „Ankommen“', '„Die erste Person kommt an“: Heizung rechts 21 °C, Regal LED an – unter „Zeit“ auf „Nach Sonnenuntergang“ beschränken.'],
+      ['Automation „Alle weg“', 'Home-App → Automation → + → „Die letzte Person geht“: Abwesend an, Alle Lichter aus, Musik Wohnzimmer aus, Heizungen 18 °C, Saugroboter an.'],
+      ['Automation „Ankommen“', '„Die erste Person kommt an“: Abwesend aus, Heizung rechts 21 °C, Regal LED an – unter „Zeit“ auf „Nach Sonnenuntergang“ beschränken.'],
+      ['Automation „Lüften“', '„Ein Sensor erkennt etwas“ → HomePod-Luftfeuchtigkeit → steigt über 60 %: Lüften an. Zweite Automation: fällt unter 50 %: Lüften aus.'],
       ['Automation „Abend“', '„Sonnenuntergang“: Regal LED 40 %, TV-Sync an.'],
-      ['Automation „Nacht“', '„Uhrzeit 23:30“: Sleep-Timer an, Luftreiniger Schlafmodus an.'],
+      ['Automation „Nacht“', '„Uhrzeit 23:30“: Nacht an, Sleep-Timer an, Luftreiniger Schlafmodus an. Morgens 7:00: Nacht aus.'],
       ['Automation „Frost“', '„Ein Sensor erkennt etwas“ → Draußen → fällt unter 0 °C: Boost Heizung rechts an.'],
       ['Automation „Luft“', 'Luftqualität des Luftreinigers „schlecht“: Luftreiniger an (Auto).'],
       ['Nach dem Saugen', '„Ein Gerät wird gesteuert“ → Saugroboter → aus: Luftreiniger an.'],

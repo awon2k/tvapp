@@ -198,6 +198,7 @@
     'lights.reload': function () { Z.toast('Lichter übernommen – lädt neu'); setTimeout(function () { location.reload(); }, 900); },
     // v48: Apple Home & Siri
     'hk.host': function (a) { if (Z.homekit) { Z.homekit.host(!!a.on); setTimeout(publish, 400); } },
+    'hk.mode': function (a) { if (Z.homekit) { Z.homekit.mode(String(a.id || ''), !!a.on); setTimeout(publish, 400); } },
     'hk.solo': function (a) { if (Z.homekit) { Z.homekit.solo(!!a.on); setTimeout(publish, 400); } },
     'hk.reset': function () { if (Z.homekit) { Z.homekit.reset(); setTimeout(publish, 400); } },
     'hk.show': function () { if (Z.homekit) Z.homekit.showCode(); },
