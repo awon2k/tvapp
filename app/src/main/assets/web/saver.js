@@ -9,12 +9,35 @@
 
   function row(ic, main, sub, color) {
     var r = Z.el('div', 'sv-row');
+    r.dataset.ic = ic;
     r.innerHTML = '<span class="sv-ic"' + (color ? ' style="--c:' + color + '"' : '') + '>' + icon(ic) + '</span><span class="sv-txt"><b></b><span></span></span>';
     r.querySelector('b').textContent = main;
     r.querySelector('.sv-txt span').textContent = sub;
     return r;
   }
 
+  /** v47.1: the rows must not run into the plan under them: drop the least needed until they fit – the robot while it
+   *  charges, then the calendar, then what plays; the temperature and the air stay. */
+  var DROP = ['vacuum', 'calendar', '*', 'thermometer'];
+  function fitInfo(box) {
+    var svg = $('saverPlan') && $('saverPlan').querySelector('svg');
+    if (!svg || !box.children.length) return;
+    var top = Infinity;
+    Array.prototype.forEach.call(svg.children, function (ch) {
+      if (!/^(polygon|text)$/i.test(ch.tagName) && !/\bcalm\b/.test(ch.getAttribute('class') || '')) return;   // the walls, devices and labels – not the ring round it
+      var r = ch.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) top = Math.min(top, r.top);
+    });
+    if (!isFinite(top) || top <= 0) return;
+    for (var i = 0; i < DROP.length && box.getBoundingClientRect().bottom > top - 8; i++) {
+      var k = DROP[i];
+      Array.prototype.slice.call(box.children).reverse().forEach(function (r) {
+        if (box.getBoundingClientRect().bottom <= top - 8) return;
+        var ic = r.dataset.ic;
+        if (k === '*' ? !/^(wind|thermometer|vacuum|calendar)$/.test(ic) : ic === k) r.remove();
+      });
+    }
+  }
   /** What plays right now – this TV, Sonos, the Xbox on the Hisense – the first that has something. */
   function playing() {
     var tv = Z.tvMedia && Z.tvMedia.get();
@@ -37,6 +60,13 @@
     var rt = Z.floorplan && Z.floorplan.roomTemps ? Z.floorplan.roomTemps()[here] : null;
     if (rt) f.appendChild(row('thermometer', String(rt.temp).replace('.', ',') + ' °C im ' + (here === 'bed' ? 'Schlafzimmer' : 'Wohnzimmer'),
       rt.off ? 'Heizung aus' : (rt.heating ? 'Heizt · ' : '') + 'Ziel ' + String(rt.target).replace('.', ',') + ' °C', rt.heating ? '#ff9a5c' : null));
+    // v47.1: the air – the purifier's air quality and what it does (the Eleva in the living room)
+    var pl = Z.purifier ? Z.purifier.list() : [], pu = pl.filter(function (x) { return !x.offline; })[0];
+    if (pu) {
+      var aq = pu.air ? pu.air.split(' · ') : [];
+      f.appendChild(row('wind', aq[0] ? 'Luft ' + aq[0] + (aq[1] ? ' · ' + aq[1].replace('PM2.5 ', 'PM2.5 ') : '') : 'Luftreiniger',
+        'Luftreiniger ' + (pu.on ? (pu.mode || 'an') : 'aus') + (pu.filter != null && pu.filter <= 15 ? ' · Filter ' + pu.filter + ' %' : ''), pu.on ? '#7fd8e8' : null));
+    }
     var c = Z.calendarNext && Z.calendarNext();
     if (c) f.appendChild(row('calendar', c.title, c.when, c.color));
     var rb = Z.robot && Z.robot.status();                  // v37: the robot vacuum, while it works or needs help
@@ -46,6 +76,7 @@
     var song = $('saverSong');                            // v35.8: with a cover the song stands on the cover itself
     if (song && p && p.art) { song.querySelector('b').textContent = p.main; song.querySelector('span:last-child').textContent = p.sub; }
     Z.replace(box, f);
+    fitInfo(box);                                         // v47.1: never into the plan below
     if (!artNow && p && p.art) setArt(p.art);          // the first cover right away; changes come through follow()
 
     // one line under the plan: lights, music, Xbox
