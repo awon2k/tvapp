@@ -1,0 +1,153 @@
+package de.awon2k.tvapp;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.Map;
+
+/**
+ * v48 – TV2K in Apple Home: the HomeKit bridge (HapServer) on one TV of the house, announced over Bonjour
+ * (_hap._tcp). The page (homekit.js) chooses which devices it shows and sends the accessory database; what Home
+ * or Siri switch comes back to the page as "hap:{…}". The bridge's keys, the paired controllers and the setup code stay
+ * in this TV's private storage ("homekit"); the setup code is shown only on this TV and on the phone (PIN).
+ */
+final class HomeKit {
+    static final int PORT = 51830;
+    private static HomeKit instance;
+
+    private final Context ctx;
+    private final SharedPreferences prefs;
+    private PhoneServer.Listener listener;
+    private HapServer server;
+    private int port;
+    private NsdManager.RegistrationListener reg;
+    private String error = "";
+
+    private HomeKit(Context c) {
+        ctx = c.getApplicationContext();
+        prefs = ctx.getSharedPreferences("homekit", Context.MODE_PRIVATE);
+        if (!prefs.contains("tv")) prefs.edit().putString("tv", HapCrypto.hex(HapCrypto.random(6))).apply();
+    }
+
+    static synchronized HomeKit get(Context c) {
+        if (instance == null) instance = new HomeKit(c);
+        return instance;
+    }
+
+    void listener(PhoneServer.Listener l) { listener = l; }
+
+    private HapServer.Store store() {
+        return new HapServer.Store() {
+            @Override public String get(String k) { return prefs.getString("hap_" + k, null); }
+            @Override public void put(String k, String v) {
+                if (v == null) prefs.edit().remove("hap_" + k).apply(); else prefs.edit().putString("hap_" + k, v).apply();
+            }
+        };
+    }
+
+    /** This TV's own id among the TVs (which one runs the bridge is in the shared hapCfg). */
+    String tvId() { return prefs.getString("tv", ""); }
+
+    synchronized void enable(boolean on) {
+        if (on == (server != null)) return;
+        if (!on) {
+            unannounce();
+            server.stop();
+            server = null;
+            EventLog.add(ctx, "HomeKit: Bridge aus");
+            return;
+        }
+        server = new HapServer(store(), (aid, iid, value) -> {
+            try {
+                String v = HapServer.MiniJson.literal(value);
+                if (listener != null) listener.changed("hap:{\"aid\":" + aid + ",\"iid\":" + iid + ",\"v\":" + v + "}");
+            } catch (Exception ignored) { }
+        }, this::reannounce);
+        try {
+            try { port = server.start(PORT); } catch (java.io.IOException busy) { port = server.start(0); }
+            error = "";
+            announce();
+            EventLog.add(ctx, "HomeKit: Bridge an (Port " + port + ")");
+        } catch (Exception e) {
+            error = "Bridge startet nicht: " + e.getMessage();
+            server = null;
+        }
+    }
+
+    synchronized void model(String accessories, String sig, String values) {
+        if (server != null) server.setModel(accessories, sig, values);
+    }
+
+    synchronized void reset() {
+        if (server != null) { server.reset(); return; }
+        SharedPreferences.Editor e = prefs.edit();
+        for (String k : prefs.getAll().keySet()) if (k.startsWith("hap_")) e.remove(k);
+        e.apply();
+    }
+
+    synchronized String info() {
+        try {
+            JSONObject o = new JSONObject().put("tv", tvId()).put("running", server != null).put("error", error);
+            if (server != null) {
+                o.put("code", server.code()).put("uri", server.setupUri()).put("port", port).put("cn", server.configNumber());
+                JSONArray ps = new JSONArray();
+                for (Map.Entry<String, String[]> e : server.pairings().entrySet())
+                    ps.put(new JSONObject().put("id", e.getKey().length() > 8 ? e.getKey().substring(0, 8) : e.getKey()).put("admin", "1".equals(e.getValue()[1])));
+                o.put("pairings", ps).put("paired", ps.length() > 0).put("sessions", server.sessions.size());
+            }
+            return o.toString();
+        } catch (Exception e) {
+            return "{}";
+        }
+    }
+
+    // ------------------------------------------------------------------ Bonjour
+
+    private void announce() {
+        NsdManager nsd = (NsdManager) ctx.getSystemService(Context.NSD_SERVICE);
+        if (nsd == null || server == null) return;
+        NsdServiceInfo si = new NsdServiceInfo();
+        si.setServiceName("TV2K");
+        si.setServiceType("_hap._tcp");
+        si.setPort(port);
+        si.setAttribute("c#", String.valueOf(server.configNumber()));
+        si.setAttribute("ff", "0");
+        si.setAttribute("id", server.id());
+        si.setAttribute("md", "TV2K");
+        si.setAttribute("pv", "1.1");
+        si.setAttribute("s#", "1");
+        si.setAttribute("sf", server.paired() ? "0" : "1");
+        si.setAttribute("ci", "2");
+        si.setAttribute("sh", server.setupHash());
+        reg = new NsdManager.RegistrationListener() {
+            @Override public void onServiceRegistered(NsdServiceInfo s) { EventLog.add(ctx, "HomeKit: im WLAN sichtbar als " + s.getServiceName()); }
+            @Override public void onRegistrationFailed(NsdServiceInfo s, int code) { error = "Bonjour-Anmeldung fehlgeschlagen (" + code + ")"; }
+            @Override public void onServiceUnregistered(NsdServiceInfo s) { }
+            @Override public void onUnregistrationFailed(NsdServiceInfo s, int code) { }
+        };
+        try { nsd.registerService(si, NsdManager.PROTOCOL_DNS_SD, reg); } catch (Exception e) { error = "Bonjour: " + e.getMessage(); }
+    }
+
+    private void unannounce() {
+        NsdManager nsd = (NsdManager) ctx.getSystemService(Context.NSD_SERVICE);
+        if (nsd != null && reg != null) try { nsd.unregisterService(reg); } catch (Exception ignored) { }
+        reg = null;
+    }
+
+    /** Paired or not, a new config number: the record is announced again (Android cannot change it in place). */
+    private void reannounce() {
+        new Thread(() -> {
+            synchronized (HomeKit.this) {
+                if (server == null) return;
+                unannounce();
+                try { Thread.sleep(400); } catch (InterruptedException ignored) { }
+                announce();
+            }
+        }, "hap-announce").start();
+    }
+}

@@ -1155,6 +1155,8 @@ body.cc-open .page.scroller { -webkit-mask-image: none; mask-image: none; }
 .guest-close { align-self: flex-start; margin-top: .8rem; height: 2.8rem; padding: 0 1.4rem; border-radius: 100rem; font-size: 1rem; font-weight: 500;
   color: #eaf1ff; background: rgba(140, 180, 255, .16); border: 1px solid rgba(200, 222, 255, .35); }
 .guest-close.focusable:focus { outline: none; background: #fff; color: #12141f; }
+/* v48: the HomeKit setup code next to its QR (Home app → + → camera) */
+.hk-code { font-size: 2.6rem; font-weight: 500; letter-spacing: .12em; font-variant-numeric: tabular-nums; color: #fff; }
 
 /* v24: the control center drops down from the top edge – narrow, glassy, an overlay rather than a page */
 .control { justify-content: center; align-items: flex-start; padding: 0; background: linear-gradient(180deg, rgba(4, 6, 16, .45), rgba(4, 6, 16, 0) 60%); }

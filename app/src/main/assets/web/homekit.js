@@ -1,0 +1,439 @@
+/* TV2K – v48: Apple Home & Siri. One TV of the house runs a HomeKit bridge (HomeKit.java); this file decides what
+ * it shows – lights, moods, radiators, the air purifier, the Ambilight, the Hisense, the Xbox, the robot and the own
+ * commands – and carries out what Home or Siri switches. Which devices are shown, their Siri names and the own commands
+ * are set on the phone (Einstellungen → Apple Home & Siri) and kept in "hapCfg", which every TV of the house shares. */
+(function () {
+  'use strict';
+
+  var N = window.Android || null;
+  var DEMO = !Z.isNative && /[?&]demo\b/.test(location.search);
+  var NATIVE = !!(N && N.hapInfo);
+  var demoInfo = { tv: 'demo-tv', running: false, code: '482-61-937', uri: 'X-HM://0026ACUBNTV2K', pairings: [], paired: false, sessions: 0, error: '' };
+
+  // ------------------------------------------------------------ the shared settings
+  // { host: tv id running the bridge ('' = none), aids: {key: n}, next: n, names: {key: text}, hidden: {key: true},
+  //   kinds: {key: 'light'|'switch'|'purifier'}, cmds: [{id, name, steps: [...]}] }
+  function cfg() {
+    var c = Z.load('hapCfg', null) || {};
+    return { host: c.host || '', aids: c.aids || {}, next: c.next || 2, names: c.names || {}, hidden: c.hidden || {}, kinds: c.kinds || {}, cmds: Array.isArray(c.cmds) ? c.cmds : [] };
+  }
+  function saveCfg(c) { Z.save('hapCfg', c); }
+  function info() {
+    if (!NATIVE) return demoInfo;
+    try { return JSON.parse(N.hapInfo()); } catch (e) { return {}; }
+  }
+  function here() { var c = cfg(), i = info(); return !!c.host && c.host === i.tv; }
+
+  // ------------------------------------------------------------ what TV2K has, as HomeKit sees it
+  // each: { key, kind, kinds, def (TV2K's name), type label for the phone, state getters, write handler }
+  function devices() {
+    var out = [];
+    var L = Z.lights;
+    (L ? L.list() : []).forEach(function (l) {
+      out.push({ key: 'light:' + l.id, kind: 'light', kinds: ['light', 'switch'], def: l.name, label: l.id === 'wiz-ambilight' ? 'Ambilight' : 'Licht', d: l });
+    });
+    (L && L.moods ? L.moods() : []).forEach(function (m) {
+      if (m.id === 'aus') return;                                  // "Alles aus" is the "Alle Lichter" switch
+      out.push({ key: 'mood:' + m.id, kind: 'momentary', kinds: ['momentary'], def: 'Stimmung ' + m.name, label: 'Stimmung', d: m });
+    });
+    if (L && L.list().length) out.push({ key: 'lights:all', kind: 'switch', kinds: ['switch'], def: 'Alle Lichter', label: 'Alle Lichter', d: null });
+    var hs = Z.floorplan && Z.floorplan.heaters ? Z.floorplan.heaters() : [];
+    hs.forEach(function (h) { out.push({ key: 'heat:' + h.id, kind: 'thermostat', kinds: ['thermostat'], def: h.name, label: 'Heizung', d: h.d }); });
+    (Z.purifier ? Z.purifier.list() : []).forEach(function (p) {
+      out.push({ key: 'air:' + p.id, kind: 'purifier', kinds: ['purifier', 'switch'], def: p.name, label: 'Luftreiniger', d: p });
+    });
+    var amb = Z.ambilight && Z.ambilight.status();
+    if (amb && amb.known) out.push({ key: 'amb:sync', kind: 'switch', kinds: ['switch'], def: 'TV-Sync', label: 'Ambilight', d: amb });
+    var hi = Z.hisense && Z.hisense.snap();
+    if (hi && hi.paired) {
+      out.push({ key: 'tv:power', kind: 'switch', kinds: ['switch'], def: 'Fernseher', label: 'Hisense', d: hi });
+      out.push({ key: 'tv:xbox', kind: 'momentary', kinds: ['momentary'], def: 'Xbox', label: 'Hisense-Eingang', d: hi });
+      out.push({ key: 'tv:fire', kind: 'momentary', kinds: ['momentary'], def: 'Fire TV', label: 'Hisense-Eingang', d: hi });
+    }
+    var rb = Z.robot && Z.robot.status();
+    if (rb && rb.configured) out.push({ key: 'robot', kind: 'switch', kinds: ['switch'], def: 'Saugroboter', label: 'Saugroboter', d: rb });
+    cfg().cmds.forEach(function (c) { out.push({ key: 'cmd:' + c.id, kind: 'momentary', kinds: ['momentary'], def: c.name, label: 'Eigener Befehl', d: c }); });
+    var c = cfg();
+    out.forEach(function (x) {
+      if (c.kinds[x.key] && x.kinds.indexOf(c.kinds[x.key]) >= 0) x.kind = c.kinds[x.key];
+      x.name = clean(c.names[x.key] || x.def);
+      x.shown = !c.hidden[x.key];
+    });
+    return out;
+  }
+  /** Siri names: letters, digits, spaces – no emoji or symbols (Home refuses them). */
+  function clean(s) { return String(s || '').replace(/[^\p{L}\p{N} '’.,-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 64) || 'Gerät'; }
+
+  // ------------------------------------------------------------ the accessory database
+  var pulse = {};          // momentary switches: on for a moment after Home switched them
+  var handlers = {};       // "aid.iid" → function (value)
+
+  function hexToHs(hex) {
+    var n = parseInt(String(hex || '#ffffff').slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0;
+    if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = Math.round(h * 60); if (h < 0) h += 360;
+    return [h, mx ? Math.round(d / mx * 100) : 0];
+  }
+  function hsToRgb(h, s) {
+    s /= 100; var c = s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = 1 - c, rgb;
+    rgb = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return Math.round((rgb[0] + m) * 255) << 16 | Math.round((rgb[1] + m) * 255) << 8 | Math.round((rgb[2] + m) * 255);
+  }
+  function pmQuality(pm) { return pm == null ? 0 : pm <= 12 ? 1 : pm <= 35 ? 2 : pm <= 55 ? 3 : pm <= 150 ? 4 : 5; }
+  function manual(p) { return (p.choices || []).filter(function (c) { return !/auto/i.test(c.label); }); }
+  function autoChoice(p) { return (p.choices || []).filter(function (c) { return /auto/i.test(c.label); })[0] || null; }
+
+  var colorWait = {};
+  function setHueSat(id, which, v) {
+    var w = colorWait[id] || (colorWait[id] = {});
+    w[which] = v;
+    clearTimeout(w.t);
+    w.t = setTimeout(function () {                                  // Home sends hue and saturation as two values: one colour
+      var l = (Z.lights.list().filter(function (x) { return x.id === id; })[0]) || {};
+      var hs = hexToHs(l.color);
+      var h = w.h != null ? w.h : hs[0], s = w.s != null ? w.s : hs[1];
+      delete colorWait[id];
+      if (s < 8) Z.lights.setColor(id, { ct: 4000 }); else Z.lights.setColor(id, { rgb: hsToRgb(h, s) });
+    }, 150);
+  }
+
+  function build() {
+    var c = cfg(), list = devices().filter(function (x) { return x.shown; }), changed = false;
+    handlers = {};
+    var acc = [], vals = [];
+    function aidOf(key) {
+      if (!c.aids[key]) { c.aids[key] = c.next++; changed = true; }
+      return c.aids[key];
+    }
+    function ch(a, iid, type, format, perms, value, extra, onWrite) {
+      var o = { iid: iid, type: type, perms: perms, format: format };
+      if (perms.indexOf('pr') >= 0) { o.value = value; vals.push(a + '.' + iid + '=' + JSON.stringify(value)); }
+      if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+      if (onWrite) handlers[a + '.' + iid] = onWrite;
+      return o;
+    }
+    function infoSvc(a, name, model, serial) {
+      return { iid: 1, type: '3E', characteristics: [
+        ch(a, 2, '14', 'bool', ['pw'], null, null, function () { }),
+        ch(a, 3, '20', 'string', ['pr'], 'TV2K'),
+        ch(a, 4, '21', 'string', ['pr'], model),
+        ch(a, 5, '23', 'string', ['pr'], name),
+        ch(a, 6, '30', 'string', ['pr'], serial),
+        ch(a, 7, '52', 'string', ['pr'], '48.0')] };
+    }
+    var RW = ['pr', 'pw', 'ev'], R = ['pr', 'ev'];
+    function names(a, x, from) {                                  // the service's name, and the one Home may change
+      return [ch(a, from, '23', 'string', ['pr'], x.name),
+        ch(a, from + 1, 'E3', 'string', RW, x.name, { maxLen: 64 }, function (v) { rename(x.key, v); })];
+    }
+
+    acc.push({ aid: 1, services: [infoSvc(1, 'TV2K', 'TV2K Bridge', 'tv2k'), { iid: 8, type: 'A2', characteristics: [ch(1, 9, '37', 'string', ['pr'], '1.1.0')] }] });
+
+    list.forEach(function (x) {
+      var a = aidOf(x.key), svc = [infoSvc(a, x.name, x.label, x.key.replace(/[^\w:-]/g, '').slice(0, 40) || 'tv2k')];
+      var d = x.d || {};
+      if (x.key.indexOf('light:') === 0) {
+        var id = x.key.slice(6);
+        var onW = function (v) { var l = Z.lights.list().filter(function (y) { return y.id === id; })[0]; if (l && !!l.on !== !!v) Z.lights.toggle(id); };
+        if (x.kind === 'switch') svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.on, null, onW)].concat(names(a, x, 13)) });
+        else {
+          var hsv = hexToHs(d.color), chars = [ch(a, 9, '25', 'bool', RW, !!d.on, null, onW)];
+          if (d.b != null) chars.push(ch(a, 10, '8', 'int', RW, Math.max(1, Math.min(100, Math.round(d.b) || 1)), { minValue: 0, maxValue: 100, minStep: 1, unit: 'percentage' },
+            function (v) { if (+v <= 0) onW(false); else Z.lights.setBrightness(id, +v); }));
+          chars.push(ch(a, 11, '13', 'float', RW, hsv[0], { minValue: 0, maxValue: 360, minStep: 1, unit: 'arcdegrees' }, function (v) { setHueSat(id, 'h', +v); }));
+          chars.push(ch(a, 12, '2F', 'float', RW, hsv[1], { minValue: 0, maxValue: 100, minStep: 1, unit: 'percentage' }, function (v) { setHueSat(id, 's', +v); }));
+          svc.push({ iid: 8, type: '43', primary: true, characteristics: chars.concat(names(a, x, 13)) });
+        }
+      } else if (x.kind === 'momentary') {
+        var on = (pulse[x.key] || 0) > Date.now();
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, on, null, function (v) { if (v) momentary(x); })].concat(names(a, x, 13)) });
+      } else if (x.key === 'lights:all') {
+        var any = Z.lights.list().some(function (l) { return l.on && !l.offline; });
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, any, null, function (v) { Z.lightsAll(!!v); })].concat(names(a, x, 13)) });
+      } else if (x.kind === 'thermostat') {
+        var hid = x.key.slice(5), off = !!d.off;
+        svc.push({ iid: 8, type: '4A', primary: true, characteristics: [
+          ch(a, 9, 'F', 'uint8', R, d.heating && !off ? 1 : 0, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }),
+          ch(a, 10, '33', 'uint8', RW, off ? 0 : 1, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }, function (v) { Z.heating.frost(hid, +v === 0); }),
+          ch(a, 11, '11', 'float', R, d.temp != null ? Math.round(d.temp * 10) / 10 : 0, { minValue: -20, maxValue: 60, minStep: 0.1, unit: 'celsius' }),
+          ch(a, 12, '35', 'float', RW, Math.max(d.min || 5, Math.min(d.max || 30, d.target || 20)), { minValue: d.min || 5, maxValue: d.max || 30, minStep: 0.5, unit: 'celsius' },
+            function (v) { Z.heating.set(hid, +v); }),
+          ch(a, 13, '36', 'uint8', RW, 0, { minValue: 0, maxValue: 1, 'valid-values': [0] }, function () { }),
+          ch(a, 14, '23', 'string', ['pr'], x.name),
+          ch(a, 15, 'E3', 'string', RW, x.name, { maxLen: 64 }, function (v) { rename(x.key, v); })] });
+        if (d.battery != null) svc.push({ iid: 20, type: '96', characteristics: [
+          ch(a, 21, '68', 'uint8', R, Math.max(0, Math.min(100, d.battery)), { minValue: 0, maxValue: 100, unit: 'percentage' }),
+          ch(a, 22, '8F', 'uint8', R, 2, { minValue: 0, maxValue: 2 }),
+          ch(a, 23, '79', 'uint8', R, d.low ? 1 : 0, { minValue: 0, maxValue: 1 })] });
+      } else if (x.key.indexOf('air:') === 0) {
+        var pid = x.key.slice(4), m = manual(d), au = autoChoice(d), act = (d.choices || []).filter(function (q) { return q.active; })[0];
+        var isAuto = !!(act && au && act.label === au.label), lvl = act && !isAuto ? m.map(function (q) { return q.label; }).indexOf(act.label) : -1;
+        var powerW = function (v) { Z.purifier.power(pid, !!+v); };
+        if (x.kind === 'switch') {
+          svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.on, null, powerW)].concat(names(a, x, 13)) });
+        } else {
+          var step = m.length ? Math.round(100 / m.length * 100) / 100 : 25;
+          svc.push({ iid: 8, type: 'BB', primary: true, characteristics: [
+            ch(a, 9, 'B0', 'uint8', RW, d.on ? 1 : 0, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }, powerW),
+            ch(a, 10, 'A9', 'uint8', R, d.on ? 2 : 0, { minValue: 0, maxValue: 2, 'valid-values': [0, 1, 2] }),
+            ch(a, 11, 'A8', 'uint8', RW, isAuto ? 1 : 0, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }, function (v) {
+              var q = +v === 1 ? au : (m[Math.max(0, lvl)] || m[Math.floor(m.length / 2)]);
+              if (q) Z.purifier.set(pid, q.work, q.value);
+            }),
+            ch(a, 12, '29', 'float', RW, lvl >= 0 ? Math.min(100, Math.round((lvl + 1) * step)) : (d.on ? 50 : 0), { minValue: 0, maxValue: 100, minStep: step, unit: 'percentage' }, function (v) {
+              v = +v;
+              if (v <= 0) return powerW(false);
+              var q = m[Math.max(0, Math.min(m.length - 1, Math.ceil(v / step - 0.001) - 1))];
+              if (q) Z.purifier.set(pid, q.work, q.value);
+            }),
+            ch(a, 13, '23', 'string', ['pr'], x.name),
+            ch(a, 14, 'E3', 'string', RW, x.name, { maxLen: 64 }, function (v) { rename(x.key, v); })] });
+          if (d.pm || d.air) svc.push({ iid: 20, type: '8D', characteristics: [
+            ch(a, 21, '95', 'uint8', R, pmQuality(d.pm && d.pm.pm25), { minValue: 0, maxValue: 5 }),
+            ch(a, 22, 'C6', 'float', R, d.pm && d.pm.pm25 != null ? +d.pm.pm25 : 0, { minValue: 0, maxValue: 1000, minStep: 1 })] });
+          if (d.filter != null) svc.push({ iid: 30, type: 'BA', characteristics: [
+            ch(a, 31, 'AC', 'uint8', R, d.filter < 10 ? 1 : 0, { minValue: 0, maxValue: 1 }),
+            ch(a, 32, 'AB', 'float', R, Math.max(0, Math.min(100, +d.filter)), { minValue: 0, maxValue: 100, minStep: 1 })] });
+        }
+      } else if (x.key === 'amb:sync') {
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!(d.on && d.mode === 'sync'), null, function (v) {
+          if (v) Z.ambilight.sync(); else Z.lights.toggle('wiz-ambilight');
+        })].concat(names(a, x, 13)) });
+      } else if (x.key === 'tv:power') {
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.connected, null, function (v) { Z.hisense.power(!!v); })].concat(names(a, x, 13)) });
+      } else if (x.key === 'robot') {
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.cleaning, null, function (v) { Z.robot.act(v ? 'start' : 'home'); })].concat(names(a, x, 13)) });
+      } else return;
+      acc.push({ aid: a, services: svc });
+    });
+    if (changed) saveCfg(Object.assign(Z.load('hapCfg', {}) || {}, { aids: c.aids, next: c.next }));
+    var doc = JSON.stringify({ accessories: acc });
+    var shape = doc.replace(/"value":("(?:[^"\\]|\\.)*"|[^,}\]]*)/g, '');
+    return { doc: doc, sig: hash(shape + '|' + list.map(function (x) { return x.name; }).join('|')), values: vals.join('\n'), count: acc.length - 1 };
+  }
+  function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(16) + '.' + s.length; }
+
+  // ------------------------------------------------------------ what Home switches
+  function momentary(x) {
+    pulse[x.key] = Date.now() + 1500;
+    setTimeout(push, 1600);
+    if (x.key.indexOf('mood:') === 0) return Z.lights.applyMood(x.key.slice(5));
+    if (x.key === 'tv:xbox') return Z.hisense.xbox();
+    if (x.key === 'tv:fire') return Z.hisense.fire();
+    if (x.key.indexOf('cmd:') === 0) return run(x.d);
+  }
+  function rename(key, v) {
+    var name = clean(v);
+    var c = Z.load('hapCfg', {}) || {};
+    c.names = c.names || {};
+    c.names[key] = name;
+    saveCfg(c);
+  }
+
+  // ------------------------------------------------------------ own commands: steps one after the other
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function stepRun(s) {
+    var t = s && s.t;
+    if (t === 'wait') return wait(Math.max(0, Math.min(600, +s.s || 0)) * 1000);
+    if (t === 'light') {
+      var l = Z.lights.list().filter(function (y) { return y.id === s.id; })[0];
+      if (!l) return;
+      if (s.on === false) { if (l.on) Z.lights.toggle(s.id); return; }
+      if (!l.on && s.b == null) Z.lights.toggle(s.id);
+      if (s.b != null) Z.lights.setBrightness(s.id, Math.max(1, Math.min(100, +s.b)));
+      if (s.rgb != null) Z.lights.setColor(s.id, { rgb: +s.rgb });
+      else if (s.ct) Z.lights.setColor(s.id, { ct: +s.ct });
+      return;
+    }
+    if (t === 'lights') return Z.lightsAll(!!s.on);
+    if (t === 'mood') return Z.lights.applyMood(String(s.id));
+    if (t === 'heat') {
+      var ids = s.id === 'all' ? (Z.floorplan.heaters() || []).map(function (h) { return h.id; }) : [String(s.id)];
+      return Promise.all(ids.map(function (id) {
+        if (s.mode === 'boost') return Z.heating.boost(id);
+        if (s.mode === 'off') return Z.heating.frost(id, true);
+        if (s.mode === 'on') return Z.heating.frost(id, false);
+        return Z.heating.set(id, Math.max(5, Math.min(30, +s.temp || 20)));
+      }));
+    }
+    if (t === 'air') {
+      if (s.on === false) return Z.purifier.power(String(s.id), false);
+      var p = (Z.purifier.list() || []).filter(function (q) { return q.id === s.id; })[0];
+      var q = p && (p.choices || []).filter(function (x) { return x.label === s.choice; })[0];
+      return q ? Z.purifier.set(p.id, q.work, q.value) : Z.purifier.power(String(s.id), true);
+    }
+    if (t === 'amb') {
+      if (!Z.ambilight) return;
+      if (s.what === 'sync') return Z.ambilight.sync();
+      if (s.what === 'scene') return Z.ambilight.scene(+s.id);
+      var st = Z.ambilight.status();
+      if ((s.what === 'on') !== !!st.on) Z.lights.toggle('wiz-ambilight');
+      return;
+    }
+    if (t === 'tv') {
+      if (!Z.hisense) return;
+      if (s.what === 'on' || s.what === 'off') return Z.hisense.power(s.what === 'on');
+      if (s.what === 'xbox') return Z.hisense.xbox();
+      if (s.what === 'fire') return Z.hisense.fire();
+      return;
+    }
+    if (t === 'robot') {
+      if (!Z.robot) return;
+      if (s.what === 'rooms' && s.rooms && s.rooms.length) return Z.robot.clean(s.rooms.map(Number), 1);
+      return Z.robot.act(s.what === 'home' ? 'home' : 'start');
+    }
+    if (t === 'sleep') { var mins = Math.max(0, Math.min(240, +s.minutes || 0)); if (N && N.setAlarm) N.setAlarm('sleep', mins); Z.toast(mins ? 'Fernseher geht in ' + mins + ' Min aus' : 'Sleep-Timer aus'); return; }
+    if (t === 'saver') return Z.showSaver && Z.showSaver();
+  }
+  function run(c) {
+    if (!c || !Array.isArray(c.steps)) return Promise.resolve();
+    Z.toast(c.name || 'Befehl');
+    return c.steps.slice(0, 30).reduce(function (p, s) {
+      return p.then(function () { try { return Promise.resolve(stepRun(s)).catch(function () { }); } catch (e) { return null; } })
+        .then(function () { return s && s.t === 'wait' ? null : wait(350); });
+    }, Promise.resolve()).then(function () { setTimeout(push, 900); });
+  }
+
+  // ------------------------------------------------------------ keeping the bridge up to date
+  var last = '', lastInfo = null;
+  function push() {
+    if (!here()) return;
+    var m = build(), key = m.sig + '|' + m.values;
+    if (key === last) return;
+    last = key;
+    if (NATIVE) N.hapModel(m.doc, m.sig, m.values);
+  }
+  function tick() {
+    var on = here();
+    if (NATIVE) {
+      var i = info();
+      if (!!i.running !== on) { N.hapEnable(on); last = ''; }
+      lastInfo = i;
+    } else demoInfo.running = on;
+    if (on) push();
+  }
+
+  // the TV shows the code (and the QR for the iPhone's camera) when the phone asks
+  var pop = null;
+  function qrSvg(text) {
+    if (typeof qrcode !== 'function') return '';
+    var q = qrcode(0, 'M'); q.addData(text); q.make();
+    var n = q.getModuleCount(), d = '', r, c;
+    for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+    return '<svg viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges" aria-label="HomeKit-Code"><path d="' + d + '" fill="#0b0e18"/></svg>';
+  }
+  function showCode() {
+    var i = info();
+    if (!here() || !i.code) return Z.toast('Apple Home ist auf diesem Fernseher nicht an');
+    if (pop) Z.closeOverlay();
+    pop = Z.el('div', 'guest-pop hk-pop');
+    pop.innerHTML = '<div class="guest-card"><div class="guest-qr">' + qrSvg(i.uri || '') + '</div>' +
+      '<div class="guest-text"><span class="guest-ic">' + (window.icon ? icon('home') : '') + '</span>' +
+      '<h2>TV2K zu Apple Home hinzufügen</h2><p>iPhone: Home-App → + → Gerät hinzufügen, dann diesen Code mit der Kamera erfassen.</p>' +
+      '<div class="hk-code">' + String(i.code).replace(/-/g, ' ') + '</div>' +
+      '<div class="guest-steps"><span>Ohne Kamera: „Weitere Optionen …“ → TV2K → Code eintippen</span></div>' +
+      '<button class="guest-close focusable" data-key="hk:close">Schließen</button></div></div>';
+    document.body.appendChild(pop);
+    var close = function () { if (pop) { pop.remove(); pop = null; } };
+    pop.querySelector('.guest-close').addEventListener('click', function () { Z.closeOverlay(); });
+    pop.addEventListener('click', function (e) { if (e.target === pop) Z.closeOverlay(); });
+    Z.overlay(pop, close);
+    setTimeout(function () { if (pop) Z.closeOverlay(); }, 180000);
+  }
+
+  // ------------------------------------------------------------ for the phone
+  function catalog() {
+    var L = Z.lights;
+    return {
+      lights: (L ? L.list() : []).map(function (l) { return { id: l.id, name: l.name }; }),
+      colors: L && L.colors ? L.colors().map(function (c) { return { label: c.label, rgb: c.rgb, ct: c.ct, css: c.css }; }) : [],
+      moods: (L && L.moods ? L.moods() : []).filter(function (m) { return m.id !== 'aus'; }).map(function (m) { return { id: m.id, name: m.name }; }),
+      heaters: (Z.floorplan && Z.floorplan.heaters ? Z.floorplan.heaters() : []).map(function (h) { return { id: h.id, name: h.name }; }),
+      air: (Z.purifier ? Z.purifier.list() : []).map(function (p) { return { id: p.id, name: p.name, choices: (p.choices || []).map(function (c) { return c.label; }) }; }),
+      amb: !!(Z.ambilight && Z.ambilight.status().known),
+      scenes: Z.ambilight && Z.ambilight.status().known ? (Z.ambilight.status().scenes || []).map(function (s) { return { id: s.id, name: s.name }; }) : [],
+      tv: !!(Z.hisense && Z.hisense.snap().paired),
+      robot: !!(Z.robot && Z.robot.status().configured),
+      rooms: Z.robot && Z.robot.status().rooms ? Z.robot.status().rooms.map(function (r) { return { seg: r.seg, name: r.name }; }) : []
+    };
+  }
+  function snap() {
+    var c = cfg(), i = info(), me = !!c.host && c.host === i.tv;
+    var hostName = '';
+    if (c.host && !me) hostName = (c.hostName || 'anderer Fernseher');
+    var raw = Z.load('hapCfg', {}) || {};
+    return {
+      on: !!c.host, here: me, hostName: me ? (Z.state.room || 'dieser Fernseher') : (raw.hostName || hostName),
+      running: !!i.running, error: i.error || '',
+      code: me ? i.code || '' : '', uri: me ? i.uri || '' : '',
+      paired: !!i.paired, pairings: me ? i.pairings || [] : [], sessions: i.sessions || 0,
+      devices: devices().map(function (x) { return { key: x.key, name: x.name, def: x.def, kind: x.kind, kinds: x.kinds, shown: x.shown, label: x.label, renamed: !!c.names[x.key] }; }),
+      cmds: c.cmds, catalog: catalog()
+    };
+  }
+  function update(fn) { var c = Z.load('hapCfg', {}) || {}; fn(c); saveCfg(c); last = ''; setTimeout(tick, 50); }
+  function newId() { return Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
+
+  Z.homekit = {
+    snap: snap, build: build, run: run, showCode: showCode, tick: tick,
+    host: function (on) {
+      var i = info();
+      update(function (c) { c.host = on ? i.tv : ''; c.hostName = on ? (Z.state.room || '') : ''; });
+      Z.toast(on ? 'Apple Home: Bridge läuft auf diesem Fernseher' : 'Apple Home aus');
+    },
+    reset: function () {
+      if (NATIVE) N.hapReset(); else { demoInfo.pairings = []; demoInfo.paired = false; }
+      last = '';
+      Z.toast('Apple Home: Kopplung zurückgesetzt – TV2K neu hinzufügen');
+    },
+    device: function (key, o) {
+      update(function (c) {
+        c.names = c.names || {}; c.hidden = c.hidden || {}; c.kinds = c.kinds || {};
+        if (o.name != null) { var n = String(o.name).trim(); if (n) c.names[key] = clean(n); else delete c.names[key]; }
+        if (o.shown != null) { if (o.shown) delete c.hidden[key]; else c.hidden[key] = true; }
+        if (o.kind != null) c.kinds[key] = String(o.kind);
+      });
+    },
+    saveCmd: function (cmd) {
+      if (!cmd || !String(cmd.name || '').trim()) return Z.toast('Befehl braucht einen Namen');
+      var steps = (Array.isArray(cmd.steps) ? cmd.steps : []).slice(0, 30).filter(function (s) { return s && typeof s.t === 'string'; });
+      update(function (c) {
+        c.cmds = Array.isArray(c.cmds) ? c.cmds : [];
+        var id = cmd.id || newId(), at = -1;
+        c.cmds.forEach(function (x, k) { if (x.id === id) at = k; });
+        var o = { id: id, name: clean(cmd.name), steps: steps };
+        if (at >= 0) c.cmds[at] = o; else c.cmds.push(o);
+      });
+      Z.toast('Befehl gespeichert');
+    },
+    removeCmd: function (id) {
+      update(function (c) {
+        c.cmds = (c.cmds || []).filter(function (x) { return x.id !== id; });
+        if (c.aids) delete c.aids['cmd:' + id];
+        if (c.names) delete c.names['cmd:' + id];
+      });
+    },
+    runCmd: function (id) { var x = cfg().cmds.filter(function (c) { return c.id === id; })[0]; if (x) run(x); }
+  };
+
+  // Home / Siri → here (HomeKit.java → MainActivity → __phoneChanged("hap:{aid,iid,v}"))
+  var before = window.__phoneChanged;
+  window.__phoneChanged = function (what) {
+    what = String(what || '');
+    if (what.indexOf('hap:') === 0) {
+      var m; try { m = JSON.parse(what.slice(4)); } catch (e) { return; }
+      if (!Object.keys(handlers).length) build();
+      var fn = handlers[m.aid + '.' + m.iid];
+      if (fn) { try { fn(m.v); } catch (e) { Z.toast('Apple Home: ' + e.message); } }
+      setTimeout(push, 700);
+      setTimeout(push, 2500);
+      if (Z.phoneSnap) Z.phoneSnap();
+      return;
+    }
+    if (before) before(what);
+  };
+
+  setTimeout(tick, 4000);                        // after the devices have loaded
+  setInterval(tick, 3000);
+})();

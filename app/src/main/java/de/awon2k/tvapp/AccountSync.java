@@ -41,7 +41,7 @@ final class AccountSync {
     }
 
     static final String WEB = WebBridge.PREFS, ROBO = "roborock", META = "acct_meta";
-    static final String[] KEYS = { "goveeKey", "kasaLogin", "kasaIp", "vesync", "spotify", "calendarLinks", "guestWifi", "robotNames", "roborock" };
+    static final String[] KEYS = { "goveeKey", "kasaLogin", "kasaIp", "vesync", "spotify", "calendarLinks", "guestWifi", "robotNames", "roborock", "hapCfg" };   // v48: + which devices Apple Home sees, their Siri names, the own commands
     private static final String[] ROBO_FIELDS = { "user", "email", "robots", "rooms", "ip" };   // not "device": each TV its own client id
 
     private AccountSync() { }
@@ -51,7 +51,7 @@ final class AccountSync {
         return false;
     }
     /** Spotify's token changes every hour: taken over without reloading the page (spotify.js reads it fresh). */
-    static boolean quiet(String k) { return "spotify".equals(k); }
+    static boolean quiet(String k) { return "spotify".equals(k) || "hapCfg".equals(k); }   // v48: homekit.js reads it fresh
 
     // ------------------------------------------------------------------ what is shared of each item (null: not set)
 
