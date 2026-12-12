@@ -3034,7 +3034,7 @@ body.typing .tabbar { display: none; }
   }
   // v48: Apple Home & Siri – the HomeKit bridge on one TV, which devices Home sees, their Siri names, own commands, tips
   var hkOpen = null, hkEdit = null, hkAdd = { t: 'light' };
-  var HK_KIND = { light: 'Licht', 'switch': 'Schalter', purifier: 'Luftreiniger', thermostat: 'Thermostat', momentary: 'Taster', television: 'Fernseher', speaker: 'Lautsprecher' };
+  var HK_KIND = { light: 'Licht', 'switch': 'Schalter', purifier: 'Luftreiniger', thermostat: 'Thermostat', momentary: 'Taster', television: 'Fernseher', speaker: 'Lautsprecher', sensor: 'Sensor' };
   var hkShortcut = null;
   function hkDescribe(s, cat) {
     function nm(list, id, key) { var x = (list || []).filter(function (o) { return String(o[key || 'id']) === String(id); })[0]; return x ? x.name : '?'; }
@@ -3059,6 +3059,7 @@ body.typing .tabbar { display: none; }
     if (d.kind === 'thermostat') return ['Hey Siri, stell ' + n + ' auf 21 Grad', 'Hey Siri, wie warm ist es im Raum?', 'Hey Siri, schalte ' + n + ' aus'];
     if (d.kind === 'purifier') return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, stell ' + n + ' auf Automatik', 'Hey Siri, wie ist die Luftqualität?'];
     if (d.kind === 'momentary') return ['Hey Siri, schalte ' + n + ' ein'];
+    if (d.kind === 'sensor') return ['Hey Siri, wie warm ist es ' + n.toLowerCase() + '?', 'Mit HomePod: Automation „wenn ' + n + ' unter 0 °C …“'];
     if (d.kind === 'speaker') return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, stell ' + n + ' auf 30 %', 'Hey Siri, schalte ' + n + ' aus'];
     if (d.kind === 'television') return ['Hey Siri, schalte ' + n + ' ein', 'Eingang (Fire TV, Xbox …): in Home auf den Fernseher tippen', 'Fernbedienung: Kontrollzentrum → Fernbedienung → ' + n];
     if (/^robot:room:/.test(d.key)) return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, schalte ' + n + ' aus (zurück zur Station)'];
@@ -3160,6 +3161,20 @@ body.typing .tabbar { display: none; }
       ['Namen geändert?', 'Home merkt sich die Namen beim Hinzufügen. Später in TV2K umbenannt: in der Home-App ebenfalls umbenennen (oder umgekehrt – TV2K übernimmt Namen aus Home).']
     ];
     tips.forEach(function (t) { var r = item(t[0], t[1]); r.classList.add('col'); tp.appendChild(r); });
+    // v48.3: with a HomePod (home hub) – Siri in the room, away from home, automations
+    tp.appendChild(el('div', 'lbl', 'Mit HomePod'));
+    [
+      ['HomePod einem Raum geben', 'Dann gilt „Hey Siri, Licht aus“ am HomePod nur für seinen Raum. Alle TV2K-Geräte vorher den Räumen zuordnen (nichts in „Default Room“ lassen).'],
+      ['Steuerzentrale prüfen', 'Home-App → ⋯ → Home-Einstellungen → Steuerzentralen & Bridges: HomePod „Verbunden“. Danach geht alles auch unterwegs, und eingeladene Personen können es auch.'],
+      ['Automation „Alle weg“', 'Home-App → Automation → + → „Die letzte Person geht“: Alle Lichter aus, Fernseher aus, Musik Wohnzimmer aus, Heizungen 18 °C, Saugroboter an.'],
+      ['Automation „Ankommen“', '„Die erste Person kommt an“: Heizung rechts 21 °C, Regal LED an – unter „Zeit“ auf „Nach Sonnenuntergang“ beschränken.'],
+      ['Automation „Abend“', '„Sonnenuntergang“: Regal LED 40 %, TV-Sync an.'],
+      ['Automation „Nacht“', '„Uhrzeit 23:30“: Sleep-Timer an, Luftreiniger Schlafmodus an.'],
+      ['Automation „Frost“', '„Ein Sensor erkennt etwas“ → Draußen → fällt unter 0 °C: Boost Heizung rechts an.'],
+      ['Automation „Luft“', 'Luftqualität des Luftreinigers „schlecht“: Luftreiniger an (Auto).'],
+      ['Nach dem Saugen', '„Ein Gerät wird gesteuert“ → Saugroboter → aus: Luftreiniger an.'],
+      ['Siri am HomePod', 'Die Home-Sätze gehen auch am HomePod – „Hey Siri, schalte Küche saugen ein“, „stell Soundbar auf 15 %“, „schalte Filmabend ein“. Eigene Sätze (Kurzbefehle) laufen am HomePod nur mit „Persönliche Anfragen“ in der Home-App; sonst die Home-Schalter nehmen.']
+    ].forEach(function (t) { var r = item(t[0], t[1]); r.classList.add('col'); tp.appendChild(r); });
   }
   /** v48.2: "Hey Siri, Filmabend" without "schalte … ein": a Shortcut that opens this link (home Wi-Fi only; the link holds the PIN). */
   function hkShortcutBox(c) {
