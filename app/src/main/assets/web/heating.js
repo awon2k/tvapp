@@ -110,7 +110,7 @@
   }
   function schedule() {
     clearTimeout(timer);
-    timer = setTimeout(function () { refresh().then(schedule); }, Z.phoneWatching && Z.phoneWatching() ? 20000 : POLL);
+    timer = setTimeout(function () { refresh().then(schedule); }, Z.phoneWatching && Z.phoneWatching() ? 20000 : Z.houseMode && Z.houseMode('away') ? POLL * 3 : POLL);
   }
 
   // ------------------------------------------------------------ actions

@@ -59,7 +59,7 @@
     }).then(function () { lastOk = Date.now(); msg = ''; }, function (e) { msg = e.message; }).then(function () { busy = false; changed(); });
   }
   function changed() { if (Z.floorplan && Z.floorplan.update) Z.floorplan.update(); if (Z.phoneSnap) Z.phoneSnap(); }
-  function schedule() { clearTimeout(timer); timer = setTimeout(function () { refresh().then(schedule); }, Z.phoneWatching && Z.phoneWatching() ? 20000 : POLL); }
+  function schedule() { clearTimeout(timer); timer = setTimeout(function () { refresh().then(schedule); }, Z.phoneWatching && Z.phoneWatching() ? 20000 : Z.houseMode && Z.houseMode('away') ? POLL * 5 : POLL); }
 
   // ------------------------------------------------------------ what it shows (the shape govee.js uses)
   var LEVELS = [{ label: 'Schlafmodus', work: 1, value: 0 }, { label: 'Stufe 1', work: 2, value: 1 }, { label: 'Stufe 2', work: 2, value: 2 },

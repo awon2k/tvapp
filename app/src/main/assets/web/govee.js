@@ -133,6 +133,7 @@
   function num(v) { if (v && typeof v === 'object') v = v.value; return v === '' || v == null || isNaN(+v) ? null : +v; }
   function refreshStates() {
     if (!key || !(devices.length || appliances.length)) return Promise.resolve();
+    if (Z.houseMode && Z.houseMode('away') && Date.now() - lastRefresh < 20 * 60000) return Promise.resolve();   // v48.4: nobody home – every 20 min is enough
     lastRefresh = Date.now();
     // One after another – gentle on Govee's per-device limits.
     return devices.filter(function (d) { return !d.ble; }).concat(appliances).reduce(function (p, dev) {
@@ -863,6 +864,7 @@
   Z.lights = {
     list: function () { return visible().map(function (d) { var s = states[d.id] || {}; return { id: d.id, name: d.name, on: isOn(d.id), offline: isOffline(d.id), b: s.brightness, color: colorOf(s), icon: iconFor(d) }; }); },
     toggle: function (id) { var d = byId(id); if (d && !isOffline(id)) return setPower(d, !isOn(id)); },
+    refreshAll: function () { lastRefresh = 0; return refreshStates(); },          // v48.4: after "Abwesend" ends
     dim: function (id, dir) { return slide(dir, id); },
     moods: function () { return MOODS.map(function (m) { return { id: m.id, name: m.name, icon: m.icon, active: mood === m.id }; }); },
     applyMood: function (id) { var m = moodById(id); if (m) applyMood(m); },

@@ -28,6 +28,71 @@
   function running() { return here() || solo(); }
   var LOCAL = /^(tv:|music:here$|soundbar$|sleep$|saver$)/;
 
+  // ------------------------------------------------------------ v48.4: house modes Home sets (HomePod automations)
+  var MODES = [['away', 'Abwesend'], ['night', 'Nacht'], ['air', 'Lüften']];
+  var modeCache = null, modeAt = 0;
+  function modes() { if (Date.now() - modeAt > 1000) { modeCache = Z.load('hapModes', {}) || {}; modeAt = Date.now(); } return modeCache; }
+  Z.houseMode = function (id) { return !!modes()[id]; };
+  function setMode(id, on) {
+    var m = modes();
+    if (!!m[id] === !!on) return;
+    m = Object.assign({}, m);
+    m[id] = !!on;
+    Z.save('hapModes', m);
+    modeCache = m; modeAt = Date.now();                                     // shared: every TV follows
+    applyModes();
+  }
+  var lastModes = null;
+  function applyModes() {
+    var m = modes(), was = lastModes;
+    lastModes = { away: !!m.away, night: !!m.night, air: !!m.air };
+    document.body.classList.toggle('night-mode', lastModes.night);
+    if (!was) return;                                           // the page just loaded: no switching
+    if (lastModes.away && !was.away) {
+      logLine('Abwesend an – Fernseher aus, weniger Abfragen');
+      var hi = Z.hisense && Z.hisense.snap();
+      if (hi && hi.paired && hi.connected) Z.hisense.power(false);
+      if (screenOn() && N && N.hapKey) N.hapKey('poweroff');
+    }
+    if (!lastModes.away && was.away) {
+      logLine('Abwesend aus – alles wird frisch gelesen');
+      if (Z.lights && Z.lights.refreshAll) Z.lights.refreshAll();
+      [Z.purifier, Z.heating, Z.robot].forEach(function (x) { if (x && x.refresh) x.refresh(); });
+    }
+    if (lastModes.night && !was.night) {
+      logLine('Nacht an');
+      var amb = Z.ambilight && Z.ambilight.status();
+      if (amb && amb.on) Z.lights.toggle('wiz-ambilight');
+      var sb = sbDev();
+      if (sb && sb.on && sb.volume > 15) Z.soundbar.act('sb', 'volume', 15);
+    }
+    if (lastModes.air !== was.air) { logLine(lastModes.air ? 'Lüften an' : 'Lüften aus'); if (lastModes.air) Z.toast('Bitte lüften – Luftfeuchte hoch'); }
+    markDirty(300);
+  }
+
+  // ------------------------------------------------------------ v48.4: what Home/Siri did (phone: Apple Home & Siri)
+  function logLine(text) {
+    var l = Z.load('hapLog', []) || [];
+    l.unshift({ t: Date.now(), x: String(text).slice(0, 90) });
+    Z.save('hapLog', l.slice(0, 40));
+  }
+  var labels = {};                                             // "aid.iid" → [device name, what]
+  var WHAT = { '25': '', 'B0': '', '8': 'Helligkeit', '13': 'Farbe', '2F': 'Farbe', '35': 'Ziel', '33': 'Modus', '29': 'Stufe', 'A8': 'Auto', 'E7': 'Eingang', 'E1': 'Taste', '11A': 'Stumm', 'EA': 'Lautstärke', 'E3': 'Name' };
+  function describe(aid, iid, v) {
+    var lb = labels[aid + '.' + iid];
+    if (!lb) return 'Gerät ' + aid + '.' + iid + ' = ' + v;
+    var w = lb[1], val = typeof v === 'boolean' || ((w === '' || w === 'Stumm') && (v === 0 || v === 1)) ? (+v ? 'an' : 'aus')
+      : w === 'Ziel' ? String(v).replace('.', ',') + ' °C' : w === 'Helligkeit' || w === 'Stufe' ? v + ' %' : String(v);
+    return lb[0] + ' · ' + (w ? w + ' ' : '') + val;
+  }
+
+  // ------------------------------------------------------------ v48.4: update Home when something changed, not every 3 s
+  var dirtyTimer = null;
+  function markDirty(ms) {
+    if (dirtyTimer) return;
+    dirtyTimer = setTimeout(function () { dirtyTimer = null; push(); }, ms || 800);
+  }
+
   // ------------------------------------------------------------ what TV2K has, as HomeKit sees it
   // each: { key, kind, kinds, def (TV2K's name), type label for the phone, state getters, write handler }
   function devices() {
@@ -84,6 +149,7 @@
     out.push({ key: 'sleep', kind: 'switch', kinds: ['switch'], def: 'Sleep-Timer', label: 'Fernseher', d: null });
     out.push({ key: 'saver', kind: 'momentary', kinds: ['momentary'], def: 'Bildschirmschoner', label: 'Fernseher', d: null });
     if (window.guestWifi && guestWifi.ready()) out.push({ key: 'guest', kind: 'momentary', kinds: ['momentary'], def: 'Gäste-WLAN', label: 'Fernseher', d: null });
+    MODES.forEach(function (md) { out.push({ key: 'mode:' + md[0], kind: 'switch', kinds: ['switch'], def: md[1], label: 'Modus', d: null }); });
     if (solo()) out = out.filter(function (x) { return LOCAL.test(x.key); });
     if (!solo()) cfg().cmds.forEach(function (c) { out.push({ key: 'cmd:' + c.id, kind: 'momentary', kinds: ['momentary'], def: c.name, label: 'Eigener Befehl', d: c }); });
     var c = cfg();
@@ -205,7 +271,7 @@
   function build() {
     var c = cfg(), list = devices().filter(function (x) { return x.shown; }), changed = false, isSolo = solo();
     if (isSolo) { var la = Z.load('hapSoloAids', {}) || {}; c.aids = la.aids || {}; c.next = la.next || 2; }
-    handlers = {};
+    handlers = {}; labels = {};
     var acc = [], vals = [];
     function aidOf(key) {
       if (!c.aids[key]) { c.aids[key] = c.next++; changed = true; }
@@ -215,7 +281,7 @@
       var o = { iid: iid, type: type, perms: perms, format: format };
       if (perms.indexOf('pr') >= 0) { o.value = value; vals.push(a + '.' + iid + '=' + JSON.stringify(value)); }
       if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
-      if (onWrite) handlers[a + '.' + iid] = onWrite;
+      if (onWrite) { handlers[a + '.' + iid] = onWrite; labels[a + '.' + iid] = [curName, WHAT[type] != null ? WHAT[type] : type]; }
       return o;
     };
     function infoSvc(a, name, model, serial) {
@@ -225,7 +291,7 @@
         ch(a, 4, '21', 'string', ['pr'], model),
         ch(a, 5, '23', 'string', ['pr'], name),
         ch(a, 6, '30', 'string', ['pr'], serial),
-        ch(a, 7, '52', 'string', ['pr'], '48.3')] };
+        ch(a, 7, '52', 'string', ['pr'], '48.4')] };
     }
     function names(a, x, from) {                                  // the service's name, and the one Home may change
       return [ch(a, from, '23', 'string', ['pr'], x.name),
@@ -234,7 +300,9 @@
 
     acc.push({ aid: 1, services: [infoSvc(1, bridgeName(), 'TV2K Bridge', 'tv2k'), { iid: 8, type: 'A2', characteristics: [ch(1, 9, '37', 'string', ['pr'], '1.1.0')] }] });
 
+    var curName = 'TV2K';
     list.forEach(function (x) {
+      curName = x.name;
       var a = aidOf(x.key), svc = [infoSvc(a, x.name, x.label, x.key.replace(/[^\w:-]/g, '').slice(0, 40) || 'tv2k')];
       var d = x.d || {};
       if (x.key.indexOf('light:') === 0) {
@@ -357,6 +425,10 @@
           ch(a, 10, '29', 'float', RW, vol, { minValue: 0, maxValue: 100, minStep: 1, unit: 'percentage' }, volW),
           ch(a, 11, '23', 'string', ['pr'], x.name),
           ch(a, 12, 'E3', 'string', RW, x.name, { maxLen: 64 }, function (v) { rename(x.key, v); })] });
+      } else if (x.key.indexOf('mode:') === 0) {
+        var mdId = x.key.slice(5);
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, Z.houseMode(mdId), null, function (v) { setMode(mdId, !!+v); })].concat(names(a, x, 13)) });
+        labels[a + '.9'].push('mode');                          // the mode itself writes the log line
       } else if (x.key === 'weather:temp') {
         svc.push({ iid: 8, type: '8A', primary: true, characteristics: [
           ch(a, 9, '11', 'float', R, Math.round(+d.temp * 10) / 10, { minValue: -50, maxValue: 60, minStep: 0.1, unit: 'celsius' }),
@@ -492,8 +564,10 @@
   // ------------------------------------------------------------ keeping the bridge up to date
   var last = '', lastInfo = null;
   function bridgeName() { return solo() ? clean('TV2K ' + (Z.state.room || 'Fernseher')) : 'TV2K'; }
+  var lastPush = 0;
   function push() {
     if (!running()) return;
+    lastPush = Date.now();
     var m = build(), key = m.sig + '|' + m.values;
     if (key === last) return;
     last = key;
@@ -507,7 +581,31 @@
       if (!!i.running !== on) { N.hapEnable(on); last = ''; }
       lastInfo = i;
     } else demoInfo.running = on;
-    if (on) push();
+    var m = modes();
+    if (!lastModes || !!m.away !== lastModes.away || !!m.night !== lastModes.night || !!m.air !== lastModes.air) applyModes();   // also from the other TV
+    if (on && Date.now() - lastPush > 30000) push();             // a safety net; changes come through markDirty
+    if (on && !replayed) { replayed = true; replay(); }
+  }
+  // commands Home sent while the page reloaded – HomeKit.java keeps them until the page confirms them
+  var replayed = false;
+  function replay() {
+    if (!NATIVE || !N.hapPending) return;
+    var list; try { list = JSON.parse(N.hapPending()) || []; } catch (e) { list = []; }
+    if (!list.length) return;
+    build();
+    list.forEach(function (w) { apply(w, true); });
+  }
+  function apply(m, late) {
+    if (!Object.keys(handlers).length) build();
+    var fn = handlers[m.aid + '.' + m.iid];
+    if (m.seq != null && NATIVE && N.hapAck) N.hapAck(m.seq);
+    if (fn) {
+      try { fn(m.v); } catch (e) { Z.toast('Apple Home: ' + e.message); }
+      var lb = labels[m.aid + '.' + m.iid];
+      if (lb && lb[1] !== 'Taste' && lb[2] !== 'mode') logLine(describe(m.aid, m.iid, m.v) + (late ? ' (nachgeholt)' : ''));
+    }
+    markDirty(700);
+    setTimeout(push, 2500);
   }
 
   // the TV shows the code (and the QR for the iPhone's camera) when the phone asks
@@ -568,7 +666,9 @@
       code: me || solo() ? i.code || '' : '', uri: me || solo() ? i.uri || '' : '',
       paired: !!i.paired, pairings: me || solo() ? i.pairings || [] : [], sessions: i.sessions || 0,
       devices: devices().map(function (x) { return { key: x.key, name: x.name, def: x.def, kind: x.kind, kinds: x.kinds, shown: x.shown, label: x.label, renamed: !!c.names[x.key] }; }),
-      cmds: c.cmds, catalog: catalog()
+      cmds: c.cmds, catalog: catalog(),
+      modes: MODES.map(function (md) { return { id: md[0], name: md[1], on: Z.houseMode(md[0]) }; }),
+      log: (Z.load('hapLog', []) || []).slice(0, 15)
     };
   }
   function update(fn) { var c = Z.load('hapCfg', {}) || {}; fn(c); saveCfg(c); last = ''; setTimeout(tick, 50); }
@@ -581,6 +681,7 @@
       update(function (c) { c.host = on ? i.tv : ''; c.hostName = on ? (Z.state.room || '') : ''; });
       Z.toast(on ? 'Apple Home: Bridge läuft auf diesem Fernseher' : 'Apple Home aus');
     },
+    mode: function (id, on) { if (MODES.some(function (md) { return md[0] === id; })) setMode(id, on); },
     solo: function (on) { Z.save('hapSolo', !!on); last = ''; setTimeout(tick, 50); Z.toast(on ? 'Apple Home: dieser Fernseher einzeln' : 'Apple Home aus'); },
     reset: function () {
       if (NATIVE) N.hapReset(); else { demoInfo.pairings = []; demoInfo.paired = false; }
@@ -623,16 +724,17 @@
     what = String(what || '');
     if (what.indexOf('hap:') === 0) {
       var m; try { m = JSON.parse(what.slice(4)); } catch (e) { return; }
-      if (!Object.keys(handlers).length) build();
-      var fn = handlers[m.aid + '.' + m.iid];
-      if (fn) { try { fn(m.v); } catch (e) { Z.toast('Apple Home: ' + e.message); } }
-      setTimeout(push, 700);
-      setTimeout(push, 2500);
+      apply(m, false);
       if (Z.phoneSnap) Z.phoneSnap();
       return;
     }
+    markDirty(1500);
     if (before) before(what);
   };
+
+  // changes elsewhere: the device modules announce them to the phone – Home hears it too; and the TV's remote
+  if (Z.phoneSnap) { var ps = Z.phoneSnap; Z.phoneSnap = function () { markDirty(800); return ps.apply(this, arguments); }; }
+  document.addEventListener('keydown', function () { markDirty(2000); }, true);
 
   setTimeout(tick, 4000);                        // after the devices have loaded
   setInterval(tick, 3000);
