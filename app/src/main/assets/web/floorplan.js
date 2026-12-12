@@ -99,10 +99,9 @@
     { key: 'purifier', mode: 'musik', room: 'living', kind: 'purifier', x: 400, y: 232, z: 19, label: 'Luftreiniger', match: /luft|purif|reinig|eleva|levoit/i,
       draw: { box: [380, 211, 421, 252] }, cm: [24, 38] },
     // v48.6/48.10: the HomePod mini (white; home hub for Apple Home, Ø 9.8 cm, 8.4 cm high) in the white shelf (owner, 2026-12-12):
-    // the compartment at the wall, third from the bottom (≈ 67 cm up). Not drawn on the plan until the design chat has its art
-    // (artPending: left out of geometry()); in the Wohnung list, the ☰ menu and the phone it is there already
+    // the compartment at the wall, third from the bottom (≈ 67 cm up). v48.11: drawn on the plan, the wall view and its card (plan3d.js)
     { key: 'homepod', mode: 'musik', room: 'living', kind: 'homepod', x: 400, y: 36, z: 71, label: 'HomePod', draw: { box: [392, 28, 408, 44] }, cm: [10, 8],
-      inShelf: { key: 'regal', cm: 67 }, artPending: true },
+      inShelf: { key: 'regal', cm: 67 } },                                 // v48.11: drawn now (the design chat's art) – artPending removed
     { key: 'rear-r', mode: 'musik', room: 'living', kind: 'rear', x: 40, y: 70, z: 41, label: 'Rear rechts', sub: true, minor: true, draw: { box: [28, 22, 52, 40] } },
     { key: 'tv-bed', mode: 'musik', room: 'bed', kind: 'tv', x: 185, y: 581, z: 40, label: 'Fernseher Schlafzimmer', minor: true, draw: { box: [80, 578, 290, 584] }, cm: [123, 71],   // Fire TV 4-Series 55", flat on the wall
       bar: { cm: [100, 7], gap: 12, sub: true } },   // v42: a Samsung soundbar 12 cm below it (model open: 100 cm wide assumed), its sub on the floor below

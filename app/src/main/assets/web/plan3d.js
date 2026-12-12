@@ -40,6 +40,7 @@
     xbox: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><circle cx="12" cy="9.5" r="3.6"/><circle cx="12" cy="9.5" r="1.3"/><path d="M8 17h.01"/>',
     sonos: '<path d="M12 4.5c.8 0 1.5.4 1.9 1.1l6.2 10.8c.8 1.4-.2 3.1-1.9 3.1H5.8c-1.6 0-2.7-1.7-1.9-3.1l6.2-10.8c.4-.7 1.1-1.1 1.9-1.1z"/><circle cx="12" cy="14.6" r="2.2"/>',
     robot: '<circle cx="12" cy="12.5" r="8.5"/><circle cx="12" cy="8.6" r="2.4"/><path d="M5.3 16a8.5 8.5 0 0 0 13.4 0"/>',
+    homepod: '<path d="M5.6 7.2C2.9 9.2 2.4 13 4.2 15.9 6.3 19.3 17.7 19.3 19.8 15.9 21.6 13 21.1 9.2 18.4 7.2"/><ellipse cx="12" cy="7.2" rx="6.4" ry="1.8"/><ellipse cx="12" cy="7.2" rx="2.6" ry=".7"/>',   // v48.11: the HomePod mini (as icons.js)
     radiator: '<rect x="3.5" y="10" width="17" height="10" rx="1.5"/><path d="M7.7 10v10M12 10v10M16.3 10v10M8 7.2c-.8-.8.8-1.6 0-2.4M12 7.2c-.8-.8.8-1.6 0-2.4M16 7.2c-.8-.8.8-1.6 0-2.4"/>',   // v45: a panel radiator, heat rising
     shelf: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9.7 3v18M14.3 3v18M5 9h14M5 15h14"/>',   // v44.3: the shelf (Regal) – open cubes
     purifier: '<path d="M6.5 11v7.6c0 1.4 2.5 2.4 5.5 2.4s5.5-1 5.5-2.4V11"/><ellipse cx="12" cy="11" rx="5.5" ry="2"/><path d="M9.5 15.5h.01M12 15.5h.01M14.5 15.5h.01M8.2 6c1.3-1.3 2.5-1.3 3.8 0s2.5 1.3 3.8 0"/>'   // v44: the air purifier – a cylinder, air rising
@@ -228,6 +229,25 @@
         '<polyline points="' + sd + ',' + (y0 + h) + ' ' + sd + ',' + y0 + '" fill="none" stroke="' + shade(c, 1.35) + '" stroke-width="1.3" stroke-linecap="round"/>';
       return s;
     },
+    // v48.11: the HomePod mini (Ø 9.8 cm, 8.4 cm high): a round body in acoustic mesh, flat top and bottom, the touch surface on top
+    // with its light (Sound Glow) – lit while Apple Home is connected (on), in the light's colour; the owner's is white
+    homepod: function (id, c, on, o) {
+      var F = HP_WHITE, lc = c || '#c9d3ff';
+      var s = '<defs><radialGradient id="' + id + 'b" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="' + F[3] + '"/><stop offset=".55" stop-color="' + F[0] + '"/><stop offset="1" stop-color="' + F[1] + '"/></radialGradient>' +
+        '<pattern id="' + id + 'm" width="2.2" height="2.2" patternUnits="userSpaceOnUse"><path d="M0 1.1h2.2M1.1 0v2.2" stroke="' + F[1] + '" stroke-width=".45" opacity=".75"/></pattern>' +
+        '<radialGradient id="' + id + 'g"><stop offset="0" stop-color="' + lc + '" stop-opacity=".9"/><stop offset=".55" stop-color="' + lc + '" stop-opacity=".35"/><stop offset="1" stop-color="' + lc + '" stop-opacity="0"/></radialGradient></defs>';
+      if (on) s += '<ellipse cx="100" cy="54" rx="40" ry="16" fill="url(#' + id + 'g)" opacity=".7"/>';
+      var body = 'M76 56C69 66 68 84 74 95 78 102 90 104 100 104 110 104 122 102 126 95 132 84 131 66 124 56Z';
+      s += '<ellipse cx="100" cy="106" rx="27" ry="3.2" fill="#000" opacity=".3"/>' +
+        '<path d="' + body + '" fill="url(#' + id + 'b)" stroke="' + F[1] + '" stroke-width=".6"/>' +
+        '<path d="' + body + '" fill="url(#' + id + 'm)"/>' +                                                        // the mesh
+        '<ellipse cx="100" cy="56" rx="24" ry="4.6" fill="' + F[2] + '" stroke="' + F[1] + '" stroke-width=".6"/>' +   // the flat top
+        '<ellipse cx="100" cy="56" rx="19.5" ry="3.6" fill="' + (on ? '#20232b' : F[4]) + '"/>';                     // the touch surface
+      if (on) s += '<ellipse cx="100" cy="56" rx="15" ry="2.8" fill="url(#' + id + 'g)"/>' +
+        '<ellipse cx="100" cy="56" rx="7" ry="1.3" fill="' + lc + '" opacity=".85"/>';
+      s += '<path d="M90.5 56h3M106.5 56h3M108 54.6v2.8" stroke="' + (on ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.25)') + '" stroke-width=".7" stroke-linecap="round"/>';   // − and +
+      return s;
+    },
     // v45: the Levoit Eleva 300X (Ø 23.8 cm, 38.3 cm high): a white cylinder, air drawn in round its perforated lower body,
     // a dark top ring and top with the outlet grille and a round display in the middle – running, the display glows (blue,
     // by the air quality) and the air rises; off: the display dark
@@ -353,10 +373,11 @@
 
   /** Where each picture sits in its 200 × 120 box [x, y, w, h], how wide the device is on the plan (plan units, about real
    * size) and the least it may be on screen (px), so the small ones stay recognisable. */
+  var HP_WHITE = ['#e9ebee', '#b9bec6', '#f4f5f7', '#ffffff', '#d9dce1'];   // v48.11: the HomePod mini, white – body, edge, top, light, touch surface
   var CROP = { tallcab: [86, 0, 28, 120], xboxflat: [36, 50, 138, 50], syncbox: [56, 46, 90, 46], bulb: [54, 6, 92, 114], ambi: [34, 6, 132, 104], rope: [10, 18, 176, 96], strip: [2, 40, 186, 40], tv: [12, 6, 176, 114],
-    soundbar: [4, 14, 190, 96], rear: [72, 26, 64, 92], robot: [32, 44, 136, 72], xbox: [60, 6, 136, 114], sonos: [74, 4, 62, 114], purifier: [70, 14, 60, 102], shelf: [68, 6, 64, 106], shelfEnd: [86, 4, 28, 108], radiator: [34, 4, 142, 112] };
-  var SIZE = { shelf: 70, purifier: 34, bulb: 46, soundbar: 190, rear: 40, xbox: 90, robot: 86, sonos: 44, tv: 200, syncbox: 54 };
-  var MINPX = { shelf: 34, purifier: 18, bulb: 26, soundbar: 52, rear: 18, xbox: 34, robot: 36, sonos: 22, tv: 60, syncbox: 28 };
+    soundbar: [4, 14, 190, 96], rear: [72, 26, 64, 92], robot: [32, 44, 136, 72], xbox: [60, 6, 136, 114], sonos: [74, 4, 62, 114], purifier: [70, 14, 60, 102], shelf: [68, 6, 64, 106], shelfEnd: [86, 4, 28, 108], radiator: [34, 4, 142, 112], homepod: [66, 46, 68, 64] };
+  var SIZE = { homepod: 24, shelf: 70, purifier: 34, bulb: 46, soundbar: 190, rear: 40, xbox: 90, robot: 86, sonos: 44, tv: 200, syncbox: 54 };
+  var MINPX = { homepod: 12, shelf: 34, purifier: 18, bulb: 26, soundbar: 52, rear: 18, xbox: 34, robot: 36, sonos: 22, tv: 60, syncbox: 28 };
   var artN = 0;
   /** The device's picture as SVG markup (viewBox 0 0 200 120). o: {color, on, fx (soft blur glows), go (robot away from its dock)}. */
   function art(kind, o) {
@@ -372,7 +393,7 @@
     return e;
   }
 
-  var KIND_IC = { bulb: 'bulb', ambi: 'ambi', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'soundbar', rear: 'rear', xbox: 'xbox', sonos: 'sonos', robot: 'robot', purifier: 'purifier', shelf: 'shelf', radiator: 'radiator' };
+  var KIND_IC = { bulb: 'bulb', ambi: 'ambi', rope: 'rope', strip: 'strip', tv: 'tv', soundbar: 'soundbar', rear: 'rear', xbox: 'xbox', sonos: 'sonos', robot: 'robot', purifier: 'purifier', shelf: 'shelf', radiator: 'radiator', homepod: 'homepod' };
 
   var CSS = '.p3{display:block;width:100%;height:auto;overflow:visible;-webkit-user-select:none;user-select:none}' +
     '.p3 *{vector-effect:non-scaling-stroke}.p3 .pic *,.p3 .parc,.p3 .part *{vector-effect:none}' +
@@ -959,7 +980,7 @@
     var tv = g.places.filter(function (p) { return p.cm && p.draw && p.draw.box && p.kind === 'tv'; })[0];
     return tv ? (tv.draw.box[2] - tv.draw.box[0]) / tv.cm[0] : 1.72;
   }
-  var CM = { radiator: [100, 60], shelf: [120, 200], purifier: [24, 38], tv: [123, 71], soundbar: [122, 7], rear: [13, 20], xbox: [15, 28], sonos: [6, 17], robot: [35, 10], bulb: [6, 11], syncbox: [14, 3] };
+  var CM = { homepod: [10, 8], radiator: [100, 60], shelf: [120, 200], purifier: [24, 38], tv: [123, 71], soundbar: [122, 7], rear: [13, 20], xbox: [15, 28], sonos: [6, 17], robot: [35, 10], bulb: [6, 11], syncbox: [14, 3] };
   function cmOf(p, kind) { return (p.cm && p.cm.length === 2 && kind === p.kind) ? p.cm : CM[kind] || [10, 10]; }
   /** The wall a TV hangs on: {y or x of the wall line, horizontal?, n: the side facing the room (+1/−1)}. */
   function tvWall(g, p) {
@@ -1119,6 +1140,20 @@
       sv('rect', { x: f1(xc[0] - 13.75 * K), y: f1(xc[1] - 7.5 * K), width: f1(27.5 * K), height: f1(15 * K), rx: 1, fill: '#f2f4f7', stroke: '#5ee07a', 'stroke-width': .8 }, xg);
       return [{ p: p, st: st, at: P(k, xc[0], xc[1], 0), r: hitR }];
     }
+    if (p.kind === 'homepod') {                                            // v48.11: the HomePod mini in its shelf compartment – Ø 10, 8 cm high
+      var F2 = HP_WHITE, hr = cmOf(p, 'homepod')[0] / 2 * K, hvz = LK.flat ? 0 : (LK.wallH || 0) / 250, hh = cmOf(p, 'homepod')[1] * hvz;
+      var hz0 = p.inShelf ? p.inShelf.cm * hvz : 0, NH = 18;
+      var hring = function (z, rr) { var o2 = []; for (var i = 0; i < NH; i++) { var a = i / NH * 2 * Math.PI; o2.push(P(k, at[0] + Math.cos(a) * rr, at[1] + Math.sin(a) * rr, hz0 + z)); } return o2; };
+      var hg = sv('g', {}, gg), htop = hring(hh, hr * .84);
+      if (hh) sv('polygon', { points: pts(hull(hring(0, hr * .78).concat(hring(hh * .45, hr), htop))), fill: F2[0], stroke: F2[1], 'stroke-width': .5 }, hg);
+      sv('polygon', { points: pts(htop), fill: on ? '#20232b' : F2[2], stroke: F2[1], 'stroke-width': .4 }, hg);
+      if (on) {                                                             // its light on top (Sound Glow), soft
+        var tq2 = P(k, at[0], at[1], hz0 + hh);
+        if (!x.lite) sv('circle', { cx: f1(tq2[0]), cy: f1(tq2[1]), r: f1(5 * u), fill: x.grad(c, .6) }, hg);
+        sv('polygon', { points: pts(hring(hh, hr * .5)), fill: c, opacity: .9 }, hg);
+      }
+      return [{ p: p, st: st, at: P(k, at[0], at[1], hz0 + hh), r: hitR }];
+    }
     if (p.kind === 'purifier') {                                           // v44: Ø 16 cm, 27 cm high – a small white cylinder
       var pr0 = cmOf(p, 'purifier')[0] / 2 * K, vz = LK.flat ? 0 : (LK.wallH || 0) / 250, ph = cmOf(p, 'purifier')[1] * vz, NQ = 20;
       var z0 = p.inShelf ? p.inShelf.cm * vz : 0, hidden = false;           // v44.3: it stands in the shelf, 65 cm up
@@ -1274,7 +1309,7 @@
     return { W: r.h, D: r.w, f: function (x, y) { return [r.y + r.h - y, (x - r.x) / r.w]; }, along: function (v) { return r.y + r.h - v; } };
   }
   var TV_WALL = [14, 8, 172, 98];                                          // the TV picture without its feet: flat on the wall
-  var MOUNT = { shelf: 0, purifier: 0, tv: 86, soundbar: 50, xbox: 50, syncbox: 50, sonos: 0, rear: 0, robot: 0, bulb: 190 };   // bulbs hang from the ceiling on a cord   // bottom edge above the floor (cm)
+  var MOUNT = { homepod: 0, shelf: 0, purifier: 0, tv: 86, soundbar: 50, xbox: 50, syncbox: 50, sonos: 0, rear: 0, robot: 0, bulb: 190 };   // bulbs hang from the ceiling on a cord   // bottom edge above the floor (cm)
   /** The devices of a room, in the order ◀ ▶ walks them (left to right on the wall, then what is behind you). */
   function wallOrder(g, room, state) {
     var r = roomOf(g, room); if (!r) return [];
@@ -1530,7 +1565,7 @@
         } else if (p.inShelf || CROP[p.kind]) {                             // the purifier in its compartment, the rears on the floor
           var wcm = CMU(cmOf(p, p.kind)[0]) * es * (ART_W[p.kind] || 1), h = wcm * CROP[p.kind][3] / CROP[p.kind][2];
           var z0 = p.inShelf ? p.inShelf.cm : MOUNT[p.kind] || 0, bx = EX(d.u, p.key) - wcm / 2, by = EZ(z0) - h * (1 - (ART_FOOT[p.kind] || 0));
-          if (p.kind === 'purifier' && on && !o.lite) sv('ellipse', { cx: f1(EX(d.u, p.key)), cy: f1(by + h * .3), rx: f1(wcm * 1.1), ry: f1(h * .7), fill: grad(c, .5) }, ig);
+          if ((p.kind === 'purifier' || p.kind === 'homepod') && on && !o.lite) sv('ellipse', { cx: f1(EX(d.u, p.key)), cy: f1(by + h * .3), rx: f1(wcm * 1.1), ry: f1(h * .7), fill: grad(c, .5) }, ig);
           artEl(ig, p.kind, { on: on, color: c }, bx, by, wcm, h); b2 = [bx, by, wcm, h];
         } else return;
         boxes[p.key] = b2;
@@ -1602,8 +1637,8 @@
   }
   /** How wide each picture is for the device's real front width (the picture also shows a controller, a dock, feet …),
    * and how much of its height is below its standing line. */
-  var ART_W = { shelfEnd: 28 / 20, shelf: 64 / 60, purifier: 60 / 46, tallcab: 28 / 24, xboxflat: 138 / 112, tv: 176 / 168, xbox: 136 / 52, robot: 136 / 116, syncbox: 90 / 78, sonos: 62 / 48, soundbar: 190 / 166, bulb: 92 / 82, rear: 64 / 38 };
-  var ART_FOOT = { shelfEnd: .02, shelf: .02, purifier: .05, tallcab: .01, xboxflat: .04, tv: .03, robot: .08, xbox: .03, rear: .04, sonos: .04, soundbar: .18, bulb: 0, syncbox: .1 };
+  var ART_W = { homepod: 68 / 58, shelfEnd: 28 / 20, shelf: 64 / 60, purifier: 60 / 46, tallcab: 28 / 24, xboxflat: 138 / 112, tv: 176 / 168, xbox: 136 / 52, robot: 136 / 116, syncbox: 90 / 78, sonos: 62 / 48, soundbar: 190 / 166, bulb: 92 / 82, rear: 64 / 38 };
+  var ART_FOOT = { homepod: .09, shelfEnd: .02, shelf: .02, purifier: .05, tallcab: .01, xboxflat: .04, tv: .03, robot: .08, xbox: .03, rear: .04, sonos: .04, soundbar: .18, bulb: 0, syncbox: .1 };
 
   /** Doors: the gaps in the inner walls (for the tile look, a little bridge between two rooms). */
   function doors(g) {
