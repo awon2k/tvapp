@@ -1737,3 +1737,6 @@ body.sv-robot .saver .sv-weather { margin-top: 1rem; }
 .heat-card.active .q-ic { background: linear-gradient(160deg, #ffc29a, #ff7a3c); color: #24120a; box-shadow: 0 0 1.2rem rgba(255, 154, 92, .5); }
 .heat-card.active .q-txt span { color: #ffc29a; }
 .purifier-card .q-txt small, .heat-card .q-txt small { display: block; margin-top: .3rem; font-family: var(--mono); font-size: .62rem; letter-spacing: .1rem; text-transform: uppercase; color: rgba(255, 255, 255, .55); }
+
+/* v47.2: screensaver rows that would run into the plan: a second column beside the first rows */
+.saver .sv-info.two { display: grid; grid-auto-flow: column; grid-auto-columns: max-content; column-gap: 3rem; width: max-content; max-width: 62vw; }

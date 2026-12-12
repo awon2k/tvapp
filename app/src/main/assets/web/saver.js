@@ -16,27 +16,38 @@
     return r;
   }
 
-  /** v47.1: the rows must not run into the plan under them: drop the least needed until they fit – the robot while it
-   *  charges, then the calendar, then what plays; the temperature and the air stay. */
-  var DROP = ['vacuum', 'calendar', '*', 'thermometer'];
-  function fitInfo(box) {
-    var svg = $('saverPlan') && $('saverPlan').querySelector('svg');
-    if (!svg || !box.children.length) return;
-    var top = Infinity;
+  /** v47.2: the rows must not run into the plan under them – what does not fit goes into a second column beside the first
+   *  rows (owner's sketch); only if even that is too much, the least needed give way (robot, calendar, what plays). */
+  var DROP = ['vacuum', 'calendar', '*'];
+  function planTop() {
+    var svg = $('saverPlan') && $('saverPlan').querySelector('svg'), top = Infinity;
+    if (!svg) return Infinity;
     Array.prototype.forEach.call(svg.children, function (ch) {
       if (!/^(polygon|text)$/i.test(ch.tagName) && !/\bcalm\b/.test(ch.getAttribute('class') || '')) return;   // the walls, devices and labels – not the ring round it
       var r = ch.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) top = Math.min(top, r.top);
     });
-    if (!isFinite(top) || top <= 0) return;
-    for (var i = 0; i < DROP.length && box.getBoundingClientRect().bottom > top - 8; i++) {
-      var k = DROP[i];
-      Array.prototype.slice.call(box.children).reverse().forEach(function (r) {
-        if (box.getBoundingClientRect().bottom <= top - 8) return;
-        var ic = r.dataset.ic;
-        if (k === '*' ? !/^(wind|thermometer|vacuum|calendar)$/.test(ic) : ic === k) r.remove();
-      });
-    }
+    return top > 0 ? top : Infinity;
+  }
+  function fitInfo(box) {
+    box.classList.remove('two'); box.style.gridTemplateRows = '';
+    var top = planTop(), rows = Array.prototype.slice.call(box.children);
+    if (!isFinite(top) || !rows.length || box.getBoundingClientRect().bottom <= top - 8) return;
+    var n = rows.filter(function (r) { return r.getBoundingClientRect().bottom <= top - 8; }).length;
+    if (n < 1) n = 1;
+    var drop = function () {                                  // more than two columns' worth: the least needed go
+      for (var i = 0; i < DROP.length && box.children.length > 2 * n; i++) {
+        var k = DROP[i];
+        Array.prototype.slice.call(box.children).reverse().forEach(function (r) {
+          if (box.children.length <= 2 * n) return;
+          var ic = r.dataset.ic;
+          if (k === '*' ? !/^(wind|thermometer|vacuum|calendar)$/.test(ic) : ic === k) r.remove();
+        });
+      }
+    };
+    drop();
+    box.classList.add('two');
+    box.style.gridTemplateRows = 'repeat(' + n + ', auto)';
   }
   /** What plays right now – this TV, Sonos, the Xbox on the Hisense – the first that has something. */
   function playing() {
