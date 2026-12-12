@@ -23,6 +23,10 @@
     try { return JSON.parse(N.hapInfo()); } catch (e) { return {}; }
   }
   function here() { var c = cfg(), i = info(); return !!c.host && c.host === i.tv; }
+  /** v48.2: a TV that does not run the house's bridge can show itself on its own ("TV2K Schlafzimmer"): its TV, sound, sleep timer. */
+  function solo() { return !here() && !!Z.load('hapSolo', false); }
+  function running() { return here() || solo(); }
+  var LOCAL = /^(tv:|music:here$|soundbar$|sleep$|saver$)/;
 
   // ------------------------------------------------------------ what TV2K has, as HomeKit sees it
   // each: { key, kind, kinds, def (TV2K's name), type label for the phone, state getters, write handler }
@@ -41,11 +45,19 @@
     hs.forEach(function (h) { out.push({ key: 'heat:' + h.id, kind: 'thermostat', kinds: ['thermostat'], def: h.name, label: 'Heizung', d: h.d }); });
     var airs = Z.purifier ? Z.purifier.list() : [], hasLevoit = airs.some(function (p) { return p.brand === 'levoit'; });
     airs.forEach(function (p) {   // v48.1: with a Levoit there, the returned Govee purifier (still in the Govee account) starts hidden
-      out.push({ key: 'air:' + p.id, kind: 'purifier', kinds: ['purifier', 'switch'], def: p.name, label: 'Luftreiniger', d: p, defHidden: hasLevoit && p.brand !== 'levoit' });
+      var old = hasLevoit && p.brand !== 'levoit';
+      out.push({ key: 'air:' + p.id, kind: 'purifier', kinds: ['purifier', 'switch'], def: p.name, label: 'Luftreiniger', d: p, defHidden: old });
+      if ((p.choices || []).some(function (c) { return /schlaf|sleep/i.test(c.label); }))
+        out.push({ key: 'air:sleep:' + p.id, kind: 'switch', kinds: ['switch'], def: p.name + ' Schlafmodus', label: 'Luftreiniger', d: p, defHidden: old });
     });
     var amb = Z.ambilight && Z.ambilight.status();
-    if (amb && amb.known) out.push({ key: 'amb:sync', kind: 'switch', kinds: ['switch'], def: 'TV-Sync', label: 'Ambilight', d: amb });
+    if (amb && amb.known) {
+      out.push({ key: 'amb:sync', kind: 'switch', kinds: ['switch'], def: 'TV-Sync', label: 'Ambilight', d: amb });
+      (amb.scenes || []).forEach(function (sc) { out.push({ key: 'amb:scene:' + sc.id, kind: 'momentary', kinds: ['momentary'], def: 'Ambilight ' + sc.name, label: 'Ambilight', d: sc, defHidden: true }); });
+    }
+    hs.forEach(function (h) { out.push({ key: 'heat:boost:' + h.id, kind: 'switch', kinds: ['switch'], def: 'Boost ' + h.name, label: 'Heizung', d: h.d }); });
     var hi = Z.hisense && Z.hisense.snap();
+    if (!(hi && hi.paired)) out.push({ key: 'tv:firetv', kind: 'television', kinds: ['television'], def: 'Fernseher', label: 'Fernseher', d: null });
     if (hi && hi.paired) {
       // v48.1: a real TV in Home – on/off, the inputs (Fire TV, Xbox, HDMI …), volume and the iPhone's remote
       out.push({ key: 'tv:power', kind: 'television', kinds: ['television', 'switch'], def: 'Fernseher', label: 'Fernseher', d: hi });
@@ -54,12 +66,23 @@
     var rb = Z.robot && Z.robot.status();
     if (rb && rb.configured) {
       out.push({ key: 'robot', kind: 'switch', kinds: ['switch'], def: 'Saugroboter', label: 'Saugroboter', d: rb });
+      out.push({ key: 'robot:pause', kind: 'switch', kinds: ['switch'], def: 'Saugroboter Pause', label: 'Saugroboter', d: rb });
+      out.push({ key: 'robot:find', kind: 'momentary', kinds: ['momentary'], def: 'Saugroboter finden', label: 'Saugroboter', d: rb });
       // v48.1: one switch per room – "Küche saugen"; rooms without an own name start hidden
       (rb.rooms || []).forEach(function (r) {
         out.push({ key: 'robot:room:' + r.seg, kind: 'switch', kinds: ['switch'], def: r.name + ' saugen', label: 'Saugroboter', d: { robot: rb, room: r }, defHidden: /^Raum \d+$/.test(r.name) });
       });
     }
-    cfg().cmds.forEach(function (c) { out.push({ key: 'cmd:' + c.id, kind: 'momentary', kinds: ['momentary'], def: c.name, label: 'Eigener Befehl', d: c }); });
+    // v48.2: music – one per room TV2K plays in (this TV, Sonos, Spotify devices); kept once seen, so Home keeps its room
+    var mus = musicRooms();
+    mus.forEach(function (r) { out.push({ key: 'music:' + r.id, kind: 'speaker', kinds: ['speaker', 'switch'], def: 'Musik ' + r.name, label: 'Musik', d: r }); });
+    var sb = sbDev();
+    if (sb) out.push({ key: 'soundbar', kind: 'speaker', kinds: ['speaker'], def: 'Soundbar', label: 'Musik', d: sb });
+    out.push({ key: 'sleep', kind: 'switch', kinds: ['switch'], def: 'Sleep-Timer', label: 'Fernseher', d: null });
+    out.push({ key: 'saver', kind: 'momentary', kinds: ['momentary'], def: 'Bildschirmschoner', label: 'Fernseher', d: null });
+    if (window.guestWifi && guestWifi.ready()) out.push({ key: 'guest', kind: 'momentary', kinds: ['momentary'], def: 'Gäste-WLAN', label: 'Fernseher', d: null });
+    if (solo()) out = out.filter(function (x) { return LOCAL.test(x.key); });
+    if (!solo()) cfg().cmds.forEach(function (c) { out.push({ key: 'cmd:' + c.id, kind: 'momentary', kinds: ['momentary'], def: c.name, label: 'Eigener Befehl', d: c }); });
     var c = cfg();
     out.forEach(function (x) {
       if (c.kinds[x.key] && x.kinds.indexOf(c.kinds[x.key]) >= 0) x.kind = c.kinds[x.key];
@@ -105,6 +128,61 @@
     }, 150);
   }
 
+  function sbDev() { var st = Z.soundbar && Z.soundbar.status(); return st && st.devices && st.devices[0] || null; }
+  /** Music rooms from Ton; once seen they stay (as "off") so Home does not drop them when a speaker sleeps. */
+  function musicRooms() {
+    var now = Z.ton ? Z.ton.rooms() : [], key = solo() ? 'hapSoloMusic' : 'hapMusic', seen = Z.load(key, {}) || {}, changed = false;
+    now.forEach(function (r) { if (seen[r.id] !== r.name) { seen[r.id] = r.name; changed = true; } });
+    if (changed) Z.save(key, seen);
+    return Object.keys(seen).map(function (id) {
+      var r = now.filter(function (x) { return x.id === id; })[0];
+      return r || { id: id, name: seen[id], playing: false, volume: null, gone: true };
+    }).filter(function (r) { return !solo() || r.id === 'here'; });
+  }
+  /** Apps as TV inputs: the TV2K start page and the favourites (stable numbers from the package name). */
+  function appInputs(firstIdent) {
+    var favs = (Z.state.favorites || []).slice(0, 10), apps = Z.state.apps || [];
+    var list = [{ id: '', kind: 'home', label: 'TV2K', ident: firstIdent }];
+    favs.forEach(function (pkg) {
+      var a = apps.filter(function (x) { return x.pkg === pkg; })[0];
+      if (!a) return;
+      var n = 0; for (var i = 0; i < pkg.length; i++) n = (n * 31 + pkg.charCodeAt(i)) % 90000;
+      list.push({ id: pkg, kind: 'app', label: clean(a.label), ident: 1000 + n });
+    });
+    return list;
+  }
+  function openApp(pkg, viaHisense) {
+    var go = function () { if (pkg) Z.launch(pkg); else if (N && N.openZuhause) N.openZuhause(''); };
+    var cur = viaHisense && Z.hisense.current ? Z.hisense.current() : null;
+    if (viaHisense && !(cur && cur.kind === 'fire')) { Z.hisense.fire(); setTimeout(go, 1500); } else go();
+  }
+  function screenOn() { return N && N.screenOn ? !!N.screenOn() : true; }
+  function tvService(a, x, on, ins, activeIdent, onPower, onInput) {
+    var linked = ins.map(function (q, k) { return 50 + k * 10; }).concat([40]);
+    var out = [{ iid: 8, type: 'D8', primary: true, linked: linked, characteristics: [
+      ch(a, 9, 'B0', 'uint8', RW, on ? 1 : 0, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }, function (v) { onPower(!!+v); }),
+      ch(a, 10, 'E7', 'uint32', RW, activeIdent, null, function (v) { var q = ins.filter(function (y) { return y.ident === +v; })[0]; if (q) onInput(q); }),
+      ch(a, 11, 'E3', 'string', RW, x.name, { maxLen: 64 }, function (v) { rename(x.key, v); }),
+      ch(a, 12, 'E8', 'uint8', ['pr', 'ev'], 1, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }),
+      ch(a, 13, 'E1', 'uint8', ['pw'], null, { minValue: 0, maxValue: 16 }, function (v) { remoteKey(+v); }),
+      ch(a, 14, '23', 'string', ['pr'], x.name)] }];
+    out.push({ iid: 40, type: '113', characteristics: [
+      ch(a, 41, '11A', 'bool', RW, false, null, function () { Z.phoneAct({ a: 'sound', what: 'mute' }); }),
+      ch(a, 42, 'E9', 'uint8', ['pr', 'ev'], 1, { minValue: 0, maxValue: 3 }),
+      ch(a, 43, 'EA', 'uint8', ['pw'], null, { minValue: 0, maxValue: 1 }, function (v) { Z.phoneAct({ a: 'sound', dir: +v === 0 ? 1 : -1 }); })] });
+    ins.forEach(function (q, k) {
+      var b = 50 + k * 10;
+      out.push({ iid: b, type: 'D9', characteristics: [
+        ch(a, b + 1, '23', 'string', ['pr'], q.label),
+        ch(a, b + 2, 'E3', 'string', RW, q.label, { maxLen: 64 }, function () { }),
+        ch(a, b + 3, 'DB', 'uint8', ['pr', 'ev'], q.kind === 'tv' ? 2 : q.kind === 'home' ? 1 : q.kind === 'app' ? 10 : 3, { minValue: 0, maxValue: 10 }),
+        ch(a, b + 4, 'D6', 'uint8', RW, 1, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }, function () { }),
+        ch(a, b + 5, '135', 'uint8', ['pr', 'ev'], 0, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }),
+        ch(a, b + 6, 'E6', 'uint32', ['pr'], q.ident)] });
+    });
+    return out;
+  }
+  var ch = null, RW = ['pr', 'pw', 'ev'], R = ['pr', 'ev'];   // set by build()
   var robotRoom = null;                       // the room Home last sent the robot to (its switch shows on while it cleans)
   /** The Hisense's inputs for Home: stable numbers from the TV's source ids; the soundbar input is left out. */
   function tvInputs(hi) {
@@ -122,20 +200,21 @@
   }
 
   function build() {
-    var c = cfg(), list = devices().filter(function (x) { return x.shown; }), changed = false;
+    var c = cfg(), list = devices().filter(function (x) { return x.shown; }), changed = false, isSolo = solo();
+    if (isSolo) { var la = Z.load('hapSoloAids', {}) || {}; c.aids = la.aids || {}; c.next = la.next || 2; }
     handlers = {};
     var acc = [], vals = [];
     function aidOf(key) {
       if (!c.aids[key]) { c.aids[key] = c.next++; changed = true; }
       return c.aids[key];
     }
-    function ch(a, iid, type, format, perms, value, extra, onWrite) {
+    ch = function (a, iid, type, format, perms, value, extra, onWrite) {
       var o = { iid: iid, type: type, perms: perms, format: format };
       if (perms.indexOf('pr') >= 0) { o.value = value; vals.push(a + '.' + iid + '=' + JSON.stringify(value)); }
       if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
       if (onWrite) handlers[a + '.' + iid] = onWrite;
       return o;
-    }
+    };
     function infoSvc(a, name, model, serial) {
       return { iid: 1, type: '3E', characteristics: [
         ch(a, 2, '14', 'bool', ['pw'], null, null, function () { }),
@@ -143,15 +222,14 @@
         ch(a, 4, '21', 'string', ['pr'], model),
         ch(a, 5, '23', 'string', ['pr'], name),
         ch(a, 6, '30', 'string', ['pr'], serial),
-        ch(a, 7, '52', 'string', ['pr'], '48.1')] };
+        ch(a, 7, '52', 'string', ['pr'], '48.2')] };
     }
-    var RW = ['pr', 'pw', 'ev'], R = ['pr', 'ev'];
     function names(a, x, from) {                                  // the service's name, and the one Home may change
       return [ch(a, from, '23', 'string', ['pr'], x.name),
         ch(a, from + 1, 'E3', 'string', RW, x.name, { maxLen: 64 }, function (v) { rename(x.key, v); })];
     }
 
-    acc.push({ aid: 1, services: [infoSvc(1, 'TV2K', 'TV2K Bridge', 'tv2k'), { iid: 8, type: 'A2', characteristics: [ch(1, 9, '37', 'string', ['pr'], '1.1.0')] }] });
+    acc.push({ aid: 1, services: [infoSvc(1, bridgeName(), 'TV2K Bridge', 'tv2k'), { iid: 8, type: 'A2', characteristics: [ch(1, 9, '37', 'string', ['pr'], '1.1.0')] }] });
 
     list.forEach(function (x) {
       var a = aidOf(x.key), svc = [infoSvc(a, x.name, x.label, x.key.replace(/[^\w:-]/g, '').slice(0, 40) || 'tv2k')];
@@ -189,7 +267,7 @@
           ch(a, 21, '68', 'uint8', R, Math.max(0, Math.min(100, d.battery)), { minValue: 0, maxValue: 100, unit: 'percentage' }),
           ch(a, 22, '8F', 'uint8', R, 2, { minValue: 0, maxValue: 2 }),
           ch(a, 23, '79', 'uint8', R, d.low ? 1 : 0, { minValue: 0, maxValue: 1 })] });
-      } else if (x.key.indexOf('air:') === 0) {
+      } else if (x.key.indexOf('air:') === 0 && x.key.indexOf('air:sleep:') !== 0) {
         var pid = x.key.slice(4), m = manual(d), au = autoChoice(d), act = (d.choices || []).filter(function (q) { return q.active; })[0];
         var isAuto = !!(act && au && act.label === au.label), lvl = act && !isAuto ? m.map(function (q) { return q.label; }).indexOf(act.label) : -1;
         var powerW = function (v) { Z.purifier.power(pid, !!+v); };
@@ -228,39 +306,57 @@
         if (x.kind === 'switch') {
           svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, tvOn, null, function (v) { Z.hisense.power(!!v); })].concat(names(a, x, 13)) });
         } else {
-          var ins = tvInputs(d), active = ins.filter(function (q) { return cur && q.id === cur.id; })[0];
-          var linked = ins.map(function (q, k) { return 50 + k * 10; }).concat([40]);
-          svc.push({ iid: 8, type: 'D8', primary: true, linked: linked, characteristics: [
-            ch(a, 9, 'B0', 'uint8', RW, tvOn ? 1 : 0, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }, function (v) { Z.hisense.power(!!+v); }),
-            ch(a, 10, 'E7', 'uint32', RW, active ? active.ident : (ins[0] ? ins[0].ident : 1), null, function (v) {
-              var q = ins.filter(function (y) { return y.ident === +v; })[0];
-              if (!q) return;
-              if (q.kind === 'xbox' && Z.xbox) Z.xbox.play(); else if (q.kind === 'fire') Z.hisense.fire(); else Z.hisense.selectId(q.id);
-            }),
-            ch(a, 11, 'E3', 'string', RW, x.name, { maxLen: 64 }, function (v) { rename(x.key, v); }),
-            ch(a, 12, 'E8', 'uint8', ['pr', 'ev'], 1, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }),
-            ch(a, 13, 'E1', 'uint8', ['pw'], null, { minValue: 0, maxValue: 16 }, function (v) { remoteKey(+v); }),
-            ch(a, 14, '23', 'string', ['pr'], x.name)] });
-          svc.push({ iid: 40, type: '113', characteristics: [
-            ch(a, 41, '11A', 'bool', RW, false, null, function () { Z.phoneAct({ a: 'sound', what: 'mute' }); }),
-            ch(a, 42, 'E9', 'uint8', ['pr', 'ev'], 1, { minValue: 0, maxValue: 3 }),
-            ch(a, 43, 'EA', 'uint8', ['pw'], null, { minValue: 0, maxValue: 1 }, function (v) { Z.phoneAct({ a: 'sound', dir: +v === 0 ? 1 : -1 }); })] });
-          ins.forEach(function (q, k) {
-            var b = 50 + k * 10;
-            svc.push({ iid: b, type: 'D9', characteristics: [
-              ch(a, b + 1, '23', 'string', ['pr'], q.label),
-              ch(a, b + 2, 'E3', 'string', RW, q.label, { maxLen: 64 }, function () { }),
-              ch(a, b + 3, 'DB', 'uint8', ['pr', 'ev'], q.kind === 'tv' ? 2 : 3, { minValue: 0, maxValue: 10 }),
-              ch(a, b + 4, 'D6', 'uint8', RW, 1, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }, function () { }),
-              ch(a, b + 5, '135', 'uint8', ['pr', 'ev'], 0, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }),
-              ch(a, b + 6, 'E6', 'uint32', ['pr'], q.ident)] });
-          });
+          // the Hisense's inputs, then the Fire TV's favourite apps (choosing one switches to the Fire TV and opens it)
+          var ins = tvInputs(d).concat(appInputs(90000).filter(function (q) { return q.kind === 'app'; })).slice(0, 18);
+          var lastApp = Z.state.lastApp, active = cur && cur.kind === 'fire' ? ins.filter(function (q) { return q.kind === 'app' && q.id === lastApp; })[0] : null;
+          active = active || ins.filter(function (q) { return cur && q.id === cur.id; })[0];
+          svc = svc.concat(tvService(a, x, tvOn, ins, active ? active.ident : (ins[0] ? ins[0].ident : 1), function (on) { Z.hisense.power(on); }, function (q) {
+            if (q.kind === 'app') return openApp(q.id, true);
+            if (q.kind === 'xbox' && Z.xbox) Z.xbox.play(); else if (q.kind === 'fire') Z.hisense.fire(); else Z.hisense.selectId(q.id);
+          }));
         }
+      } else if (x.key === 'tv:firetv') {
+        // a TV without a Hisense link (e.g. the bedroom): on/off over HDMI-CEC like the Fire TV's power key, apps as inputs
+        var fins = appInputs(1), fla = fins.filter(function (q) { return q.id && q.id === Z.state.lastApp; })[0];
+        svc = svc.concat(tvService(a, x, screenOn(), fins, fla ? fla.ident : 1, function (on) { if (N && N.hapKey) N.hapKey(on ? 'poweron' : 'poweroff'); }, function (q) { openApp(q.id, false); }));
       } else if (x.key === 'tv:xbox') {
         // on while the Xbox is awake on the LAN or the Hisense shows it; on = wake it and switch to it, off = back to the Fire TV
         var xOn = !!(Z.xbox.on() || Z.xbox.onTv());
         svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, xOn, null, function (v) {
           if (v) Z.xbox.play(); else if (Z.xbox.onTv()) Z.hisense.fire();
+        })].concat(names(a, x, 13)) });
+      } else if (x.key.indexOf('heat:boost:') === 0) {
+        var bid = x.key.slice(11);
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.boost, null, function (v) {
+          var now = (Z.heating.status().list || []).filter(function (y) { return y.id === bid; })[0];
+          if (!!(now && now.boost) !== !!v) Z.heating.boost(bid);
+        })].concat(names(a, x, 13)) });
+      } else if (x.key.indexOf('air:sleep:') === 0) {
+        var sid = x.key.slice(10), sl = (d.choices || []).filter(function (q) { return /schlaf|sleep/i.test(q.label); })[0], au2 = autoChoice(d);
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!(d.on && sl && (d.choices || []).some(function (q) { return q.active && q.label === sl.label; })), null, function (v) {
+          var q = v ? sl : au2; if (q) Z.purifier.set(sid, q.work, q.value); else if (!v) Z.purifier.power(sid, false);
+        })].concat(names(a, x, 13)) });
+      } else if (x.key === 'robot:pause') {
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.paused, null, function (v) { Z.robot.act(v ? 'pause' : 'start'); })].concat(names(a, x, 13)) });
+      } else if (x.key.indexOf('music:') === 0 || x.key === 'soundbar') {
+        var isSb = x.key === 'soundbar', mid = x.key.slice(6);
+        var play = isSb ? !!(d.on && !d.offline) : !!d.playing, vol = d.volume != null ? Math.max(0, Math.min(100, Math.round(+d.volume))) : 0;
+        var onW2 = function (v) {
+          v = !!+v;
+          if (isSb) { var sbn = sbDev(); if (sbn && !!sbn.on !== v) Z.soundbar.act('sb', 'power'); return; }
+          var r = (Z.ton.rooms() || []).filter(function (y) { return y.id === mid; })[0];
+          if (r && !!r.playing !== v) Z.ton.act(mid, 'toggle');
+        };
+        var volW = function (v) { if (+v <= 0) return onW2(false); if (isSb) Z.soundbar.act('sb', 'volume', +v); else Z.ton.act(mid, 'volume', +v); };
+        if (x.kind === 'switch') svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, play, null, onW2)].concat(names(a, x, 13)) });
+        else svc.push({ iid: 8, type: 'B7', primary: true, characteristics: [
+          ch(a, 9, 'B0', 'uint8', RW, play ? 1 : 0, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }, onW2),
+          ch(a, 10, '29', 'float', RW, vol, { minValue: 0, maxValue: 100, minStep: 1, unit: 'percentage' }, volW),
+          ch(a, 11, '23', 'string', ['pr'], x.name),
+          ch(a, 12, 'E3', 'string', RW, x.name, { maxLen: 64 }, function (v) { rename(x.key, v); })] });
+      } else if (x.key === 'sleep') {
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!(Z.sleep && Z.sleep.on()), null, function (v) {
+          if (v) { if (!(Z.sleep && Z.sleep.on())) Z.sleep.step(); } else if (N && N.setAlarm) N.setAlarm('sleep', 0);
         })].concat(names(a, x, 13)) });
       } else if (x.key === 'robot') {
         svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.cleaning, null, function (v) { robotRoom = null; Z.robot.act(v ? 'start' : 'home'); })].concat(names(a, x, 13)) });
@@ -276,7 +372,10 @@
       } else return;
       acc.push({ aid: a, services: svc });
     });
-    if (changed) saveCfg(Object.assign(Z.load('hapCfg', {}) || {}, { aids: c.aids, next: c.next }));
+    if (changed) {
+      if (isSolo) Z.save('hapSoloAids', { aids: c.aids, next: c.next });
+      else saveCfg(Object.assign(Z.load('hapCfg', {}) || {}, { aids: c.aids, next: c.next }));
+    }
     var doc = JSON.stringify({ accessories: acc });
     var shape = doc.replace(/"value":("(?:[^"\\]|\\.)*"|[^,}\]]*)/g, '');
     return { doc: doc, sig: hash(shape + '|' + list.map(function (x) { return x.name; }).join('|')), values: vals.join('\n'), count: acc.length - 1 };
@@ -291,6 +390,10 @@
     if (x.key === 'tv:xbox') return Z.hisense.xbox();
     if (x.key === 'tv:fire') return Z.hisense.fire();
     if (x.key.indexOf('cmd:') === 0) return run(x.d);
+    if (x.key === 'robot:find') return Z.robot.act('find');
+    if (x.key === 'saver') return Z.showSaver && Z.showSaver();
+    if (x.key === 'guest') return window.guestWifi && guestWifi.show();
+    if (x.key.indexOf('amb:scene:') === 0) return Z.ambilight && Z.ambilight.scene(+x.key.slice(10));
   }
   function rename(key, v) {
     var name = clean(v);
@@ -352,6 +455,21 @@
       if (s.what === 'rooms' && s.rooms && s.rooms.length) return Z.robot.clean(s.rooms.map(Number), 1);
       return Z.robot.act(s.what === 'home' ? 'home' : 'start');
     }
+    if (t === 'music') {
+      if (!Z.ton) return;
+      var mr = (Z.ton.rooms() || []).filter(function (y) { return y.id === s.id; })[0];
+      if (s.what === 'vol') return Z.ton.act(s.id, 'volume', Math.max(0, Math.min(100, +s.v || 0)));
+      if (s.what === 'spotify') return Z.ton.act(s.id, 'spotify');
+      if (mr && !!mr.playing !== (s.what === 'play')) Z.ton.act(s.id, 'toggle');
+      return;
+    }
+    if (t === 'soundbar') {
+      var sbs = sbDev();
+      if (!sbs) return;
+      if (s.what === 'vol') return Z.soundbar.act('sb', 'volume', Math.max(0, Math.min(100, +s.v || 0)));
+      if ((s.what === 'on') !== !!sbs.on) return Z.soundbar.act('sb', 'power');
+      return;
+    }
     if (t === 'sleep') { var mins = Math.max(0, Math.min(240, +s.minutes || 0)); if (N && N.setAlarm) N.setAlarm('sleep', mins); Z.toast(mins ? 'Fernseher geht in ' + mins + ' Min aus' : 'Sleep-Timer aus'); return; }
     if (t === 'saver') return Z.showSaver && Z.showSaver();
   }
@@ -366,15 +484,17 @@
 
   // ------------------------------------------------------------ keeping the bridge up to date
   var last = '', lastInfo = null;
+  function bridgeName() { return solo() ? clean('TV2K ' + (Z.state.room || 'Fernseher')) : 'TV2K'; }
   function push() {
-    if (!here()) return;
+    if (!running()) return;
     var m = build(), key = m.sig + '|' + m.values;
     if (key === last) return;
     last = key;
     if (NATIVE) N.hapModel(m.doc, m.sig, m.values);
   }
   function tick() {
-    var on = here();
+    var on = running();
+    if (NATIVE && N.hapName) N.hapName(bridgeName());
     if (NATIVE) {
       var i = info();
       if (!!i.running !== on) { N.hapEnable(on); last = ''; }
@@ -394,7 +514,7 @@
   }
   function showCode() {
     var i = info();
-    if (!here() || !i.code) return Z.toast('Apple Home ist auf diesem Fernseher nicht an');
+    if (!running() || !i.code) return Z.toast('Apple Home ist auf diesem Fernseher nicht an');
     if (pop) Z.closeOverlay();
     pop = Z.el('div', 'guest-pop hk-pop');
     pop.innerHTML = '<div class="guest-card"><div class="guest-qr">' + qrSvg(i.uri || '') + '</div>' +
@@ -424,6 +544,8 @@
       scenes: Z.ambilight && Z.ambilight.status().known ? (Z.ambilight.status().scenes || []).map(function (s) { return { id: s.id, name: s.name }; }) : [],
       tv: !!(Z.hisense && Z.hisense.snap().paired),
       robot: !!(Z.robot && Z.robot.status().configured),
+      music: (Z.ton ? Z.ton.rooms() : []).map(function (r) { return { id: r.id, name: r.name, spotify: !!r.spotifyId }; }),
+      soundbar: !!sbDev(),
       rooms: Z.robot && Z.robot.status().rooms ? Z.robot.status().rooms.map(function (r) { return { seg: r.seg, name: r.name }; }) : []
     };
   }
@@ -435,8 +557,9 @@
     return {
       on: !!c.host, here: me, hostName: me ? (Z.state.room || 'dieser Fernseher') : (raw.hostName || hostName),
       running: !!i.running, error: i.error || '',
-      code: me ? i.code || '' : '', uri: me ? i.uri || '' : '',
-      paired: !!i.paired, pairings: me ? i.pairings || [] : [], sessions: i.sessions || 0,
+      solo: solo(), soloName: bridgeName(),
+      code: me || solo() ? i.code || '' : '', uri: me || solo() ? i.uri || '' : '',
+      paired: !!i.paired, pairings: me || solo() ? i.pairings || [] : [], sessions: i.sessions || 0,
       devices: devices().map(function (x) { return { key: x.key, name: x.name, def: x.def, kind: x.kind, kinds: x.kinds, shown: x.shown, label: x.label, renamed: !!c.names[x.key] }; }),
       cmds: c.cmds, catalog: catalog()
     };
@@ -451,6 +574,7 @@
       update(function (c) { c.host = on ? i.tv : ''; c.hostName = on ? (Z.state.room || '') : ''; });
       Z.toast(on ? 'Apple Home: Bridge läuft auf diesem Fernseher' : 'Apple Home aus');
     },
+    solo: function (on) { Z.save('hapSolo', !!on); last = ''; setTimeout(tick, 50); Z.toast(on ? 'Apple Home: dieser Fernseher einzeln' : 'Apple Home aus'); },
     reset: function () {
       if (NATIVE) N.hapReset(); else { demoInfo.pairings = []; demoInfo.paired = false; }
       last = '';

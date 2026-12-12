@@ -3034,7 +3034,8 @@ body.typing .tabbar { display: none; }
   }
   // v48: Apple Home & Siri – the HomeKit bridge on one TV, which devices Home sees, their Siri names, own commands, tips
   var hkOpen = null, hkEdit = null, hkAdd = { t: 'light' };
-  var HK_KIND = { light: 'Licht', 'switch': 'Schalter', purifier: 'Luftreiniger', thermostat: 'Thermostat', momentary: 'Taster', television: 'Fernseher' };
+  var HK_KIND = { light: 'Licht', 'switch': 'Schalter', purifier: 'Luftreiniger', thermostat: 'Thermostat', momentary: 'Taster', television: 'Fernseher', speaker: 'Lautsprecher' };
+  var hkShortcut = null;
   function hkDescribe(s, cat) {
     function nm(list, id, key) { var x = (list || []).filter(function (o) { return String(o[key || 'id']) === String(id); })[0]; return x ? x.name : '?'; }
     if (s.t === 'light') return nm(cat.lights, s.id) + (s.on === false ? ' aus' : s.b != null ? ' ' + s.b + ' %' : ' an') + (s.rgb != null || s.ct ? ' · ' + (s.label || 'Farbe') : '');
@@ -3045,6 +3046,8 @@ body.typing .tabbar { display: none; }
     if (s.t === 'amb') return 'Ambilight ' + ({ sync: 'TV-Sync', on: 'an', off: 'aus' }[s.what] || nm(cat.scenes, s.id));
     if (s.t === 'tv') return { on: 'Fernseher an', off: 'Fernseher aus', xbox: 'Zur Xbox', fire: 'Zum Fire TV' }[s.what] || 'Fernseher';
     if (s.t === 'robot') return s.what === 'home' ? 'Saugroboter zur Station' : s.what === 'rooms' ? 'Saugroboter: ' + (s.rooms || []).map(function (r) { return nm(cat.rooms, r, 'seg'); }).join(', ') : 'Saugroboter startet';
+    if (s.t === 'music') return nm(cat.music, s.id) + ({ play: ' spielen', pause: ' pausieren', spotify: ': Spotify hierher' }[s.what] || ' Lautstärke ' + s.v + ' %');
+    if (s.t === 'soundbar') return 'Soundbar ' + ({ on: 'an', off: 'aus' }[s.what] || 'Lautstärke ' + s.v + ' %');
     if (s.t === 'sleep') return s.minutes ? 'Fernseher in ' + s.minutes + ' Min aus' : 'Sleep-Timer aus';
     if (s.t === 'wait') return s.s + ' Sek. warten';
     if (s.t === 'saver') return 'Bildschirmschoner';
@@ -3056,6 +3059,7 @@ body.typing .tabbar { display: none; }
     if (d.kind === 'thermostat') return ['Hey Siri, stell ' + n + ' auf 21 Grad', 'Hey Siri, wie warm ist es im Raum?', 'Hey Siri, schalte ' + n + ' aus'];
     if (d.kind === 'purifier') return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, stell ' + n + ' auf Automatik', 'Hey Siri, wie ist die Luftqualität?'];
     if (d.kind === 'momentary') return ['Hey Siri, schalte ' + n + ' ein'];
+    if (d.kind === 'speaker') return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, stell ' + n + ' auf 30 %', 'Hey Siri, schalte ' + n + ' aus'];
     if (d.kind === 'television') return ['Hey Siri, schalte ' + n + ' ein', 'Eingang (Fire TV, Xbox …): in Home auf den Fernseher tippen', 'Fernbedienung: Kontrollzentrum → Fernbedienung → ' + n];
     if (/^robot:room:/.test(d.key)) return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, schalte ' + n + ' aus (zurück zur Station)'];
     return ['Hey Siri, schalte ' + n + ' ein', 'Hey Siri, schalte ' + n + ' aus'];
@@ -3073,12 +3077,17 @@ body.typing .tabbar { display: none; }
       : 'Ein Fernseher im Haus genügt – am besten der, der immer am Strom ist.',
       toggle(h.here, function (on) { if (!on && !confirm('Apple Home ausschalten? Siri kann die Geräte dann nicht mehr schalten.')) return renderHkSet(); busy(2500); act({ a: 'hk.host', on: on }); }));
     box.appendChild(lead);
-    if (h.here) {
+    if (!h.here && h.on) {
+      box.appendChild(item('Diesen Fernseher einzeln in Home', h.solo ? 'Als „' + h.soloName + '“: Fernseher (an/aus, Apps, Fernbedienung), Ton, Sleep-Timer. Eigene Kopplung mit eigenem Code.'
+        : 'Für den Fernseher hier (z. B. Schlafzimmer): an/aus, Apps, Fernbedienung und Ton per Siri – als zweite Bridge in derselben Home-App.',
+        toggle(!!h.solo, function (on) { busy(2500); act({ a: 'hk.solo', on: on }); })));
+    }
+    if (h.here || h.solo) {
       if (h.error) box.appendChild(el('div', 'note err', esc(h.error)));
       if (h.paired) {
         box.appendChild(item('In Apple Home', h.pairings.length + (h.pairings.length === 1 ? ' Gerät gekoppelt' : ' Geräte gekoppelt') + (h.sessions ? ' · ' + h.sessions + ' verbunden' : '')));
       } else {
-        var c = item('Noch nicht in Apple Home', 'iPhone: Home-App → + → „Gerät hinzufügen“ → „Weitere Optionen …“ → TV2K wählen → diesen Code eingeben. Oder den QR-Code am Fernseher mit der Kamera erfassen.');
+        var c = item('Noch nicht in Apple Home', 'iPhone: Home-App → + → „Gerät hinzufügen“ → „Weitere Optionen …“ → „' + (h.here ? 'TV2K' : h.soloName) + '“ wählen → diesen Code eingeben. Oder den QR-Code am Fernseher mit der Kamera erfassen.');
         c.classList.add('col'); box.appendChild(c);
         var code = el('div', 'hkcode', esc(String(h.code || '').replace(/-/g, ' ')));
         box.appendChild(code);
@@ -3129,8 +3138,10 @@ body.typing .tabbar { display: none; }
       var row = el('div', 'row'); row.style.flexWrap = 'nowrap';
       var run = el('button', 'btn', '▶'); run.onclick = function () { buzz(); act({ a: 'hk.run', id: c.id }); toast(c.name + ' läuft'); };
       var edb = el('button', 'btn', 'Ändern'); edb.onclick = function () { buzz(); hkEdit = JSON.parse(JSON.stringify(c)); renderHkSet(); };
-      row.appendChild(run); row.appendChild(edb);
+      var scb = el('button', 'btn', 'Siri'); scb.onclick = function () { buzz(); hkShortcut = hkShortcut === c.id ? null : c.id; renderHkSet(); };
+      row.appendChild(run); row.appendChild(scb); row.appendChild(edb);
       cm.appendChild(item(c.name, (c.steps || []).map(function (s) { return hkDescribe(s, cat); }).join(' → ') || 'Noch keine Schritte', row));
+      if (hkShortcut === c.id) cm.appendChild(hkShortcutBox(c));
     });
     if (!hkEdit) {
       var nb = el('button', 'btn primary wide', '+ Neuer Befehl'); nb.style.marginTop = '10px';
@@ -3142,10 +3153,25 @@ body.typing .tabbar { display: none; }
       ['Räume zuordnen', 'In der Home-App jedes Gerät einem Raum geben. Dann geht „Hey Siri, mach das Licht im Schlafzimmer aus“ und „Hey Siri, wie warm ist es im Bad?“.'],
       ['Kurze, eindeutige Namen', 'Ein Name pro Gerät, ohne Raum darin („Stehlampe“ statt „Wohnzimmer Stehlampe“) – Siri kombiniert Raum und Name selbst.'],
       ['Stimmungen', 'Sind in Home ausgeblendet. Wer sie doch möchte: oben unter „Stimmung“ einschalten.'],
+      ['Eigene Sätze', 'Bei einem eigenen Befehl auf „Siri“ tippen: als Kurzbefehl reicht dann „Hey Siri, Filmabend“ oder „Hey Siri, leise“ (Befehl mit Schritt „Soundbar Lautstärke“).'],
+      ['Lautstärke', '„Mach leise“ kennt Home nicht. So geht es: „Hey Siri, stell Soundbar auf 15 %“ oder „Hey Siri, stell Musik Bad auf 30 %“.'],
+      ['AirPlay-Soundbar in Home', 'Die Samsung, die Home selbst kennt, zeigt nur AirPlay vom iPhone – für den Fernseher-Ton bleibt sie „aus“. Am besten in Home entfernen oder umbenennen (z. B. „AirPlay Wohnzimmer“), damit Siri sie nicht mit „Soundbar“ von TV2K verwechselt.'],
       ['Steuerzentrale', 'Ein HomePod oder Apple TV zu Hause lässt Siri auch unterwegs schalten und macht Automationen möglich.'],
       ['Namen geändert?', 'Home merkt sich die Namen beim Hinzufügen. Später in TV2K umbenannt: in der Home-App ebenfalls umbenennen (oder umgekehrt – TV2K übernimmt Namen aus Home).']
     ];
     tips.forEach(function (t) { var r = item(t[0], t[1]); r.classList.add('col'); tp.appendChild(r); });
+  }
+  /** v48.2: "Hey Siri, Filmabend" without "schalte … ein": a Shortcut that opens this link (home Wi-Fi only; the link holds the PIN). */
+  function hkShortcutBox(c) {
+    var url = 'http://' + (TARGET || location.hostname) + ':8770/api/run?cmd=' + c.id + '&pin=' + encodeURIComponent(pin());
+    var w = el('div', 'hked');
+    var t = item('Als Kurzbefehl: „Hey Siri, ' + c.name + '“', '1. Kurzbefehle-App → + → Aktion „Inhalte von URL abrufen“. 2. Diesen Link einfügen. 3. Den Kurzbefehl „' + c.name + '“ nennen – der Name ist der Satz für Siri. Klappt im WLAN zu Hause; der Link enthält die TV2K-PIN, also nicht weitergeben.');
+    t.classList.add('col'); w.appendChild(t);
+    var f = el('input', 'field'); f.value = url; f.readOnly = true; w.appendChild(f);
+    var cp = el('button', 'btn primary wide', 'Link kopieren');
+    cp.onclick = function () { buzz(); try { navigator.clipboard.writeText(url).then(function () { toast('Link kopiert'); }, function () { f.select(); toast('Bitte markieren und kopieren'); }); } catch (e) { f.select(); } };
+    w.appendChild(cp);
+    return w;
   }
   function hkEditor(cat) {
     var e = hkEdit, wrap = el('div', 'hked');
@@ -3167,6 +3193,8 @@ body.typing .tabbar { display: none; }
     if (cat.amb) TYPES.push(['amb', 'Ambilight']);
     if (cat.tv) TYPES.push(['tv', 'Fernseher']);
     if (cat.robot) TYPES.push(['robot', 'Saugroboter']);
+    if ((cat.music || []).length) TYPES.push(['music', 'Musik']);
+    if (cat.soundbar) TYPES.push(['soundbar', 'Soundbar']);
     TYPES.push(['sleep', 'Sleep-Timer'], ['saver', 'Bildschirmschoner'], ['wait', 'Warten']);
     var add = el('div', 'hkadd');
     add.appendChild(el('div', 'lbl', 'Schritt hinzufügen'));
@@ -3207,6 +3235,16 @@ body.typing .tabbar { display: none; }
         });
         add.appendChild(chs);
       }
+    } else if (a.t === 'music') {
+      if (a.id == null && cat.music[0]) a.id = cat.music[0].id;
+      add.appendChild(opt(cat.music, 'id', a.id));
+      var mo = [['play', 'Spielen'], ['pause', 'Pause'], ['vol', 'Lautstärke']];
+      if ((cat.music.filter(function (m) { return m.id === a.id; })[0] || {}).spotify) mo.push(['spotify', 'Spotify hierher']);
+      add.appendChild(pick('what', mo, 'play'));
+      if (a.what === 'vol') add.appendChild(hkSelect([0, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80].map(function (n) { return [n, n + ' %']; }), a.v == null ? 20 : a.v, function (v) { a.v = +v; }));
+    } else if (a.t === 'soundbar') {
+      add.appendChild(pick('what', [['on', 'An'], ['off', 'Aus'], ['vol', 'Lautstärke']], 'vol'));
+      if (a.what === 'vol') add.appendChild(hkSelect([5, 8, 10, 12, 15, 20, 25, 30, 40].map(function (n) { return [n, String(n)]; }), a.v == null ? 10 : a.v, function (v) { a.v = +v; }));
     } else if (a.t === 'sleep') add.appendChild(hkSelect([[15, '15 Min'], [30, '30 Min'], [45, '45 Min'], [60, '60 Min'], [90, '90 Min'], [0, 'Aus']], a.minutes == null ? 30 : a.minutes, function (v) { a.minutes = +v; }));
     else if (a.t === 'wait') add.appendChild(hkSelect([2, 5, 10, 20, 30, 60, 120].map(function (n) { return [n, n + ' Sek.']; }), a.s || 5, function (v) { a.s = +v; }));
     var ab = el('button', 'btn wide', '+ Schritt');
@@ -3224,6 +3262,8 @@ body.typing .tabbar { display: none; }
       else if (a.t === 'amb') { s.what = a.what || 'sync'; if (s.what === 'scene') s.id = a.id; }
       else if (a.t === 'tv') s.what = a.what || 'on';
       else if (a.t === 'robot') { s.what = a.what || 'start'; if (s.what === 'rooms') { if (!(a.rooms || []).length) return toast('Bitte Räume wählen'); s.rooms = a.rooms.slice(); } }
+      else if (a.t === 'music') { s.id = a.id; s.what = a.what || 'play'; if (s.what === 'vol') s.v = a.v == null ? 20 : a.v; }
+      else if (a.t === 'soundbar') { s.what = a.what || 'vol'; if (s.what === 'vol') s.v = a.v == null ? 10 : a.v; }
       else if (a.t === 'sleep') s.minutes = a.minutes == null ? 30 : a.minutes;
       else if (a.t === 'wait') s.s = a.s || 5;
       if (e.steps.length >= 30) return toast('Höchstens 30 Schritte');

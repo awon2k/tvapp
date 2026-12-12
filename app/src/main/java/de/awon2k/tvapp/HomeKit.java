@@ -27,6 +27,7 @@ final class HomeKit {
     private int port;
     private NsdManager.RegistrationListener reg;
     private String error = "";
+    private String name = "TV2K";
 
     private HomeKit(Context c) {
         ctx = c.getApplicationContext();
@@ -79,6 +80,15 @@ final class HomeKit {
         }
     }
 
+    /** The name iPhones see when adding the bridge; a change is announced again. */
+    synchronized void name(String n) {
+        if (n == null) return;
+        n = n.replaceAll("[^\\p{L}\\p{N} -]", "").trim();
+        if (n.isEmpty() || n.length() > 40 || n.equals(name)) return;
+        name = n;
+        if (server != null) reannounce();
+    }
+
     synchronized void model(String accessories, String sig, String values) {
         if (server != null) server.setModel(accessories, sig, values);
     }
@@ -112,7 +122,7 @@ final class HomeKit {
         NsdManager nsd = (NsdManager) ctx.getSystemService(Context.NSD_SERVICE);
         if (nsd == null || server == null) return;
         NsdServiceInfo si = new NsdServiceInfo();
-        si.setServiceName("TV2K");
+        si.setServiceName(name);
         si.setServiceType("_hap._tcp");
         si.setPort(port);
         si.setAttribute("c#", String.valueOf(server.configNumber()));
