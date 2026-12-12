@@ -126,7 +126,9 @@
   var base = Z.purifier || null;
   var mine = function (id) { return /^vs:/.test(String(id)); };
   Z.purifier = {
-    list: function () { return (base ? base.list() : []).concat(devs.map(info)); },
+    // v46.3: the Levoit first, and what answers before what does not – a returned Govee purifier still in the Govee account
+    // (offline) must not take the plan's place or the phone's first slot
+    list: function () { var all = devs.map(info).concat(base ? base.list() : []); return all.filter(function (x) { return !x.offline; }).concat(all.filter(function (x) { return x.offline; })); },
     get: function (id) { if (!mine(id)) return base ? base.get(id) : null; var d = devOf(id); return d ? info(d) : null; },
     power: function (id, on) { if (!mine(id)) return base && base.power(id, on); var d = devOf(id); if (d) return power(d, on == null ? !now(d).powerSwitch : !!on); },
     set: function (id, work, value) { if (!mine(id)) return base && base.set(id, work, value); var d = devOf(id); if (d) return setWork(d, work, value); },
