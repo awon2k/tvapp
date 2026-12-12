@@ -58,7 +58,11 @@ final class HomeKit {
     /** This TV's own id among the TVs (which one runs the bridge is in the shared hapCfg). */
     String tvId() { return prefs.getString("tv", ""); }
 
+    private boolean wanted;                                           // v48.7: on, but no device list yet – start with the first one
+
     synchronized void enable(boolean on) {
+        boolean before = wanted;
+        wanted = on;
         if (on == (server != null)) return;
         if (!on) {
             unannounce();
@@ -67,6 +71,14 @@ final class HomeKit {
             EventLog.add(ctx, "HomeKit: Bridge aus");
             return;
         }
+        // v48.7: never let Home see an empty or half-loaded device list (it would delete the missing devices and
+        // their rooms). Start with the list kept from last time; without one, wait until the page sends it.
+        String doc = prefs.getString("hap_model_doc", null);
+        if (doc == null) { if (!before) EventLog.add(ctx, "HomeKit: wartet auf die Geräteliste"); return; }
+        start(doc, prefs.getString("hap_model_sig", ""), prefs.getString("hap_model_values", ""));
+    }
+
+    private void start(String doc, String sig, String values) {
         server = new HapServer(store(), (aid, iid, value) -> {
             try {
                 String msg;
@@ -80,6 +92,7 @@ final class HomeKit {
                 if (listener != null) listener.changed("hap:" + msg);
             } catch (Exception ignored) { }
         }, this::reannounce);
+        server.setModel(doc, sig, values);
         try {
             try { port = server.start(PORT); } catch (java.io.IOException busy) { port = server.start(0); }
             error = "";
@@ -120,7 +133,10 @@ final class HomeKit {
     }
 
     synchronized void model(String accessories, String sig, String values) {
+        if (!sig.equals(prefs.getString("hap_model_sig", null)))     // kept for the next start (only when the structure changed)
+            prefs.edit().putString("hap_model_doc", accessories).putString("hap_model_sig", sig).putString("hap_model_values", values).apply();
         if (server != null) server.setModel(accessories, sig, values);
+        else if (wanted) start(accessories, sig, values);
     }
 
     synchronized void reset() {
