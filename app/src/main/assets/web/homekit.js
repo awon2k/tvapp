@@ -110,7 +110,7 @@
     hs.forEach(function (h) { out.push({ key: 'heat:' + h.id, kind: 'thermostat', kinds: ['thermostat'], def: h.name, label: 'Heizung', d: h.d }); });
     var airs = Z.purifier ? Z.purifier.list() : [], hasLevoit = airs.some(function (p) { return p.brand === 'levoit'; });
     airs.forEach(function (p) {   // v48.1: with a Levoit there, the returned Govee purifier (still in the Govee account) starts hidden
-      var old = hasLevoit && p.brand !== 'levoit';
+      var old = p.brand !== 'levoit' && (hasLevoit || p.offline);
       out.push({ key: 'air:' + p.id, kind: 'purifier', kinds: ['purifier', 'switch'], def: p.name, label: 'Luftreiniger', d: p, defHidden: old });
       if ((p.choices || []).some(function (c) { return /schlaf|sleep/i.test(c.label); }))
         out.push({ key: 'air:sleep:' + p.id, kind: 'switch', kinds: ['switch'], def: p.name + ' Schlafmodus', label: 'Luftreiniger', d: p, defHidden: old });
@@ -220,6 +220,18 @@
     });
     return list;
   }
+  /** v48.9: inputs Home has seen stay (labels updated), new ones are added at the end – at most 18. */
+  function stableInputs(key, now) {
+    var old = Z.load(key, []) || [], out = old.slice(), changed = false;
+    now.forEach(function (q) {
+      var at = -1;
+      out.forEach(function (o, i) { if (o.ident === q.ident) at = i; });
+      if (at < 0) { if (out.length < 18) { out.push(q); changed = true; } }
+      else if (out[at].label !== q.label || out[at].id !== q.id || out[at].kind !== q.kind) { out[at] = q; changed = true; }
+    });
+    if (changed) Z.save(key, out);
+    return out;
+  }
   function openApp(pkg, viaHisense) {
     var go = function () { if (pkg) Z.launch(pkg); else if (N && N.openZuhause) N.openZuhause(''); };
     var cur = viaHisense && Z.hisense.current ? Z.hisense.current() : null;
@@ -269,7 +281,9 @@
   }
 
   function build() {
-    var c = cfg(), list = devices().filter(function (x) { return x.shown; }), changed = false, isSolo = solo();
+    var c = cfg(), all = devices(), list = all.filter(function (x) { return x.shown; }), changed = false, isSolo = solo();
+    var hiddenNow = {};
+    all.forEach(function (x) { if (!x.shown) hiddenNow[x.key] = true; });
     if (isSolo) { var la = Z.load('hapSoloAids', {}) || {}; c.aids = la.aids || {}; c.next = la.next || 2; }
     handlers = {}; labels = {};
     var acc = [], vals = [];
@@ -284,7 +298,11 @@
     }
     ch = function (a, iid, type, format, perms, value, extra, onWrite) {
       var o = { iid: iid, type: type, perms: perms, format: format };
-      if (perms.indexOf('pr') >= 0) { o.value = value; vals.push(a + '.' + iid + '=' + JSON.stringify(value)); }
+      if (perms.indexOf('pr') >= 0) {
+        if (value == null || (typeof value === 'number' && !isFinite(value))) value = format === 'string' ? '' : format === 'bool' ? false : extra && extra.minValue > 0 ? extra.minValue : 0;   // v48.9
+        if (format === 'string') value = String(value);
+        o.value = value; vals.push(a + '.' + iid + '=' + JSON.stringify(value));
+      }
       if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
       if (onWrite) { handlers[a + '.' + iid] = onWrite; labels[a + '.' + iid] = [curName, WHAT[type] != null ? WHAT[type] : type]; }
       return o;
@@ -296,7 +314,7 @@
         ch(a, 4, '21', 'string', ['pr'], model),
         ch(a, 5, '23', 'string', ['pr'], name),
         ch(a, 6, '30', 'string', ['pr'], serial),
-        ch(a, 7, '52', 'string', ['pr'], '48.5')] };
+        ch(a, 7, '52', 'string', ['pr'], '48.9')] };
     }
     function names(a, x, from) {                                  // the service's name, and the one Home may change
       return [ch(a, from, '23', 'string', ['pr'], x.name),
@@ -333,7 +351,7 @@
         svc.push({ iid: 8, type: '4A', primary: true, characteristics: [
           ch(a, 9, 'F', 'uint8', R, d.heating && !off ? 1 : 0, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }),
           ch(a, 10, '33', 'uint8', RW, off ? 0 : 1, { minValue: 0, maxValue: 1, 'valid-values': [0, 1] }, function (v) { Z.heating.frost(hid, +v === 0); }),
-          ch(a, 11, '11', 'float', R, d.temp != null ? Math.round(d.temp * 10) / 10 : 0, { minValue: -20, maxValue: 60, minStep: 0.1, unit: 'celsius' }),
+          ch(a, 11, '11', 'float', R, d.temp != null ? Math.round(d.temp * 10) / 10 : (d.target || 20), { minValue: -20, maxValue: 60, minStep: 0.1, unit: 'celsius' }),
           ch(a, 12, '35', 'float', RW, Math.max(d.min || 5, Math.min(d.max || 30, d.target || 20)), { minValue: d.min || 5, maxValue: d.max || 30, minStep: 0.5, unit: 'celsius' },
             function (v) { Z.heating.set(hid, +v); }),
           ch(a, 13, '36', 'uint8', RW, 0, { minValue: 0, maxValue: 1, 'valid-values': [0] }, function () { }),
@@ -383,7 +401,7 @@
           svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, tvOn, null, function (v) { Z.hisense.power(!!v); })].concat(names(a, x, 13)) });
         } else {
           // the Hisense's inputs, then the Fire TV's favourite apps (choosing one switches to the Fire TV and opens it)
-          var ins = tvInputs(d).concat(appInputs(90000).filter(function (q) { return q.kind === 'app'; })).slice(0, 18);
+          var ins = stableInputs('hapTvIns', tvInputs(d).concat(appInputs(90000).filter(function (q) { return q.kind === 'app'; })));
           var lastApp = Z.state.lastApp, active = cur && cur.kind === 'fire' ? ins.filter(function (q) { return q.kind === 'app' && q.id === lastApp; })[0] : null;
           active = active || ins.filter(function (q) { return cur && q.id === cur.id; })[0];
           svc = svc.concat(tvService(a, x, tvOn, ins, active ? active.ident : (ins[0] ? ins[0].ident : 1), function (on) { Z.hisense.power(on); }, function (q) {
@@ -393,7 +411,7 @@
         }
       } else if (x.key === 'tv:firetv') {
         // a TV without a Hisense link (e.g. the bedroom): on/off over HDMI-CEC like the Fire TV's power key, apps as inputs
-        var fins = appInputs(1), fla = fins.filter(function (q) { return q.id && q.id === Z.state.lastApp; })[0];
+        var fins = stableInputs('hapFireIns', appInputs(1)), fla = fins.filter(function (q) { return q.id && q.id === Z.state.lastApp; })[0];
         svc = svc.concat(tvService(a, x, screenOn(), fins, fla ? fla.ident : 1, function (on) { if (N && N.hapKey) N.hapKey(on ? 'poweron' : 'poweroff'); }, function (q) { openApp(q.id, false); }));
       } else if (x.key === 'tv:xbox') {
         // on while the Xbox is awake on the LAN or the Hisense shows it; on = wake it and switch to it, off = back to the Fire TV
@@ -484,7 +502,7 @@
     });
     Object.keys(sticky).forEach(function (k) {
       if (keys[k]) return;
-      var gone = c.hidden[k] === true || (k.indexOf('cmd:') === 0 && !c.cmds.some(function (x) { return 'cmd:' + x.id === k; }))
+      var gone = c.hidden[k] === true || hiddenNow[k] || (k.indexOf('cmd:') === 0 && !c.cmds.some(function (x) { return 'cmd:' + x.id === k; }))
         || (isSolo && !LOCAL.test(k)) || now - sticky[k].seen > 2 * 86400000 || !c.aids[k] || c.aids[k] !== sticky[k].acc.aid;
       if (gone) { delete sticky[k]; dirtySticky = true; return; }
       var o = sticky[k].acc;
