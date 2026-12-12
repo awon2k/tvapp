@@ -291,7 +291,7 @@
         ch(a, 4, '21', 'string', ['pr'], model),
         ch(a, 5, '23', 'string', ['pr'], name),
         ch(a, 6, '30', 'string', ['pr'], serial),
-        ch(a, 7, '52', 'string', ['pr'], '48.4')] };
+        ch(a, 7, '52', 'string', ['pr'], '48.5')] };
     }
     function names(a, x, from) {                                  // the service's name, and the one Home may change
       return [ch(a, from, '23', 'string', ['pr'], x.name),
@@ -370,7 +370,7 @@
         }
       } else if (x.key === 'amb:sync') {
         svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!(d.on && d.mode === 'sync'), null, function (v) {
-          if (v) Z.ambilight.sync(); else Z.lights.toggle('wiz-ambilight');
+          if (v) Z.ambilight.sync(); else if (Z.ambilight.status().on) Z.lights.toggle('wiz-ambilight');   // v48.5: never switch it on by "aus"
         })].concat(names(a, x, 13)) });
       } else if (x.key === 'tv:power') {
         var cur = Z.hisense.current ? Z.hisense.current() : null, tvOn = !!(d.connected && !(cur && cur.kind === 'off'));
@@ -405,10 +405,16 @@
       } else if (x.key.indexOf('air:sleep:') === 0) {
         var sid = x.key.slice(10), sl = (d.choices || []).filter(function (q) { return /schlaf|sleep/i.test(q.label); })[0], au2 = autoChoice(d);
         svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!(d.on && sl && (d.choices || []).some(function (q) { return q.active && q.label === sl.label; })), null, function (v) {
-          var q = v ? sl : au2; if (q) Z.purifier.set(sid, q.work, q.value); else if (!v) Z.purifier.power(sid, false);
+          var now2 = (Z.purifier.list() || []).filter(function (y) { return y.id === sid; })[0] || d;
+          var inSleep = !!(now2.on && sl && (now2.choices || []).some(function (q) { return q.active && q.label === sl.label; }));
+          if (v) { if (sl && !inSleep) Z.purifier.set(sid, sl.work, sl.value); }
+          else if (inSleep) { if (au2) Z.purifier.set(sid, au2.work, au2.value); else Z.purifier.power(sid, false); }   // v48.5: only out of sleep mode
         })].concat(names(a, x, 13)) });
       } else if (x.key === 'robot:pause') {
-        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.paused, null, function (v) { Z.robot.act(v ? 'pause' : 'start'); })].concat(names(a, x, 13)) });
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.paused, null, function (v) {
+          var st = Z.robot.status();                          // v48.5: only change what is really so ("alles aus" must not start it)
+          if (v && st.cleaning && !st.paused) Z.robot.act('pause'); else if (!v && st.paused) Z.robot.act('start');
+        })].concat(names(a, x, 13)) });
       } else if (x.key.indexOf('music:') === 0 || x.key === 'soundbar') {
         var isSb = x.key === 'soundbar', mid = x.key.slice(6);
         var play = isSb ? !!(d.on && !d.offline) : !!d.playing, vol = d.volume != null ? Math.max(0, Math.min(100, Math.round(+d.volume))) : 0;
@@ -438,7 +444,10 @@
           if (v) { if (!(Z.sleep && Z.sleep.on())) Z.sleep.step(); } else if (N && N.setAlarm) N.setAlarm('sleep', 0);
         })].concat(names(a, x, 13)) });
       } else if (x.key === 'robot') {
-        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.cleaning, null, function (v) { robotRoom = null; Z.robot.act(v ? 'start' : 'home'); })].concat(names(a, x, 13)) });
+        svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.cleaning, null, function (v) {
+          var st = Z.robot.status();
+          if (v) { if (!st.cleaning) { robotRoom = null; Z.robot.act('start'); } } else if (st.cleaning || st.paused) { robotRoom = null; Z.robot.act('home'); }
+        })].concat(names(a, x, 13)) });
         if (d.battery != null) svc.push({ iid: 20, type: '96', characteristics: [
           ch(a, 21, '68', 'uint8', R, Math.max(0, Math.min(100, +d.battery)), { minValue: 0, maxValue: 100, unit: 'percentage' }),
           ch(a, 22, '8F', 'uint8', R, d.docked && d.battery < 100 ? 1 : 0, { minValue: 0, maxValue: 2 }),
@@ -446,7 +455,8 @@
       } else if (x.key.indexOf('robot:room:') === 0) {
         var seg = +x.key.slice(11), busy = !!(d.robot.cleaning && robotRoom === seg);
         svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, busy, null, function (v) {
-          if (v) { robotRoom = seg; Z.robot.clean([seg], 1); } else { robotRoom = null; Z.robot.act('home'); }
+          if (v) { robotRoom = seg; Z.robot.clean([seg], 1); }
+          else if (robotRoom === seg && Z.robot.status().cleaning) { robotRoom = null; Z.robot.act('home'); }   // only if it cleans this room
         })].concat(names(a, x, 13)) });
       } else return;
       acc.push({ aid: a, services: svc });
