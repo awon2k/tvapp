@@ -101,6 +101,9 @@
       grid.appendChild(rs);
     }
 
+    // v47: the air purifier and the radiators (devcards.js)
+    if (Z.devSections) Z.devSections(grid, tile, refreshSoon, section);
+
     // small switches in one row of round buttons, like on a phone
     var qs = Z.el('div', 'cc-quick wide');
     var q = function (key, ic, name, sub, active, run) {
