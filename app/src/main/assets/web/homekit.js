@@ -273,8 +273,13 @@
     if (isSolo) { var la = Z.load('hapSoloAids', {}) || {}; c.aids = la.aids || {}; c.next = la.next || 2; }
     handlers = {}; labels = {};
     var acc = [], vals = [];
+    var keyOfAid = {};
+    if (!sticky) sticky = Z.load(isSolo ? 'hapSoloSticky' : 'hapSticky', {}) || {};
     function aidOf(key) {
+      // v48.7: a number Home already knows comes back (e.g. the other TV wrote an older copy of the settings)
+      if (!c.aids[key] && sticky[key] && sticky[key].acc && !Object.keys(c.aids).some(function (k) { return c.aids[k] === sticky[key].acc.aid; })) { c.aids[key] = sticky[key].acc.aid; c.next = Math.max(c.next, c.aids[key] + 1); changed = true; }
       if (!c.aids[key]) { c.aids[key] = c.next++; changed = true; }
+      keyOfAid[c.aids[key]] = key;
       return c.aids[key];
     }
     ch = function (a, iid, type, format, perms, value, extra, onWrite) {
@@ -465,10 +470,35 @@
       if (isSolo) Z.save('hapSoloAids', { aids: c.aids, next: c.next });
       else saveCfg(Object.assign(Z.load('hapCfg', {}) || {}, { aids: c.aids, next: c.next }));
     }
+    // v48.7: a device that is only missing for a while (its app still loading after a start, offline, asleep) stays in Home as
+    // it was – Home would delete it and forget its room. It goes only when hidden on the phone, deleted, or gone for 2 days.
+    var now = Date.now(), keys = {}, stickyKey = isSolo ? 'hapSoloSticky' : 'hapSticky', dirtySticky = false;
+    list.forEach(function (x) { keys[x.key] = true; });
+    if (!sticky) sticky = Z.load(stickyKey, {}) || {};
+    acc.forEach(function (o) {
+      var k = keyOfAid[o.aid];
+      if (!k) return;
+      var was = sticky[k];
+      if (!was || now - was.seen > 3600000 || was.sig !== shapeOf(o)) dirtySticky = true;
+      sticky[k] = { seen: now, acc: o, sig: shapeOf(o) };
+    });
+    Object.keys(sticky).forEach(function (k) {
+      if (keys[k]) return;
+      var gone = c.hidden[k] === true || (k.indexOf('cmd:') === 0 && !c.cmds.some(function (x) { return 'cmd:' + x.id === k; }))
+        || (isSolo && !LOCAL.test(k)) || now - sticky[k].seen > 2 * 86400000 || !c.aids[k] || c.aids[k] !== sticky[k].acc.aid;
+      if (gone) { delete sticky[k]; dirtySticky = true; return; }
+      var o = sticky[k].acc;
+      acc.push(o);
+      o.services.forEach(function (sv) { sv.characteristics.forEach(function (q) { if (q.perms.indexOf('pr') >= 0) vals.push(o.aid + '.' + q.iid + '=' + JSON.stringify(q.value)); }); });
+    });
+    if (dirtySticky) Z.save(stickyKey, sticky);
+    acc.sort(function (p1, p2) { return p1.aid - p2.aid; });
     var doc = JSON.stringify({ accessories: acc });
     var shape = doc.replace(/"value":("(?:[^"\\]|\\.)*"|[^,}\]]*)/g, '');
-    return { doc: doc, sig: hash(shape + '|' + list.map(function (x) { return x.name; }).join('|')), values: vals.join('\n'), count: acc.length - 1 };
+    return { doc: doc, sig: hash(shape), values: vals.join('\n'), count: acc.length - 1 };
   }
+  var sticky = null;
+  function shapeOf(o) { return hash(JSON.stringify(o).replace(/"value":("(?:[^"\\]|\\.)*"|[^,}\]]*)/g, '')); }
   function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(16) + '.' + s.length; }
 
   // ------------------------------------------------------------ what Home switches
@@ -575,8 +605,17 @@
   var last = '', lastInfo = null;
   function bridgeName() { return solo() ? clean('TV2K ' + (Z.state.room || 'Fernseher')) : 'TV2K'; }
   var lastPush = 0;
+  var loadedAt = Date.now(), settleSig = '', settleN = 0;
+  function settled() {                                           // v48.7: after a start, the device apps load one by one
+    if (Date.now() - loadedAt > 90000) return true;
+    var sig = devices().map(function (x) { return x.key; }).join('|');
+    if (sig === settleSig) settleN++; else { settleSig = sig; settleN = 0; }
+    return settleN >= 4 && Date.now() - loadedAt > 25000;
+  }
+  var isSettled = false;
   function push() {
     if (!running()) return;
+    if (!isSettled) { if (!settled()) return; isSettled = true; }
     lastPush = Date.now();
     var m = build(), key = m.sig + '|' + m.values;
     if (key === last) return;
