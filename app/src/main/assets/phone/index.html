@@ -1938,7 +1938,7 @@ body.typing .tabbar { display: none; }
   }
   /** v39: everything the Roborock app shows and sets – battery, rooms with passes, suction, mopping, care, history, quiet hours, voice. */
   var rbNaming = false;
-  var rbPick = {}, rbRepeat = 1, rbOpenAt = 0;
+  var rbPick = {}, rbRepeat = 1, rbOpenAt = 0, rbNew = null;   // v49.1 rbNew: the schedule being made
   var RB_FANS = [[101, 'Leise'], [102, 'Ausgewogen'], [103, 'Turbo'], [104, 'Max']], RB_WATER = [[200, 'Aus'], [201, 'Wenig'], [202, 'Mittel'], [203, 'Viel']];
   function robotSheet() {
     var body = $('devBody'), rb = snap.robot || {}, more = rb.more || {};
@@ -2029,7 +2029,75 @@ body.typing .tabbar { display: none; }
         body.appendChild(r);
       });
     }
+    // v49.1: the Roborock app's schedules – on the robot, so the app shows the same; on/off, delete, new
+    if (more.timers) {
+      body.appendChild(el('div', 'lbl', 'Zeitpläne'));
+      if (!more.timers.length) body.appendChild(el('div', 'note', 'Keine Zeitpläne auf dem Roboter.'));
+      more.timers.forEach(function (t) {
+        var r = el('div', 'drow rbtimer', '<span><b style="font-weight:600"></b><small style="display:block;color:var(--c3);font-size:13px"></small></span>');
+        r.querySelector('b').textContent = t.text.split(' · ')[0];
+        r.querySelector('small').textContent = t.text.split(' · ').slice(1).join(' · ') + (t.fan ? ' · ' + t.fan : '');
+        var del = el('button', 'linkbtn', 'Löschen'); del.style.marginRight = '10px';
+        del.onclick = function () { if (!confirm('Zeitplan ' + t.text + ' löschen? Auch in der Roborock-App.')) return; buzz(); more.timers = more.timers.filter(function (x) { return x !== t; }); act({ a: 'robot.timerdel', id: t.id }); robotSheet(); };
+        var sw = el('button', 'switch' + (t.on ? ' on' : ''));
+        sw.onclick = function () { buzz(); t.on = !t.on; sw.classList.toggle('on', t.on); act({ a: 'robot.timer', id: t.id, on: t.on }); };
+        r.appendChild(del); r.appendChild(sw); body.appendChild(r);
+      });
+      if (!rbNew) {
+        var add = el('button', 'btn wide', '+ Zeitplan'); add.style.marginTop = '8px';
+        add.onclick = function () { buzz(); rbNew = { time: '10:00', days: {}, rooms: {}, fan: rb.fanCode || 102 }; robotSheet(); };
+        body.appendChild(add);
+      } else {
+        var box = el('div', 'card', ''); box.style.padding = '14px'; box.style.marginTop = '8px';
+        var tm = el('input'); tm.type = 'time'; tm.value = rbNew.time; tm.className = 'field'; tm.onchange = function () { rbNew.time = tm.value; };
+        box.appendChild(tm);
+        var dc = el('div', 'rbrooms'); dc.style.marginTop = '10px';
+        [[1, 'Mo'], [2, 'Di'], [3, 'Mi'], [4, 'Do'], [5, 'Fr'], [6, 'Sa'], [0, 'So']].forEach(function (d) {
+          var b = el('button', 'chip' + (rbNew.days[d[0]] ? ' on' : ''), d[1]);
+          b.onclick = function () { buzz(); if (rbNew.days[d[0]]) delete rbNew.days[d[0]]; else rbNew.days[d[0]] = 1; robotSheet(); };
+          dc.appendChild(b);
+        });
+        box.appendChild(dc);
+        box.appendChild(el('div', 'note', Object.keys(rbNew.days).length ? '' : 'Kein Tag gewählt: täglich.'));
+        if (rb.rooms && rb.rooms.length) {
+          var rr = el('div', 'rbrooms'); rr.style.marginTop = '6px';
+          rb.rooms.forEach(function (room) {
+            var b = el('button', 'chip' + (rbNew.rooms[room.seg] ? ' on' : '')); b.textContent = room.name;
+            b.onclick = function () { buzz(); if (rbNew.rooms[room.seg]) delete rbNew.rooms[room.seg]; else rbNew.rooms[room.seg] = 1; robotSheet(); };
+            rr.appendChild(b);
+          });
+          box.appendChild(rr);
+          box.appendChild(el('div', 'note', Object.keys(rbNew.rooms).length ? '' : 'Kein Raum gewählt: ganze Wohnung.'));
+        }
+        box.appendChild(seg(RB_FANS, rbNew.fan, function (c) { rbNew.fan = c; robotSheet(); }));
+        var rowB = el('div', 'rbrow'); rowB.style.marginTop = '10px';
+        var ok = el('button', 'btn primary', 'Anlegen'), no = el('button', 'btn', 'Abbrechen');
+        ok.onclick = function () {
+          var hm = String(tm.value || rbNew.time).split(':').map(Number);
+          buzz(); busy(3000);
+          act({ a: 'robot.timeradd', time: hm, days: Object.keys(rbNew.days).map(Number), rooms: Object.keys(rbNew.rooms).map(Number), fan: rbNew.fan });
+          rbNew = null; toast('Zeitplan wird angelegt …'); setTimeout(pollSnap, 2500); robotSheet();
+        };
+        no.onclick = function () { rbNew = null; robotSheet(); };
+        rowB.appendChild(ok); rowB.appendChild(no); box.appendChild(rowB);
+        body.appendChild(box);
+      }
+    }
     body.appendChild(el('div', 'lbl', 'Einstellungen'));
+    function rbSwitch(label, note, on, run) {
+      var r = el('div', 'drow', '<span></span>');
+      r.querySelector('span').textContent = label;
+      if (note) r.querySelector('span').appendChild(el('small', '', note)).style.cssText = 'display:block;color:var(--c3);font-size:13px';
+      var sw = el('button', 'switch' + (on ? ' on' : ''));
+      sw.onclick = function () { buzz(); on = !on; sw.classList.toggle('on', on); run(on); };
+      r.appendChild(sw); body.appendChild(r);
+    }
+    if (more.carpet) rbSwitch('Teppich-Boost', 'Volle Saugkraft auf Teppich', more.carpet.on, function (on) { more.carpet.on = on; act({ a: 'robot.carpet', on: on }); });
+    if (more.childLock != null) rbSwitch('Kindersicherung', 'Tasten am Roboter gesperrt', more.childLock, function (on) { more.childLock = on; act({ a: 'robot.lock', on: on }); });
+    if (more.mopMode) {
+      body.appendChild(el('div', 'drow', '<span>Wischroute</span>'));
+      body.appendChild(seg([[300, 'Standard'], [301, 'Gründlich'], [303, 'Gründlich+'], [304, 'Schnell']], more.mopMode, function (c) { more.mopMode = c; act({ a: 'robot.mop', code: c }); robotSheet(); }));
+    }
     var dnd = more.dnd || { on: !!rb.dnd, from: [22, 0], to: [8, 0] };
     var p2 = function (t) { return t[0] + ':' + ('0' + t[1]).slice(-2); };
     var dr = el('div', 'drow', '<span>Nicht stören<small style="display:block;color:var(--c3);font-size:13px">' + p2(dnd.from) + '–' + p2(dnd.to) + '</small></span>');

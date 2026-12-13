@@ -137,8 +137,15 @@
       function () { busy = false; });
   }
 
+  /** v49.1: the Roborock app's no-go zones, no-mop zones and invisible walls, on the plan (once the map is fitted). */
+  function zones() {
+    if (!fit || !map) return null;
+    var pts = function (a) { var out = []; for (var i = 0; i + 1 < a.length; i += 2) out.push(apply(fit, a[i], a[i + 1])); return out; };
+    return { nogo: (map.nogo || []).map(pts), nomop: (map.nomop || []).map(pts), walls: (map.walls || []).map(pts) };
+  }
+
   Z.robotMap = {
-    once: once,
+    once: once, zones: zones,
     nameOf: function (seg) { var p = fit && fit.pairs && fit.pairs.filter(function (x) { return x[0] === +seg; })[0]; return p ? p[1] : ''; },
     areaOf: function (seg) { var r = map && map.rooms && map.rooms[seg]; return r ? Math.round(r[6] * .0025) : 0; },
     /** {at: [x, y] on the plan, trail: [[x, y]…], fit} while the real position is known – else null. */

@@ -324,7 +324,11 @@ final class Roborock {
     private static final java.util.Set<String> RAW = new java.util.HashSet<>(java.util.Arrays.asList(
             "get_consumable", "reset_consumable", "get_clean_summary", "get_clean_record", "get_dnd_timer", "set_dnd_timer", "close_dnd_timer",
             "get_sound_volume", "change_sound_volume", "test_sound_volume", "get_water_box_custom_mode", "set_water_box_custom_mode",
-            "set_custom_mode", "get_child_lock_status", "set_child_lock_status", "get_carpet_mode", "set_carpet_mode", "get_status"));
+            "set_custom_mode", "get_child_lock_status", "set_child_lock_status", "get_carpet_mode", "set_carpet_mode", "get_status",
+            // v49.1: the Roborock app's schedules (on the robot), mop route, carpet handling
+            "get_timer", "set_timer", "upd_timer", "del_timer", "get_server_timer", "upd_server_timer", "del_server_timer",
+            "get_mop_mode", "set_mop_mode", "get_carpet_clean_mode", "set_carpet_clean_mode"));
+    private static final java.util.Set<String> LOGGED = new java.util.HashSet<>();
 
     static String command(Context c, String what, String arg) throws Exception { return command(c, what, arg, null); }
     static String command(Context c, String what, String arg, String extra) throws Exception {
@@ -358,7 +362,13 @@ final class Roborock {
                 String p = extra == null || extra.isEmpty() ? null : extra;
                 if (p != null && !(p.startsWith("[") || p.startsWith("{"))) throw new IOException("Parameter");
                 if (p != null) new JSONArray(p.startsWith("[") ? p : "[" + p + "]");   // must be valid JSON
-                return call(c, arg, p);
+                if ("set_timer".equals(arg) && (p == null || !p.contains("start_clean"))) throw new IOException("Zeitplan: nur Saugen");   // v49.1
+                String r = call(c, arg, p);
+                if ((arg.equals("get_timer") || arg.equals("get_server_timer")) && LOGGED.add(arg + r.length() / 40)) {   // v49.1: the format, once – no secrets in it
+                    EventLog.add(c, "Roboter-Zeitpläne (" + arg + "): " + (r.length() > 260 ? r.substring(0, 260) + " …" : r));
+                }
+                if (arg.startsWith("set_") || arg.startsWith("upd_") || arg.startsWith("del_")) EventLog.add(c, "Roboter: " + arg + " " + (p == null ? "" : p.length() > 160 ? p.substring(0, 160) + " …" : p) + " → " + (r.length() > 60 ? r.substring(0, 60) : r));
+                return r;
             }
             default: throw new IOException("Unbekannt: " + what);
         }

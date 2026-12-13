@@ -25,7 +25,7 @@
   var rooms = [], busy = false, lastAt = 0, timer = null;
 
   function call(what, arg, extra) {
-    if (DEMO) return Promise.resolve(demo(what, arg, extra));
+    if (DEMO) { try { return Promise.resolve(demo(what, arg, extra)); } catch (e) { return Promise.reject(e); } }
     return Z.nativeAsync('robot', what, arg == null ? '' : String(arg), extra == null ? '' : String(extra));
   }
 
@@ -148,7 +148,9 @@
 
   // ------------------------------------------------------------ a pretend robot for ?demo
   var D = { signedIn: true, name: 'Roborock S5 Max', product: 'Roborock S5 Max', ip: '192.168.1.77', online: true,
-    status: { state: 8, battery: 87, clean_area: 0, clean_time: 0, error_code: 0, fan_power: 102, water_box_status: 1, dnd_enabled: 1 } };
+    status: { state: 8, battery: 87, clean_area: 0, clean_time: 0, error_code: 0, fan_power: 102, water_box_status: 1, dnd_enabled: 1 },
+    timers: [['1733000000000', 'on', ['0 10 * * 1,3,5', ['start_clean', { segments: '16,19', repeat: 1, fan_power: 102, water_box_mode: 202 }]]],
+      ['1733000000001', 'off', ['30 14 * * 6', ['start_clean', { segments: '0', repeat: 1, fan_power: 103, water_box_mode: 200 }]]]], carpet: 1, lock: 0 };
   function demo(what, arg, extra) {
     var s = D.status;
     if (what === 'cmd') {
@@ -160,7 +162,16 @@
     if (what === 'raw') {
       var R = { get_consumable: [{ main_brush_work_time: 610000, side_brush_work_time: 610000, filter_work_time: 610000, sensor_dirty_time: 90000 }],
         get_clean_summary: [540000, 1210000000, 42, [1733650000, 1733560000, 1733390000]], get_clean_record: [[1733650000, 1733652300, 2280, 42000000, 0, 1]],
-        get_dnd_timer: [{ start_hour: 22, start_minute: 0, end_hour: 8, end_minute: 0, enabled: 1 }], get_sound_volume: [70], get_water_box_custom_mode: [202] };
+        get_dnd_timer: [{ start_hour: 22, start_minute: 0, end_hour: 8, end_minute: 0, enabled: 1 }], get_sound_volume: [70], get_water_box_custom_mode: [202],
+        get_timer: D.timers, get_carpet_mode: [{ enable: D.carpet, current_integral: 450, current_high: 500, current_low: 400, stall_time: 10 }],
+        get_child_lock_status: { lock_status: D.lock } };
+      if (arg === 'get_mop_mode' || arg === 'get_carpet_clean_mode') throw new Error('unknown_method');   // like an S5 Max
+      var X = extra ? JSON.parse(extra) : null;
+      if (arg === 'set_timer') D.timers.push([X[0][0], 'on', X[0][1]]);
+      if (arg === 'upd_timer') D.timers.forEach(function (t) { if (t[0] === X[0]) t[1] = X[1]; });
+      if (arg === 'del_timer') D.timers = D.timers.filter(function (t) { return t[0] !== X[0]; });
+      if (arg === 'set_carpet_mode') D.carpet = X[0].enable;
+      if (arg === 'set_child_lock_status') D.lock = X.lock_status;
       if (arg === 'set_custom_mode') s.fan_power = JSON.parse(extra)[0];
       return JSON.stringify(R[arg] || ['ok']);
     }
@@ -184,6 +195,10 @@
     var lr = g.rooms[0], t = (Date.now() - demoT0) / 1000, lane = Math.floor(t / 6) % 5, k = (t % 6) / 6;
     var x = lr.x + 70 + (lane % 2 ? 1 - k : k) * (lr.w - 140), y = lr.y + 80 + lane * (lr.h - 160) / 4;
     out.robot = T(x, y).concat([90]);
+    var k1 = g.rooms.filter(function (r) { return r.id === 'kitchen'; })[0] || lr, z0 = T(k1.x + 20, k1.y + 20), z1 = T(k1.x + 120, k1.y + 90);   // v49.1: a no-go zone and a wall, as the app draws them
+    out.nogo = [[z0[0], z0[1], z1[0], z0[1], z1[0], z1[1], z0[0], z1[1]]];
+    var w0 = T(lr.x + lr.w - 60, lr.y + 40), w1 = T(lr.x + lr.w - 60, lr.y + 200);
+    out.walls = [[w0[0], w0[1], w1[0], w1[1]]];
     demoPath.push(out.robot.slice(0, 2)); if (demoPath.length > 400) demoPath.shift();
     out.path = demoPath.slice();
     out.room = 16;
@@ -211,7 +226,7 @@
       raw('get_clean_summary').then(function (r) {
         var sum = Array.isArray(r) ? { clean_time: r[0], clean_area: r[1], clean_count: r[2], records: r[3] } : (r || {});
         more.total = { hours: Math.round((+sum.clean_time || 0) / 3600), area: Math.round((+sum.clean_area || 0) / 1e6), count: +sum.clean_count || 0 };
-        var ids = (sum.records || []).slice(0, 3);
+        var ids = (sum.records || []).slice(0, 10);                          // v49.1: the last ten, like the app's history
         return Promise.all(ids.map(function (id) {
           return raw('get_clean_record', [id]).then(function (rr) {
             var e = first(rr);
@@ -222,13 +237,81 @@
       }),
       raw('get_dnd_timer').then(function (r) { var d = first(r) || {}; more.dnd = { on: +d.enabled === 1, from: [+d.start_hour || 22, +d.start_minute || 0], to: [+d.end_hour || 8, +d.end_minute || 0] }; }),
       raw('get_sound_volume').then(function (r) { more.volume = +first(r); }),
-      raw('get_water_box_custom_mode').then(function (r) { var w = first(r); more.water = +(w && w.water_box_mode != null ? w.water_box_mode : w); })
+      raw('get_water_box_custom_mode').then(function (r) { var w = first(r); more.water = +(w && w.water_box_mode != null ? w.water_box_mode : w); }),
+      // v49.1: what else the Roborock app sets – each only where this robot answers (an S5 Max has no mop route)
+      raw('get_timer').then(function (r) { more.timersRaw = r; more.timers = timers(r, 'robot'); }),
+      raw('get_carpet_mode').then(function (r) { var c = first(r); if (c && c.enable != null) more.carpet = { on: +c.enable === 1, raw: c }; }),
+      raw('get_child_lock_status').then(function (r) { var c = first(r); if (c && c.lock_status != null) more.childLock = +c.lock_status === 1; }),
+      raw('get_mop_mode').then(function (r) { var m = +first(r); if (m >= 300 && m < 400) more.mopMode = m; }),
+      raw('get_carpet_clean_mode').then(function (r) { var c = first(r); var m = c && c.carpet_clean_mode != null ? +c.carpet_clean_mode : null; if (m != null) more.carpetClean = m; })
     ].map(function (p) { return p.catch(function () { }); });
     return Promise.all(jobs).then(function () { more.at = Date.now(); render(); return more; });
   }
   function setting(method, params, done, say) {
     return raw(method, params).then(function () { if (say) Z.toast(say); if (done) done(); more.at = 0; setTimeout(function () { refresh(); details(true); }, 900); },
       function (e) { Z.toast('Saugroboter: ' + (e && e.message || e)); });
+  }
+
+  // ------------------------------------------------------------ v49.1: the Roborock app's schedules (stored on the robot)
+  // get_timer: [[id, 'on'|'off', [cron, [action, params]]], …] – params: '' (whole home), a number, or {segments: '16,17', fan_power, water_box_mode, repeat, …}
+  var DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  function cronDays(f) {                                              // '1,3,5' · '1-5' · '*' → [1,3,5] (0 = Sunday) or null (every day)
+    if (!f || f === '*') return null;
+    var out = [];
+    String(f).split(',').forEach(function (p) {
+      var m = /^(\d)-(\d)$/.exec(p);
+      if (m) for (var d = +m[1]; d <= +m[2]; d++) out.push(d % 7); else if (/^\d$/.test(p)) out.push(+p % 7);
+    });
+    out = out.filter(function (d, i) { return out.indexOf(d) === i; }).sort();
+    return out.length === 7 ? null : out;
+  }
+  function timers(r, src) {
+    var list = Array.isArray(r) ? r : [];
+    if (list.length === 1 && Array.isArray(list[0]) && Array.isArray(list[0][0])) list = list[0];
+    return list.map(function (t) {
+      if (!Array.isArray(t) || t.length < 3 || !Array.isArray(t[2])) return null;
+      var cron = String(t[2][0] || '').trim().split(/\s+/), job = Array.isArray(t[2][1]) ? t[2][1] : [], p = job[1];
+      if (cron.length < 5) return null;
+      if (typeof p === 'string' && p.charAt(0) === '{') { try { p = JSON.parse(p); } catch (e) { /* as it is */ } }
+      var segs = p && typeof p === 'object' && p.segments != null ? String(p.segments).split(',').map(Number).filter(function (n) { return n > 0; }) : [];
+      var days = cronDays(cron[4]), once = cron[2] !== '*' && cron[3] !== '*';
+      var names = segs.map(function (n) { var r = rooms.filter(function (x) { return x.seg === n; })[0]; return r ? r.name : 'Raum ' + n; });
+      var hm = [+cron[1] || 0, +cron[0] || 0];
+      return {
+        id: String(t[0]), on: t[1] === 'on', src: src, action: job[0] || '', time: hm, days: days, once: once,
+        rooms: segs.length ? segs : null, roomNames: names,
+        fan: p && typeof p === 'object' && p.fan_power ? FAN[+p.fan_power] || '' : '', water: p && typeof p === 'object' ? +p.water_box_mode || 0 : 0,
+        repeat: p && typeof p === 'object' ? +p.repeat || 1 : 1,
+        text: pad(hm) + ' · ' + (once ? 'einmal am ' + cron[2] + '.' + cron[3] + '.' : !days ? 'täglich' : days.join() === '1,2,3,4,5' ? 'Mo–Fr' : days.join() === '0,6' ? 'Sa + So' : days.map(function (d) { return DAYS[d]; }).join(', ')) +
+          ' · ' + (names.length ? names.join(', ') : 'ganze Wohnung'),
+        params: p
+      };
+    }).filter(Boolean).sort(function (a, b) { return a.time[0] * 60 + a.time[1] - b.time[0] * 60 - b.time[1]; });
+  }
+  /** A new schedule {time: [h, m], days: [1, 3] | null, rooms: [16] | null, fan, water, repeat} – in the form of the
+   * robot's own timers if it has any (so the Roborock app reads it like its own), else the documented one. */
+  function addTimer(o) {
+    var h = Math.max(0, Math.min(23, +o.time[0] || 0)), m = Math.max(0, Math.min(59, +o.time[1] || 0));
+    var days = o.days && o.days.length && o.days.length < 7 ? o.days.slice().sort().join(',') : '*';
+    var cron = m + ' ' + h + ' * * ' + days, like = (more.timers || []).filter(function (t) { return t.action === 'start_clean'; })[0];
+    var p;
+    if (like && like.params && typeof like.params === 'object') {
+      p = Object.assign({}, like.params);
+      p.segments = o.rooms && o.rooms.length ? o.rooms.join(',') : '0';
+      if (o.fan) p.fan_power = +o.fan; if (o.water) p.water_box_mode = +o.water; if (o.repeat) p.repeat = +o.repeat;
+      if (typeof like.params === 'string') p = JSON.stringify(p);
+    } else if (like && !o.rooms) p = like.params;                    // the robot's timers are whole-home only ('' or a number): the same
+    else p = { segments: o.rooms && o.rooms.length ? o.rooms.join(',') : '0', repeat: +o.repeat || 1, fan_power: +o.fan || +(info.status || {}).fan_power || 102,
+      water_box_mode: +o.water || more.water || 202 };
+    var id = String(Date.now());
+    return raw('set_timer', [[id, [cron, ['start_clean', p]]]]).then(function (r) {
+      if (first(r) !== 'ok' && !(Array.isArray(r) && r.indexOf('ok') >= 0)) throw new Error(JSON.stringify(r));
+      Z.toast('Zeitplan angelegt: ' + pad([h, m]));
+      more.at = 0; return details(true);
+    }, function (e) {
+      if (o.rooms || like) throw e;
+      return raw('set_timer', [[id, [cron, ['start_clean', '']]]]).then(function () { Z.toast('Zeitplan angelegt: ' + pad([h, m])); more.at = 0; return details(true); });   // older firmware: whole home only
+    }).catch(function (e) { Z.toast('Zeitplan: ging nicht (' + (e && e.message || e) + ')'); });
   }
   var ext = {
     details: function () { return more; }, loadDetails: details, fans: FANS, waters: WATER,
@@ -242,6 +325,26 @@
       return setting('set_dnd_timer', [from[0], from[1], to[0], to[1]], null, 'Nicht stören: ' + pad(from) + '–' + pad(to));
     },
     resetCare: function (key) { return setting('reset_consumable', [key], null, 'Zurückgesetzt'); },
+    // v49.1: schedules, carpet, child lock, mop route – written back to the robot, the Roborock app shows the same
+    timers: function () { return more.timers || []; },
+    addTimer: addTimer,
+    setTimer: function (id, on) {
+      var t = (more.timers || []).filter(function (x) { return x.id === String(id); })[0];
+      if (t) { t.on = !!on; render(); }
+      return setting('upd_timer', [String(id), on ? 'on' : 'off'], null, 'Zeitplan ' + (t ? pad(t.time) + ' ' : '') + (on ? 'an' : 'aus'));
+    },
+    delTimer: function (id) {
+      more.timers = (more.timers || []).filter(function (x) { return x.id !== String(id); }); render();
+      return setting('del_timer', [String(id)], null, 'Zeitplan gelöscht');
+    },
+    setCarpet: function (on) {
+      var c = Object.assign({ current_integral: 450, current_high: 500, current_low: 400, stall_time: 10 }, (more.carpet || {}).raw || {}, { enable: on ? 1 : 0 });
+      more.carpet = { on: !!on, raw: c }; render();
+      return setting('set_carpet_mode', [c], null, 'Teppich-Boost ' + (on ? 'an' : 'aus'));
+    },
+    setChildLock: function (on) { more.childLock = !!on; render(); return setting('set_child_lock_status', { lock_status: on ? 1 : 0 }, null, 'Kindersicherung ' + (on ? 'an' : 'aus')); },
+    mopModes: [[300, 'Standard'], [301, 'Gründlich'], [303, 'Gründlich+'], [304, 'Schnell']],
+    setMopMode: function (code) { more.mopMode = +code; render(); return setting('set_mop_mode', [+code], null, 'Wischroute geändert'); },
     clean: function (segs, repeat) {
       target = (rooms.filter(function (r) { return segs && segs.indexOf(r.seg) >= 0; })[0] || {}).name || null;   // v40.1: for the plan
       if (!segs || !segs.length) return act('start');

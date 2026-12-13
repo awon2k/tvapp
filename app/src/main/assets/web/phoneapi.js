@@ -28,7 +28,7 @@
       timer: Z.kitchenTimer ? { on: Z.kitchenTimer.on(), text: Z.kitchenTimer.text() } : null,
       dim: Z.dim ? Z.dim.text() : '',
       soundbar: Z.soundbar ? Z.soundbar.status() : null,
-      robot: Z.robot ? Object.assign(Z.robot.status(), { msg: robotMsg, more: Z.robot.details ? Z.robot.details() : null }) : null,   // v39: care, history, quiet hours …
+      robot: Z.robot ? Object.assign(Z.robot.status(), { msg: robotMsg, more: Z.robot.details ? Z.robot.details() : null, zones: Z.robotMap && Z.robotMap.zones ? Z.robotMap.zones() : null }) : null,   // v49.1: + no-go zones on the plan   // v39: care, history, quiet hours …
       spotify: Z.spotify ? Z.spotify.info() : null,
       ton: Z.ton ? Z.ton.rooms() : null,
       guestWifi: (Z.load('guestWifi', null) || {}).ssid || '',     // the password stays on the TV
@@ -113,6 +113,17 @@
     'strip.move': function (a) { if (Z.lightStrip) Z.lightStrip.move(String(a.id), a.dir < 0 ? -1 : 1); publish(); },
     'robot.name': function (a) { Z.robot.rename(+a.seg, String(a.name || '')); publish(); },          // v40.3: own room name ('' = back to Roborock's)
     'robot.reset': function (a) { Z.robot.resetCare(String(a.key || '')).then(publish); },
+    // v49.1: the Roborock app's schedules and settings, written back to the robot
+    'robot.timer': function (a) { Z.robot.setTimer(String(a.id || ''), !!a.on).then(publish); },
+    'robot.timerdel': function (a) { Z.robot.delTimer(String(a.id || '')).then(publish); },
+    'robot.timeradd': function (a) {
+      var t = Array.isArray(a.time) ? a.time.map(Number) : [9, 0], days = Array.isArray(a.days) ? a.days.map(Number).filter(function (d) { return d >= 0 && d <= 6; }) : null;
+      var rooms = Array.isArray(a.rooms) ? a.rooms.map(Number).filter(function (n) { return n > 0; }) : null;
+      Z.robot.addTimer({ time: t, days: days && days.length ? days : null, rooms: rooms && rooms.length ? rooms : null, fan: +a.fan || 0, water: +a.water || 0, repeat: +a.repeat || 1 }).then(publish);
+    },
+    'robot.carpet': function (a) { Z.robot.setCarpet(!!a.on).then(publish); },
+    'robot.lock': function (a) { Z.robot.setChildLock(!!a.on).then(publish); },
+    'robot.mop': function (a) { Z.robot.setMopMode(+a.code).then(publish); },
     'robot.code': function (a) { robotStep(Z.robot.code(String(a.email || '')), 'Code ist unterwegs – E-Mail prüfen'); },
     'robot.login': function (a) { robotStep(Z.robot.login(String(a.code || '')), 'Verbunden'); },
     'robot.find': function () { robotStep(Z.robot.find(), ''); },
