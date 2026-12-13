@@ -2226,6 +2226,14 @@ body.typing .tabbar { display: none; }
   // v37.6 Ton: one card per room, from the TV (this TV with its soundbar, Sonos, other Spotify devices)
   function renderRooms(box, list) {
     list.innerHTML = '';
+    if (snap.phoneSource) {                                              // v49.2: what plays from the iPhone – AirPlay is unmistakable
+      var ps = snap.phoneSource, pc = el('div', 'card', '');
+      pc.style.padding = '14px'; pc.style.marginBottom = '10px';
+      pc.appendChild(el('div', 'lbl', 'Vom iPhone'));
+      var pb = el('div', ''); pb.textContent = (ps.title || 'Spotify') + (ps.artist ? ' – ' + ps.artist : ''); pb.style.fontWeight = '600'; pc.appendChild(pb);
+      var pn = el('div', 'note'); pn.textContent = ps.text; pc.appendChild(pn);
+      box.appendChild(pc);
+    }
     snap.ton.forEach(function (r) {
       function t(what, value) { act({ a: 'ton', id: r.id, what: what, value: value }); }
       var c = playerCard(r.name + (r.here ? ' · hier' : '') + ' · ' + r.dev + (r.extra ? ' · ' + r.extra : ''), r.title || (r.playing ? 'Läuft' : 'Ruhig'), r.artist, r.art, r.playing,
@@ -2240,12 +2248,21 @@ body.typing .tabbar { display: none; }
       }
       if (!r.spotifyOnly) { var mu = el('button', 'btn', r.muted ? 'Ton an' : 'Stumm'); mu.onclick = function () { buzz(); t('mute'); }; row.appendChild(mu); }
       if (r.power != null) { var pw = el('button', 'btn' + (r.power ? '' : ' primary'), r.power ? 'Soundbar aus' : 'Soundbar an'); pw.onclick = function () { buzz(); t('power'); }; row.appendChild(pw); }
+      if (r.howText) { var hw = el('div', 'note'); hw.textContent = 'Spielt über: ' + r.howText; c.appendChild(hw); }   // v49.2
+      if (r.warn) { var wn = el('div', 'note'); wn.textContent = r.warn; wn.style.color = 'var(--coral)'; c.appendChild(wn); }
       if (snap.spotify && snap.spotify.linked) {
-        if (r.spotifyActive) row.appendChild(el('span', 'note', 'Spotify spielt hier'));
+        if (r.spotifyActive) row.appendChild(el('span', 'note', r.howText || 'Spotify spielt hier'));
         else { var sp = el('button', 'btn primary', 'Spotify hierher'); sp.onclick = function () { buzz(); busy(2500); t('spotify'); toast('Spotify wechselt zu ' + r.name); }; row.appendChild(sp); }
       }
       if (row.children.length) c.appendChild(row);
       box.appendChild(c);
+    });
+    (snap.speakers || []).filter(function (x) { return x.passive; }).forEach(function (x) {   // v49.2: the HomePod – no state claimed
+      var hc = el('div', 'card', ''); hc.style.padding = '14px'; hc.style.marginTop = '10px';
+      hc.appendChild(el('div', 'lbl', x.room || 'HomePod'));
+      var hb = el('div', ''); hb.textContent = x.name; hb.style.fontWeight = '600'; hc.appendChild(hb);
+      var hn = el('div', 'note'); hn.textContent = x.note; hc.appendChild(hn);
+      box.appendChild(hc);
     });
   }
   // v37.7: what happened on the TV and when – to find out why it slept or the music cut

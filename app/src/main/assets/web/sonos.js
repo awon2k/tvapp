@@ -98,6 +98,8 @@
         i.relAt = Date.now();
         i.radio = /^x-sonosapi-stream|^x-rincon-mp3radio|^aac:|^hls-radio/.test(tag(d, 'TrackURI'));
         if (/^x-sonos-htastream|^x-rincon-stream/.test(tag(d, 'TrackURI'))) { i.title = 'TV / Line-In'; i.artist = ''; i.line = true; } else i.line = false;
+        var tu = tag(d, 'TrackURI');                                          // v49.2: how it plays – AirPlay and Spotify Connect both come as x-sonos-vli
+        i.via = /airplay/i.test(tu) ? 'airplay' : /bluetooth/i.test(tu) ? 'bluetooth' : i.line ? 'line' : /spotify/i.test(tu) ? 'spotify' : tu ? 'sonos' : '';
       }),
       soap(sp.ip, 'RenderingControl', 'GetVolume', I0 + '<Channel>Master</Channel>').then(function (d) { i.volume = +tag(d, 'CurrentVolume'); })
     ];
@@ -417,7 +419,7 @@
   Z.sonos = {
     list: function () {
       return speakers.map(function (sp) { var i = info[sp.ip] || {}; return { ip: sp.ip, room: sp.room, model: sp.model, icon: sp.icon || '', title: i.title || '', artist: i.artist || '', art: i.art || '',
-        playing: i.state === 'PLAYING', volume: i.volume, muted: !!i.muted, battery: i.battery, asleep: !!i.asleep }; });
+        playing: i.state === 'PLAYING', volume: i.volume, muted: !!i.muted, battery: i.battery, asleep: !!i.asleep, via: i.via || '' }; });
     },
     favs: function () { return favs.map(function (f) { return { title: f.title, kind: f.kind, art: f.art }; }); },
     playFav: function (k, ip) { var f = favs[k]; if (!f) return; if (ip) { var sp = speakers.filter(function (x) { return x.ip === ip; })[0]; if (sp) favTarget = sp.room; } playFav(f); },
