@@ -1052,6 +1052,7 @@
       var A3 = function (al, off, z) { return rw.horiz ? P(k, rw.mid + al, off, z) : P(k, off, rw.mid + al, z); };
       var heat = on && !st.off, hc2 = c || HEAT_C, rg = sv('g', {}, gg);
       var looks = (rw.horiz ? P(k, rw.mid, face + rw.n, 0) : P(k, face + rw.n, rw.mid, 0))[2] > (rw.horiz ? P(k, rw.mid, face, 0) : P(k, face, rw.mid, 0))[2];   // its front towards us
+      if (LOWF) looks = true;                                               // v50: a page's plan – the near walls are low, so it shows from behind too
       if (heat && !x.lite) {                                                // warm air: on the floor in front, on the wall above
         var fl2 = sv('g', { transform: x.mtx(0) }, rg), fcx = rw.horiz ? rw.mid : face + rw.n * 40, fcy = rw.horiz ? face + rw.n * 40 : rw.mid;
         sv('ellipse', { cx: f1(fcx), cy: f1(fcy), rx: f1(rw.horiz ? half + 30 : 48), ry: f1(rw.horiz ? 48 : half + 30), fill: x.grad(hc2, .38) }, fl2);

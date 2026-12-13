@@ -53,3 +53,19 @@
 /* lite: no glows, no scaling */
 body.lite .pg-row .ib { box-shadow: none !important; }
 body.lite .pg-btn.focusable:focus, body.lite .pg-chip.focusable:focus { transform: none; }
+
+/* v50: Luft & Temperatur */
+.pg-val { font-size: 1.25rem; font-weight: 300; white-space: nowrap; }
+.pg-big { display: block; font-size: 2.6rem; font-weight: 200; letter-spacing: -.08rem; line-height: 1; }
+.pg-big small { font-size: 1.1rem; color: var(--c3); margin-left: .2rem; }
+.pg-step { display: flex; align-items: center; gap: .6rem; }
+.pg-step .val { font-size: 1.4rem; font-weight: 300; min-width: 4.6rem; text-align: center; }
+.pg-rb { width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .07); border: 1px solid var(--border-hi); }
+.pg-rb .ic { width: 1rem; height: 1rem; }
+.pg-rb.focusable:focus { background: #fff; color: var(--page); border-color: #fff; transform: scale(1.08); }
+.pg-btn.on { background: rgba(107, 155, 245, .25); border-color: rgba(107, 155, 245, .55); }
+.pg-tag { font-family: var(--mono); font-size: .58rem; letter-spacing: .1rem; text-transform: uppercase; padding: .15rem .45rem; border-radius: .35rem; background: rgba(255, 255, 255, .08); color: var(--c2); white-space: nowrap; }
+.pg-tag.good { background: rgba(127, 227, 196, .12); color: #8fe6cb; }
+.pg-bar { height: .32rem; border-radius: 1rem; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.pg-bar i { display: block; height: 100%; border-radius: 1rem; background: var(--accent-text); }
+body.lite .pg-rb.focusable:focus { transform: none; }
