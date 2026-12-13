@@ -1476,7 +1476,16 @@ body.typing .tabbar { display: none; }
     lightsPlan();
     var roomOf = {}, ROOMS = [['living', 'Wohnzimmer'], ['kitchen', 'Küche'], ['bed', 'Schlafzimmer'], ['hall', 'Flur'], ['bath', 'Bad'], ['', 'Ohne Raum']], lastRoom = null;   // v49: by room
     ((snap.plan && snap.plan.places) || []).forEach(function (p) { if (p.mode === 'licht' && p.light) roomOf[p.light] = p.room; });
-    var order = function (l) { var r = roomOf[l.id] || ''; for (var i = 0; i < ROOMS.length; i++) if (ROOMS[i][0] === r) return i; return ROOMS.length; };
+    var order = function (l) { var r = l.room != null ? l.room : roomOf[l.id] || ''; for (var i = 0; i < ROOMS.length; i++) if (ROOMS[i][0] === r) return i; return ROOMS.length; };   // v49.3: its own room first
+    var lh = snap.lightsHome;                                              // v49.3: schedules live in Apple Home – shown, changed in the Home app
+    if (lh) {
+      var hc = el('div', 'card lcard'), hn = el('div', 'note');
+      hc.appendChild(el('div', 'lbl', 'Zeitpläne · Apple Home')).style.marginTop = '0';
+      hn.textContent = lh.note; hc.appendChild(hn);
+      (lh.rules || []).forEach(function (r) { var x = el('div', ''); x.textContent = r.text; x.style.marginTop = '6px'; hc.appendChild(x); });
+      if (!(lh.rules || []).length) { var x0 = el('div', 'note'); x0.textContent = 'Noch keine regelmäßigen Schaltungen von Home gesehen (braucht ein paar Tage).'; x0.style.marginTop = '6px'; hc.appendChild(x0); }
+      list.appendChild(hc);
+    }
     (snap.lights || []).slice().sort(function (a, b) { return order(a) - order(b); }).forEach(function (l) {
       var rn = ROOMS[Math.min(order(l), ROOMS.length - 1)][1];
       if (snap.plan && rn !== lastRoom) { lastRoom = rn; list.appendChild(el('div', 'lbl lroom', rn)); }
@@ -1516,9 +1525,39 @@ body.typing .tabbar { display: none; }
         d.appendChild(tch);
         card.appendChild(d);
       }
+      if (expanded[l.id]) card.appendChild(lightSettings(l));               // v49.3: name, room, Apple Home
       list.appendChild(card);
     });
     if (!(snap.lights || []).length && snap.goveeKey) list.innerHTML = '<div class="note">Keine Lichter gefunden.</div>';
+  }
+  /** v49.3: a light's settings – one name for TV2K and Apple Home, its room, shown in Apple Home; Bluetooth and Home notes. */
+  function lightSettings(l) {
+    var d = el('div', 'ldetail');
+    var nr = el('div', 'drow', '<span>Name<small style="display:block;color:var(--c3);font-size:13px"></small></span>');
+    nr.querySelector('small').textContent = l.orig ? 'In der App: ' + l.orig + ' · gilt in TV2K und Apple Home' : 'Gilt in TV2K und Apple Home';
+    var nb = el('button', 'linkbtn'); nb.textContent = 'Umbenennen';
+    nb.onclick = function () {
+      var v = prompt('Name für ' + l.name + ' (leer: wie in der App)', l.orig ? l.name : '');
+      if (v == null) return;
+      buzz(); act({ a: 'light.rename', id: l.id, name: v.trim() }); if (v.trim()) l.name = v.trim(); renderLights();
+    };
+    nr.appendChild(nb); d.appendChild(nr);
+    var rr = el('div', 'drow', '<span>Raum</span>'), sel = el('select', 'field');
+    sel.style.maxWidth = '55%';
+    var rooms = ((snap.plan && snap.plan.rooms) || []).map(function (r) { return [r.id, r.name]; });
+    [['@plan', 'Wie im Plan']].concat(rooms).concat([['', 'Ohne Raum']]).forEach(function (r) {
+      var o = el('option'); o.value = r[0]; o.textContent = r[1]; if ((l.roomOwn ? l.room : '@plan') === r[0]) o.selected = true; sel.appendChild(o);
+    });
+    sel.onchange = function () { buzz(); act({ a: 'light.room', id: l.id, room: sel.value === '@plan' ? null : sel.value }); l.roomOwn = sel.value !== '@plan'; if (l.roomOwn) l.room = sel.value; renderLights(); };
+    rr.appendChild(sel); d.appendChild(rr);
+    if (l.home != null) {
+      var hr = el('div', 'drow', '<span>In Apple Home</span>'), hs = el('button', 'switch' + (l.home ? ' on' : ''));
+      hs.onclick = function () { buzz(); l.home = !l.home; hs.classList.toggle('on', l.home); act({ a: 'light.home', id: l.id, on: l.home }); };
+      hr.appendChild(hs); d.appendChild(hr);
+    }
+    if (l.ble) { var b = el('div', 'note'); b.textContent = 'Bluetooth-Licht: geht nur an dem Fernseher, der es eingerichtet hat.'; d.appendChild(b); }
+    if (l.homeLast) { var hl = el('div', 'note'); hl.textContent = l.homeLast; d.appendChild(hl); }
+    return d;
   }
   /** v49: the Licht tab's plan – the same plan as the TV's Licht page: only the lights, furniture faint, the near walls low. */
   function lightsPlan() {

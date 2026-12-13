@@ -76,7 +76,13 @@
     l.unshift({ t: Date.now(), x: String(text).slice(0, 90) });
     Z.save('hapLog', l.slice(0, 40));
   }
-  var labels = {};                                             // "aid.iid" → [device name, what]
+  var labels = {}, aidKey = {};                                // "aid.iid" → [device name, what]; aid → device key
+  /** v49.3: Home's light switching, kept 3 weeks (shared) – the Licht page shows the rules it follows from it. */
+  function lightLog(key, on) {
+    var l = (Z.load('hapLightLog', []) || []).filter(function (e) { return Date.now() - e.t < 21 * 864e5; });
+    l.unshift({ k: key, on: !!on, t: Date.now() });
+    Z.save('hapLightLog', l.slice(0, 400));
+  }
   var WHAT = { '25': '', 'B0': '', '8': 'Helligkeit', '13': 'Farbe', '2F': 'Farbe', '35': 'Ziel', '33': 'Modus', '29': 'Stufe', 'A8': 'Auto', 'E7': 'Eingang', 'E1': 'Taste', '11A': 'Stumm', 'EA': 'Lautstärke', 'E3': 'Name' };
   function describe(aid, iid, v) {
     var lb = labels[aid + '.' + iid];
@@ -293,7 +299,7 @@
       // v48.7: a number Home already knows comes back (e.g. the other TV wrote an older copy of the settings)
       if (!c.aids[key] && sticky[key] && sticky[key].acc && !Object.keys(c.aids).some(function (k) { return c.aids[k] === sticky[key].acc.aid; })) { c.aids[key] = sticky[key].acc.aid; c.next = Math.max(c.next, c.aids[key] + 1); changed = true; }
       if (!c.aids[key]) { c.aids[key] = c.next++; changed = true; }
-      keyOfAid[c.aids[key]] = key;
+      keyOfAid[c.aids[key]] = key; aidKey[c.aids[key]] = key;
       return c.aids[key];
     }
     ch = function (a, iid, type, format, perms, value, extra, onWrite) {
@@ -678,6 +684,8 @@
       try { fn(m.v); } catch (e) { Z.toast('Apple Home: ' + e.message); }
       var lb = labels[m.aid + '.' + m.iid];
       if (lb && lb[1] !== 'Taste' && lb[2] !== 'mode') logLine(describe(m.aid, m.iid, m.v) + (late ? ' (nachgeholt)' : ''));
+      var lk = aidKey[m.aid] || '';
+      if (lb && lb[1] === '' && !late && (lk.indexOf('light:') === 0 || lk === 'lights:all')) lightLog(lk, m.v === true || m.v === 1 || m.v === '1');   // v49.3
     }
     markDirty(700);
     setTimeout(push, 2500);
@@ -756,6 +764,8 @@
       update(function (c) { c.host = on ? i.tv : ''; c.hostName = on ? (Z.state.room || '') : ''; });
       Z.toast(on ? 'Apple Home: Bridge läuft auf diesem Fernseher' : 'Apple Home aus');
     },
+    /** v49.3: is this device in Apple Home (null: no bridge) – read from the settings only, so Z.lights.list() can ask */
+    isShown: function (key) { var c = cfg(); return !c.host && !solo() ? null : !c.hidden[key]; },
     /** v48.6: for the HomePod on the plan – the bridge's link to Home */
     hub: function () {
       var c = cfg(), i = info(), me = running();
