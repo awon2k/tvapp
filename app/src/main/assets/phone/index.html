@@ -313,6 +313,24 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 .dock { display: flex; gap: 4px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: 6px; border-radius: 26px;
   background: rgba(22, 25, 41, .95); border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 14px 40px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .06); }
 .dock::-webkit-scrollbar { display: none; }
+.dock button { flex: 1 1 0 !important; min-width: 0 !important; padding-left: 2px !important; padding-right: 2px !important; }   /* v50: five tabs, no scrolling */
+/* v50: Mehr – the pages that do not fit the tab bar, then the settings */
+.pages { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 6px; }
+.pages button { text-align: left; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 13px; display: flex; flex-direction: column; gap: 6px; min-height: 96px; color: #fff; }
+.pages button .pic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.07); }
+.pages button .pic .i { width: 18px; height: 18px; }
+.pages button b { font-size: 14px; font-weight: 500; }
+.pages button small { font-size: 12.5px; color: var(--c3); margin-top: auto; }
+/* v50: Luft & Temperatur */
+.kplan { margin: 4px -18px 0; }
+.kplan svg { display: block; width: 100%; height: auto; }
+.kout { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-top: 8px; }
+.kout .big { font-size: 22px; font-weight: 300; }
+.kroom { padding: 14px; margin-top: 10px; }
+.kroom .khead { display: flex; align-items: center; gap: 12px; }
+.kroom .khead h3 { font-size: 17px; font-weight: 500; margin: 0; }
+.kroom .khead .sub { font-size: 13px; color: var(--c3); }
+.kroom .ktemp { margin-left: auto; font-size: 24px; font-weight: 300; }
 /* v31.3: the dock stays put – its own layer, no rubber-band of the page, and out of the way while the keyboard is open */
 html, body { overscroll-behavior-y: none; }
 .tabbar { -webkit-transform: translateZ(0); transform: translateZ(0); }
@@ -640,7 +658,15 @@ body.typing .tabbar { display: none; }
 </section>
 
 
+<section id="klima" hidden>   <!-- v50: Luft & Temperatur -->
+  <div class="top"><button class="btn" id="klimaBack">‹ Mehr</button></div>
+  <h1 style="margin:8px 0 0">Luft &amp; Temperatur</h1>
+  <div class="kplan" id="kPlan"></div>
+  <div id="kBody"></div>
+</section>
+
 <section id="more" hidden>
+  <div id="morePages"><h1 style="margin:6px 0 0">Mehr</h1><div class="pages" id="pagesGrid"></div></div>
   <div class="sethead"><button class="setback" id="setBack" hidden>‹ Einstellungen</button><h1 id="setTitle">Einstellungen</h1></div>
   <div class="setgroups" id="setTabs">
     <div class="lbl">Am Fernseher sehen</div>
@@ -710,12 +736,11 @@ body.typing .tabbar { display: none; }
 
 <nav class="tabbar" id="tabbar" hidden>
   <div class="dock" id="dock">
-    <button data-t="house"><span data-ic="home"></span><span>Zuhause</span></button>
-    <button data-t="remote"><span data-ic="remote"></span><span>Fernbedienung</span></button>
+    <button data-t="house"><span data-ic="home"></span><span>Home</span></button>
     <button data-t="lights"><span data-ic="bulb"></span><span>Licht</span></button>
     <button data-t="music"><span data-ic="music"></span><span>Ton</span></button>
-    <button data-t="home"><span data-ic="image"></span><span>Fotos</span></button>
-    <button data-t="more"><span data-ic="settings"></span><span>Einstellungen</span></button>
+    <button data-t="remote"><span data-ic="remote"></span><span>Fernbedienung</span></button>
+    <button data-t="more"><span data-ic="more"></span><span>Mehr</span></button>
   </div>
 </nav>
 
@@ -742,7 +767,7 @@ body.typing .tabbar { display: none; }
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var PAGES = [['start', 'Start'], ['licht', 'Wohnung'], ['lampen', 'Licht'], ['musik', 'Ton'], ['apps', 'Apps'], ['settings', 'Einstellungen'], ['saver', 'Bildschirmschoner']];
+  var PAGES = [['start', 'Start'], ['licht', 'Wohnung'], ['lampen', 'Licht'], ['musik', 'Ton'], ['klima', 'Klima'], ['apps', 'Apps'], ['settings', 'Einstellungen'], ['saver', 'Bildschirmschoner']];
   var MAX = 2560;            // long edge sent to the TV – plenty for 4K backgrounds, quick to decode
   var state = { folders: [], pages: {} }, open = null, selected = {};
   var IC = {"remote": "<rect x=\"7\" y=\"2\" width=\"10\" height=\"20\" rx=\"5\"/><circle cx=\"12\" cy=\"8\" r=\"2\"/><path d=\"M12 14v.01M12 17v.01\"/>", "bulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>", "music": "<path d=\"M9 18V5l12-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/>", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21\"/>", "more": "<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>", "back": "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 0 11H11\"/>", "home": "<path d=\"M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "rew": "<path d=\"M11 19 2 12l9-7v14z\"/><path d=\"M22 19l-9-7 9-7v14z\"/>", "play": "<path d=\"M6 4l14 8-14 8z\"/><path d=\"M0 0\"/>", "pause": "<rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/>", "playpause": "<path d=\"M4 4l9 8-9 8z\"/><path d=\"M16 5v14M20 5v14\"/>", "ff": "<path d=\"M13 19l9-7-9-7v14z\"/><path d=\"M2 19l9-7-9-7v14z\"/>", "minus": "<path d=\"M5 12h14\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "mute": "<path d=\"M11 5 6 9H3v6h3l5 4z\"/><path d=\"m22 9-6 6M16 9l6 6\"/>", "vol": "<path d=\"M11 5 6 9H3v6h3l5 4z\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7\"/><path d=\"M19 5a10 10 0 0 1 0 14\"/>", "cc": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"3.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"3.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"2\"/>", "kbd": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><path d=\"M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10\"/>", "prev": "<path d=\"M19 20 9 12l10-8v16z\"/><path d=\"M5 19V5\"/>", "next": "<path d=\"m5 4 10 8-10 8V4z\"/><path d=\"M19 5v14\"/>", "power": "<path d=\"M12 2v10\"/><path d=\"M18.4 6.6a9 9 0 1 1-12.77.04\"/>", "tv": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"13\" rx=\"2\"/><path d=\"m17 2-5 5-5-5\"/>", "chev": "<path d=\"m6 9 6 6 6-6\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>"};
@@ -956,8 +981,8 @@ body.typing .tabbar { display: none; }
   $('back').onclick = function () { open = null; show('home'); };
 
   // ================================================================ v19: the phone app
-  var SECTIONS = ['login', 'house', 'remote', 'lights', 'music', 'home', 'folder', 'edit', 'more'];
-  var TAB_OF = { house: 'house', remote: 'remote', lights: 'lights', music: 'music', home: 'home', folder: 'home', edit: 'home', more: 'more' };
+  var SECTIONS = ['login', 'house', 'remote', 'lights', 'music', 'home', 'folder', 'edit', 'more', 'klima'];
+  var TAB_OF = { house: 'house', remote: 'remote', lights: 'lights', music: 'music', home: 'more', folder: 'more', edit: 'more', more: 'more', klima: 'more' };   // v50: Fotos and the new pages under Mehr
   var current = '', snap = null, snapTimer = null, busyUntil = 0, expanded = {};
   function show(id) {
     var prev = current;
@@ -975,7 +1000,7 @@ body.typing .tabbar { display: none; }
     $('mode').hidden = id !== 'remote'; $('kbdBtn').hidden = true;   // the keyboard sits in the pad's corner now
     if (id === 'remote') { pollMode(); connectLive(); liveBadge(); api('GET', '/api/snap').then(function (x) { if (x && x.at) sleepShow(x); }).catch(function () {}); if (rmode === 'laser' && motionOk) startCalib(!scale); } else clearTimeout(modeTimer);
     if (id !== 'remote' && prev === 'remote' && rmode !== 'swipe') send({ type: 'hide' });   // leaving the remote: no dot left behind
-    if (id === 'house' || id === 'lights' || id === 'music' || id === 'more' || id === 'remote') pollSnap(); else clearTimeout(snapTimer);
+    if (id === 'house' || id === 'lights' || id === 'music' || id === 'more' || id === 'remote' || id === 'klima') pollSnap(); else clearTimeout(snapTimer);
     renderTab();
   }
   Array.prototype.forEach.call($('dock').children, function (b) {
@@ -1035,7 +1060,8 @@ body.typing .tabbar { display: none; }
     if (current === 'house') renderHouse();
     else if (current === 'lights') renderLights();
     else if (current === 'music') renderMusic();
-    else if (current === 'more') renderMore();
+    else if (current === 'more') { renderPages(); renderMore(); }
+    else if (current === 'klima') renderKlima();
     else if (current === 'remote') renderSrc();
   }
   function waiting(box) { box.innerHTML = '<div class="note">Verbinde mit dem Fernseher …</div>'; }
@@ -1571,6 +1597,72 @@ body.typing .tabbar { display: none; }
   Array.prototype.forEach.call(document.querySelectorAll('[data-all]'), function (b) {
     b.onclick = function () { buzz(); act({ a: 'lights.all', on: b.dataset.all === '1' }); };
   });
+
+  // ---------------------------------------------------------------- v50: Mehr – the pages; Luft & Temperatur
+  function renderPages() {
+    var g = $('pagesGrid'); if (!g) return;
+    var rt = {}, hl = (snap && snap.heating && snap.heating.list) || [], pu = ((snap && snap.purifier) || [])[0];
+    hl.forEach(function (d) { if (d.room === 'living' && d.temp != null) rt.t = d.temp; });
+    var kl = (rt.t != null ? heatFmt(rt.t) + ' °C' : 'Heizung') + (pu && pu.air ? ' · Luft ' + String(pu.air).split(' · ')[0] : '');
+    var P = [['klima', 'thermo', 'Luft & Temperatur', kl, '#7fd8e8'], ['home', 'image', 'Fotos', 'Bilder auf den Fernseher', '#f18d74']];
+    g.innerHTML = '';
+    P.forEach(function (x) {
+      var b = el('button', '', '<span class="pic" style="color:' + x[4] + '">' + ic(x[1]) + '</span><b>' + esc(x[2]) + '</b><small>' + esc(x[3]) + '</small>');
+      b.onclick = function () { buzz(); show(x[0]); };
+      g.appendChild(b);
+    });
+  }
+  $('klimaBack').onclick = function () { buzz(); show('more'); };
+  var KROOMS = [['living', 'Wohnzimmer'], ['bed', 'Schlafzimmer'], ['bath', 'Bad'], ['kitchen', 'Küche'], ['hall', 'Flur']];
+  function renderKlima() {
+    var body = $('kBody');
+    if (!snap) { waiting(body); return; }
+    if (Date.now() < busyUntil) return;
+    var g = snap.plan, box = $('kPlan');
+    if (g && window.Plan3D) {                                            // the same plan as the TV's page: radiators and purifier only
+      var w = box.clientWidth || 390, svg = Plan3D.render(g, { calm: true, view: { a: (window.Plan3D && Plan3D.VIEW_A) || 212, tilt: 54 }, id: 'kp', box: [w, w * .62], pin: 14, font: 9.5,
+        state: placeState, icon: function (n) { return (window.ICONS && ICONS[n]) || IC[n] || IC.bulb; }, temps: roomTemps(), lowFront: true,
+        only: function (p) { return p.kind === 'radiator' || p.kind === 'purifier'; } });
+      svg.style.aspectRatio = '1 / .62'; box.innerHTML = ''; box.appendChild(svg);
+    }
+    body.innerHTML = '';
+    var w2 = snap.weather, hk = snap.homekit || {}, air = (hk.modes || []).filter(function (m) { return m.id === 'air'; })[0];
+    var out = el('div', 'card kout', '<span class="ddot">' + ic(w2 && IC[w2.icon] ? w2.icon : 'cloud') + '</span><div style="flex:1;min-width:0"><div class="big">' + (w2 ? 'Draußen ' + w2.temp + ' °C' : 'Draußen') + '</div><div class="sub">' +
+      (w2 ? esc(w2.text) + ' · heute ' + w2.hi + '° / ' + w2.lo + '°' : '') + '</div></div>');
+    if (air && hk.on) { var ab = el('button', 'btn' + (air.on ? ' primary' : ''), air.on ? 'Lüften an' : 'Lüften'); ab.onclick = function () { buzz(); busy(2000); act({ a: 'hk.mode', id: 'air', on: !air.on }); air.on = !air.on; renderKlima(); }; out.appendChild(ab); }
+    body.appendChild(out);
+    if (air && air.on) body.appendChild(el('div', 'note', 'Apple Home meldet: bitte lüften (Luftfeuchte hoch).'));
+    body.appendChild(el('div', 'lbl', 'Räume'));
+    KROOMS.forEach(function (r) {
+      var rads = ((g && g.places) || []).filter(function (p) { return p.kind === 'radiator' && p.room === r[0]; });
+      if (!rads.length) return;
+      var ths = rads.map(heaterOfPlace).filter(Boolean), first = ths[0];
+      var card = el('div', 'card kroom'), head = el('div', 'khead', '<span class="ddot">' + ic('thermo') + '</span><div style="min-width:0"><h3>' + r[1] + '</h3><div class="sub"></div></div><span class="ktemp">' + (first && first.temp != null ? heatFmt(first.temp) + '°' : '–') + '</span>');
+      card.appendChild(head);
+      if (!first) head.querySelector('.sub').textContent = rads[0].note || 'kein Thermostat';
+      rads.forEach(function (p, i) {
+        var ht = heaterOfPlace(p);
+        if (!ht) { if (first) card.appendChild(el('div', 'drow', '<span>' + esc(heaterTitle(p)) + '</span><span class="sub">' + esc(p.note || 'noch ohne Thermostat') + '</span>')); return; }
+        var sub = i === 0 || rads.length === 1 ? head.querySelector('.sub') : el('div', 'sub');
+        if (rads.length > 1) card.appendChild(el('div', 'lbl', esc(heaterTitle(p))));
+        if (sub.parentNode !== head.querySelector('div')) card.appendChild(sub);
+        heatControls(card, p, ht, sub, null, null, true);
+      });
+      body.appendChild(card);
+    });
+    var pu = (snap.purifier || [])[0], pp = ((g && g.places) || []).filter(function (p) { return p.kind === 'purifier'; })[0];
+    body.appendChild(el('div', 'lbl', 'Luft'));
+    var pc = el('div', 'card kroom'), ph = el('div', 'khead', '<span class="ddot">' + ic('wind') + '</span><div style="min-width:0"><h3>' + esc(pu ? pu.name : 'Luftreiniger') + '</h3><div class="sub"></div></div>' +
+      (pu && pu.pm && pu.pm.pm25 != null ? '<span class="ktemp">' + pu.pm.pm25 + '<small style="font-size:11px;color:var(--c3)"> µg/m³</small></span>' : ''));
+    pc.appendChild(ph);
+    puControls(pc, pp, pu, ph.querySelector('.sub'), null, null, false);
+    body.appendChild(pc);
+  }
+  function roomTemps() {
+    var t = {};
+    ((snap && snap.heating && snap.heating.list) || []).forEach(function (d) { if (d.room && d.temp != null && !t[d.room]) t[d.room] = { temp: d.temp, target: d.target, heating: !!d.heating && !d.off, off: !!d.off, n: 1 }; });
+    return t;
+  }
 
   // ---------------------------------------------------------------- v31: home – the flat as a plan, scenes, what plays
   // where each device sits on the phone's plan (seen from above; some are moved apart so every one can be tapped)
@@ -3116,14 +3208,14 @@ body.typing .tabbar { display: none; }
     localStorage.setItem('zuhause_settab', t);
     Array.prototype.forEach.call(document.querySelectorAll('.setpane'), function (p) { p.hidden = p.dataset.p !== t; });
     var b = $('setTabs').querySelector('[data-p="' + t + '"]');
-    $('setTabs').hidden = true; $('moreSub').hidden = true;
+    $('setTabs').hidden = true; $('moreSub').hidden = true; $('morePages').hidden = true;
     $('setBack').hidden = false; $('setTitle').textContent = b ? b.querySelector('.stxt > span').textContent : 'Einstellungen';
     if (t === 'log') loadLog();                                      // v37.15: the log opens filled
   }
   /** v31: the settings open as a list (like a phone's settings); each area opens on its own with a back button. */
   function setList() {
     Array.prototype.forEach.call(document.querySelectorAll('.setpane'), function (p) { p.hidden = true; });
-    $('setTabs').hidden = false; $('moreSub').hidden = false;
+    $('setTabs').hidden = false; $('moreSub').hidden = false; $('morePages').hidden = false;
     $('setBack').hidden = true; $('setTitle').textContent = 'Einstellungen';
   }
   $('setBack').onclick = function () { buzz(); setList(); window.scrollTo(0, 0); };

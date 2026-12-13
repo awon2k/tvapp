@@ -23,6 +23,7 @@
       <button class="nav-btn focusable" data-page="licht" data-key="nav:licht"><span data-icon="plan"></span>Wohnung</button>
       <button class="nav-btn focusable" data-page="lampen" data-key="nav:lampen"><span data-icon="bulb"></span>Licht</button>
       <button class="nav-btn focusable" data-page="musik" data-key="nav:musik"><span data-icon="volume"></span>Ton</button>
+      <button class="nav-btn focusable" data-page="klima" data-key="nav:klima"><span data-icon="thermometer"></span>Klima</button>
     </nav>
     <div class="shell-right">
       <div class="shell-status">
@@ -114,6 +115,9 @@
 
     <!-- v49: Licht – the plan with the lights only, every light by room (lampen.js) -->
     <section class="page pg" data-page="lampen" id="pageLampen" hidden></section>
+
+    <!-- v50: Luft & Temperatur – radiators, room temperatures, the purifier (klima.js) -->
+    <section class="page pg" data-page="klima" id="pageKlima" hidden></section>
 
     <section class="page scroller" data-page="musik" id="pageTon" hidden>
       <div class="page-head">
@@ -487,6 +491,7 @@
   <script src="plan.js"></script>
   <script src="wohnung.js"></script>
   <script src="lampen.js"></script>
+  <script src="klima.js"></script>
   <script src="saver.js"></script>
   <script src="robot.js"></script>
   <script src="robotmap.js"></script>
