@@ -31,6 +31,8 @@
       robot: Z.robot ? Object.assign(Z.robot.status(), { msg: robotMsg, more: Z.robot.details ? Z.robot.details() : null, zones: Z.robotMap && Z.robotMap.zones ? Z.robotMap.zones() : null }) : null,   // v49.1: + no-go zones on the plan   // v39: care, history, quiet hours …
       spotify: Z.spotify ? Z.spotify.info() : null,
       ton: Z.ton ? Z.ton.rooms() : null,
+      speakers: Z.ton && Z.ton.speakers ? Z.ton.speakers() : null,          // v49.2: one per real box (incl. the HomePod), with how it plays
+      phoneSource: Z.ton && Z.ton.phoneSource ? Z.ton.phoneSource() : null,
       guestWifi: (Z.load('guestWifi', null) || {}).ssid || '',     // the password stays on the TV
       ble: Z.bleLights ? Z.bleLights.info() : null,
       ambilight: Z.ambilight ? Z.ambilight.status() : null,          // v37.12: the WiZ sync box behind the living-room TV
