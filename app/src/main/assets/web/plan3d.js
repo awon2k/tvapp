@@ -20,7 +20,7 @@
     glas: { flat: false, wallH: 54, lift: 62, slab: 14 },
     karte: { flat: true, tiles: true }
   };
-  var LOOK = 'dunkel', LK = LOOKS[LOOK], DEV = 'echt';
+  var LOOK = 'dunkel', LK = LOOKS[LOOK], DEV = 'echt', LOWF = false;   // v49: LOWF – a page's plan: the walls towards us lower
   var VIEW_A = 212;                                                        // v41.1: the usual view – from the living-room couch towards its TV
   /** The look for every plan from now on (unknown names are ignored); returns the current one. */
   function look(name) { if (name && LOOKS[name]) { LOOK = name; LK = LOOKS[name]; } return LOOK; }
@@ -572,12 +572,16 @@
    *   view {a, tilt}, vb [x, y, w, h] (default: fits), focus (key), state(p) → {on, color, b, off, busy, at, name} | null,
    *   box [w, h] (CSS px of the box), pin (pin radius in px), font (room names in px), hit(p, st, at, svg, r), skip(p),
    *   tint [r, g, b], lite, labels (default true), ring, trail [[x, y], …], room (a room id to light up),
-   *   ambient (the screensaver: what is off stays small and quiet), look, devices, id }
+   *   ambient (the screensaver: what is off stays small and quiet), look, devices, id,
+   *   only(p) (v49, a page's plan: only these devices; furniture of the rest – the shelf, a TV – stays as a faint backdrop),
+   *   lowFront (v49: the walls towards us lower, so what stands at them shows) }
    */
   function render(g, o) {
     style();
     if (o.look) look(o.look);
     if (o.devices) devices(o.devices);
+    LOWF = !!o.lowFront;
+    var only = o.only || null, ghost = function (p) { return !!only && !only(p); }, BACKDROP = { shelf: 1, tv: 1 };   // v49: a page's own devices
     var view = o.view || { a: VIEW_A, tilt: 54 }, focus = o.focus || null, state = o.state, k = cam(g, view);
     var vb = o.vb || wantVB(g, view, focus, o.ring), pre = o.id || 'p3', real = DEV === 'echt';
     var S = o.box && o.box[0] && o.box[1] ? Math.min(o.box[0] / vb[2], o.box[1] / vb[3]) : 560 / vb[2], u = 1 / S;
@@ -646,7 +650,7 @@
     // the light of what is on, on its room's floor
     g.places.forEach(function (p) {
       var st = sts[p.key];
-      if (p.mode !== 'licht' || !st || !st.on) return;
+      if (p.mode !== 'licht' || !st || !st.on || ghost(p)) return;          // v49: not another page's light
       var id = pre + 'g' + (n++), pos = p.shelf ? (p.rise ? [p.rise.at[0] + (p.rise.at[0] < (p.shelf.box[0] + p.shelf.box[2]) / 2 ? -30 : 30), p.rise.at[1] + 40] : posOf(p, st)) : posOf(p, st), kk = .35 + .65 * ((st.b == null ? 80 : st.b) / 100);
       var gr = sv('radialGradient', { id: id }, defs);
       sv('stop', { offset: 0, 'stop-color': st.color, 'stop-opacity': (.55 * kk).toFixed(2) }, gr);
@@ -678,11 +682,13 @@
     // ---------------------------------------------------------------- which devices get a pin, which are drawn as themselves
     var devs = [], byKey = {};
     g.places.forEach(function (p) {
-      var st = sts[p.key];
+      var st = sts[p.key], gh = ghost(p);
       if (!st || (o.skip && o.skip(p))) return;
+      if (gh && (!o.calm || !BACKDROP[p.kind])) return;                    // v49: another page's device – left out …
+      if (gh) st = { on: false, color: st.color, name: st.name };          //   … or its furniture, dark and faint
       var at = posOf(p, st), inside = st.at && g.rooms.filter(function (x) { return at[0] >= x.x && at[0] <= x.x + x.w && at[1] >= x.y && at[1] <= x.y + x.h; })[0];
       var r = inside || roomOf(g, p.room) || { x: fb[0], y: fb[1], w: fb[2] - fb[0], h: fb[3] - fb[1] };   // the robot: the room it is in now
-      var dv = { p: p, st: st, r: r, a: [Math.max(r.x + 4, Math.min(r.x + r.w - 4, at[0])), Math.max(r.y + 4, Math.min(r.y + r.h - 4, at[1]))], members: [] };
+      var dv = { p: p, st: st, r: r, a: [Math.max(r.x + 4, Math.min(r.x + r.w - 4, at[0])), Math.max(r.y + 4, Math.min(r.y + r.h - 4, at[1]))], members: [], ghost: gh };
       devs.push(dv); byKey[p.key] = dv;
     });
     var nodes = [], objs = [], calm = [];
@@ -690,7 +696,7 @@
       var p = dv.p, st = dv.st, line = isLine(p), robotGo = p.kind === 'robot' && st.busy;
       if (o.calm) {                                                       // v42: calm – true scale, light as light
         var th = p.kind === 'ambi' && p.with && byKey[p.with];
-        if (th) { th.glow = dv; return; }
+        if (th && !th.ghost) { th.glow = dv; return; }
         calm.push(dv); return;
       }
       if (real) {                                                         // Echt: a TV's Ambilight glows round that TV's picture
@@ -740,9 +746,10 @@
     });
     if (LK.solid) wallsSolid(g, k, svg, items, tint); else if (!LK.flat) walls3d(g, k, svg, items, tint);
     items.sort(function (m, n2) { return m.d - n2.d; });
-    var ctx = { fb: fb, sts: sts, fit: fit, k: k, u: u, R: R, mtx: mtx, grad: grad, lite: !!o.lite, focus: focus, real: real, pre: pre, defs: defs, trailDir: tdir, quiet: !!o.ambient, extraHits: [] };
+    var ctx = { fb: fb, sts: sts, fit: fit, k: k, u: u, R: R, mtx: mtx, grad: grad, lite: !!o.lite, focus: focus, real: real, pre: pre, defs: defs, trailDir: tdir, quiet: !!o.ambient, extraHits: [], page: !!only };
     items.forEach(function (it) {
       if (it.wall) { it.wall(); return; }
+      if (it.calm && it.calm.ghost) { drawCalm(g, sv('g', { class: 'pghost', opacity: .34 }, svg), ctx, it.calm); return; }   // v49: backdrop – no pin, no chip
       if (it.calm) { var hc = drawCalm(g, svg, ctx, it.calm); if (hc) { hits = hits.concat(hc); if (o.chips !== false) chipOf(ctx, it.calm, hc[0]); } return; }
       if (it.obj) {
         var h = drawObject(svg, ctx, it.obj);
@@ -1119,10 +1126,10 @@
     }
     if (p.kind === 'robot') {                                               // 35 cm, on the floor; while it drives: a turning ring
       var rr = cmOf(p, 'robot')[0] / 2 * K;
-      if (!st.busy) { var dq = faint(1.4); return [{ p: p, st: st, at: dq, r: hitR }]; }
+      if (!st.busy && !x.page) { var dq = faint(1.4); return [{ p: p, st: st, at: dq, r: hitR }]; }   // v49: on its own page it stays drawn at its dock
       var rg = sv('g', { transform: x.mtx(LK.flat ? 0 : 10) }, gg), tr = x.trailDir || [0, -1];
-      sv('circle', { cx: f1(at[0]), cy: f1(at[1]), r: f1(Math.max(rr, 2.6 * u) + 5 * u), class: 'busy', style: 'stroke:#7fe3c4;stroke-width:1.4' }, rg);
-      sv('circle', { cx: f1(at[0]), cy: f1(at[1]), r: f1(Math.max(rr, 2.6 * u)), fill: '#eef8f4', stroke: '#7fe3c4', 'stroke-width': 1 }, rg);
+      if (st.busy) sv('circle', { cx: f1(at[0]), cy: f1(at[1]), r: f1(Math.max(rr, 2.6 * u) + 5 * u), class: 'busy', style: 'stroke:#7fe3c4;stroke-width:1.4' }, rg);
+      sv('circle', { cx: f1(at[0]), cy: f1(at[1]), r: f1(Math.max(rr, 2.6 * u)), fill: st.busy ? '#eef8f4' : '#e3e7ee', stroke: st.busy ? '#7fe3c4' : 'rgba(0,0,0,.35)', 'stroke-width': 1 }, rg);
       sv('circle', { cx: f1(at[0] + tr[0] * rr * .35), cy: f1(at[1] + tr[1] * rr * .35), r: f1(Math.max(rr, 2.6 * u) * .32), fill: '#2a2e38' }, rg);
       return [{ p: p, st: st, at: P(k, at[0], at[1], 10), r: hitR }];
     }
@@ -1696,8 +1703,9 @@
   /** v43: how high a solid wall is here – full at the back, lower towards us (a doll's house, so the rooms stay in view). */
   function wallAt(g, k, x, y) {
     if (!LK.solid) return LK.wallH || 0;
-    var R0 = Math.hypot(g.w, g.h) / 2, d = P(k, x, y, 0)[2];
-    return LK.wallH * (.22 + .78 * Math.min(1, Math.max(0, (R0 - d) / (1.6 * R0))));
+    var R0 = Math.hypot(g.w, g.h) / 2, d = P(k, x, y, 0)[2], f = Math.min(1, Math.max(0, (R0 - d) / (1.6 * R0)));
+    if (LOWF) return LK.wallH * (.07 + .93 * Math.pow(f, 1.7));            // v49: a page's plan – the near walls only a low edge
+    return LK.wallH * (.22 + .78 * f);
   }
   /** v43: the dark look's walls (as v37.11/v40): solid, matte, lit from one side, a lighter top; windows as dark glass. */
   function wallsSolid(g, k, svg, items, tint) {

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TV2K</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pages.css">
 </head>
 <body class="surface-glass">
 <div class="bg" aria-hidden="true">
@@ -20,6 +21,7 @@
     <nav class="nav" id="nav" aria-label="Seiten">
       <button class="nav-btn focusable" data-page="start" data-key="nav:start"><span data-icon="home"></span>Start</button>
       <button class="nav-btn focusable" data-page="licht" data-key="nav:licht"><span data-icon="plan"></span>Wohnung</button>
+      <button class="nav-btn focusable" data-page="lampen" data-key="nav:lampen"><span data-icon="bulb"></span>Licht</button>
       <button class="nav-btn focusable" data-page="musik" data-key="nav:musik"><span data-icon="volume"></span>Ton</button>
     </nav>
     <div class="shell-right">
@@ -109,6 +111,9 @@
 
     </section>
 
+
+    <!-- v49: Licht – the plan with the lights only, every light by room (lampen.js) -->
+    <section class="page pg" data-page="lampen" id="pageLampen" hidden></section>
 
     <section class="page scroller" data-page="musik" id="pageTon" hidden>
       <div class="page-head">
@@ -480,6 +485,7 @@
   <script src="plan3d.js"></script>
   <script src="plan.js"></script>
   <script src="wohnung.js"></script>
+  <script src="lampen.js"></script>
   <script src="saver.js"></script>
   <script src="robot.js"></script>
   <script src="robotmap.js"></script>
