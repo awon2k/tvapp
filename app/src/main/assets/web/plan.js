@@ -69,7 +69,8 @@
     return rooms.length ? rooms[Math.floor((Date.now() - since) / 45000) % rooms.length].name : '';
   };
 
-  /** A plan in host. o: {a, tilt, labels, id, pin (pin radius in px), font (room names in px), ring}.
+  /** A plan in host. o: {a, tilt, labels, id, pin (pin radius in px), font (room names in px), ring,
+   *  v49: only(p) (a page's devices), lowFront, temps (false: none), after(svg, g) (a page's own marks, drawn after each draw)}.
    * Returns {draw, focusOn(key), setRoom(id), spin(), off()}. */
   function mount(host, o) {
     o = o || {};
@@ -82,7 +83,9 @@
       var svg = c.mode === 'wall'                                          // v42: the room's wall (Wohnung page)
         ? Plan3D.wall(g, { room: c.room, state: stateFn(), focus: c.focus, box: [host.clientWidth, host.clientHeight], lite: !!Z.lite, tint: tint, id: c.id + 'w', temps: temps() })
         : Plan3D.render(g, { calm: !!o.calm, chips: o.chips !== false, view: c.view, vb: c.vb || null, focus: c.focus, room: c.room, state: stateFn(), icon: iconOf, lite: !!Z.lite, tint: tint,
-        labels: o.labels !== false, temps: temps(), id: c.id, trail: live ? live.trail : null, ring: !!o.ring, ambient: !!o.ambient, box: [host.clientWidth, host.clientHeight], pin: o.pin, font: o.font });
+        labels: o.labels !== false, temps: o.temps === false ? null : temps(), id: c.id, trail: live ? live.trail : null, ring: !!o.ring, ambient: !!o.ambient, box: [host.clientWidth, host.clientHeight], pin: o.pin, font: o.font,
+        only: o.only || null, lowFront: !!o.lowFront });                   // v49: a page's plan – only its devices, the near walls low
+      if (o.after && c.mode === 'plan') o.after(svg, g);                   // v49: what a page draws on top (rooms to clean, zones …)
       if (c.enter) { svg.classList.add(c.enter); c.enter = null; }       // v43: its first look when it comes in (before it is in the page)
       if (c.svg && c.svg.parentNode === host) host.replaceChild(svg, c.svg); else host.appendChild(svg);
       c.svg = svg; c.order = svg.order || null;
