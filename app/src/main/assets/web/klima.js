@@ -89,7 +89,9 @@
       (can ? '<span><span class="pg-sec" style="margin:0 0 .4rem;justify-content:flex-end">Ziel</span><span class="pg-step"><button class="pg-rb focusable" data-key="klima:minus">' + ic('minus') + '</button>' +
         '<span class="val">' + (r.off ? 'aus' : fmt(r.target) + '°') + '</span><button class="pg-rb focusable" data-key="klima:plus">' + ic('plus') + '</button></span></span>' : '') + '</div>' +
       (can ? '<div class="pg-chips" style="margin-top:.8rem"><button class="pg-btn focusable' + (r.boost ? ' on' : '') + '" data-key="klima:boost">' + ic('flame') + (r.boost ? 'Boost beenden' : 'Boost') + '</button>' +
-        '<button class="pg-btn focusable" data-key="klima:frost">' + ic('power') + (r.off ? 'Wieder heizen' : 'Aus · Frostschutz') + '</button></div>' : '') + '</div>' +
+        '<button class="pg-btn focusable" data-key="klima:frost">' + ic('power') + (r.off ? 'Wieder heizen' : 'Aus · Frostschutz') + '</button>' +
+        (Z.heating.cfg ? '<button class="pg-btn focusable" data-key="klima:comfort">Komfort ' + fmt(Z.heating.cfg().comfort) + '°</button><button class="pg-btn focusable" data-key="klima:eco">Eco ' + fmt(Z.heating.cfg().eco) + '°</button>' : '') +   // v50.1
+        '</div>' : '') + '</div>' +
       '<div class="pg-card flat pg-list"><div class="pg-sec">Heizkörper</div>' + r.rads.map(function (x) {
         return '<div class="pg-row' + (x.d && !x.d.offline ? '' : ' off') + '"><span class="ib">' + ic('thermometer') + '</span><span class="tx"><span class="n" style="display:block">' + esc(x.p.label || 'Heizung') + '</span>' +
           '<span class="s" style="display:block">' + esc(radText(x)) + '</span></span></div>';
@@ -109,6 +111,9 @@
       '<div class="pg-sec" style="margin-top:.9rem">Timer · aus nach <span style="margin-left:auto;letter-spacing:.04rem;text-transform:none">' + (p.timer ? 'aus um ' + hm(p.timer.at) : '') + '</span></div><div class="pg-chips">' + TIMERS.map(function (t) {
         return '<button class="pg-chip focusable' + ((!p.timer && !t[0]) ? ' on' : '') + '" data-key="klima:timer:' + t[0] + '">' + t[1] + '</button>';
       }).join('') + '</div>' +
+      (p.display != null || p.childLock != null ? '<div class="pg-sec" style="margin-top:.9rem">Am Gerät</div><div class="pg-chips">' +   // v50.1
+        (p.display != null ? '<button class="pg-chip focusable' + (p.display ? ' on' : '') + '" data-key="klima:display">Anzeige ' + (p.display ? 'an' : 'aus') + '</button>' : '') +
+        (p.childLock != null ? '<button class="pg-chip focusable' + (p.childLock ? ' on' : '') + '" data-key="klima:lock">Kindersicherung ' + (p.childLock ? 'an' : 'aus') + '</button>' : '') + '</div>' : '') +
       (p.filter != null ? '<div class="pg-sec" style="margin-top:.9rem">Filter <span style="margin-left:auto;letter-spacing:.04rem;text-transform:none">noch ' + p.filter + ' %' + (p.filter <= 10 ? ' – bald wechseln' : '') + '</span></div>' +
         '<div class="pg-bar"><i style="width:' + p.filter + '%"></i></div>' : '') + '</div>';
   }
@@ -145,17 +150,44 @@
     else if (k === 'klima:power' && p) Z.purifier.power(p.id, !p.on);
     else if (k.indexOf('klima:mode:') === 0 && p) { var c = (p.choices || [])[+k.slice(11)]; if (c) Z.purifier.set(p.id, c.work, c.value); }
     else if (k.indexOf('klima:timer:') === 0 && p) Z.purifier.timer(p.id, +k.slice(12));
+    else if (k === 'klima:comfort') each(function (d) { Z.heating.comfort(d.id); });               // v50.1
+    else if (k === 'klima:eco') each(function (d) { Z.heating.eco(d.id); });
+    else if (k === 'klima:display' && p && Z.purifier.display) Z.purifier.display(p.id, !p.display);
+    else if (k === 'klima:lock' && p && Z.purifier.childLock) Z.purifier.childLock(p.id, !p.childLock);
     else if (k === 'klima:set') {
       Z.options('Luft & Temperatur', [
         { label: 'Thermostate neu lesen', icon: 'refresh', run: function () { if (Z.heating) Z.heating.refresh(); } },
         { label: 'Heizung testen', icon: 'thermometer', run: function () { if (Z.heating) Z.heating.test().then(function (s) { Z.toast(s[s.length - 1] || ''); }); } },
         { label: 'Luftreiniger neu lesen', icon: 'wind', run: function () { var q = pur(); if (q) Z.purifier.refresh(q.id); } },
+        // v50.1: the settings – shared by all TVs
+        { label: 'Komfort ' + cf('comfort') + ' · Eco ' + cf('eco') + ' · Boost ' + cf('boostC') + ' für ' + (Z.heating.cfg ? Z.heating.cfg().boostMin : 30) + ' Min', icon: 'thermometer', run: function () { setMenu(); } },
+        { label: 'Luftreiniger startet in: ' + startLabel(), icon: 'wind', run: function () { startMenu(); } },
         { label: 'Anmeldungen: am Handy · Einstellungen → Geräte & Konten', icon: 'info', run: function () { } }
       ]);
       return;
     }
     setTimeout(function () { render(true); }, 300);
   });
+  // v50.1: the settings menus (values by steps – the TV has no keyboard)
+  function cf(k) { return Z.heating && Z.heating.cfg ? fmt(Z.heating.cfg()[k]) + '°' : '–'; }
+  function setMenu(at) {
+    if (!Z.heating || !Z.heating.cfg) return;
+    var c = Z.heating.cfg(), n = 0, row = function (k, label, d, unit) {
+      var i0 = n; n += 2;
+      return [{ label: label + ' ' + (unit ? c[k] + unit : fmt(c[k]) + '°') + ' · weniger', icon: 'minus', keepOpen: true, run: function () { var o = {}; o[k] = c[k] - d; Z.heating.setCfg(o); setTimeout(function () { setMenu(i0); }, 60); } },
+        { label: label + ' · mehr', icon: 'plus', keepOpen: true, run: function () { var o = {}; o[k] = c[k] + d; Z.heating.setCfg(o); setTimeout(function () { setMenu(i0 + 1); }, 60); } }];
+    };
+    var gear = side.querySelector('[data-key="klima:set"]'); if (gear) gear.focus({ preventScroll: true });   // Back returns here, not to a menu line
+    Z.options('Heizung · Einstellungen', [].concat(row('comfort', 'Komfort', .5), row('eco', 'Eco', .5), row('boostC', 'Boost', .5), row('boostMin', 'Boost-Dauer', 10, ' Min')));
+    var f = at != null && document.querySelector('#optionsList [data-key="opt:' + at + '"]');
+    if (f) f.focus({ preventScroll: true });
+  }
+  function startLabel() { var m = Z.purifier && Z.purifier.startModes ? Z.purifier.startModes() : [], p = pur(), cur = p ? p.start : -1; var x = m.filter(function (y) { return y.i === cur; })[0]; return x ? x.label : 'Wie zuletzt'; }
+  function startMenu() {
+    if (!Z.purifier || !Z.purifier.startModes) return;
+    var p = pur(), gear = side.querySelector('[data-key="klima:set"]'); if (gear) gear.focus({ preventScroll: true });
+    Z.options('Luftreiniger startet in', Z.purifier.startModes().map(function (m) { return { label: m.label + (p && p.start === m.i ? ' ✓' : ''), icon: 'wind', run: function () { Z.purifier.setStart(m.i); sig = ''; } }; }));
+  }
   side.addEventListener('focusin', function (e) {                         // the focused room lights up in the plan
     if (view) return;
     var b = e.target.closest && e.target.closest('[data-room]'), r = b ? b.dataset.room || null : null;

@@ -1,13 +1,18 @@
 /* TV2K v44.8 – the radiators: TP-Link Kasa thermostats (KE100) behind the Kasa hub (KH100), in our own Wi-Fi.
  * The hub is found by TP-Link's discovery (UDP 20002) or by its fixed address; the TP-Link e-mail and password are
  * entered once in the phone app and stay on this TV (app storage) – the phone only learns that a login exists.
- * Z.heating: list(), get(id), set(id, °C), step(id, ±1), boost(id), frost(id, on), refresh(), test(), status(). */
+ * Z.heating: list(), get(id), set(id, °C), step(id, ±1), boost(id), frost(id, on), refresh(), test(), status();
+ * v50.1: cfg() / setCfg({comfort, eco, boostC, boostMin}) – shared by all TVs – and comfort(id), eco(id). */
 (function () {
   'use strict';
 
   var N = window.Android || null;
   var DEMO = !Z.isNative && /[?&]demo\b/.test(location.search);
-  var POLL = 60000, BOOST_C = 23, BOOST_MIN = 30;
+  var POLL = 60000;
+  // v50.1: comfort, eco and the boost as settings, shared by all TVs (heatCfg) – BOOST_C / BOOST_MIN read from it
+  var DEF = { comfort: 21, eco: 18, boostC: 23, boostMin: 30 }, cfgC = null, cfgAt = 0;
+  function hcfg() { if (!cfgC || Date.now() - cfgAt > 2000) { cfgC = Object.assign({}, DEF, Z.load('heatCfg', {}) || {}); cfgAt = Date.now(); } return cfgC; }
+  var BOOST = { get c() { return hcfg().boostC; }, get min() { return hcfg().boostMin; } };
   var devs = [], hub = Z.load('kasa', null), msg = '', busy = false, lastOk = 0, timer = null, fails = 0;
   var hooks = [];
 
@@ -52,7 +57,7 @@
       if (b.until > Date.now()) return;
       delete all[id]; changed = true;
       var d = get(id);
-      if (d && d.target === BOOST_C && b.back != null) call('set', { id: id, params: { target_temp: b.back } }).then(refresh, function () { });   // only if nobody changed it since
+      if (d && d.target === (b.c || BOOST.c) && b.back != null) call('set', { id: id, params: { target_temp: b.back } }).then(refresh, function () { });   // only if nobody changed it since
     });
     if (changed) Z.save('kasaBoost', all);
   }
@@ -132,11 +137,11 @@
     var d = get(id), all = boosts();
     if (!d) return Promise.resolve();
     if (all[id] && all[id].until > Date.now()) { var back = all[id].back; delete all[id]; Z.save('kasaBoost', all); d.boost = null; return setTarget(id, back != null ? back : 20); }
-    all[id] = { until: Date.now() + BOOST_MIN * 60000, back: d.target };
+    all[id] = { until: Date.now() + BOOST.min * 60000, back: d.target, c: BOOST.c };
     Z.save('kasaBoost', all);
     d.boost = all[id];
-    Z.toast(d.name + ': ' + BOOST_C + ' °C für ' + BOOST_MIN + ' Min');
-    return setTarget(id, BOOST_C);
+    Z.toast(d.name + ': ' + String(BOOST.c).replace('.', ',') + ' °C für ' + BOOST.min + ' Min');
+    return setTarget(id, BOOST.c);
   }
   /** Off = frost protection only (as "aus" in the Kasa app); on = back to its target. */
   function frost(id, on) {
@@ -193,12 +198,22 @@
   Z.heating = {
     list: function () { return devs.slice(); },
     get: get, text: text, set: setTarget, step: step, boost: boost, frost: frost, test: test,
+    // v50.1: the settings (shared) and one-press targets
+    cfg: function () { return Object.assign({}, hcfg()); },
+    setCfg: function (o) {
+      var c = Object.assign({}, hcfg()), lim = { comfort: [15, 26], eco: [10, 22], boostC: [18, 30], boostMin: [10, 180] };
+      Object.keys(lim).forEach(function (k) { if (o && o[k] != null && isFinite(+o[k])) c[k] = Math.max(lim[k][0], Math.min(lim[k][1], Math.round(+o[k] * 2) / 2)); });
+      if (c.boostMin) c.boostMin = Math.round(c.boostMin);
+      Z.save('heatCfg', { comfort: c.comfort, eco: c.eco, boostC: c.boostC, boostMin: c.boostMin }); cfgAt = 0; changed();
+    },
+    comfort: function (id) { return setTarget(id, hcfg().comfort); },
+    eco: function (id) { return setTarget(id, hcfg().eco); },
     refresh: function () { return refresh(); },
     linked: linked,
     /** For the phone: never the password. */
     status: function () {
       return { linked: linked(), user: linked() ? String(login().user).replace(/^(.).*(@.*)$/, '$1…$2') : '', hub: hub ? { ip: hub.ip, model: hub.model || '', scheme: hub.scheme || '' } : null,
-        fixedIp: Z.load('kasaIp', ''), msg: msg, at: lastOk, boostC: BOOST_C, boostMin: BOOST_MIN, test: Z.heating.lastTest || null,
+        fixedIp: Z.load('kasaIp', ''), msg: msg, at: lastOk, boostC: BOOST.c, boostMin: BOOST.min, comfortC: hcfg().comfort, ecoC: hcfg().eco, test: Z.heating.lastTest || null,
         list: devs.map(function (d) { return Object.assign({ text: text(d) }, d); }) };
     },
     /** From the phone: the TP-Link login (and optionally the hub's fixed address). */
@@ -221,4 +236,45 @@
 
   if (linked() || DEMO) setTimeout(function () { refresh().then(schedule); }, DEMO ? 300 : 4000);
   else schedule();
+
+  // ------------------------------------------------------------ v50.1: the climate's history (for the Luft & Temperatur page)
+  // Every 10 minutes: each room's temperature and whether it heats, the purifier's PM2.5, outside – 48 hours, on this TV.
+  var LOGK = 'climateLog', STEP = 600000, KEEP = 48 * 3600000;
+  function logNow() {
+    var row = { t: Date.now(), r: {}, h: {} };
+    devs.forEach(function (d) { if (d.room && d.temp != null && !d.offline && row.r[d.room] == null) { row.r[d.room] = d.temp; row.h[d.room] = d.heating && !d.off ? 1 : 0; } });
+    var pu = Z.purifier && Z.purifier.list ? Z.purifier.list()[0] : null;
+    if (pu && !pu.offline && pu.pm && pu.pm.pm25 != null) row.pm = pu.pm.pm25;
+    var w = Z.weatherNow ? Z.weatherNow() : null;
+    if (w && w.temp != null) row.o = +w.temp;
+    if (!Object.keys(row.r).length && row.pm == null && row.o == null) return;
+    var l = (Z.load(LOGK, []) || []).filter(function (x) { return row.t - x.t < KEEP; });
+    l.push(row); Z.save(LOGK, l);
+  }
+  function logTick() { var l = Z.load(LOGK, []) || [], last = l.length ? l[l.length - 1].t : 0; if (Date.now() - last >= STEP - 5000) logNow(); }
+  setTimeout(function () { logTick(); setInterval(logTick, 60000); }, DEMO ? 1500 : 90000);
+  if (DEMO && !(Z.load(LOGK, []) || []).length) {                     // a day of made-up history for the demo
+    var dl = [], t0 = Date.now() - 24 * 3600000;
+    for (var k = 0; k < 144; k++) {
+      var t = t0 + k * STEP, hr = new Date(t).getHours() + new Date(t).getMinutes() / 60, warm = hr > 6 && hr < 23;
+      dl.push({ t: t, r: { living: +(21 + (warm ? 1.6 : 0) + Math.sin(k / 9) * .4).toFixed(1), bed: +(19.5 + (hr > 21 || hr < 7 ? 1.4 : 0) + Math.cos(k / 11) * .3).toFixed(1), bath: +(20 + Math.sin(k / 7) * .6).toFixed(1) },
+        h: { living: warm && k % 6 < 2 ? 1 : 0, bed: hr > 21 && k % 5 < 2 ? 1 : 0, bath: k % 8 < 2 ? 1 : 0 }, pm: Math.max(1, Math.round(4 + 6 * Math.max(0, Math.sin((hr - 18) / 2)) + (k % 7))), o: +(3 + 4 * Math.sin((hr - 9) / 24 * Math.PI * 2)).toFixed(1) });
+    }
+    Z.save(LOGK, dl);
+  }
+  /** {rooms: {id: [[t, °C]…]}, heat: {id: [[t, 0|1]…]}, pm: [[t, µg/m³]…], out: [[t, °C]…]} for the last `hours` (default 24),
+   * every `every` minutes (default 10: as recorded; 30 for the phone). */
+  Z.climate = {
+    history: function (hours, every) {
+      var from = Date.now() - (hours || 24) * 3600000, step = (every || 10) * 60000, out = { rooms: {}, heat: {}, pm: [], out: [], from: from, to: Date.now() }, lastT = 0;
+      (Z.load(LOGK, []) || []).forEach(function (x) {
+        if (x.t < from || x.t - lastT < step - 5000) return;
+        lastT = x.t;
+        Object.keys(x.r || {}).forEach(function (r) { (out.rooms[r] = out.rooms[r] || []).push([x.t, x.r[r]]); (out.heat[r] = out.heat[r] || []).push([x.t, (x.h || {})[r] || 0]); });
+        if (x.pm != null) out.pm.push([x.t, x.pm]);
+        if (x.o != null) out.out.push([x.t, x.o]);
+      });
+      return out;
+    }
+  };
 })();
