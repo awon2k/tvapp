@@ -45,6 +45,8 @@
       next: Z.calendarNext ? Z.calendarNext() : null,
       xbox: Z.xbox ? Z.xbox.status() : null,
       purifier: Z.purifier ? Z.purifier.list() : [],                     // v44: the GoveeLife air purifier
+      purStart: Z.purifier && Z.purifier.startModes ? Z.purifier.startModes() : null,   // v50.1
+      climate: Z.climate ? Z.climate.history(24, 30) : null,              // v50.1: the last day, every half hour
       levoit: Z.levoit ? Z.levoit.status() : null,                       // v44.9: the VeSync login state – never the token or the hash
       heating: Z.heating ? Object.assign(Z.heating.status(), { rooms: Z.floorplan && Z.floorplan.roomTemps ? Z.floorplan.roomTemps() : {} }) : null,   // v44.8: never the password
       homekit: Z.homekit ? Z.homekit.snap() : null,                     // v48: Apple Home & Siri (the setup code only from the TV running the bridge)
@@ -153,6 +155,13 @@
     'heat.set': function (a) { if (Z.heating) { var p = Z.heating.set(String(a.id), +a.t); publish(); p.then(publish); } },
     'heat.step': function (a) { if (Z.heating) { var p = Z.heating.step(String(a.id), +a.dir); publish(); p.then(publish); } },
     'heat.boost': function (a) { if (Z.heating) { var p = Z.heating.boost(String(a.id)); publish(); p.then(publish); } },
+    // v50.1: comfort / eco / boost settings (shared), one-press targets; the purifier's display, child lock, start mode
+    'heat.cfg': function (a) { if (Z.heating && Z.heating.setCfg) { Z.heating.setCfg({ comfort: a.comfort, eco: a.eco, boostC: a.boostC, boostMin: a.boostMin }); publish(); } },
+    'heat.comfort': function (a) { if (Z.heating && Z.heating.comfort) { var p = Z.heating.comfort(String(a.id)); publish(); p.then(publish); } },
+    'heat.eco': function (a) { if (Z.heating && Z.heating.eco) { var p = Z.heating.eco(String(a.id)); publish(); p.then(publish); } },
+    'purifier.display': function (a) { if (Z.purifier && Z.purifier.display) { var p = Z.purifier.display(String(a.id), !!a.on); publish(); if (p && p.then) p.then(publish); } },
+    'purifier.lock': function (a) { if (Z.purifier && Z.purifier.childLock) { var p = Z.purifier.childLock(String(a.id), !!a.on); publish(); if (p && p.then) p.then(publish); } },
+    'purifier.start': function (a) { if (Z.purifier && Z.purifier.setStart) { Z.purifier.setStart(+a.i); publish(); } },
     'heat.power': function (a) { if (Z.heating) { var p = Z.heating.frost(String(a.id), !a.on); publish(); p.then(publish); } },
     'vs.login': function (a) { if (Z.levoit) { var p = Z.levoit.login(a.user, a.pass); publish(); p.then(publish); } },   // v44.9: Levoit (VeSync)
     'vs.logout': function () { if (Z.levoit) { Z.levoit.logout(); publish(); } },

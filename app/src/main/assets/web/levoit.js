@@ -85,17 +85,27 @@
       air: s.AQLevel ? (AQ[s.AQLevel] || '–') + (s.PM25 != null ? ' · PM2.5 ' + s.PM25 + ' µg/m³' : '') : null,
       pm: { pm1: s.PM1, pm25: s.PM25, pm10: s.PM10 },
       timer: t && t.at > Date.now() ? { at: t.at, on: false } : null,
-      choices: CHOICES.map(function (c) { return { label: c.label, work: c.work, value: c.value, active: !!(on && ch === c) }; }) };
+      choices: CHOICES.map(function (c) { return { label: c.label, work: c.work, value: c.value, active: !!(on && ch === c) }; }),
+      // v50.1: the display, the child lock, what it starts in
+      display: s.screenSwitch != null ? !!+s.screenSwitch : null, childLock: s.childLockSwitch != null ? !!+s.childLockSwitch : null,
+      start: startMode() };
   }
+  /** v50.1: the mode it starts in when TV2K, Home or Siri switch it on (-1: as it was) – shared (purCfg). */
+  function startMode() { var c = Z.load('purCfg', {}) || {}; return c.start != null ? +c.start : -1; }
   function devOf(id) { var cid = String(id).replace(/^vs:/, ''); return devs.filter(function (d) { return d.cid === cid; })[0] || null; }
 
   // ------------------------------------------------------------ changes
   function hold(d, v) { held[d.cid] = { until: Date.now() + HOLD, v: Object.assign(held[d.cid] && held[d.cid].until > Date.now() ? held[d.cid].v : {}, v) }; changed(); }
   function fail(d, e) { delete held[d.cid]; changed(); Z.toast(d.name + ': ' + e.message); }
   function power(d, on) {
+    var sm = startMode(), c = on && sm >= 0 ? CHOICES[sm] : null;
+    if (c) return setWork(d, c.work, c.value);                         // v50.1: on → straight into its start mode
     hold(d, { powerSwitch: on ? 1 : 0 });
     return bypass(d, 'setSwitch', { powerSwitch: on ? 1 : 0, switchIdx: 0 }).catch(function (e) { fail(d, e); });
   }
+  /** v50.1: the display on/off and the child lock (the Eleva's own buttons) */
+  function setDisplay(d, on) { hold(d, { screenSwitch: on ? 1 : 0 }); return bypass(d, 'setDisplay', { screenSwitch: on ? 1 : 0 }).catch(function (e) { fail(d, e); }); }
+  function setLock(d, on) { hold(d, { childLockSwitch: on ? 1 : 0 }); return bypass(d, 'setChildLock', { childLockSwitch: on ? 1 : 0 }).catch(function (e) { fail(d, e); }); }
   function setWork(d, work, value) {
     var c = CHOICES.filter(function (x) { return x.work === +work && x.value === +value; })[0];
     if (!c) return Promise.resolve();
@@ -141,7 +151,12 @@
       if (j !== i) setWork(d, LEVELS[j].work, LEVELS[j].value);
     },
     timer: function (id, minutes) { if (!mine(id)) return base && base.timer(id, minutes); var d = devOf(id); if (d) setTimer(d, minutes); },
-    refresh: function (id) { if (!mine(id)) return base ? base.refresh(id) : Promise.resolve(); return refresh(); }
+    refresh: function (id) { if (!mine(id)) return base ? base.refresh(id) : Promise.resolve(); return refresh(); },
+    // v50.1 (Levoit only)
+    display: function (id, on) { var d = mine(id) && devOf(id); if (d) return setDisplay(d, on == null ? !+now(d).screenSwitch : !!on); },
+    childLock: function (id, on) { var d = mine(id) && devOf(id); if (d) return setLock(d, on == null ? !+now(d).childLockSwitch : !!on); },
+    startModes: function () { return [{ i: -1, label: 'Wie zuletzt' }].concat(CHOICES.map(function (c, i) { return { i: i, label: c.label }; })); },
+    setStart: function (i) { i = +i; Z.save('purCfg', Object.assign({}, Z.load('purCfg', {}) || {}, { start: i >= 0 && i < CHOICES.length ? i : -1 })); changed(); }
   };
 
   /** For the phone's settings: never the password, its hash or the token. */
@@ -164,12 +179,14 @@
   };
 
   // ------------------------------------------------------------ preview (browser ?demo)
-  var demo = { powerSwitch: 1, workMode: 'auto', manualSpeedLevel: 2, fanSpeedLevel: 2, AQLevel: 1, PM25: 3, PM1: 2, PM10: 5, filterLifePercent: 97 };
+  var demo = { powerSwitch: 1, workMode: 'auto', manualSpeedLevel: 2, fanSpeedLevel: 2, AQLevel: 1, PM25: 3, PM1: 2, PM10: 5, filterLifePercent: 97, screenSwitch: 1, childLockSwitch: 0 };
   function demoCall(op, p1, p2, p3, p4) {
     if (op === 'devices') return Promise.resolve({ code: 0, result: { list: [{ cid: 'demo-eleva', deviceName: 'Luftreiniger', deviceType: 'LAP-C341S-WEU', configModule: 'demo', connectionStatus: 'online' }] } });
     if (op === 'bypass') {
       var data = JSON.parse(p4 || '{}');
       if (p3 === 'setSwitch') demo.powerSwitch = data.powerSwitch;
+      if (p3 === 'setDisplay') demo.screenSwitch = data.screenSwitch;
+      if (p3 === 'setChildLock') demo.childLockSwitch = data.childLockSwitch;
       if (p3 === 'setPurifierMode') demo.workMode = data.workMode;
       if (p3 === 'setLevel') { demo.workMode = 'manual'; demo.manualSpeedLevel = data.manualSpeedLevel; }
       return Promise.resolve({ code: 0, result: { code: 0, result: p3 === 'addTimerV2' ? { id: 1 } : JSON.parse(JSON.stringify(demo)) } });

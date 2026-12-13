@@ -1648,6 +1648,18 @@ body.typing .tabbar { display: none; }
         if (sub.parentNode !== head.querySelector('div')) card.appendChild(sub);
         heatControls(card, p, ht, sub, null, null, true);
       });
+      var hc = snap.heating || {};
+      if (first && hc.comfortC != null) {                                   // v50.1: one press to comfort or eco
+        var cr = el('div', 'chips'); cr.style.marginTop = '10px';
+        [['comfort', 'Komfort ' + heatFmt(hc.comfortC) + '°'], ['eco', 'Eco ' + heatFmt(hc.ecoC) + '°']].forEach(function (x) {
+          var b = el('button', 'chip', x[1]);
+          b.onclick = function () { buzz(); busy(2500); ths.forEach(function (d) { act({ a: 'heat.' + x[0], id: d.id }); }); toast(r[1] + ': ' + x[1]); };
+          cr.appendChild(b);
+        });
+        card.appendChild(cr);
+      }
+      var hist = snap.climate && snap.climate.rooms && snap.climate.rooms[r[0]];
+      if (hist && hist.length > 2) card.appendChild(spark(hist, { unit: '°', heat: snap.climate.heat && snap.climate.heat[r[0]], color: '#f18d74', label: 'letzte 24 Std' }));
       body.appendChild(card);
     });
     var pu = (snap.purifier || [])[0], pp = ((g && g.places) || []).filter(function (p) { return p.kind === 'purifier'; })[0];
@@ -1656,7 +1668,54 @@ body.typing .tabbar { display: none; }
       (pu && pu.pm && pu.pm.pm25 != null ? '<span class="ktemp">' + pu.pm.pm25 + '<small style="font-size:11px;color:var(--c3)"> µg/m³</small></span>' : ''));
     pc.appendChild(ph);
     puControls(pc, pp, pu, ph.querySelector('.sub'), null, null, false);
+    if (pu && !pu.offline) {                                              // v50.1: on the device itself, and what it starts in
+      var sw = function (label, on, a2) {
+        var r2 = el('div', 'drow', '<span></span>'), b2 = el('button', 'switch' + (on ? ' on' : ''));
+        r2.querySelector('span').textContent = label;
+        b2.onclick = function () { buzz(); on = !on; b2.classList.toggle('on', on); busy(2500); act({ a: a2, id: pu.id, on: on }); };
+        r2.appendChild(b2); pc.appendChild(r2);
+      };
+      if (pu.display != null) sw('Anzeige am Gerät', pu.display, 'purifier.display');
+      if (pu.childLock != null) sw('Kindersicherung', pu.childLock, 'purifier.lock');
+      if (snap.purStart) {
+        var sr = el('div', 'drow', '<span>Startet in</span>'), se = el('select', 'field'); se.style.maxWidth = '55%';
+        snap.purStart.forEach(function (m) { var o = el('option'); o.value = m.i; o.textContent = m.label; if (m.i === pu.start) o.selected = true; se.appendChild(o); });
+        se.onchange = function () { buzz(); act({ a: 'purifier.start', i: +se.value }); pu.start = +se.value; };
+        sr.appendChild(se); pc.appendChild(sr);
+      }
+    }
+    if (snap.climate && snap.climate.pm && snap.climate.pm.length > 2) pc.appendChild(spark(snap.climate.pm, { unit: ' µg', color: '#7fd8e8', label: 'PM2.5 · letzte 24 Std' }));
     body.appendChild(pc);
+    if (snap.heating && snap.heating.comfortC != null) {                   // v50.1: the settings – shared by all TVs
+      body.appendChild(el('div', 'lbl', 'Einstellungen'));
+      var sc = el('div', 'card kroom'), H = snap.heating;
+      [['comfort', 'Komfort', H.comfortC, .5, '°'], ['eco', 'Eco', H.ecoC, .5, '°'], ['boostC', 'Boost', H.boostC, .5, '°'], ['boostMin', 'Boost-Dauer', H.boostMin, 10, ' Min']].forEach(function (x) {
+        var rw = el('div', 'drow', '<span></span><span class="row" style="gap:8px;align-items:center"></span>'), box = rw.querySelectorAll('span')[1];
+        rw.querySelector('span').textContent = x[1];
+        var mi = el('button', 'btn', ic('minus')), v = el('b', ''), pl = el('button', 'btn', ic('plus'));
+        v.textContent = (x[4] === '°' ? heatFmt(x[2]) : x[2]) + x[4]; v.style.minWidth = '64px'; v.style.textAlign = 'center';
+        var go = function (d) { buzz(); var o = { a: 'heat.cfg' }; o[x[0]] = x[2] + d; H[x[0] === 'comfort' ? 'comfortC' : x[0] === 'eco' ? 'ecoC' : x[0]] = x[2] + d; act(o); busy(1500); renderKlima(); };
+        mi.onclick = function () { go(-x[3]); }; pl.onclick = function () { go(x[3]); };
+        box.appendChild(mi); box.appendChild(v); box.appendChild(pl); sc.appendChild(rw);
+      });
+      sc.appendChild(el('div', 'note', 'Gilt auf allen Fernsehern. Boost: so warm, so lange – danach zurück zum vorigen Ziel.'));
+      body.appendChild(sc);
+    }
+  }
+  /** v50.1: a small line of the last day ([[t, v]…]); heat: [[t, 0|1]…] shades the times it heated. */
+  function spark(pts, o) {
+    var W = 320, Hh = 56, t0 = pts[0][0], t1 = pts[pts.length - 1][0], vs = pts.map(function (p) { return p[1]; });
+    var lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs); if (hi - lo < 1) { hi += .5; lo -= .5; }
+    var X = function (t) { return ((t - t0) / Math.max(1, t1 - t0) * (W - 4) + 2).toFixed(1); }, Y = function (v) { return (Hh - 6 - (v - lo) / (hi - lo) * (Hh - 14)).toFixed(1); };
+    var bars = (o.heat || []).filter(function (h) { return h[1]; }).map(function (h) { return '<rect x="' + X(h[0]) + '" y="0" width="' + (W / Math.max(1, pts.length)).toFixed(1) + '" height="' + Hh + '" fill="rgba(241,141,116,.14)"/>'; }).join('');
+    var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p[0]) + ' ' + Y(p[1]); }).join('');
+    var last = vs[vs.length - 1], box = el('div', '');
+    box.style.marginTop = '10px';
+    box.innerHTML = '<div class="row" style="justify-content:space-between;font-size:12px;color:var(--c3)"><span>' + esc(o.label) + '</span><span>' +
+      String(Math.round(lo * 10) / 10).replace('.', ',') + '–' + String(Math.round(hi * 10) / 10).replace('.', ',') + o.unit + '</span></div>' +
+      '<svg viewBox="0 0 ' + W + ' ' + Hh + '" style="width:100%;height:56px;display:block">' + bars + '<path d="' + d + '" fill="none" stroke="' + o.color + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<circle cx="' + X(t1) + '" cy="' + Y(last) + '" r="2.6" fill="' + o.color + '"/></svg>';
+    return box;
   }
   function roomTemps() {
     var t = {};
