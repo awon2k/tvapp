@@ -21,11 +21,13 @@
   function lights() {
     var g = Z.floorplan && Z.floorplan.geometry ? Z.floorplan.geometry() : null, roomOf = {};
     (g && g.places || []).forEach(function (p) { if (p.mode === 'licht' && p.light) roomOf[p.light] = p.room; });
-    return (Z.lights ? Z.lights.list() : []).map(function (l) { return { l: l, room: roomOf[l.id] || '' }; });
+    return (Z.lights ? Z.lights.list() : []).map(function (l) { return { l: l, room: l.room != null ? l.room : roomOf[l.id] || '' }; });   // v49.3: its own room first
   }
+  function roomName(id) { var r = Z.lights.rooms ? Z.lights.rooms().filter(function (x) { return x.id === id; })[0] : null; return r ? r.name : ''; }
   function state(l) {
-    if (l.offline) return 'nicht erreichbar';
-    return l.on ? 'an' + (l.b != null ? ' · ' + l.b + ' %' : '') : 'aus';
+    if (l.offline) return l.ble ? 'nicht erreichbar · Bluetooth, nur am eigenen Fernseher' : 'nicht erreichbar';
+    var last = Z.lights.homeLast ? Z.lights.homeLast(l.id) : null;                // v49.3: what Home did last, today
+    return (l.on ? 'an' + (l.b != null ? ' · ' + l.b + ' %' : '') : 'aus') + (l.ble ? ' · Bluetooth' : '') + (last && Date.now() - last.t < 12 * 36e5 ? ' · ' + last.text : '');
   }
   function row(x) {
     var l = x.l, on = l.on && !l.offline;
@@ -37,7 +39,8 @@
   function render() {
     var all = lights(), n = all.filter(function (x) { return x.l.on && !x.l.offline; }).length, off = all.filter(function (x) { return x.l.offline; }).length;
     var moods = Z.lights && Z.lights.moods ? Z.lights.moods().filter(function (m) { return m.id !== 'aus'; }) : [];
-    var s2 = JSON.stringify([all, moods]);
+    var rules = Z.lights.homeRules ? Z.lights.homeRules('') : [];          // v49.3: Apple Home is where schedules live – shown, not changed here
+    var s2 = JSON.stringify([all, moods, rules]);
     if (s2 === sig) return;
     sig = s2;
     document.getElementById('lpSub').textContent = 'nur die Lampen' + (all.length ? ' · ' + all.length : '');
@@ -49,7 +52,9 @@
         '<button class="pg-btn icon focusable" data-key="lampen:set" aria-label="Einstellungen">' + ic('settings') + '</button></div>' +
         (moods.length ? '<div class="pg-sec" style="margin-top:.8rem">Stimmungen</div><div class="pg-chips">' + moods.map(function (m) {
           return '<button class="pg-chip focusable' + (m.active ? ' on' : '') + '" data-key="stimmung:' + esc(m.id) + '">' + ic(m.icon) + esc(m.name) + '</button>';
-        }).join('') + '</div>' : '') + '</div>' +
+        }).join('') + '</div>' : '') +
+        '<div class="pg-sec" style="margin-top:.8rem">Zeitpläne · Apple Home</div><div class="pg-note">' + esc(Z.lights.homeNote ? Z.lights.homeNote() : '') +
+        (rules.length ? '<br>' + rules.map(function (r) { return esc(r.text); }).join('<br>') : '') + '</div></div>' +
         '<div class="pg-card flat pg-list">' + (groups.length ? groups.map(function (g) {
           var any = g.list.some(function (x) { return x.l.on && !x.l.offline; }), can = g.list.filter(function (x) { return !x.l.offline; }).length > 1;
           return '<div class="pg-grp">' + g.n + (can && g.id ? '<button class="pg-mini focusable" data-key="raum:' + g.id + '">' + (any ? 'Raum aus' : 'Raum an') + '</button>' : '') + '</div>' + g.list.map(row).join('');
@@ -97,6 +102,15 @@
     if (!l) return null;
     var items = [{ label: 'Helligkeit, Farbe & Szenen', icon: 'sliders', run: function () { Z.openSheet(id); } }];
     if (!l.offline) items.push({ label: l.on ? 'Ausschalten' : 'Einschalten', icon: 'power', run: function () { Z.lights.toggle(id); setTimeout(function () { sig = ''; render(); }, 400); } });
+    // v49.3: its settings – room, Apple Home; the name is typed on the phone (no keyboard on the TV)
+    if (Z.lights.setRoom) items.push({ label: 'Raum: ' + (roomName(l.room) || 'ohne') + (l.roomOwn ? '' : ' (aus dem Plan)'), icon: 'plan', run: function () {
+      var rs = Z.lights.rooms().map(function (r) { return { label: r.name + (r.id === l.room ? ' ✓' : ''), icon: 'plan', run: function () { Z.lights.setRoom(id, r.id); sig = ''; render(); } }; });
+      rs.push({ label: 'Ohne Raum', icon: 'close', run: function () { Z.lights.setRoom(id, ''); sig = ''; render(); } });
+      if (l.roomOwn) rs.push({ label: 'Wie im Plan' + (l.planRoom ? ' (' + roomName(l.planRoom) + ')' : ''), icon: 'refresh', run: function () { Z.lights.setRoom(id, null); sig = ''; render(); } });
+      setTimeout(function () { Z.options(l.name + ' · Raum', rs); }, 50);
+    } });
+    if (l.home != null) items.push({ label: l.home ? 'In Apple Home ausblenden' : 'In Apple Home zeigen', icon: 'homepod', run: function () { Z.lights.showInHome(id, !l.home); sig = ''; setTimeout(render, 300); } });
+    items.push({ label: 'Umbenennen: am Handy unter Licht' + (l.orig ? ' (App: ' + l.orig + ')' : ''), icon: 'pencil', run: function () { } });
     return { title: l.name, items: items };
   });
   Z.hooks.page.push(function (name) { if (name === 'lampen') { plan(); sig = ''; render(); } });

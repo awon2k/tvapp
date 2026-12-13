@@ -16,7 +16,8 @@
       meta: Z.meta,
       room: Z.state.room,
       version: N && N.getVersion ? N.getVersion() : 'Vorschau',
-      lights: Z.lights ? Z.lights.list() : [],
+      lights: Z.lights ? Z.lights.list().map(function (l) { var h = Z.lights.homeLast ? Z.lights.homeLast(l.id) : null; return h ? Object.assign({ homeLast: h.text }, l) : l; }) : [],
+      lightsHome: Z.lights && Z.lights.homeRules ? { note: Z.lights.homeNote(), rules: Z.lights.homeRules('') } : null,   // v49.3
       moods: Z.lights ? Z.lights.moods() : [],
       colors: Z.lights && Z.lights.colors ? Z.lights.colors() : [],
       goveeKey: !!Z.load('goveeKey', ''),
@@ -137,6 +138,10 @@
     'light.brightness': function (a) { Z.lights.setBrightness(a.id, a.b); },
     'light.color': function (a) { Z.lights.setColor(a.id, a.rgb ? { rgb: a.rgb } : { ct: a.ct }); },
     'light.timer': function (a) { Z.lights.setTimer(a.id, a.minutes, !!a.on); },
+    // v49.3: one name (TV2K + Apple Home), its room, shown in Apple Home
+    'light.rename': function (a) { if (Z.lights.rename) { Z.lights.rename(String(a.id || ''), String(a.name || '')); publish(); } },
+    'light.room': function (a) { if (Z.lights.setRoom) { Z.lights.setRoom(String(a.id || ''), a.room == null ? null : String(a.room)); publish(); } },
+    'light.home': function (a) { if (Z.lights.showInHome) { Z.lights.showInHome(String(a.id || ''), !!a.on); publish(); } },
     'purifier.power': function (a) { if (Z.purifier) { var pp = Z.purifier.power(String(a.id), !!a.on); if (pp && pp.then) pp.then(publish); } },   // v44
     'purifier.set': function (a) { if (Z.purifier) { var pp = Z.purifier.set(String(a.id), +a.work, +a.value); if (pp && pp.then) pp.then(publish); } },
     // v44.8: the radiators (Kasa) – the login is entered on the phone and stays on this TV
