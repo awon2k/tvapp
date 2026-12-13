@@ -13,12 +13,13 @@ import java.io.IOException;
 final class RoborockMapData {
     private RoborockMapData() { }
 
-    static final int CHARGER = 1, IMAGE = 2, PATH = 3, ROBOT = 8;
+    static final int CHARGER = 1, IMAGE = 2, PATH = 3, ROBOT = 8, NO_GO = 9, WALLS = 10, NO_MOP = 12;   // v49.1: + the app's no-go zones and walls
 
     static int i16(byte[] a, int p) { return (a[p] & 0xff) | (a[p + 1] & 0xff) << 8; }
     static int i32(byte[] a, int p) { return (a[p] & 0xff) | (a[p + 1] & 0xff) << 8 | (a[p + 2] & 0xff) << 16 | (a[p + 3] & 0xff) << 24; }
 
-    /** {robot:[x,y,a], charger:[x,y], path:[[x,y]…], rooms:{"16":[cx,cy,x0,y0,x1,y1,pixels]}, room: 16} */
+    /** {robot:[x,y,a], charger:[x,y], path:[[x,y]…], rooms:{"16":[cx,cy,x0,y0,x1,y1,pixels]}, room: 16,
+     *  v49.1: walls:[[x0,y0,x1,y1]…], nogo:[[x0,y0,…,x3,y3]…], nomop:[[…]…] (all in robot units)} */
     static JSONObject summary(byte[] raw, int maxPath) throws Exception {
         if (raw.length < 20 || raw[0] != 'r' || raw[1] != 'r') throw new IOException("Unbekanntes Kartenformat");
         JSONObject out = new JSONObject();
@@ -40,6 +41,17 @@ final class RoborockMapData {
                     int n = dl / 4;
                     path = new int[n * 2];
                     for (int i = 0; i < n; i++) { path[2 * i] = i16(raw, pos + 0x14 + 4 * i); path[2 * i + 1] = i16(raw, pos + 0x14 + 4 * i + 2); }
+                    break;
+                }
+                case WALLS: case NO_GO: case NO_MOP: {                              // v49.1: count at header +8; walls 4 int16, zones 8 int16
+                    int cnt = i16(raw, pos + 8), each = type == WALLS ? 4 : 8;
+                    JSONArray list = new JSONArray();
+                    for (int i = 0; i < cnt && ds + (i + 1) * each * 2 <= ds + dl; i++) {
+                        JSONArray z = new JSONArray();
+                        for (int j = 0; j < each; j++) z.put(i16(raw, ds + (i * each + j) * 2));
+                        list.put(z);
+                    }
+                    out.put(type == WALLS ? "walls" : type == NO_GO ? "nogo" : "nomop", list);
                     break;
                 }
                 default: break;
