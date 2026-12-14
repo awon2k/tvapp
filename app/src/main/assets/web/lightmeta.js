@@ -40,7 +40,7 @@
   L.rename = function (id, name) {
     var v = String(name || '').trim().slice(0, 40);
     if (Z.homekit && Z.homekit.device) Z.homekit.device('light:' + id, { name: v });
-    else { var c = Z.load('hapCfg', {}) || {}; c.names = c.names || {}; if (v) c.names['light:' + id] = v; else delete c.names['light:' + id]; Z.save('hapCfg', c); }
+    else { var c = Z.load('hapCfg', {}) || {}; c.names = c.names || {}; if (v) c.names['light:' + id] = v; else delete c.names['light:' + id]; delete c.aids; delete c.next; Z.save('hapCfg', c); }   // v50.5: numbers stay with the bridge
     metaAt = 0;
     Z.toast(v ? 'Heißt jetzt „' + v + '“ – auch in Apple Home' : 'Name wie in der App');
   };

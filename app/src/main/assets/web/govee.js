@@ -141,11 +141,38 @@
     }, Promise.resolve()).then(render);
   }
 
-  function control(dev, type, instance, value) {
+  // v50.5: one command at a time. Apple Home switches a whole room at once (power and brightness for every light, all in
+  // the same moment): sent in parallel, Govee's cloud answered most of them with "too many requests" and the Bluetooth
+  // radio can only talk to one strip at a time – one light went on, Home showed all of them on. Now: a queue, a short
+  // gap, retries when Govee says "too many", and the real state read back afterwards, so Home and TV2K show the truth.
+  var cq = Promise.resolve(), cqN = 0, touched = {}, recheckTimer = null;
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function sendOnce(dev, type, instance, value) {
     if (dev.ble) return bleControl(dev, instance, value);
     return request('POST', '/device/control', {
       sku: dev.sku, device: dev.id, capability: { type: type, instance: instance, value: value }
     });
+  }
+  function sendRetry(dev, type, instance, value, n) {
+    return sendOnce(dev, type, instance, value).catch(function (e) {
+      var busy = /Zu viele|429|timeout|zeitüberschreitung|GATT|133|busy|connect/i.test(String(e && e.message || e));
+      if (n >= 2 || !busy) throw e;
+      return wait(dev.ble ? 700 : 1300 * (n + 1)).then(function () { return sendRetry(dev, type, instance, value, n + 1); });
+    });
+  }
+  function control(dev, type, instance, value) {
+    cqN++;
+    var job = cq.then(function () { return sendRetry(dev, type, instance, value, 0); });
+    cq = job.catch(function () { }).then(function () { return wait(dev.ble ? 150 : 250); }).then(function () { cqN--; });
+    if (!dev.ble) { touched[dev.id] = dev; clearTimeout(recheckTimer); recheckTimer = setTimeout(recheck, 4000); }
+    return job;
+  }
+  /** after a burst: read what the lights really are now (cloud lights; Bluetooth strips cannot be asked) */
+  function recheck() {
+    if (cqN > 0) { recheckTimer = setTimeout(recheck, 1500); return; }
+    var list = Object.keys(touched).map(function (k) { return touched[k]; }); touched = {};
+    list.reduce(function (p, dev) { return p.then(function () { return fetchState(dev).catch(function () { }); }).then(function () { return wait(200); }); }, Promise.resolve())
+      .then(function () { render(); if (Z.phoneSnap) Z.phoneSnap(); });
   }
   function setPower(dev, on) {
     var s = states[dev.id] || (states[dev.id] = {});
@@ -864,6 +891,7 @@
   Z.lights = {
     list: function () { return visible().map(function (d) { var s = states[d.id] || {}; return { id: d.id, name: d.name, on: isOn(d.id), offline: isOffline(d.id), b: s.brightness, color: colorOf(s), icon: iconFor(d) }; }); },
     toggle: function (id) { var d = byId(id); if (d && !isOffline(id)) return setPower(d, !isOn(id)); },
+    setOn: function (id, on) { var d = byId(id); if (d && !isOffline(id)) return setPower(d, !!on); },   // v50.5: on/off as asked (Home), not a flip of what TV2K believes
     refreshAll: function () { lastRefresh = 0; return refreshStates(); },          // v48.4: after "Abwesend" ends
     dim: function (id, dir) { return slide(dir, id); },
     moods: function () { return MOODS.map(function (m) { return { id: m.id, name: m.name, icon: m.icon, active: mood === m.id }; }); },
@@ -871,8 +899,9 @@
     setBrightness: function (id, b) {
       var d = byId(id); if (!d || !d.caps.brightness) return;
       var s = states[id] || (states[id] = {});
+      var wasOn = s.on;
       s.brightness = clampB(d, Math.round(b)); s.on = true; render();
-      control(d, 'devices.capabilities.range', 'brightness', s.brightness).catch(function (e) { Z.toast(d.name + ': ' + e.message); });
+      return control(d, 'devices.capabilities.range', 'brightness', s.brightness).catch(function (e) { s.on = wasOn; render(); Z.toast(d.name + ': ' + e.message); });
     },
     setColor: function (id, o) { var d = byId(id); if (d) setColor(d, o); },
     colors: function () { return COLORS.map(function (o) { return { label: o.label, rgb: o.rgb || 0, ct: o.ct || 0, css: o.css || '#' + ('000000' + (o.rgb || 0).toString(16)).slice(-6) }; }); },
