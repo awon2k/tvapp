@@ -207,6 +207,7 @@
     'sb.ip': function (a) { Z.soundbar.useIp(String(a.ip || '')).then(publish); },
     'sb.act': function (a) { Z.soundbar.act('sb', a.what, a.value).then(publish); },
     'sb.forget': function () { Z.soundbar.forget(); },
+    'sb.pick': function (a) { Z.soundbar.pick(String(a.ip || '')).then(publish); },   // v50.3
     'ble.scan': function () { var p = Z.bleLights.scan(); publish(); p.then(publish); },
     'ble.perm': function () { Z.bleLights.permission(); },
     'ble.add': function (a) { Z.bleLights.add(a.address, a.name); },

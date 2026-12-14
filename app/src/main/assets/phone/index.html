@@ -3288,13 +3288,38 @@ body.typing .tabbar { display: none; }
     var box = $('setSt'), s = snap.soundbar || { state: 'none', devices: [] };
     box.innerHTML = '';
     if (s.state === 'searching') { box.appendChild(item(s.message || 'Suche …', '')); return; }
+    var ipBox = function (label) {                                         // v50.3: an address by hand – always possible
+      var r = el('div', 'typerow'); r.style.marginTop = '12px';
+      var ipf = draft(el('input', 'field'), 'sbip'); ipf.placeholder = label || 'oder IP-Adresse'; ipf.inputMode = 'decimal';
+      var u = el('button', 'btn', 'Verbinden');
+      u.onclick = function () { if (!ipf.value.trim()) return; busy(800); act({ a: 'sb.ip', ip: ipf.value.trim() }); ipf.value = drafts.sbip = ''; };
+      r.appendChild(ipf); r.appendChild(u); return r;
+    };
+    if (s.state === 'choose' && (s.found || []).length) {                  // v50.3: more than one soundbar – which is this TV's?
+      var ch = el('div', 'item col', '<span></span>');
+      ch.querySelector('span').textContent = s.message || 'Welche Soundbar gehört zu diesem Fernseher?';
+      s.found.forEach(function (f) {
+        var r = el('div', 'drow', '<span><b style="font-weight:600"></b><small style="display:block;color:var(--c3);font-size:13px"></small></span>');
+        r.querySelector('b').textContent = f.name;
+        r.querySelector('small').textContent = f.ip + (f.usedBy ? ' · am TV ' + f.usedBy : '') + (f.ip === s.ip ? ' · jetzt hier' : '');
+        var b = el('button', 'btn' + (f.usedBy ? '' : ' primary'), 'Diese');
+        b.onclick = function () { buzz(); busy(1500); act({ a: 'sb.pick', ip: f.ip }); };
+        r.appendChild(b); ch.appendChild(r);
+      });
+      ch.appendChild(el('div', 'note', 'Die neue fehlt? Dann ist ihre IP-Steuerung noch aus (Samsung-App → Soundbar → ⋮ → Einstellungen), oder sie ist im Standby.'));
+      ch.appendChild(ipBox());
+      box.appendChild(ch);
+      return;
+    }
     if (s.state === 'found' && s.devices.length) {
       var d = s.devices[0];
       box.appendChild(item(d.name, 'im WLAN unter ' + s.ip + ' · Lautstärke, Ton an/aus, Eingang, Klangmodus unter „Musik“ und im Kontrollzentrum'));
-      var again = el('button', 'btn', 'Neu suchen'); again.onclick = function () { busy(800); act({ a: 'sb.scan' }); };
+      var again = el('button', 'btn', 'Andere suchen'); again.onclick = function () { busy(800); act({ a: 'sb.scan' }); toast('Suche alle Soundbars im WLAN …'); };
       var off = el('button', 'btn danger', 'Entfernen'); off.onclick = function () { if (confirm('Soundbar aus TV2K entfernen?')) act({ a: 'sb.forget' }); };
       var row = el('div', 'row'); row.appendChild(again); row.appendChild(off);
       box.appendChild(item('', '', row));
+      var ic2 = el('div', 'item col'); ic2.appendChild(ipBox('andere Soundbar: IP-Adresse')); box.appendChild(ic2);
+      if (s.message) box.appendChild(el('div', 'note', esc(s.message)));
       return;
     }
     var c = el('div', 'item col', '<span>Samsung-Soundbar direkt im WLAN<small>Ohne Samsung-Konto und ohne Token. Geht mit Soundbars ab 2024.</small></span>');
@@ -3303,11 +3328,7 @@ body.typing .tabbar { display: none; }
     var go = el('button', 'btn primary', 'Suchen'); go.style.marginTop = '10px';
     go.onclick = function () { busy(800); act({ a: 'sb.scan' }); toast('Suche im WLAN …'); };
     c.appendChild(go);
-    var ipRow = el('div', 'typerow'); ipRow.style.marginTop = '12px';
-    var ip = draft(el('input', 'field'), 'sbip'); ip.placeholder = 'oder IP-Adresse'; ip.inputMode = 'decimal';
-    var use = el('button', 'btn', 'Verbinden');
-    use.onclick = function () { if (!ip.value.trim()) return; busy(800); act({ a: 'sb.ip', ip: ip.value.trim() }); ip.value = drafts.sbip = ''; };
-    ipRow.appendChild(ip); ipRow.appendChild(use); c.appendChild(ipRow);
+    c.appendChild(ipBox());
     if (s.message) c.appendChild(el('div', 'note err', esc(s.message)));
     box.appendChild(c);
   }

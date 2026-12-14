@@ -64,22 +64,38 @@
   }
 
   // ------------------------------------------------------------ finding it
+  // v50.3: every soundbar that answers, not just the first – with two TVs each has its own. Which TV uses which
+  // is shared (sbUsed: {ip: room}), so the list can say "am TV Wohnzimmer" and the search prefers a free one.
+  var foundList = [];
+  function used() { return Z.load('sbUsed', {}) || {}; }
+  function markUsed(ip) {
+    var u = used(), room = Z.state.room || 'Fernseher';
+    Object.keys(u).forEach(function (k) { if (u[k] === room) delete u[k]; });
+    if (ip) u[ip] = room;
+    Z.save('sbUsed', u);
+  }
   function scan() {
     if (!DEMO && !Z.isNative) return Promise.resolve();
     set('searching', 'Suche im WLAN …');
-    var found = DEMO ? Promise.resolve(['192.168.1.60']) : Z.nativeAsync('soundbarScan').then(JSON.parse);
+    var found = DEMO ? Promise.resolve(['192.168.1.60', '192.168.1.61']) : Z.nativeAsync('soundbarScan').then(JSON.parse);
     return found.then(function (ips) {
-      var tryNext = function (i) {
-        if (i >= ips.length) throw new Error('none');
-        return probe(ips[i]).catch(function () { return tryNext(i + 1); });
+      var all = [], next = function (i) {
+        if (i >= ips.length) return all;
+        return probe(ips[i]).then(function (sb) { all.push(sb); }, function () { }).then(function () { return next(i + 1); });
       };
-      return tryNext(0);
-    }).then(function (sb) {
-      cfg = sb; save(); set('found'); publishAudio(); return read();
+      return next(0);
+    }).then(function (all) {
+      var u = used(), room = Z.state.room || 'Fernseher';
+      foundList = all.map(function (x) { return Object.assign({ usedBy: u[x.ip] && u[x.ip] !== room ? u[x.ip] : '' }, x); });
+      if (!all.length) throw new Error('none');
+      var free = foundList.filter(function (x) { return !x.usedBy; });
+      if (foundList.length === 1 || free.length === 1 && !cfg.ip) return pick(free.length === 1 ? free[0] : foundList[0]);
+      set('choose', foundList.length + ' Soundbars gefunden – welche gehört zu diesem Fernseher?');
     }).catch(function (e) {
-      set('none', e.message === 'none' ? 'Keine Soundbar mit IP-Steuerung gefunden.' : e.message);
+      set(cfg.ip ? 'found' : 'none', e.message === 'none' ? 'Keine Soundbar mit IP-Steuerung gefunden.' : e.message);
     });
   }
+  function pick(sb) { token = ''; cfg = { ip: sb.ip, name: sb.name }; save(); markUsed(sb.ip); foundList = []; set('found'); publishAudio(); return read(); }
   /** Is there a soundbar at this address? It must hand out a key and name itself. */
   function probe(ip) {
     tokenAt = 0;
@@ -96,7 +112,7 @@
     if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip || '')) { set('none', 'Bitte eine Adresse wie 192.168.1.60 eingeben.'); return Promise.resolve(); }
     set('searching', 'Verbinde mit ' + ip + ' …');
     token = '';
-    return probe(ip).then(function (sb) { cfg = sb; save(); set('found'); publishAudio(); return read(); })
+    return probe(ip).then(function (sb) { return pick(sb); })
       .catch(function () { set('none', 'Unter ' + ip + ' antwortet keine Soundbar – ist die IP-Steuerung an?'); });
   }
 
@@ -120,7 +136,8 @@
         });
     }).then(function () {
       s.offline = false;
-      if (status.state !== 'found') set('found');
+      if (!used()[cfg.ip]) markUsed(cfg.ip);                            // v50.3: an existing setup fills the list once (no tug of war between TVs)
+      if (status.state !== 'found' && status.state !== 'choose') set('found');
     }, function () {
       s.offline = true; s.on = false;                 // in standby the soundbar closes port 1516
     }).then(function () {
@@ -167,14 +184,15 @@
   // ------------------------------------------------------------ for the phone and the TV settings
   Z.soundbar = {
     status: function () {
-      return { state: status.state, message: status.message, ip: cfg.ip || '',
+      return { state: status.state, message: status.message, ip: cfg.ip || '', found: foundList, room: Z.state.room || '',   // v50.3
         devices: cfg.ip ? [{ id: 'sb', name: cfg.name || 'Soundbar', on: !!s.on, offline: !!s.offline, volume: s.volume, muted: !!s.muted,
           input: s.input, inputs: INPUTS.map(function (x) { return x[0]; }), mode: s.mode, modes: MODES.map(function (x) { return x[0]; }),
           labels: INPUTS.concat(MODES).reduce(function (o, x) { o[x[0]] = x[1]; return o; }, {}) }] : [] };
     },
     scan: scan,
     useIp: useIp,
-    forget: function () { cfg = {}; token = ''; save(); s = {}; publishAudio(); set('none'); },
+    pick: function (ip) { var sb = foundList.filter(function (x) { return x.ip === ip; })[0]; return sb ? pick(sb) : useIp(ip); },
+    forget: function () { cfg = {}; token = ''; save(); markUsed(''); s = {}; publishAudio(); set('none'); },
     act: function (id, what, value) { return act(what, value); }
   };
   Z.hooks.resume.push(function () { if (cfg.ip) read(); });
