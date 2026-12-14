@@ -71,6 +71,13 @@
   }
 
   // ------------------------------------------------------------ v48.4: what Home/Siri did (phone: Apple Home & Siri)
+  /** v50.5: Home asks which device an accessory is (accessory settings → "Identify accessory"): TV2K says it and blinks a light. */
+  function identify(aid, name) {
+    var key = aidKey[aid] || '', id = key.indexOf('light:') === 0 ? key.slice(6) : '';
+    logLine('Home: „Identifizieren“ Nr. ' + aid + ' → ' + name + (key ? ' (' + key + ')' : ''));
+    Z.toast('Apple Home zeigt auf: ' + name + ' (Nr. ' + aid + ')');
+    if (id && Z.lights && Z.lights.toggle) { Z.lights.toggle(id); setTimeout(function () { Z.lights.toggle(id); }, 1500); }
+  }
   function logLine(text) {
     var l = Z.load('hapLog', []) || [];
     l.unshift({ t: Date.now(), x: String(text).slice(0, 90) });
@@ -291,6 +298,19 @@
     var hiddenNow = {};
     all.forEach(function (x) { if (!x.shown) hiddenNow[x.key] = true; });
     if (isSolo) { var la = Z.load('hapSoloAids', {}) || {}; c.aids = la.aids || {}; c.next = la.next || 2; }
+    else {
+      // v50.5: the accessory numbers belong to the TV running the bridge, kept here only (hapAids). Before, they sat in the
+      // shared settings: another TV saving an older copy (a rename on the phone, a hide) brought old numbers back and a
+      // lower "next", so a new device got a number Home already knew for another one – Home then switched the wrong device.
+      var own = Z.load('hapAids', null);
+      if (!own) { own = { aids: c.aids || {}, next: c.next || 2 }; Z.save('hapAids', own); }   // once: take over what there is
+      c.aids = Object.assign({}, own.aids || {}); c.next = own.next || 2;
+    }
+    var maxUsed = 1;                                               // v50.5: a number is never given twice – above all ever used
+    Object.keys(c.aids).forEach(function (k) { maxUsed = Math.max(maxUsed, +c.aids[k] || 0); });
+    var stk = sticky || Z.load(isSolo ? 'hapSoloSticky' : 'hapSticky', {}) || {};
+    Object.keys(stk).forEach(function (k) { var st0 = stk[k]; if (st0 && st0.acc) maxUsed = Math.max(maxUsed, +st0.acc.aid || 0); });
+    c.next = Math.max(c.next, maxUsed + 1, +(Z.load(isSolo ? 'hapSoloMax' : 'hapMax', 0)) + 1);
     handlers = {}; labels = {};
     var acc = [], vals = [];
     var keyOfAid = {};
@@ -298,7 +318,7 @@
     function aidOf(key) {
       // v48.7: a number Home already knows comes back (e.g. the other TV wrote an older copy of the settings)
       if (!c.aids[key] && sticky[key] && sticky[key].acc && !Object.keys(c.aids).some(function (k) { return c.aids[k] === sticky[key].acc.aid; })) { c.aids[key] = sticky[key].acc.aid; c.next = Math.max(c.next, c.aids[key] + 1); changed = true; }
-      if (!c.aids[key]) { c.aids[key] = c.next++; changed = true; }
+      if (!c.aids[key]) { c.aids[key] = c.next++; changed = true; Z.save(isSolo ? 'hapSoloMax' : 'hapMax', c.next - 1); }
       keyOfAid[c.aids[key]] = key; aidKey[c.aids[key]] = key;
       return c.aids[key];
     }
@@ -315,12 +335,12 @@
     };
     function infoSvc(a, name, model, serial) {
       return { iid: 1, type: '3E', characteristics: [
-        ch(a, 2, '14', 'bool', ['pw'], null, null, function () { }),
+        ch(a, 2, '14', 'bool', ['pw'], null, null, function () { identify(a, name); }),   // v50.5: Home's "Identify accessory" 
         ch(a, 3, '20', 'string', ['pr'], 'TV2K'),
         ch(a, 4, '21', 'string', ['pr'], model),
         ch(a, 5, '23', 'string', ['pr'], name),
         ch(a, 6, '30', 'string', ['pr'], serial),
-        ch(a, 7, '52', 'string', ['pr'], '50.4')] };
+        ch(a, 7, '52', 'string', ['pr'], '50.5')] };
     }
     function names(a, x, from) {                                  // the service's name, and the one Home may change
       return [ch(a, from, '23', 'string', ['pr'], x.name),
@@ -336,7 +356,10 @@
       var d = x.d || {};
       if (x.key.indexOf('light:') === 0) {
         var id = x.key.slice(6);
-        var onW = function (v) { var l = Z.lights.list().filter(function (y) { return y.id === id; })[0]; if (l && !!l.on !== !!v) Z.lights.toggle(id); };
+        var onW = function (v) {                                    // v50.5: as asked – also when TV2K's picture of the light is wrong
+          if (Z.lights.setOn) return Z.lights.setOn(id, !!v);
+          var l = Z.lights.list().filter(function (y) { return y.id === id; })[0]; if (l && !!l.on !== !!v) Z.lights.toggle(id);
+        };
         if (x.kind === 'switch') svc.push({ iid: 8, type: '49', primary: true, characteristics: [ch(a, 9, '25', 'bool', RW, !!d.on, null, onW)].concat(names(a, x, 13)) });
         else {
           var hsv = hexToHs(d.color), chars = [ch(a, 9, '25', 'bool', RW, !!d.on, null, onW)];
@@ -500,7 +523,7 @@
     });
     if (changed) {
       if (isSolo) Z.save('hapSoloAids', { aids: c.aids, next: c.next });
-      else saveCfg(Object.assign(Z.load('hapCfg', {}) || {}, { aids: c.aids, next: c.next }));
+      else Z.save('hapAids', { aids: c.aids, next: c.next });          // v50.5: here only – no longer in the shared settings
     }
     // v48.7: a device that is only missing for a while (its app still loading after a start, offline, asleep) stays in Home as
     // it was – Home would delete it and forget its room. It goes only when hidden on the phone, deleted, or gone for 2 days.
@@ -754,7 +777,7 @@
       log: (Z.load('hapLog', []) || []).slice(0, 15)
     };
   }
-  function update(fn) { var c = Z.load('hapCfg', {}) || {}; fn(c); saveCfg(c); last = ''; setTimeout(tick, 50); }
+  function update(fn) { var c = Z.load('hapCfg', {}) || {}; fn(c); delete c.aids; delete c.next; saveCfg(c); last = ''; setTimeout(tick, 50); }   // v50.5: numbers stay with the bridge
   function newId() { return Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
 
   Z.homekit = {

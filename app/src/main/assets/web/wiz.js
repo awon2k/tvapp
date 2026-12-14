@@ -339,6 +339,7 @@
     Z.lights = Object.assign({}, base, {
       list: function () { var l = base.list(); return known() ? l.concat([item()]) : l; },
       toggle: function (id) { return id === ID ? toggle() : base.toggle(id); },
+      setOn: function (id, on) { if (id === ID) { if (!!st.on !== !!on) return toggle(); return; } return base.setOn ? base.setOn(id, on) : base.toggle(id); },   // v50.5
       dim: function (id, dir) { return id === ID ? dim(dir) : base.dim(id, dir); },
       setBrightness: function (id, b) { return id === ID ? setBrightness(b) : base.setBrightness(id, b); },
       setColor: function (id, o) { if (id === ID) return o && o.rgb ? setColorRgb(o.rgb) : setTemp(o && o.ct || 2700); return base.setColor(id, o); },
