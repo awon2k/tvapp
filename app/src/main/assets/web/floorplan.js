@@ -1385,6 +1385,7 @@
       if (!Z.xbox) return { title: pl.label, acts: [] };
       acts.push({ icon: 'gamepad', label: 'Spielen (HDMI 4, Spiel-Klang)', run: function () { Z.xbox.play(); later(); } });
       acts.push({ icon: 'power', label: 'Nur wecken', run: function () { Z.xbox.wake(); later(); } });
+      if (Z.xbox.menu) acts = acts.concat(Z.xbox.menu());                 // v50.4: which TV it is at
     } else if (pl.kind === 'sonos') {
       var sp = bathSonos();
       if (!sp) return { title: pl.label, acts: [] };

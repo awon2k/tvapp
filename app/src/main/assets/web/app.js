@@ -298,7 +298,7 @@ var Z = (function () {
       var xic = Z.xbox && Z.xbox.appIcon() ? '<img alt="" src="' + Z.xbox.appIcon().replace(/"/g, '&quot;') + '">' : icon('gamepad');   // the Xbox app's own icon, if installed
       xb.innerHTML = dock ? '<span class="dock-ic' + (Z.xbox && Z.xbox.appIcon() ? '' : ' glyph') + '">' + xic + '</span><span class="dock-name">Xbox</span>'
         : '<span class="tile">' + xic + '</span><span class="name">Xbox</span>';
-      xb.addEventListener('click', function () { Z.hisense.xbox(); });
+      xb.addEventListener('click', function () { if (Z.xbox) Z.xbox.play(); else Z.hisense.xbox(); });   // v50.4: Z.xbox knows which TV it is at
       favFrag.appendChild(xb);
     }
     var guest = window.guestWifi && window.guestWifi.ready();               // guest Wi-Fi: last tile of the dock, OK shows the code
