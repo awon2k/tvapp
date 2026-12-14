@@ -10,7 +10,33 @@ permissions:
   contents: write
 
 jobs:
+  # v50.6: the automatic checks (tests/smoke.py) – TV pages in demo mode and the phone page; no APK, no release when one fails
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Playwright
+        run: |
+          pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
+
+      - name: Prüfungen
+        run: python tests/smoke.py
+
+      - name: Bilder der Fehler
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-bilder
+          path: tests/out/
+
   build:
+    needs: tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
