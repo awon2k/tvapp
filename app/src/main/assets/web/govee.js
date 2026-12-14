@@ -156,7 +156,7 @@
   function sendRetry(dev, type, instance, value, n) {
     return sendOnce(dev, type, instance, value).catch(function (e) {
       var busy = /Zu viele|429|timeout|zeitüberschreitung|GATT|133|busy|connect/i.test(String(e && e.message || e));
-      if (n >= 2 || !busy) throw e;
+      if (n >= (dev.ble ? 1 : 2) || !busy) throw e;                    // Bluetooth already tries the other TVs itself
       return wait(dev.ble ? 700 : 1300 * (n + 1)).then(function () { return sendRetry(dev, type, instance, value, n + 1); });
     });
   }
@@ -212,9 +212,34 @@
     return [pkt([0x33, 0x05, 0x02, rgb[0], rgb[1], rgb[2]]),
       pkt([0x33, 0x05, 0x15, 0x01, rgb[0], rgb[1], rgb[2], 0, 0, 0, 0, 0, 0xff, 0xff])];
   }
+  // v50.7: a strip too far from this TV is sent to by another TV2K TV – the first one that reaches it is remembered
+  // (bleVia: {address: ip | 'here'}, this TV only) and tried first next time. The other TV needs no setup for it.
+  var bleVia = Z.load('bleVia', {}) || {}, peerCache = null, peerAt = 0;
+  function peers() {
+    if (peerCache && Date.now() - peerAt < 10 * 60000) return Promise.resolve(peerCache);
+    if (!window.Android || !Android.peerList) return Promise.resolve([]);
+    return Z.nativeAsync('peerList').then(function (t) { peerCache = (JSON.parse(t || '[]') || []).filter(function (p) { return p.ip && !p.old; }); peerAt = Date.now(); return peerCache; }, function () { return []; });
+  }
+  function bleHere(address, hex) { return Z.nativeAsync('bleSend', address, hex); }
+  function blePeer(ip, address, hex) { return window.Android && Android.peerBle ? Z.nativeAsync('peerBle', ip, address, hex) : Promise.reject(new Error('alt')); }
+  function remember(address, via) { if (bleVia[address] !== via) { bleVia[address] = via; Z.save('bleVia', bleVia); try { if (window.Android && Android.log) Android.log('Bluetooth ' + address.slice(-5) + ': über ' + (via === 'here' ? 'diesen Fernseher' : 'den Fernseher ' + via)); } catch (e) { /* no log */ } } }
   function bleSend(address, packets) {
     if (DEMO || !Z.isNative) return new Promise(function (res) { setTimeout(res, 120); });
-    return Z.nativeAsync('bleSend', address, packets.join(','));
+    var hex = packets.join(','), via = bleVia[address];
+    var first = via && via !== 'here' ? blePeer(via, address, hex) : bleHere(address, hex);
+    return first.then(function () { remember(address, via || 'here'); }, function (e1) {
+      // the remembered way failed: this TV (if it was not tried), then every other TV2K TV
+      var tried = { }; tried[via || 'here'] = 1;
+      return peers().then(function (ps) {
+        var ways = (tried.here ? [] : ['here']).concat(ps.map(function (p) { return p.ip; }).filter(function (ip) { return !tried[ip]; }));
+        var next = function (i) {
+          if (i >= ways.length) throw e1;
+          var w = ways[i];
+          return (w === 'here' ? bleHere(address, hex) : blePeer(w, address, hex)).then(function () { remember(address, w); }, function () { return next(i + 1); });
+        };
+        return next(0);
+      });
+    });
   }
   function bleControl(dev, instance, value) {
     var p;

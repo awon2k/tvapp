@@ -340,7 +340,7 @@
         ch(a, 4, '21', 'string', ['pr'], model),
         ch(a, 5, '23', 'string', ['pr'], name),
         ch(a, 6, '30', 'string', ['pr'], serial),
-        ch(a, 7, '52', 'string', ['pr'], '50.5')] };
+        ch(a, 7, '52', 'string', ['pr'], '50.7')] };
     }
     function names(a, x, from) {                                  // the service's name, and the one Home may change
       return [ch(a, from, '23', 'string', ['pr'], x.name),

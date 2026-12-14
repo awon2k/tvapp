@@ -432,7 +432,8 @@ final class PhoneServer {
             // v37.5: the other TVs (house key) may only read and poke the shared photos
             boolean house = !local && headers.containsKey("x-house") && PhotoSync.houseOk(ctx, headers.get("x-house"), path)
                     && (path.startsWith("/photos/") || "/api/sync/manifest".equals(path) || "/api/sync/poke".equals(path)
-                        || "/api/accounts/sync".equals(path) || "/api/accounts/poke".equals(path));   // v46: + the shared accounts (sealed)
+                        || "/api/accounts/sync".equals(path) || "/api/accounts/poke".equals(path)   // v46: + the shared accounts (sealed)
+                        || "/api/sync/ble".equals(path));                                          // v50.7: + Govee Bluetooth packets for another TV
             if (!local && !house && !checkPin(given)) { send(out, 401, "application/json", "{\"error\":\"pin\"}".getBytes(StandardCharsets.UTF_8)); return; }
 
             if (certUpload) {
@@ -510,6 +511,20 @@ final class PhoneServer {
             // v37.5: shared photos between the TVs
             if ("GET".equals(method) && "/api/sync/manifest".equals(path)) { json(out, PhotoSync.manifest(ctx)); return; }
             if ("POST".equals(method) && "/api/sync/poke".equals(path)) { PhotoSync.soon(ctx, listener, 1500); json(out, new JSONObject().put("ok", true)); return; }
+            // v50.7: another TV asks this one to send Govee packets to a Bluetooth light it cannot reach (only well-formed
+            // Govee packets: 20 bytes each, starting 0x33, at most 4; a real Bluetooth address)
+            if ("POST".equals(method) && "/api/sync/ble".equals(path)) {
+                String addr = String.valueOf(params.get("address")), hex = String.valueOf(params.get("hex")).toLowerCase(java.util.Locale.ROOT);
+                if (!addr.matches("(?i)^([0-9a-f]{2}:){5}[0-9a-f]{2}$") || !hex.matches("^33[0-9a-f]{38}(,33[0-9a-f]{38}){0,3}$")) {
+                    send(out, 400, "application/json", "{\"error\":\"bad\"}".getBytes(StandardCharsets.UTF_8)); return;
+                }
+                final String[] err = { "timeout" };
+                final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+                GoveeBle.send(ctx, addr, hex, e -> { err[0] = e; done.countDown(); });
+                done.await(9, java.util.concurrent.TimeUnit.SECONDS);
+                json(out, err[0] == null ? new JSONObject().put("ok", true) : new JSONObject().put("ok", false).put("error", err[0]));
+                return;
+            }
             // v46: the accounts shared by all TVs – sealed with the house key; a poke: fetch them soon
             if ("GET".equals(method) && "/api/accounts/sync".equals(path) && house) { send(out, 200, "text/plain", AccountSync.sealedExport(ctx).getBytes(StandardCharsets.UTF_8)); return; }
             if ("POST".equals(method) && "/api/accounts/poke".equals(path) && house) { AccountSync.poked(); json(out, new JSONObject().put("ok", true)); return; }

@@ -302,6 +302,29 @@ final class PhotoSync {
         d.delete();
     }
 
+    /** v50.7: Govee packets for a Bluetooth light, sent by the TV at ip (house proof). "" = sent, else the reason. */
+    static String peerBle(Context c, String ip, String address, String hex) {
+        HttpURLConnection con = null;
+        try {
+            String path = "/api/sync/ble";
+            con = (HttpURLConnection) new URL("http://" + ip + ":" + PhoneServer.PORT + path + "?address=" + java.net.URLEncoder.encode(address, "UTF-8")
+                    + "&hex=" + java.net.URLEncoder.encode(hex, "UTF-8")).openConnection();
+            con.setConnectTimeout(1500);
+            con.setReadTimeout(11000);
+            con.setRequestMethod("POST");
+            con.setRequestProperty("X-House", AccountSync.proof(houseKey(c), path, System.currentTimeMillis()));
+            con.setDoOutput(true); con.setFixedLengthStreamingMode(0); con.getOutputStream().close();
+            int code = con.getResponseCode();
+            if (code != 200) return "HTTP " + code;
+            org.json.JSONObject j = new org.json.JSONObject(new String(read(con.getInputStream()), java.nio.charset.StandardCharsets.UTF_8));
+            return j.optBoolean("ok") ? "" : j.optString("error", "fehlgeschlagen");
+        } catch (Exception e) {
+            return e.getClass().getSimpleName();
+        } finally {
+            if (con != null) con.disconnect();
+        }
+    }
+
     private static HttpURLConnection request(String method, String ip, String path, String key) throws Exception {
         HttpURLConnection con = (HttpURLConnection) new URL("http://" + ip + ":" + PhoneServer.PORT + path).openConnection();
         con.setConnectTimeout(2000);
