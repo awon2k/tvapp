@@ -635,8 +635,10 @@
       g.rooms.forEach(function (r) { sv('rect', { x: r.x, y: r.y, width: r.w, height: r.h, fill: 'url(#' + pre + 'grid)' }, floor); });
       if (!o.lite) {
         var aof = sv('filter', { id: pre + 'ao', x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs); sv('feGaussianBlur', { stdDeviation: 9 }, aof);
-        var aog = sv('g', { filter: 'url(#' + pre + 'ao)', opacity: .5 }, floor);
-        g.walls.forEach(function (w) { sv('line', { x1: w[0], y1: w[1], x2: w[2], y2: w[3], stroke: '#000', 'stroke-width': 52, 'vector-effect': 'none' }, aog); });
+        var aoc = sv('clipPath', { id: pre + 'aoc' }, defs);                 // v52: the shade stays on the floors – no dark halo outside the walls
+        g.rooms.forEach(function (r) { sv('rect', { x: r.x, y: r.y, width: r.w, height: r.h }, aoc); });
+        var aog = sv('g', { filter: 'url(#' + pre + 'ao)', opacity: .3 }, sv('g', { 'clip-path': 'url(#' + pre + 'aoc)' }, floor));
+        g.walls.forEach(function (w) { sv('line', { x1: w[0], y1: w[1], x2: w[2], y2: w[3], stroke: '#000', 'stroke-width': 40, 'vector-effect': 'none' }, aog); });
       }
     }
     if (o.room && !focus) g.rooms.forEach(function (r) {                   // v43: the chosen room (Wohnung page): lit, outlined; the rest a little darker
@@ -718,7 +720,11 @@
       nodes.push(dv);
     });
     var fixed = [], labels = [];
-    if (o.labels !== false) g.rooms.forEach(function (r) {
+    if (o.labels !== false && o.calm) g.rooms.forEach(function (r) {    // v52: calm – the name stands on the room's floor, in its middle (as the screensaver's temperatures)
+      var cp = P(k, r.x + r.w / 2, r.y + r.h / 2, 0), w2 = r.name.length * fs * NAME * .82;
+      labels.push({ r: r, x: cp[0], y: cp[1], anchor: 'middle', box: { x0: cp[0] - w2 / 2, x1: cp[0] + w2 / 2, y: cp[1] } });
+    });
+    if (o.labels !== false && !o.calm) g.rooms.forEach(function (r) {
       var anc = devs.filter(function (dv) { return dv.r === r; }).map(function (dv) { return dv.a; });
       var spot = function (c2) {
         var sc = P(k, c2[0], c2[1], 0), cc = P(k, r.x + r.w / 2, r.y + r.h / 2, 0), sx = cc[0] > sc[0] ? 1 : -1, sy = cc[1] > sc[1] ? 1 : -1;
