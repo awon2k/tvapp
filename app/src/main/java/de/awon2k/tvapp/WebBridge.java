@@ -839,6 +839,23 @@ public class WebBridge {
         GoveeBle.send(activity, address == null ? "" : address, hex == null ? "" : hex, err -> deliver(id, err == null, err == null ? "ok" : err));
     }
 
+    /** v50.7: the other TV2K TVs in the home network, as JSON [{ip, room, name}]. */
+    @JavascriptInterface
+    public void peerList(final int id) {
+        worker.execute(() -> {
+            try { deliver(id, true, PhoneServer.peers(activity).toString()); } catch (Exception e) { deliver(id, false, String.valueOf(e.getMessage())); }
+        });
+    }
+
+    /** v50.7: Govee Bluetooth packets sent by another TV (the one near the light). */
+    @JavascriptInterface
+    public void peerBle(final int id, final String ip, final String address, final String hex) {
+        new Thread(() -> {
+            String err = PhotoSync.peerBle(activity, ip == null ? "" : ip, address == null ? "" : address, hex == null ? "" : hex);
+            deliver(id, err.isEmpty(), err.isEmpty() ? "ok" : err);
+        }, "peer-ble").start();
+    }
+
     /** One JSON-RPC call to a soundbar in the home network; result {"status":…, "body":…}. */
     @JavascriptInterface
     public void soundbarRpc(final int id, final String ip, final String body) {
