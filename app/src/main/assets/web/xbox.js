@@ -26,8 +26,18 @@
     }).catch(function () { busy = false; });
   }
   function on() { return Date.now() - seen < 50000; }
-  function onTv() { var c = Z.hisense && Z.hisense.current(); return !!(c && c.kind === 'xbox'); }
+  function onTv() { var c = Z.hisense && Z.hisense.current(); return !!(here() && c && c.kind === 'xbox'); }
+
+  // ------------------------------------------------------------ v50.4: which TV the Xbox is plugged into (shared: xboxRoom)
+  // The console moves between TVs. Only the TV it is at switches its Hisense to it; the others leave theirs alone.
+  // Found by itself when a Hisense lists an input named "Xbox" (HDMI-CEC), or set by hand (phone, ☰ on the card).
+  function norm(x) { return String(x || '').toLowerCase().replace(/^tv\s+/, '').trim(); }
+  function room() { return Z.load('xboxRoom', '') || 'Wohnzimmer'; }
+  function here() { return norm(room()) === norm(Z.state && Z.state.room); }
+  function setRoom(r) { r = String(r || '').trim(); if (!r) return; Z.save('xboxRoom', r); fire(); }
+  function cecHere() { return !!(Z.hisense && Z.hisense.ready && Z.hisense.ready() && (Z.hisense.sources() || []).some(function (x) { return /xbox/i.test(String(x.displayname || '')); })); }   // the name the console gives itself over HDMI-CEC
   function text() {
+    if (!here()) return 'Steht im ' + room() + (on() ? ' · an' : '');
     if (onTv()) return on() || !known ? 'Läuft am Fernseher' : 'Am Fernseher · Xbox schläft';
     if (on()) return 'An · OK: spielen';
     if (Date.now() - wakeAt < 40000) return 'Wird geweckt …';
@@ -43,8 +53,9 @@
   /** Spielen: wake the console (if asleep), then the Hisense to its input and the soundbar to game sound. */
   function play() {
     if (!on()) wake();
+    if (!here()) { Z.toast('Die Xbox steht im ' + room() + ' – dort schaltet TV2K um. Steht sie hier? ☰ auf der Xbox: „Xbox ist hier“'); return; }   // v50.4
     if (Z.hisense && Z.hisense.ready()) Z.hisense.xbox();
-    else Z.toast(on() ? 'Hisense nicht verbunden – bitte am Fernseher auf HDMI 4 schalten' : 'Xbox wird geweckt …');
+    else Z.toast((on() ? '' : 'Xbox wird geweckt. ') + 'Den Eingang schaltet TV2K, sobald der Hisense dieses Fernsehers verbunden ist (Handy: Mehr → Geräte & Konten → Hisense). Bis dahin: an der Xbox HDMI-CEC an, dann schaltet der Fernseher selbst.');
   }
 
   /** The Xbox app's own icon, when the app is installed on this Fire TV (Android hands it over like every app icon). */
@@ -59,8 +70,14 @@
 
   Z.xbox = {
     appIcon: appIcon, iconHtml: iconHtml,
-    status: function () { return { known: !!known, name: known ? known.name : 'Xbox', on: on(), onTv: onTv(), text: text() }; },
+    status: function () { return { known: !!known, name: known ? known.name : 'Xbox', on: on(), onTv: onTv(), text: text(), room: room(), here: here() }; },
     on: on, onTv: onTv, text: text, wake: wake, play: play, scan: scan,
+    room: room, here: here, setRoom: setRoom,                           // v50.4
+    menu: function () {                                                 // ☰ on the Xbox: where it is
+      var rs = ['Wohnzimmer', 'Schlafzimmer'], mine = Z.state && Z.state.room;
+      if (mine && rs.indexOf(mine) < 0) rs.push(mine);
+      return rs.map(function (r) { return { icon: 'gamepad', label: (norm(r) === norm(mine) ? 'Xbox ist hier (' + r + ')' : 'Xbox steht im ' + r) + (norm(r) === norm(room()) ? ' ✓' : ''), run: function () { setRoom(r); Z.toast('Xbox: ' + r); } }; });
+    },
     onChange: function (fn) { hooks.push(fn); }
   };
 
@@ -83,6 +100,12 @@
   hooks.push(function () { if (Z.floorplan && Z.floorplan.update) Z.floorplan.update(); });
   hooks.push(render);
   if (Z.hisense) Z.hisense.onChange(render);
+  // v50.4: a Hisense that names an input "Xbox" (HDMI-CEC) has it – then the Xbox is here
+  var cecAt = 0;
+  if (Z.hisense && !Z.isOverlay) Z.hisense.onChange(function () {
+    if (here() || Date.now() - cecAt < 60000 || !cecHere()) return;
+    cecAt = Date.now(); setRoom(Z.state.room); Z.toast('Xbox gefunden: jetzt am Fernseher ' + Z.state.room);
+  });
 
   // look now and then while the start page or the plan is visible (one small UDP question)
   if (!Z.isOverlay) scan().then(render);

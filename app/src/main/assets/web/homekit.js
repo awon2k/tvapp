@@ -320,7 +320,7 @@
         ch(a, 4, '21', 'string', ['pr'], model),
         ch(a, 5, '23', 'string', ['pr'], name),
         ch(a, 6, '30', 'string', ['pr'], serial),
-        ch(a, 7, '52', 'string', ['pr'], '50.3')] };
+        ch(a, 7, '52', 'string', ['pr'], '50.4')] };
     }
     function names(a, x, from) {                                  // the service's name, and the one Home may change
       return [ch(a, from, '23', 'string', ['pr'], x.name),
@@ -538,7 +538,7 @@
     pulse[x.key] = Date.now() + 1500;
     setTimeout(push, 1600);
     if (x.key.indexOf('mood:') === 0) return Z.lights.applyMood(x.key.slice(5));
-    if (x.key === 'tv:xbox') return Z.hisense.xbox();
+    if (x.key === 'tv:xbox') return Z.xbox ? Z.xbox.play() : Z.hisense.xbox();
     if (x.key === 'tv:fire') return Z.hisense.fire();
     if (x.key.indexOf('cmd:') === 0) return run(x.d);
     if (x.key === 'robot:find') return Z.robot.act('find');
@@ -597,7 +597,7 @@
     if (t === 'tv') {
       if (!Z.hisense) return;
       if (s.what === 'on' || s.what === 'off') return Z.hisense.power(s.what === 'on');
-      if (s.what === 'xbox') return Z.hisense.xbox();
+      if (s.what === 'xbox') return Z.xbox ? Z.xbox.play() : Z.hisense.xbox();
       if (s.what === 'fire') return Z.hisense.fire();
       return;
     }

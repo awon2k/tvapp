@@ -186,6 +186,7 @@
     'hs.source': function (a) { Z.hisense.selectId(a.id); },
     'hs.xbox': function () { Z.hisense.xbox(); },
     'xbox.play': function () { if (Z.xbox) Z.xbox.play(); },
+    'xbox.room': function (a) { if (Z.xbox && Z.xbox.setRoom) { Z.xbox.setRoom(String(a.room || '')); publish(); } },   // v50.4
     'hs.fire': function () { Z.hisense.fire(); },
     'hs.key': function (a) { Z.hisense.key(String(a.key || '')); },
     'hs.power': function (a) { Z.hisense.power(!!a.on); },

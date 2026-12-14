@@ -362,7 +362,7 @@
   function xboxOnScreen() {
     var c = Z.hisense && Z.hisense.current ? Z.hisense.current() : null;
     if (c && c.kind) return { on: c.kind === 'xbox', why: 'Hisense zeigt ' + (c.label || c.kind) };
-    if (Z.xbox && Z.xbox.on && Z.xbox.on()) return { on: true, why: 'Xbox ist an, die Hisense meldet keinen Eingang' };
+    if (Z.xbox && Z.xbox.on && Z.xbox.on() && (!Z.xbox.here || Z.xbox.here())) return { on: true, why: 'Xbox ist an, die Hisense meldet keinen Eingang' };   // v50.4: only where it is
     return { on: false, why: 'Hisense meldet keinen Eingang, Xbox aus' };
   }
   var xbWas = null, xbSkip = '';

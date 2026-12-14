@@ -2372,6 +2372,17 @@ body.typing .tabbar { display: none; }
       sub.textContent = snap.xbox ? snap.xbox.text || '' : '';
       var bx = el('button', 'btn primary wide', 'Spielen'); bx.onclick = function () { buzz(); act({ a: 'xbox.play' }); toast('Xbox startet …'); $('devSheet').hidden = true; };
       body.appendChild(bx);
+      if (snap.xbox && snap.xbox.room) {                                  // v50.4: which TV it is plugged into (shared by all TVs)
+        body.appendChild(el('div', 'lbl', 'Steht am Fernseher'));
+        var xr = el('div', 'chips');
+        ['Wohnzimmer', 'Schlafzimmer'].forEach(function (r) {
+          var c = el('button', 'chip' + (snap.xbox.room === r ? ' on' : ''), r);
+          c.onclick = function () { buzz(); snap.xbox.room = r; act({ a: 'xbox.room', room: r }); devSheet(p); };
+          xr.appendChild(c);
+        });
+        body.appendChild(xr);
+        body.appendChild(el('div', 'note', 'Nur dieser Fernseher schaltet auf die Xbox um. Mit HDMI-CEC an der Xbox erkennt TV2K den Platz meist selbst.'));
+      }
     } else if (p.kind === 'tv') {
       var hs = snap.hisense || {};
       sub.textContent = hs.current && hs.current.label ? 'Eingang: ' + hs.current.label : '';
