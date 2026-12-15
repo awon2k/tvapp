@@ -9,7 +9,7 @@
   var ic = function (n) { return window.icon ? icon(n) : ''; };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   sec.innerHTML = '<div class="pg-split"><div class="pg-mapcol"><div class="pg-maphead"><span class="pg-title">Licht</span><span class="pg-sub" id="lpSub"></span></div>' +
-    '<div class="pg-map" id="lpMap"><div class="pg-hint">OK: an/aus · OK halten oder ☰: Helligkeit, Farbe, Szenen</div></div></div><div class="pg-side" id="lpSide"></div></div>';
+    '<div class="pg-map" id="lpMap"><div class="pg-hint">OK: an/aus · OK halten + ▲▼: dimmen · ☰: Farbe, Szenen</div></div></div><div class="pg-side" id="lpSide"></div></div>';
   var side = document.getElementById('lpSide'), map = null, sig = '';
 
   function plan() {
@@ -82,10 +82,27 @@
     }
     setTimeout(function () { sig = ''; render(); }, 400);
   });
-  side.addEventListener('hold', function (e) {                           // hold OK on a light: its sheet (the event does not bubble)
+  side.addEventListener('hold', function (e) {                           // v50.8: hold OK on a light: dim with ▲▼, as everywhere (☰: its sheet)
     var b = e.target.closest && e.target.closest('[data-key^="lampe:"]');
-    if (b && Z.openSheet) Z.openSheet(b.dataset.key.slice(6));
+    if (!b) return;
+    var id = b.dataset.key.slice(6), l = (Z.lights ? Z.lights.list() : []).filter(function (x) { return x.id === id; })[0];
+    if (!l || l.offline) { if (l) Z.toast(l.name + ' ist nicht erreichbar'); return; }
+    if (!l.on) Z.lights.toggle(id);
+    b.classList.add('dimming');
+    Z.toast('▲▼ heller / dunkler · OK oder Zurück: fertig');
+    Z.state.capture = function (k) {
+      if (k === 'up' || k === 'down') { Z.lights.dim(id, k === 'up' ? 1 : -1); setTimeout(function () { sig = ''; render(); var r = side.querySelector('[data-key="lampe:' + id + '"]'); if (r) r.classList.add('dimming'); }, 120); return true; }
+      Z.state.capture = null; b.classList.remove('dimming'); sig = ''; setTimeout(render, 300);
+      return k === 'enter' || k === 'back';
+    };
   }, true);
+  side.addEventListener('focusin', function (e) {                         // v50.8: coming down from the bar – straight to the first light, not the moods
+    var from = e.relatedTarget;
+    if (from && from.closest && from.closest('.nav, .shell') && !e.target.closest('.pg-list')) {
+      var first = side.querySelector('.pg-list [data-key^="lampe:"]');
+      if (first && first !== e.target) { setTimeout(function () { first.focus({ preventScroll: true }); }, 0); return; }
+    }
+  });
   side.addEventListener('focusin', function (e) {                         // the chosen light's room lights up in the plan
     var b = e.target.closest && e.target.closest('[data-room]'), r = b ? b.dataset.room || null : null;
     var lst = e.target.closest && e.target.closest('.pg-list');

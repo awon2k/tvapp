@@ -1745,3 +1745,15 @@ body.sv-robot .saver .sv-weather { margin-top: 1rem; }
 
 /* v48.4: Home's "Nacht" mode – a darker screensaver */
 body.night-mode .saver { filter: brightness(.5); }
+
+/* v50.8: the Ton page – the cover of what plays as its background (blurred, darkened); lite: no blur */
+.ton-cover { position: absolute; inset: 0; z-index: 6; opacity: 0; transition: opacity .8s ease; }
+.ton-cover.show { opacity: 1; }
+.ton-cover i { position: absolute; inset: -8%; background-size: cover; background-position: center; filter: blur(48px) saturate(1.35) brightness(.62); transform: scale(1.08); }
+.ton-cover b { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 12, 22, .35) 0%, rgba(10, 12, 22, .55) 55%, rgba(10, 12, 22, .82) 100%); }
+body.lite .ton-cover i { filter: brightness(.45); transform: none; inset: 0; }
+body.lite .ton-cover { transition: none; }
+/* v50.8: dimming a light on the Licht page */
+.pg-row.dimming { box-shadow: 0 0 0 .14rem #ffd27a, 0 0 1.2rem rgba(255, 210, 122, .3) !important; }
+/* v50.8: the Ton page reads as media – what plays first and big */
+#pageTon .np-hero { margin-top: .4rem; }

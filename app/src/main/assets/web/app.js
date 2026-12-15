@@ -227,7 +227,7 @@ var Z = (function () {
     if (side && box.parentNode !== dock) dock.appendChild(box);
     if (!side && box.parentNode !== $('favWidget')) $('favWidget').appendChild(box);
     dock.className = 'side-dock' + (side ? ' at-' + state.favStyle : '');
-    var away = state.page === 'settings' || state.page === 'licht';            // the Wohnung page uses the space for the plan
+    var away = state.page !== 'start';                                       // v50.8: the side dock only on Start – on the other pages the remote goes straight to their content
     dock.hidden = !side || away;
     document.body.classList.toggle('dock-left', side && !away && state.favStyle === 'left');
     document.body.classList.toggle('dock-right', side && !away && state.favStyle === 'right');
