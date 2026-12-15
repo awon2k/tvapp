@@ -255,6 +255,31 @@
     go.then(render);
     if (Z.soundbar && Z.soundbar.status().ip && Z.sonosHero) Z.sonosHero.refresh();
   }
+  // ------------------------------------------------------------ v50.8: the cover of what plays fills the Ton page's background
+  var cover = null, coverArt = '';
+  function playingArt() {
+    var tv = Z.tvMedia && Z.tvMedia.get();
+    if (tv && tv.playing && tv.art) return tv.art;                    // this Fire TV (Spotify app …) first
+    var l = speakers().filter(function (e) { return e.playing && e.art; });
+    var h = l.filter(function (e) { return e.here; })[0] || l[0];
+    if (h) return h.art;
+    var S = sp(), a = S && S.active();
+    return a && a.playing && a.art ? a.art : '';
+  }
+  function paintCover() {
+    var bg = document.querySelector('.bg');
+    if (!bg) return;
+    if (!cover) { cover = document.createElement('div'); cover.className = 'ton-cover'; cover.innerHTML = '<i></i><b></b>'; bg.appendChild(cover); }
+    var art = Z.state.page === 'musik' ? playingArt() : '';
+    if (art !== coverArt) {
+      coverArt = art;
+      if (art) cover.firstChild.style.backgroundImage = 'url("' + String(art).replace(/["\\]/g, '') + '")';
+    }
+    cover.classList.toggle('show', !!art);
+  }
+  Z.hooks.page.push(function () { paintCover(); });
+  setInterval(function () { if (Z.state.page === 'musik' || coverArt) paintCover(); }, 2000);
+
   Z.hooks.page.push(function (name) {
     clearInterval(timer); timer = null;
     if (name !== 'musik') return;
